@@ -20,6 +20,7 @@ import {
 import { cn } from "@/lib/utils";
 import { StatusPill, Surface, type PillTone } from "./primitives";
 import { Select } from "./select";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const statusTones: Record<ReviewStatus, PillTone> = {
   pending: "warning",
@@ -185,9 +186,13 @@ export function ReviewQueue({ title, items, now, initialTab = "pending", selecte
 
       <div id={panelId} role="tabpanel" className="flex max-h-[640px] flex-col gap-2 overflow-y-auto">
         {rows.length === 0 ? (
-          <p role="status" className="px-3 py-6 text-sm text-muted">
-            {query.trim() ? "No submissions match your search." : "No submissions in this view."}
-          </p>
+          <div role="status">
+            <EmptyState
+              compact
+              title={query.trim() ? "No matches" : "Nothing here yet"}
+              description={query.trim() ? "No submissions match your search." : "No submissions in this view."}
+            />
+          </div>
         ) : (
           rows.map((entry) => (
             <QueueRow

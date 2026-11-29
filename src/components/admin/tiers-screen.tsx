@@ -21,8 +21,8 @@ function TierCard({ tier, subscribed, onEdit }: { tier: Tier; subscribed: number
     <article className="flex min-w-0 flex-col gap-3.5 rounded-[14px] border border-burnt bg-white p-5 shadow-[0_8px_12px_rgb(31_46_33/0.04)] sm:p-6">
       <p className="text-xs leading-[18px] text-muted">{tier.eyebrow}</p>
       <h2 className="text-lg font-semibold leading-[27px]">{tier.name}</h2>
-      <p className="text-[32px] font-semibold leading-[47px]">${tier.price}</p>
-      <p className="text-sm leading-[21px] text-muted">per month · USD</p>
+      <p className="text-[32px] font-semibold leading-[47px]">₱{tier.price.toLocaleString("en-PH")}</p>
+      <p className="text-sm leading-[21px] text-muted">per month · PHP</p>
       <p className="text-xs leading-[18px] text-muted">{subscribedLabel(subscribed)}</p>
       <ul className="flex flex-col gap-3.5">
         {[pluralize(tier.staffLimit, "staff member"), pluralize(tier.locationLimit, "location"), ...tier.features].map(
@@ -52,7 +52,7 @@ function Comparison({ tiers }: { tiers: Tier[] }) {
     { label: "Staff members", values: tiers.map((tier) => String(tier.staffLimit)) },
     { label: "Locations", values: tiers.map((tier) => String(tier.locationLimit)) },
     { label: "Online booking", values: tiers.map(() => "Included") },
-    { label: "Monthly price", values: tiers.map((tier) => `$${tier.price}`) },
+    { label: "Monthly price", values: tiers.map((tier) => `₱${tier.price.toLocaleString("en-PH")}`) },
   ];
   const columns = { gridTemplateColumns: `minmax(120px,340px) repeat(${tiers.length}, minmax(0,1fr))` };
 
@@ -60,7 +60,7 @@ function Comparison({ tiers }: { tiers: Tier[] }) {
     <Surface className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="text-lg font-semibold leading-[27px]">Compare entitlements</h2>
-        <p className="text-xs leading-[18px] text-muted">Monthly plans · USD</p>
+        <p className="text-xs leading-[18px] text-muted">Monthly plans · PHP</p>
       </div>
 
       <div className="hidden md:block">

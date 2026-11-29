@@ -1533,6 +1533,12 @@ type DatabaseCore = {
           tier_id: string;
           trial_ends_at: string | null;
           updated_at: string;
+          scheduled_tier_id: string | null;
+          scheduled_change_effective_at: string | null;
+          admin_scheduled_tier_id: string | null;
+          admin_scheduled_at: string | null;
+          cancel_at_period_end: boolean;
+          reactivation_requested_at: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1545,6 +1551,12 @@ type DatabaseCore = {
           tier_id: string;
           trial_ends_at?: string | null;
           updated_at?: string;
+          scheduled_tier_id?: string | null;
+          scheduled_change_effective_at?: string | null;
+          admin_scheduled_tier_id?: string | null;
+          admin_scheduled_at?: string | null;
+          cancel_at_period_end?: boolean;
+          reactivation_requested_at?: string | null;
         };
         Update: {
           created_at?: string;
@@ -1556,6 +1568,12 @@ type DatabaseCore = {
           tier_id?: string;
           trial_ends_at?: string | null;
           updated_at?: string;
+          scheduled_tier_id?: string | null;
+          scheduled_change_effective_at?: string | null;
+          admin_scheduled_tier_id?: string | null;
+          admin_scheduled_at?: string | null;
+          cancel_at_period_end?: boolean;
+          reactivation_requested_at?: string | null;
         };
         Relationships: [
           {
@@ -2100,6 +2118,11 @@ type DatabaseCore = {
         Args: { p_token_hash: string; p_documents: Json }
         Returns: string
       }
+      change_tenant_plan: {
+        Args: { p_application_id: string; p_tier_code: string; p_actor_id: string; p_actor_name: string; p_reason: string }
+        Returns: string
+      }
+      apply_due_plan_changes: { Args: Record<PropertyKey, never>; Returns: number }
       reject_application: {
         Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_reason: string }
         Returns: boolean
@@ -2195,6 +2218,26 @@ export type ApplicationChangeRequestRow = {
   used_at: string | null;
   requested_by: string;
   created_at: string;
+};
+
+export type SubscriptionInvoiceRow = {
+  id: string;
+  tenant_id: string;
+  invoice_number: string;
+  tier_name: string;
+  issued_at: string;
+  due_at: string;
+  paid_at: string | null;
+  total_cents: number;
+  amount_paid_cents: number;
+  status: string;
+};
+
+export type SubscriptionPaymentRow = {
+  id: string;
+  tenant_id: string;
+  status: string;
+  submitted_at: string;
 };
 
 export type RejectedAccountRow = {
@@ -2330,6 +2373,8 @@ type AccountTables = {
   document_types: AccountTable<DocumentTypeRow>;
   application_documents: AccountTable<ApplicationDocumentRow>;
   application_change_requests: AccountTable<ApplicationChangeRequestRow>;
+  subscription_invoices: AccountTable<SubscriptionInvoiceRow>;
+  subscription_payment_submissions: AccountTable<SubscriptionPaymentRow>;
   admin_activity_log: AccountTable<AdminActivityRow>;
   platform_admins: AccountTable<PlatformAdminRow>;
 };

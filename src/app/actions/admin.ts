@@ -19,18 +19,17 @@ import { adminAction } from "@/lib/admin/action";
 import type { AdminOutcome } from "@/features/admin/run";
 import {
   approveApplication,
-  changePlan,
   createDocumentLink,
   deactivatePlan,
   deleteApplication,
   rejectApplication,
   resendApprovalEmail,
   savePlan,
-  sendReminders,
   setAccess,
   type DecisionResult,
   type DocumentLink,
 } from "@/lib/applications/service";
+import { changeTenantPlan, sendRenewalReminders } from "@/features/tenants/service";
 import type { ActionResult } from "@/lib/result";
 
 export type DecisionValue = { warning?: string };
@@ -85,12 +84,12 @@ export async function setTenantAccessAction(input: unknown): Promise<ActionResul
 
 export async function changeTenantPlanAction(input: unknown): Promise<ActionResult<DecisionValue>> {
   return adminAction("change-plan", changePlanInput, input, ({ applicationId, planCode, reason }, admin) =>
-    decided(changePlan(applicationId, planCode, reason, admin))
+    decided(changeTenantPlan(applicationId, planCode, reason, admin))
   );
 }
 
 export async function sendBillingRemindersAction(input: unknown): Promise<ActionResult<DecisionValue>> {
-  return adminAction("billing-reminders", remindersInput, input, ({ applicationIds }) => decided(sendReminders(applicationIds)));
+  return adminAction("billing-reminders", remindersInput, input, ({ applicationIds }) => decided(sendRenewalReminders(applicationIds)));
 }
 
 export async function saveTierAction(input: unknown): Promise<ActionResult<DecisionValue>> {

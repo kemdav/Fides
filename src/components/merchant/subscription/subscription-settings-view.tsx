@@ -36,6 +36,7 @@ import {
   getNextCycleBounds,
 } from "./formatters";
 import { CancelFinalConfirmModal, OutcomeModal } from "./modal-shell";
+import { SuspendedNotice } from "@/components/merchant/suspended-gate";
 import {
   CancelSubscriptionModal,
   ChangePlanModal,
@@ -51,6 +52,8 @@ import {
   SubmitPaymentDetailsModal,
   SubscriptionInvoiceModal,
 } from "./billing-modals";
+import { EmptyState } from "@/components/ui/empty-state";
+import { buttonClasses } from "@/components/ui/button";
 
 interface SubscriptionSettingsViewProps {
   initialData: SubscriptionWorkspaceData;
@@ -626,7 +629,7 @@ export function SubscriptionSettingsView({
         : "bg-wash text-success";
 
   return (
-    <div className="flex min-h-dvh flex-col bg-powder lg:flex-row">
+    <div className="flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden">
       <MerchantSidebar
         businessName={data.businessName}
         userName={data.userName}
@@ -635,8 +638,10 @@ export function SubscriptionSettingsView({
         basePath={basePath}
       />
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 lg:h-dvh lg:overflow-y-auto">
         <PageContent>
+          <SuspendedNotice />
+
           {/* Page Header */}
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
@@ -669,9 +674,9 @@ export function SubscriptionSettingsView({
                 type="button"
                 onClick={handleKeepMyPlan}
                 disabled={submitting}
-                className="inline-flex h-9 items-center justify-center rounded-[7px] bg-burnt px-4 text-[12.5px] font-semibold text-on-burnt transition-colors hover:bg-burnt-dark disabled:opacity-50"
+                className={buttonClasses({ variant: "brand", size: "xs" })}
               >
-                Keep my Plan
+                Keep my plan
               </button>
             </div>
           ) : isEnded ? (
@@ -683,7 +688,7 @@ export function SubscriptionSettingsView({
               <button
                 type="button"
                 onClick={() => setReactivateOpen(true)}
-                className="inline-flex h-9 items-center justify-center rounded-[7px] bg-burnt px-4 text-[12.5px] font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+                className={buttonClasses({ variant: "brand", size: "xs" })}
               >
                 Reactivate subscription
               </button>
@@ -698,7 +703,7 @@ export function SubscriptionSettingsView({
                 <button
                   type="button"
                   onClick={() => setViewingInvoice(latestUnpaidInvoice)}
-                  className="inline-flex h-9 items-center justify-center rounded-[7px] bg-burnt px-4 text-[12.5px] font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+                  className={buttonClasses({ variant: "brand", size: "xs" })}
                 >
                   View overdue invoice
                 </button>
@@ -715,7 +720,7 @@ export function SubscriptionSettingsView({
                 <button
                   type="button"
                   onClick={() => setConvertTrialOpen(true)}
-                  className="inline-flex h-9 items-center justify-center rounded-[7px] bg-burnt px-4 text-[12.5px] font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+                  className={buttonClasses({ variant: "brand", size: "xs" })}
                 >
                   Convert trial to paid
                 </button>
@@ -844,7 +849,7 @@ export function SubscriptionSettingsView({
                     <button
                       type="button"
                       onClick={() => setWhyBranchOpen(true)}
-                      className="inline-flex h-[44px] min-w-[186px] items-center justify-center rounded-[8px] border border-line bg-white px-5 text-[13px] font-medium text-ink transition-colors hover:bg-mist"
+                      className={buttonClasses({ variant: "outline", size: "dialog", className: "min-w-[186px]" })}
                     >
                       Why can&apos;t I add a branch?
                     </button>
@@ -853,7 +858,7 @@ export function SubscriptionSettingsView({
                     <button
                       type="button"
                       onClick={() => setReactivateOpen(true)}
-                      className="inline-flex h-[44px] min-w-[164px] items-center justify-center rounded-[8px] bg-burnt px-6 text-[13px] font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+                      className={buttonClasses({ variant: "brand", size: "dialog", className: "min-w-[164px]" })}
                     >
                       Reactivate subscription
                     </button>
@@ -861,7 +866,7 @@ export function SubscriptionSettingsView({
                     <button
                       type="button"
                       onClick={handleOpenChangePlan}
-                      className="inline-flex h-[44px] min-w-[136px] items-center justify-center rounded-[8px] bg-burnt px-6 text-[13px] font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+                      className={buttonClasses({ variant: "brand", size: "dialog", className: "min-w-[136px]" })}
                     >
                       Change plan
                     </button>
@@ -950,9 +955,9 @@ export function SubscriptionSettingsView({
                   <button
                     type="button"
                     onClick={handleOpenBillingDetails}
-                    className="inline-flex h-[34px] items-center justify-center rounded-[6px] border-[1.5px] border-burnt bg-white px-3.5 text-[12.5px] font-semibold text-burnt transition-colors hover:bg-burnt/5"
+                    className={buttonClasses({ variant: "brand-outline", size: "xs" })}
                   >
-                    Billing Details
+                    Billing details
                   </button>
                   {latestInvoice && (
                     <button
@@ -960,7 +965,7 @@ export function SubscriptionSettingsView({
                       onClick={() => setViewingInvoice(latestInvoice)}
                       className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-muted transition-colors hover:text-ink"
                     >
-                      <span>View Latest Invoice</span>
+                      <span>View latest invoice</span>
                       <Icon name="arrow-right" weight="medium" className="size-3.5" />
                     </button>
                   )}
@@ -1039,15 +1044,7 @@ export function SubscriptionSettingsView({
             )}
 
             {invoices.length === 0 ? (
-              <div className="mt-4 rounded-[10px] border border-dashed border-line bg-mist px-6 py-10 text-center">
-                <p className="text-sm font-semibold text-ink">
-                  No invoices yet
-                </p>
-                <p className="mt-1 text-xs text-muted">
-                  Subscription invoices and bank transfer payment records will
-                  appear here once issued.
-                </p>
-              </div>
+              <EmptyState compact title="No invoices yet" description="Subscription invoices and bank transfer payment records will appear here once issued." />
             ) : (
               <>
                 <div className="mt-4 overflow-x-auto overflow-y-hidden">
@@ -1151,7 +1148,7 @@ export function SubscriptionSettingsView({
                       type="button"
                       disabled={safePage <= 1}
                       onClick={() => setInvoicePage((p) => Math.max(1, p - 1))}
-                      className="inline-flex h-10 min-w-0 flex-1 sm:min-w-[110px] sm:flex-none items-center justify-center rounded-[8px] border border-line bg-white px-4 text-[13px] font-medium text-ink transition-colors hover:bg-mist disabled:opacity-40"
+                      className={buttonClasses({ variant: "outline", size: "md", className: "min-w-0 flex-1 sm:min-w-[110px] sm:flex-none" })}
                     >
                       Previous
                     </button>
@@ -1161,7 +1158,7 @@ export function SubscriptionSettingsView({
                       onClick={() =>
                         setInvoicePage((p) => Math.min(totalPages, p + 1))
                       }
-                      className="inline-flex h-10 min-w-0 flex-1 sm:min-w-[110px] sm:flex-none items-center justify-center rounded-[8px] border border-line bg-white px-4 text-[13px] font-medium text-ink transition-colors hover:bg-mist disabled:opacity-40"
+                      className={buttonClasses({ variant: "outline", size: "md", className: "min-w-0 flex-1 sm:min-w-[110px] sm:flex-none" })}
                     >
                       Next
                     </button>

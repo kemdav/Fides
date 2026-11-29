@@ -5,7 +5,7 @@ import { normalizeSlugInput, slugSchema, type SlugValidationResult } from "@/lib
 import { nextBillingDate } from "@/lib/billing";
 import { logError } from "@/lib/log";
 import { isMailConfigured } from "@/lib/mail/mailer";
-import { sendApprovalEmail, sendBillingReminderEmail, sendRejectionEmail, sendSubmissionEmail } from "@/lib/mail/emails";
+import { sendApprovalEmail, sendRejectionEmail, sendSubmissionEmail } from "@/lib/mail/emails";
 import { formatRegistrationStreetAddress } from "@/lib/registration/address";
 import { readMissingApprovalDocuments } from "./document-queries";
 import { buildDocumentList, initialsOf, prepareDocument, safeFileName, type PreparedDocument } from "./documents";
@@ -743,71 +743,7 @@ export async function setAccess(ids: string[], access: "active" | "suspended", r
     p_reason: reason,
   });
   if (error) decisionFailed(error, "Could not update account access");
-  return { message: `${changed} ${changed === 1 ? "tenant" : "tenants"} ${access === "suspended" ? "suspended" : "reactivated"}.` };
-}
-
-export async function changePlan(id: string, planCode: string, reason: string, actor: AdminActor): Promise<DecisionResult> {
-  const admin = createAdminClient();
-  const { app, business } = await getJoined(admin, id);
-  const tiers = await listTiers(admin);
-  const plan = tiers.find((tier) => tier.code === planCode);
-  if (!plan?.active) throw new ServiceError("The selected plan is not available.", 400);
-  const previous = tiers.find((tier) => tier.code === app.plan_code);
-
-  const { error } = await admin.from("account_applications").update({ plan_code: planCode }).eq("id", id);
-  if (error) fail(error, "Could not change the plan");
-  if (app.tenant_id) {
-    const { error: subscriptionError } = await admin
-      .from("subscriptions")
-      .update({ tier_id: plan.id })
-      .eq("tenant_id", app.tenant_id)
-      .in("status", ["trialing", "active", "past_due"]);
-    if (subscriptionError) fail(subscriptionError, "Could not move the subscription to the new plan");
-  }
-
-  const name = business?.business_name ?? app.full_name;
-  await logActivity(admin, {
-    actor,
-    applicationId: id,
-    business: name,
-    action: "Plan changed",
-    category: "pricing",
-    before: previous?.name ?? app.plan_code,
-    after: plan.name,
-    reason,
-  });
-  return { message: `${name} moves to ${plan.name}.` };
-}
-
-export async function sendReminders(ids: string[]): Promise<DecisionResult> {
-  const admin = createAdminClient();
-  const now = new Date();
-  let sent = 0;
-  const failures: string[] = [];
-  for (const id of ids) {
-    const { app, identity, business } = await getJoined(admin, id);
-    if (app.status !== "approved") continue;
-    const plan = await findTier(admin, app.plan_code);
-    const next = nextBillingDate(app.approved_at, now);
-    try {
-      await sendBillingReminderEmail({
-        to: app.email,
-        ownerName: identity?.owner_legal_name ?? app.full_name,
-        businessName: business?.business_name ?? "your business",
-        planName: plan?.name ?? app.plan_code,
-        planPrice: plan?.price ?? 0,
-        billingDate: (next ?? now).toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric" }),
-      });
-      sent += 1;
-    } catch (error) {
-      failures.push(error instanceof Error ? error.message : "Unknown mail error.");
-    }
-  }
-  if (sent === 0 && failures.length) throw new ServiceError(`Reminders could not be sent: ${failures[0]}`, 502);
-  return {
-    message: `Billing reminders were sent to ${sent} ${sent === 1 ? "tenant" : "tenants"}.`,
-    warning: failures.length ? `${failures.length} could not be sent: ${failures[0]}` : undefined,
-  };
+  return { message: `${changed} ${changed === 1 ? "business" : "businesses"} ${access === "suspended" ? "suspended" : "reactivated"}.` };
 }
 
 export type PlanInput = {

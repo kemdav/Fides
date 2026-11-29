@@ -58,7 +58,7 @@ export function TierFormDialog({
             : "Define monthly pricing and account limits for a new tier."}
         </p>
         <TextField
-          label="Tier Name"
+          label="Tier name"
           required
           value={draft.name}
           onChange={update("name")}
@@ -67,7 +67,7 @@ export function TierFormDialog({
           autoFocus
         />
         <TextField
-          label="Monthly price (USD)"
+          label="Monthly price (PHP)"
           required
           value={draft.price}
           onChange={update("price")}
@@ -77,7 +77,7 @@ export function TierFormDialog({
         />
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField
-            label="Staff Limit"
+            label="Staff limit"
             required
             value={draft.staffLimit}
             onChange={update("staffLimit")}
@@ -86,7 +86,7 @@ export function TierFormDialog({
             placeholder="10"
           />
           <TextField
-            label="Location Limit"
+            label="Location limit"
             required
             value={draft.locationLimit}
             onChange={update("locationLimit")}
@@ -110,7 +110,7 @@ export function TierFormDialog({
               Cancel
             </Button>
             <Button size="form" variant="brand" type="submit" className="min-w-[101px]">
-              {editing ? "Save changes" : "Create Tier"}
+              {editing ? "Save changes" : "Create tier"}
             </Button>
           </div>
         </div>

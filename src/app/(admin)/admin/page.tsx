@@ -4,13 +4,13 @@ import { MetricCard, OverdueBadge } from "@/components/admin/metric-card";
 import { AccountFollowUp } from "@/components/admin/overview/account-follow-up";
 import { ActivityChart } from "@/components/admin/overview/activity-chart";
 import { TenantMetricCards } from "@/components/admin/overview/tenant-metric-cards";
-import { TenantsProvider } from "@/components/admin/tenants-provider";
 import { OverviewQueue } from "@/components/admin/overview/overview-queue";
 import { RecentDecisions } from "@/components/admin/overview/recent-decisions";
 import { UserDistribution } from "@/components/admin/overview/user-distribution";
 import { PageContent, PageHeading } from "@/components/admin/primitives";
 import { isOverdue } from "@/features/verification/model";
 import { loadReviewQueue } from "@/features/verification/service";
+import { loadTenants } from "@/features/tenants/service";
 import { requireAdminPortal } from "@/lib/admin/access";
 import { buttonClasses } from "@/components/ui/button";
 
@@ -20,16 +20,15 @@ export const metadata: Metadata = {
 
 export default async function AdminPage() {
   await requireAdminPortal();
-  const queue = await loadReviewQueue();
+  const [queue, tenants] = await Promise.all([loadReviewQueue(), loadTenants()]);
   const pending = queue.items.filter((item) => item.status === "pending");
   const overdue = pending.filter((item) => isOverdue(item, queue.now)).length;
 
   return (
-    <TenantsProvider>
     <PageContent>
       <PageHeading
         eyebrow="ADMINISTRATION"
-        title="Platform Overview"
+        title="Platform overview"
         description="Review merchant submissions and keep provider account on track."
         actions={
           <Link href="/admin/subscription-tiers" className={buttonClasses({ variant: "secondary", size: "formLg" })}>
@@ -49,7 +48,7 @@ export default async function AdminPage() {
           icon="verified"
           badge={overdue > 0 ? <OverdueBadge count={overdue} /> : undefined}
         />
-        <TenantMetricCards />
+        <TenantMetricCards data={tenants} />
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1010fr)_minmax(0,578fr)]">
@@ -61,10 +60,9 @@ export default async function AdminPage() {
         <OverviewQueue data={queue} />
         <div className="flex flex-col gap-5">
           <RecentDecisions />
-          <AccountFollowUp />
+          <AccountFollowUp data={tenants} />
         </div>
       </div>
     </PageContent>
-    </TenantsProvider>
   );
 }

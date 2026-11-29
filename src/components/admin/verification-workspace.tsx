@@ -36,6 +36,7 @@ import { PageContent, PageHeading, StatusPill, Surface } from "./primitives";
 import { ReviewQueue, statusTones } from "./review-queue";
 import { ApproveDialog, DocumentDialog, RejectDialog, RequestChangesDialog, ResultDialog } from "./verification-dialogs";
 import { Checkbox } from "@/components/ui/checkbox";
+import { EmptyState } from "@/components/ui/empty-state";
 
 type DialogState =
   | { type: "approve"; item: ReviewItem }
@@ -165,11 +166,11 @@ export function VerificationWorkspace({ data, initialSelectedId }: { data: Revie
               }
             />
           ) : (
-            <Surface className="flex flex-col gap-2 py-10 text-center">
-              <h2 className="text-lg font-semibold leading-[27px]">{tab === "pending" ? "You are all caught up" : "Nothing here yet"}</h2>
-              <p className="text-sm leading-[21px] text-muted">
-                {tab === "pending" ? "There are no submissions waiting for review." : "Decisions will appear in this list."}
-              </p>
+            <Surface>
+              <EmptyState
+                title={tab === "pending" ? "You are all caught up" : "Nothing here yet"}
+                description={tab === "pending" ? "There are no submissions waiting for review." : "Decisions will appear in this list."}
+              />
             </Surface>
           )}
         </div>
@@ -182,7 +183,7 @@ export function VerificationWorkspace({ data, initialSelectedId }: { data: Revie
             busy={busy}
             error={error}
             onCancel={close}
-            onConfirm={() => void run("Merchant approved", () => approveApplicationAction({ applicationId: dialog.item.id }))}
+            onConfirm={() => void run("Business approved", () => approveApplicationAction({ applicationId: dialog.item.id }))}
           />
         )}
         {dialog?.type === "reject" && (
@@ -382,11 +383,11 @@ function EvidencePanel({
           <p id="approval-hint" className="text-xs leading-[18px] text-muted">
             {missing.length
               ? `Cannot approve yet. Missing: ${missing.map((document) => document.label).join(", ")}.`
-              : "Complete all three checks to approve this merchant."}
+              : "Complete all three checks to approve this business."}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="form" variant="brand" disabled={!canApprove || busy} aria-describedby="approval-hint" onClick={onApprove}>
-              Approve merchant
+              Approve business
             </Button>
             <Button size="form" variant="secondary" disabled={busy} onClick={onRequest}>
               Request changes
@@ -401,7 +402,7 @@ function EvidencePanel({
       {item.status === "changes_requested" ? (
         <div className="flex flex-wrap items-center gap-2">
           <Button size="form" variant="secondary" disabled={busy} onClick={onResendLink}>
-            {busy ? "Sending..." : "Send a new link"}
+            {busy ? "Sending…" : "Send a new link"}
           </Button>
           <Button size="form" variant="danger" disabled={busy} onClick={onReject}>
             Reject
@@ -412,7 +413,7 @@ function EvidencePanel({
       {item.status === "approved" || item.status === "suspended" ? (
         <div>
           <Button size="form" variant="secondary" disabled={busy} onClick={onResend}>
-            {busy ? "Sending..." : "Resend approval email"}
+            {busy ? "Sending…" : "Resend approval email"}
           </Button>
         </div>
       ) : null}
@@ -421,7 +422,7 @@ function EvidencePanel({
         <div className="flex flex-col items-start gap-2">
           <p className="text-xs leading-[18px] text-muted">Some submitted data has not been removed yet.</p>
           <Button size="form" variant="danger" disabled={busy} onClick={onFinishErase}>
-            {busy ? "Removing..." : "Finish removing data"}
+            {busy ? "Removing…" : "Finish removing data"}
           </Button>
         </div>
       ) : null}

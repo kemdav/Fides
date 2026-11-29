@@ -19,6 +19,8 @@ import { PageContent, PageHeading, StatusPill, Surface } from "./primitives";
 import { Select } from "./select";
 import { ResultDialog } from "./verification-dialogs";
 import { Button } from "@/components/ui/button";
+import { SearchField } from "@/components/ui/search-field";
+import { EmptyState } from "@/components/ui/empty-state";
 
 type DialogState = { type: "event"; event: ActivityEvent } | { type: "exported" } | null;
 
@@ -67,20 +69,13 @@ export function ActivityLog() {
           <label htmlFor={searchId} className={filterLabel}>
             Search activity
           </label>
-          <div className="relative">
-            <Icon
-              name="search"
-              className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-glyph"
-            />
-            <input
-              id={searchId}
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search business or action"
-              className="h-11 w-full rounded-lg border border-hairline bg-white pl-11 pr-4 text-sm text-body transition-colors placeholder:text-subtle hover:border-outline focus-visible:border-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
-            />
-          </div>
+          <SearchField
+            id={searchId}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search business or action"
+            className="sm:w-full"
+          />
         </div>
         <Select
           label="Action type"
@@ -108,9 +103,7 @@ export function ActivityLog() {
           </StatusPill>
         </div>
         {events.length === 0 ? (
-          <p role="status" className="py-6 text-sm text-muted">
-            No activity matches your filters.
-          </p>
+          <div role="status"><EmptyState compact title="No matches" description="No activity matches your filters." /></div>
         ) : (
           <ul className="flex flex-col gap-1">
             {events.map((event) => (

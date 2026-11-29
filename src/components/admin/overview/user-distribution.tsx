@@ -18,7 +18,7 @@ export function UserDistribution() {
     <Surface className="flex flex-col gap-4">
       <div className="flex h-[42px] items-center justify-between">
         <div className="flex flex-col">
-          <h2 className="text-base font-semibold leading-[22px] text-body">User Distribution</h2>
+          <h2 className="text-base font-semibold leading-[22px] text-body">User distribution</h2>
           <p className="text-xs leading-[18px] text-subtle">Breakdown by account role</p>
         </div>
         <span className="rounded-md bg-mist px-2 py-[3px] text-[10px] leading-4 text-subtle">Sample data</span>

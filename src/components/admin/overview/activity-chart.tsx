@@ -34,7 +34,7 @@ export function ActivityChart() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-[10px]">
           <Icon name="calendar" className="size-[18px] text-glyph" />
-          <h2 className="text-base font-semibold leading-[23px] text-body">Verification Activity · sample week</h2>
+          <h2 className="text-base font-semibold leading-[23px] text-body">Verification activity · sample week</h2>
         </div>
         <ul className="flex gap-5">
           <li className="flex items-center gap-[7px] text-[11px] leading-4 text-subtle">
