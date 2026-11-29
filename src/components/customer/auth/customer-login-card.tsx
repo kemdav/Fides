@@ -6,6 +6,7 @@ import {
   AuthBanner,
   AuthCard,
   AuthField,
+  AuthFootnote,
   AuthPasswordField,
   AuthSubmit,
   AuthTextLink,
@@ -78,7 +79,7 @@ export function CustomerLoginCard({
 
   return (
     <AuthCard {...cardHeader} title="Welcome back" description={description} className={className} plain={plain}>
-      <form action={action} onSubmit={onSubmit} noValidate aria-busy={submitting} className="flex flex-col gap-4">
+      <form action={action} onSubmit={onSubmit} noValidate aria-busy={submitting} className="flex flex-col gap-5">
         {invalid ? (
           <AuthBanner title="Email or password is incorrect">
             Check your details and try again, or reset your password.
@@ -124,8 +125,8 @@ export function CustomerLoginCard({
             tone="brand"
             label={<span className="text-xs text-subtle">Remember me</span>}
           />
-          {/* the shared checkbox is controlled, so post its value explicitly */}
-          <input type="hidden" name="remember" value={remember ? "on" : ""} />
+          {/* the shared checkbox is controlled, so post its value like a native checkbox would */}
+          {remember ? <input type="hidden" name="remember" value="on" /> : null}
           <AuthTextLink href={forgotPasswordHref}>Forgot password?</AuthTextLink>
         </div>
 
@@ -146,10 +147,9 @@ export function CustomerLoginCard({
         ) : null}
       </form>
 
-      <p className="text-center text-xs text-burnt">
-        New here?{" "}
-        <AuthTextLink href={createAccountHref}>Create an account</AuthTextLink>
-      </p>
+      <AuthFootnote>
+        New here? <AuthTextLink href={createAccountHref}>Create an account</AuthTextLink>
+      </AuthFootnote>
     </AuthCard>
   );
 }

@@ -34,7 +34,7 @@ function CheckEmailModal({
     >
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-3">
-          <h2 id={titleId} className="font-display text-2xl text-ink sm:text-[28px]">
+          <h2 id={titleId} className="font-display text-2xl text-ink">
             Check your email
           </h2>
           <p className={cn("text-sm/6", messageClassName)}>{message}</p>

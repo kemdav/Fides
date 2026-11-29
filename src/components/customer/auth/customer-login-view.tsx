@@ -53,22 +53,22 @@ export function CustomerLoginView({
 
   return (
     <CustomerAuthShell businessName={tenant.businessName} homeHref={`/${slug}`}>
-      <div className="w-full max-w-[440px]">
-      <CustomerLoginCard
-        // remount on state change so the uncontrolled fields pick up the kept email
-        key={status}
-        plain
-        businessName={tenant.businessName}
-        status={status}
-        email={email}
-        fieldErrors={fieldErrors}
-        onSubmit={handleSubmit}
-        forgotPasswordHref={`/${slug}/forgot-password`}
-        createAccountHref={`/${slug}/register`}
-        // todo(customer-auth): send a new verification email before showing this
-        onResendVerification={() => setStatus("verification-sent")}
-        onBackToSignIn={() => setStatus("default")}
-      />
+      <div className="w-full max-w-md">
+        <CustomerLoginCard
+          // remount on state change so the uncontrolled fields pick up the kept email
+          key={status}
+          plain
+          businessName={tenant.businessName}
+          status={status}
+          email={email}
+          fieldErrors={fieldErrors}
+          onSubmit={handleSubmit}
+          forgotPasswordHref={`/${slug}/forgot-password`}
+          createAccountHref={`/${slug}/register`}
+          // todo(customer-auth): send a new verification email before showing this
+          onResendVerification={() => setStatus("verification-sent")}
+          onBackToSignIn={() => setStatus("default")}
+        />
       </div>
     </CustomerAuthShell>
   );
