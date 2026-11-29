@@ -10,9 +10,10 @@ import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { checkInCodeSchema } from "@/features/check-in/schema";
+import { useOfflineCheckIn } from "@/lib/pwa/use-offline-check-in";
 import { QrCamera } from "./qr-camera";
 
-type Step = "code" | "confirm" | "done";
+type Step = "code" | "confirm" | "queued" | "done";
 
 export function QrCheckInButton({
   tenantId,
@@ -35,6 +36,15 @@ export function QrCheckInButton({
   const hintId = useId();
   const codeInput = useRef<HTMLInputElement>(null);
   const router = useRouter();
+
+  const { online, queueCheckIn, pending: queuedCount } = useOfflineCheckIn(
+    (results) => {
+      // when synced check-ins come back, refresh the page
+      if (results.some((r) => r.success)) {
+        router.refresh();
+      }
+    },
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -68,7 +78,8 @@ export function QrCheckInButton({
     setAppointmentId(null);
   }
 
-  // step 1: verify code and fetch appointment details
+  // step 1: verify code and fetch appointment details (online)
+  // or queue directly (offline)
   async function verifyCode() {
     const parsed = checkInCodeSchema.safeParse(code);
     if (!parsed.success) {
@@ -76,6 +87,22 @@ export function QrCheckInButton({
       return;
     }
 
+    // ── offline path: queue for later ──────────────────────────────────────
+    if (!online) {
+      setPending(true);
+      try {
+        await queueCheckIn(tenantId, parsed.data);
+        setAppointmentId(parsed.data);
+        setStep("queued");
+      } catch {
+        setError("Could not save the check-in. Please try again.");
+      } finally {
+        setPending(false);
+      }
+      return;
+    }
+
+    // ── online path: verify via server action ─────────────────────────────
     setPending(true);
     setError("");
     try {
@@ -119,6 +146,11 @@ export function QrCheckInButton({
       >
         <Icon name="qr-code" className="size-5" />
         QR Check In
+        {queuedCount > 0 && (
+          <span className="ml-1 inline-flex size-5 items-center justify-center rounded-full bg-warn-bg text-xs font-bold text-body">
+            {queuedCount}
+          </span>
+        )}
       </Button>
       {open && step === "confirm" && appointmentId ? (
         <AppointmentDetailsModal
@@ -137,7 +169,7 @@ export function QrCheckInButton({
             <span className="grid size-10 place-items-center rounded-full bg-danger-bg text-danger-dark">
               <Icon name="alert" className="size-5" />
             </span>
-            <h2 id={errorTitleId} className="font-display text-2xl text-ink">Couldn’t check in</h2>
+            <h2 id={errorTitleId} className="font-display text-2xl text-ink">Couldn't check in</h2>
             <p className="text-sm text-muted">{error}</p>
             <div className="flex justify-end pt-1">
               <Button variant="brand" size="dialog" onClick={() => setError("")}>Back to Check In</Button>
@@ -163,7 +195,9 @@ export function QrCheckInButton({
               </h2>
               {step === "code" && (
                 <p className="mt-1 text-xs text-muted">
-                  Scan the QR code or type the check-in code.
+                  {online
+                    ? "Scan the QR code or type the check-in code."
+                    : "You are offline. Check-ins will sync when your connection returns."}
                 </p>
               )}
             </div>
@@ -179,6 +213,17 @@ export function QrCheckInButton({
             </Button>
           </header>
 
+          {/* ── offline banner ──────────────────────────────────────────── */}
+          {!online && step === "code" && (
+            <div className="mb-4 flex items-start gap-3 rounded-lg bg-warn-bg/60 p-3">
+              <Icon name="alert" className="mt-0.5 size-4 shrink-0 text-body" />
+              <p className="text-sm text-body">
+                You are offline. The check-in will be saved locally and synced automatically
+                once your connection is restored.
+              </p>
+            </div>
+          )}
+
           {/* ── Step 1: Code entry ───────────────────────────────────── */}
           {step === "code" && (
             <form
@@ -189,16 +234,16 @@ export function QrCheckInButton({
                 if (!pending) void verifyCode();
               }}
             >
-              {cameraMode === "scanning" && <QrCamera onScan={handleScan} />}
+              {cameraMode === "scanning" && online && <QrCamera onScan={handleScan} />}
               {scanned && (
                 <p
                   role="status"
                   className="rounded-lg bg-success/10 p-3 text-sm text-ink"
                 >
-                  QR code scanned. Click Verify Code to continue.
+                  QR code scanned. Click {online ? "Verify Code" : "Queue Check In"} to continue.
                 </p>
               )}
-              {cameraMode === "scanning" && (
+              {cameraMode === "scanning" && online && (
                 <div className="flex items-center gap-3">
                   <span className="h-px flex-1 bg-hairline" />
                   <span className="text-xs font-semibold uppercase tracking-wide text-muted">
@@ -241,10 +286,34 @@ export function QrCheckInButton({
                   size="form"
                   disabled={pending || !code.trim()}
                 >
-                  Verify Code
+                  {online ? "Verify Code" : "Queue Check In"}
                 </Button>
               </div>
             </form>
+          )}
+
+          {/* ── Queued (offline) confirmation ──────────────────────────── */}
+          {step === "queued" && (
+            <div className="space-y-4">
+              <div className="flex items-start gap-3 rounded-lg bg-warn-bg/60 p-3">
+                <Icon name="clock" className="mt-0.5 size-4 shrink-0 text-body" />
+                <div className="min-w-0 text-sm text-body">
+                  <p className="font-semibold">Check-in queued</p>
+                  <p className="mt-1">
+                    This check-in has been saved locally and will be automatically synced
+                    when your internet connection returns.
+                  </p>
+                </div>
+              </div>
+              {queuedCount > 0 && (
+                <p className="text-xs text-muted">
+                  {queuedCount} pending check-in{queuedCount === 1 ? "" : "s"} waiting to sync.
+                </p>
+              )}
+              <Button variant="brand" size="form" onClick={reset}>
+                Check in another appointment
+              </Button>
+            </div>
           )}
 
           {step === "done" && (
