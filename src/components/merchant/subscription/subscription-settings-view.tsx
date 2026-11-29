@@ -1,5 +1,9 @@
 "use client";
 
+import { invoicePageAction } from "@/app/actions/subscription";
+import { Pager } from "@/components/ui/pager";
+import { useServerPage } from "@/components/ui/use-server-page";
+
 import * as React from "react";
 import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -62,7 +66,6 @@ interface SubscriptionSettingsViewProps {
   basePath: string;
 }
 
-const INVOICES_PER_PAGE = 5;
 
 const cardClass =
   "rounded-[14px] bg-white p-6 shadow-[0_2px_12px_rgba(36,50,66,0.04)] sm:p-7";
@@ -183,7 +186,8 @@ export function SubscriptionSettingsView({
     tiers,
     usage,
     billingProfile,
-    invoices,
+    latestInvoice,
+    latestUnpaidInvoice,
     canEdit,
     timezone,
   } = data;
@@ -239,6 +243,14 @@ export function SubscriptionSettingsView({
   const [submitting, setSubmitting] = React.useState(false);
   const [modalError, setModalError] = React.useState<string | null>(null);
   const [invoicePage, setInvoicePage] = React.useState(1);
+  const {
+    data: invoiceList,
+    loading: invoicesLoading,
+    error: invoicesError,
+  } = useServerPage(initialData.invoicePage, { tenantId: data.tenantId, page: invoicePage }, invoicePageAction, {
+    revision: initialData,
+  });
+  const invoices = invoiceList.rows;
 
   // Derived dates & labels
   const { nextStartIso, nextEndIso } = getNextCycleBounds(
@@ -309,22 +321,6 @@ export function SubscriptionSettingsView({
   const includedFeatures = FEATURE_CATALOG.filter(
     (item) => currentTier?.features[item.key],
   );
-
-  // Invoices pagination
-  const totalPages = Math.max(
-    1,
-    Math.ceil(invoices.length / INVOICES_PER_PAGE),
-  );
-  const safePage = Math.min(invoicePage, totalPages);
-  const pagedInvoices = invoices.slice(
-    (safePage - 1) * INVOICES_PER_PAGE,
-    safePage * INVOICES_PER_PAGE,
-  );
-  const latestInvoice = invoices[0] ?? null;
-  const latestUnpaidInvoice =
-    invoices.find(
-      (inv) => inv.status === "overdue" || inv.status === "unpaid",
-    ) ?? latestInvoice;
 
   // Action handlers
   const handleOpenChangePlan = () => {
@@ -1045,7 +1041,12 @@ export function SubscriptionSettingsView({
               </>
             )}
 
-            {invoices.length === 0 ? (
+            {invoicesError ? (
+              <p role="alert" className="mb-3 rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">
+                {invoicesError}
+              </p>
+            ) : null}
+            {invoiceList.total === 0 ? (
               <EmptyState compact title="No invoices yet" description="Subscription invoices and bank transfer payment records will appear here once issued." />
             ) : (
               <>
@@ -1067,7 +1068,7 @@ export function SubscriptionSettingsView({
                       </tr>
                     </thead>
                     <tbody>
-                      {pagedInvoices.map((inv) => {
+                      {invoices.map((inv) => {
                         const statusLabel =
                           inv.status.charAt(0).toUpperCase() +
                           inv.status.slice(1);
@@ -1141,30 +1142,10 @@ export function SubscriptionSettingsView({
                 {/* Pagination Footer */}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-2 text-[12px] text-muted">
                   <p>
-                    Showing {pagedInvoices.length}{" "}
-                    {pagedInvoices.length === 1 ? "invoice" : "invoices"} ·
-                    Amounts in PHP
+                    Showing {invoices.length} of {invoiceList.total} · Amounts in PHP
+                    {invoicesLoading ? " · Loading…" : ""}
                   </p>
-                  <div className="flex w-full items-center gap-3 sm:w-auto">
-                    <button
-                      type="button"
-                      disabled={safePage <= 1}
-                      onClick={() => setInvoicePage((p) => Math.max(1, p - 1))}
-                      className={buttonClasses({ variant: "outline", size: "md", className: "min-w-0 flex-1 sm:min-w-[110px] sm:flex-none" })}
-                    >
-                      Previous
-                    </button>
-                    <button
-                      type="button"
-                      disabled={safePage >= totalPages}
-                      onClick={() =>
-                        setInvoicePage((p) => Math.min(totalPages, p + 1))
-                      }
-                      className={buttonClasses({ variant: "outline", size: "md", className: "min-w-0 flex-1 sm:min-w-[110px] sm:flex-none" })}
-                    >
-                      Next
-                    </button>
-                  </div>
+                  <Pager page={invoiceList.page} pages={invoiceList.pages} disabled={invoicesLoading} onPage={setInvoicePage} />
                 </div>
               </>
             )}

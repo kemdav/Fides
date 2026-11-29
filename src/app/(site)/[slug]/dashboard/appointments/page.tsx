@@ -1,22 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import {
-  AppointmentsView,
-  type AppointmentItem,
-} from "@/components/merchant/appointments/appointments-view";
+import { AppointmentsView } from "@/components/merchant/appointments/appointments-view";
+import { loadAppointmentCounts, loadAppointmentPage, resolveScope } from "@/features/appointments/service";
 import { createClient } from "@/lib/supabase/server";
 import { getAppointmentBookingOptions } from "@/lib/merchant/appointment-booking-options";
-import { getActiveStaffForProfile } from "@/lib/merchant/staff-profile";
-import {
-  formatTimeManila,
-  getManilaDateKey,
-  getManilaTodayKey,
-  mapDbSourceToUi,
-  mapDbStatusToUi,
-  resolveCustomerName,
-  resolveServiceName,
-  resolveStaffName,
-} from "@/lib/date-utils";
 
 interface MerchantAppointmentsPageProps {
   params: Promise<{ slug: string }>;
@@ -104,118 +91,18 @@ export default async function MerchantAppointmentsPage({
       ? "Business owner"
       : userRole.charAt(0).toUpperCase() + userRole.slice(1);
 
-  const ownStaff =
-    userRole === "staff"
-      ? await getActiveStaffForProfile(tenant.id, user.id)
-      : null;
-  const staffId = userRole === "staff" ? ownStaff?.id : requestedStaffId;
-  const tenantId = tenant.id;
-  const appointmentQuery = () =>
-    supabase
-      .from("appointments")
-      .select(
-        `
-      id,
-      starts_at,
-      ends_at,
-      source,
-      status,
-      total_cents,
-      notes,
-      customers (id, full_name, email, phone),
-      staff_members (id, full_name),
-      appointment_services (
-        price_cents,
-        duration_minutes,
-        services (id, name)
-      ),
-      assigned:appointment_services()
-    `,
-      )
-      .eq("tenant_id", tenantId)
-      .order("starts_at", { ascending: true })
-      .order("id");
-  function scopedQuery() {
-    const query = appointmentQuery();
-    if (staffId)
-      query
-        .eq("assigned.staff_id", staffId)
-        .or(`staff_id.eq.${staffId},assigned.not.is.null`);
-    return query;
-  }
-  async function loadAppointments() {
-    if (userRole !== "staff") {
-      const { data, error } = await scopedQuery();
-      if (error) throw error;
-      return data;
-    }
-    const rows: NonNullable<
-      Awaited<ReturnType<typeof appointmentQuery>>["data"]
-    > = [];
-    if (!ownStaff) return rows;
-    const pageSize = 500;
-    for (let offset = 0; ; offset += pageSize) {
-      const { data, error } = await scopedQuery().range(
-        offset,
-        offset + pageSize - 1,
-      );
-      if (error) throw error;
-      rows.push(...data);
-      if (data.length < pageSize) return rows;
-    }
-  }
-  const [appointments, { data: focus }] = await Promise.all([
-    loadAppointments(),
-    userRole !== "staff" && staffId
-      ? supabase
-          .from("staff_members")
-          .select("full_name")
-          .eq("tenant_id", tenant.id)
-          .eq("id", staffId)
-          .maybeSingle()
-      : { data: ownStaff },
+  const viewer = { tenantId: tenant.id, userId: user.id, role: userRole };
+  const scope = await resolveScope(supabase, viewer, requestedStaffId ?? null);
+  const [initialPage, counts, { services: serviceOptions, staff: staffOptions }] = await Promise.all([
+    loadAppointmentPage(supabase, viewer, scope, { query: "", status: "All", when: "upcoming", page: 1 }),
+    loadAppointmentCounts(supabase, viewer, scope),
+    getAppointmentBookingOptions(supabase, tenant.id),
   ]);
-
-  const { services: serviceOptions, staff: staffOptions } =
-    await getAppointmentBookingOptions(supabase, tenant.id);
-
-  const todayManilaKey = getManilaTodayKey();
-
-  const todayAppointments = appointments.filter(
-    (appt) => getManilaDateKey(appt.starts_at) === todayManilaKey,
-  );
-
-  // KPI Calculations in Asia/Manila context
-  const todayCount = todayAppointments.length;
-  const awaitingCount = appointments.filter(
-    (appt) => appt.status === "pending_approval",
-  ).length;
-  const checkedInCount = todayAppointments.filter((appt) =>
-    ["checked_in", "in_service"].includes(appt.status),
-  ).length;
-  const completedTodayCount = todayAppointments.filter(
-    (appt) => appt.status === "completed",
-  ).length;
-
-  // Map to UI AppointmentItem format
-  const initialItems: AppointmentItem[] = appointments.map((appt) => ({
-    id: appt.id,
-    time: formatTimeManila(appt.starts_at),
-    customer: resolveCustomerName(
-      appt.customers,
-      userRole === "staff" ? null : appt.notes,
-    ),
-    service: resolveServiceName(appt.appointment_services),
-    staff: focus?.full_name ?? resolveStaffName(appt.staff_members),
-    source: mapDbSourceToUi(appt.source),
-    status: mapDbStatusToUi(appt.status),
-    startsAt: appt.starts_at,
-    staffScheduleMatch: Boolean(staffId && userRole !== "staff"),
-  }));
 
   return (
     <AppointmentsView
-      key={staffId ?? "all"}
+      key={scope?.staffId ?? "all"}
+      staffId={scope?.staffId ?? null}
       businessName={tenant.name}
       userName={
         profile?.full_name?.trim() || user.email?.split("@")[0] || "Merchant"
@@ -224,16 +111,16 @@ export default async function MerchantAppointmentsPage({
       userRole={formattedRole}
       tenantId={tenant.id}
       basePath={`/${slug}`}
-      todayCount={todayCount}
-      awaitingCount={awaitingCount}
-      checkedInCount={checkedInCount}
-      completedTodayCount={completedTodayCount}
-      initialItems={initialItems}
+      todayCount={counts.today}
+      awaitingCount={counts.awaiting}
+      checkedInCount={counts.checkedIn}
+      completedTodayCount={counts.completedToday}
+      initialPage={initialPage}
       services={serviceOptions}
       staff={staffOptions}
       focusedStaffName={
-        userRole !== "staff" && staffId
-          ? (focus?.full_name ?? "Selected staff member")
+        userRole !== "staff" && scope?.staffId
+          ? (scope.staffName ?? "Selected staff member")
           : undefined
       }
     />

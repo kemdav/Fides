@@ -3,6 +3,11 @@
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { loadInvoicePage, loadLatestUnpaidInvoice } from "@/features/billing/invoices";
+import { logError } from "@/lib/log";
+import type { Paged } from "@/lib/paging";
+import { fail, ok, type ActionResult } from "@/lib/result";
+import { z } from "zod";
 import {
   ALLOWED_RECEIPT_MIME_TYPES,
   MAX_RECEIPT_FILE_BYTES,
@@ -15,11 +20,7 @@ import {
   tenantActionSchema,
 } from "@/lib/validations/subscription";
 import type {
-  InvoiceKind,
-  InvoiceStatus,
-  PaymentSubmissionStatus,
   SubscriptionInvoice,
-  SubscriptionPaymentSubmission,
   SubscriptionTierCode,
   SubscriptionTierOption,
   SubscriptionWorkspaceData,
@@ -29,6 +30,8 @@ import type {
 export type SubscriptionActionResult<T = unknown> =
   | { success: true; message: string; data?: T }
   | { success: false; error: string; fieldErrors?: Record<string, string> };
+
+const invoicePageInput = z.strictObject({ tenantId: z.guid(), page: z.number().int().min(1).max(100000) });
 
 interface ResolvedAccess {
   userId: string;
@@ -56,40 +59,6 @@ interface RawTierFeatureRow {
   feature_key: string;
   enabled: boolean;
   limit_value: number | null;
-}
-
-interface RawInvoiceRow {
-  id: string;
-  invoice_number: string;
-  invoice_kind: InvoiceKind;
-  tier_name: string;
-  billing_period_start: string;
-  billing_period_end: string;
-  issued_at: string;
-  due_at: string;
-  paid_at: string | null;
-  subtotal_cents: number;
-  vat_cents: number;
-  total_cents: number;
-  amount_paid_cents: number;
-  status: InvoiceStatus;
-  billed_to_name: string;
-  billed_to_address: string;
-  billed_to_tin: string | null;
-  billed_to_branch: string | null;
-  billed_to_email: string;
-}
-
-interface RawPaymentSubmissionRow {
-  id: string;
-  invoice_id: string;
-  bank_transfer_reference: string;
-  transfer_date: string;
-  amount_cents: number;
-  receipt_storage_path: string | null;
-  receipt_file_name: string | null;
-  status: PaymentSubmissionStatus;
-  submitted_at: string;
 }
 
 function asUntypedClient(
@@ -336,7 +305,7 @@ export async function getSubscriptionWorkspaceAction(
     p_tenant_id: access.tenantId,
   });
 
-  const [tiersRes, featuresRes, subRes, billingRes, invoicesRes, submissionsRes] =
+  const [tiersRes, featuresRes, subRes, billingRes, invoicePage, unpaidInvoice] =
     await Promise.all([
       client
         .from("subscription_tiers")
@@ -362,20 +331,8 @@ export async function getSubscriptionWorkspaceAction(
         )
         .eq("tenant_id", access.tenantId)
         .maybeSingle(),
-      client
-        .from("subscription_invoices")
-        .select(
-          "id, invoice_number, invoice_kind, tier_name, billing_period_start, billing_period_end, issued_at, due_at, paid_at, subtotal_cents, vat_cents, total_cents, amount_paid_cents, status, billed_to_name, billed_to_address, billed_to_tin, billed_to_branch, billed_to_email"
-        )
-        .eq("tenant_id", access.tenantId)
-        .order("issued_at", { ascending: false }),
-      client
-        .from("subscription_payment_submissions")
-        .select(
-          "id, invoice_id, bank_transfer_reference, transfer_date, amount_cents, receipt_storage_path, receipt_file_name, status, submitted_at"
-        )
-        .eq("tenant_id", access.tenantId)
-        .order("submitted_at", { ascending: false }),
+      loadInvoicePage(supabase, access.tenantId, 1),
+      loadLatestUnpaidInvoice(supabase, access.tenantId),
     ]);
 
   if (tiersRes.error || !tiersRes.data) {
@@ -427,49 +384,6 @@ export async function getSubscriptionWorkspaceAction(
     updatedAt: billingRow?.updated_at ?? null,
   };
 
-  const latestSubmissionByInvoice = new Map<string, SubscriptionPaymentSubmission>();
-  for (const row of (submissionsRes.data ?? []) as RawPaymentSubmissionRow[]) {
-    if (!latestSubmissionByInvoice.has(row.invoice_id)) {
-      latestSubmissionByInvoice.set(row.invoice_id, {
-        id: row.id,
-        invoiceId: row.invoice_id,
-        bankTransferReference: row.bank_transfer_reference,
-        transferDate: row.transfer_date,
-        amountCents: row.amount_cents,
-        receiptStoragePath: row.receipt_storage_path,
-        receiptFileName: row.receipt_file_name,
-        status: row.status,
-        submittedAt: row.submitted_at,
-      });
-    }
-  }
-
-  const invoices: SubscriptionInvoice[] = ((invoicesRes.data ?? []) as RawInvoiceRow[]).map(
-    (inv) => ({
-      id: inv.id,
-      invoiceNumber: inv.invoice_number,
-      invoiceKind: inv.invoice_kind,
-      tierName: inv.tier_name,
-      billingPeriodStart: inv.billing_period_start,
-      billingPeriodEnd: inv.billing_period_end,
-      issuedAt: inv.issued_at,
-      dueAt: inv.due_at,
-      paidAt: inv.paid_at,
-      subtotalCents: inv.subtotal_cents,
-      vatCents: inv.vat_cents,
-      totalCents: inv.total_cents,
-      amountPaidCents: inv.amount_paid_cents,
-      balanceDueCents: Math.max(0, inv.total_cents - inv.amount_paid_cents),
-      status: inv.status,
-      billedToName: inv.billed_to_name,
-      billedToAddress: inv.billed_to_address,
-      billedToTin: inv.billed_to_tin,
-      billedToBranch: inv.billed_to_branch,
-      billedToEmail: inv.billed_to_email,
-      latestPaymentSubmission: latestSubmissionByInvoice.get(inv.id) ?? null,
-    })
-  );
-
   return {
     success: true,
     message: "Loaded subscription workspace.",
@@ -519,9 +433,24 @@ export async function getSubscriptionWorkspaceAction(
         province: billingProfile.province,
         postalCode: billingProfile.postalCode,
       },
-      invoices,
+      invoicePage,
+      latestInvoice: invoicePage.rows[0] ?? null,
+      latestUnpaidInvoice: unpaidInvoice ?? invoicePage.rows[0] ?? null,
     },
   };
+}
+
+export async function invoicePageAction(input: unknown): Promise<ActionResult<Paged<SubscriptionInvoice>>> {
+  const parsed = invoicePageInput.safeParse(input);
+  if (!parsed.success) return fail("VALIDATION", "Choose a page of invoices.");
+  try {
+    const resolved = await resolveTenantAccess(parsed.data.tenantId);
+    if (!resolved.success) return fail("FORBIDDEN", resolved.error);
+    return ok(await loadInvoicePage(resolved.supabase, resolved.access.tenantId, parsed.data.page));
+  } catch (error) {
+    logError("billing.invoices", error);
+    return fail("INTERNAL", "Invoices could not be loaded.");
+  }
 }
 
 export async function schedulePlanChangeAction(input: {

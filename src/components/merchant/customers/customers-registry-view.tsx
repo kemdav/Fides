@@ -10,7 +10,7 @@ import { Surface } from "@/components/admin/primitives";
 import {
   cancelCustomerInviteAction,
   createCustomerAction,
-  getCustomerRegistryAction,
+  customerPageAction,
   sendCustomerInviteAction,
   setCustomerArchivedAction,
   updateCustomerAction,
@@ -31,12 +31,13 @@ import {
 import { formatPesoCents, formatShortDate } from "./customer-formatters";
 import { Icon } from "@/components/admin/icon";
 import { SearchField, SelectField, type SelectOption } from "@/components/ui";
-import { buttonClasses } from "@/components/ui/button";
+
 import { EmptyState } from "@/components/ui/empty-state";
 import { MetricGrid } from "@/components/ui/metric-grid";
 import { StackTable } from "@/components/ui/stack-table";
-
-const PAGE_SIZE = 10;
+import { Pager } from "@/components/ui/pager";
+import { Spinner } from "@/components/ui/spinner";
+import { useServerPage } from "@/components/ui/use-server-page";
 
 const customerFilterOptions: SelectOption<CustomerFilterOption>[] = [
   { value: "all", label: "Filter: All active" },
@@ -97,8 +98,7 @@ export function CustomersRegistryView({
   basePath = "",
 }: CustomersRegistryViewProps) {
   const router = useRouter();
-  const [data, setData] =
-    React.useState<CustomerRegistryWorkspaceData>(initialData);
+  const data = initialData;
   const [search, setSearch] = React.useState("");
   const [filter, setFilter] = React.useState<CustomerFilterOption>("all");
   const [page, setPage] = React.useState(1);
@@ -123,12 +123,15 @@ export function CustomersRegistryView({
     deliveryWarning?: string | null;
   } | null>(null);
 
-  const refreshRegistry = React.useCallback(async () => {
-    const res = await getCustomerRegistryAction(data.meta.tenantId);
-    if (res.success && res.data) {
-      setData(res.data);
-    }
-  }, [data.meta.tenantId]);
+  const {
+    data: listed,
+    loading,
+    error: listError,
+  } = useServerPage(initialData.page, { tenantId: data.meta.tenantId, query: search, filter, page }, customerPageAction, {
+    revision: initialData,
+  });
+  // the server renders the figures again, which also reloads the list
+  const refreshRegistry = React.useCallback(() => router.refresh(), [router]);
 
   React.useEffect(() => {
     if (!openMenuId) return;
@@ -137,52 +140,7 @@ export function CustomersRegistryView({
     return () => window.removeEventListener("click", handleOutsideClick);
   }, [openMenuId]);
 
-  const filteredCustomers = React.useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return data.customers.filter((item) => {
-      if (filter === "archived") {
-        if (!item.archivedAt) return false;
-      } else {
-        if (item.archivedAt) return false;
-        if (filter === "registered" && item.accountType !== "registered") {
-          return false;
-        }
-        if (filter === "walk_in" && item.accountType !== "walk_in") {
-          return false;
-        }
-        if (filter === "invite_sent" && item.inviteStatus !== "invite_sent") {
-          return false;
-        }
-        if (
-          filter === "invite_not_sent" &&
-          item.inviteStatus !== "invite_not_sent"
-        ) {
-          return false;
-        }
-        if (
-          filter === "invite_expired" &&
-          item.inviteStatus !== "invite_expired"
-        ) {
-          return false;
-        }
-      }
-
-      if (!q) return true;
-      return (
-        item.fullName.toLowerCase().includes(q) ||
-        (item.email?.toLowerCase().includes(q) ?? false) ||
-        (item.phone?.toLowerCase().includes(q) ?? false)
-      );
-    });
-  }, [data.customers, search, filter]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredCustomers.length / PAGE_SIZE),
-  );
-  const safePage = Math.min(page, totalPages);
-  const startIndex = (safePage - 1) * PAGE_SIZE;
-  const pageItems = filteredCustomers.slice(startIndex, startIndex + PAGE_SIZE);
+  const pageItems = listed.rows;
 
   const handleAddCustomer = async (input: CreateCustomerInput) => {
     const res = await createCustomerAction(data.meta.tenantId, input);
@@ -190,7 +148,7 @@ export function CustomersRegistryView({
       return { ok: false, error: res.error, fieldErrors: res.fieldErrors };
     }
     setShowAddModal(false);
-    await refreshRegistry();
+    refreshRegistry();
     setStatusModal({
       title: "Customer added",
       description: res.data?.inviteSent
@@ -213,7 +171,7 @@ export function CustomersRegistryView({
       return { ok: false, error: res.error, fieldErrors: res.fieldErrors };
     }
     setEditingCustomer(null);
-    await refreshRegistry();
+    refreshRegistry();
     setStatusModal({
       title: "Customer changes saved",
       description: "Contact details and account preferences were saved.",
@@ -234,7 +192,7 @@ export function CustomersRegistryView({
         return;
       }
       setResendingCustomer(null);
-      await refreshRegistry();
+      refreshRegistry();
       setStatusModal({
         title: "Invitation sent",
         description: "The invite link has been sent successfully.",
@@ -260,7 +218,7 @@ export function CustomersRegistryView({
         return;
       }
       setCancelingCustomer(null);
-      await refreshRegistry();
+      refreshRegistry();
       setStatusModal({
         title: "Invitation canceled",
         description: "The invite link has been canceled successfully.",
@@ -287,7 +245,7 @@ export function CustomersRegistryView({
         return;
       }
       setArchivingCustomer(null);
-      await refreshRegistry();
+      refreshRegistry();
       setStatusModal({
         title: archive ? "Customer archived" : "Customer restored",
         description: archive
@@ -331,6 +289,12 @@ export function CustomersRegistryView({
             <span>Add customer</span>
           </Button>
         </header>
+
+        {listError && (
+          <p role="alert" className="rounded-xl border border-danger/30 bg-danger-bg px-4 py-3 text-sm font-medium text-danger-dark">
+            {listError}
+          </p>
+        )}
 
         {errorBanner && (
           <div
@@ -385,6 +349,7 @@ export function CustomersRegistryView({
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
               <SearchField
                 value={search}
+                maxLength={80}
                 onChange={(e) => {
                   setSearch(e.target.value);
                   setPage(1);
@@ -409,7 +374,7 @@ export function CustomersRegistryView({
           </div>
 
           {/* Table */}
-          <div className="overflow-x-auto">
+          <div aria-busy={loading} className={loading ? "overflow-x-auto opacity-60" : "overflow-x-auto"}>
             <StackTable className="w-full min-w-[780px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-mist text-xs font-semibold uppercase tracking-wide text-subtle">
@@ -599,36 +564,17 @@ export function CustomersRegistryView({
 
           {/* Pagination Footer */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-mist px-6 py-3.5 text-xs text-subtle">
-            <span>
-              {filteredCustomers.length === 0
-                ? "Showing 0 of 0"
-                : `Showing ${startIndex + 1}–${Math.min(
-                    startIndex + PAGE_SIZE,
-                    filteredCustomers.length,
-                  )} of ${filteredCustomers.length}`}
+            <span className="flex items-center gap-2">
+              Showing {pageItems.length} of {listed.total.toLocaleString()}
+              {loading ? (
+                <span role="status" className="flex items-center">
+                  <Spinner className="size-4 text-burnt" />
+                  <span className="sr-only">Loading…</span>
+                </span>
+              ) : null}
             </span>
 
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                disabled={safePage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className={buttonClasses({ variant: "outline", size: "sm" })}
-              >
-                Previous
-              </button>
-              <span>
-                Page {safePage} of {totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={safePage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className={buttonClasses({ variant: "outline", size: "sm" })}
-              >
-                Next
-              </button>
-            </div>
+            <Pager page={listed.page} pages={listed.pages} disabled={loading} onPage={setPage} />
           </div>
         </Surface>
       </main>

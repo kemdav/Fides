@@ -15,11 +15,9 @@ import {
 import { updateAppointmentStatusAction } from "@/app/actions/appointments";
 import {
   NewAppointmentModal,
-  type NewAppointmentResult,
 } from "@/components/merchant/new-appointment-modal";
 import {
   WalkInModal,
-  type WalkInResult,
 } from "@/components/merchant/walk-in-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AppointmentStatusPill, statusText } from "@/components/merchant/appointment-status-pill";
@@ -31,25 +29,21 @@ import { SearchField } from "@/components/ui/search-field";
 import { SelectField } from "@/components/ui/select-field";
 import { statusFilterOptions } from "@/components/merchant/appointment-filter-options";
 import { MetricGrid } from "@/components/ui/metric-grid";
+import { Pager } from "@/components/ui/pager";
+import { Spinner } from "@/components/ui/spinner";
+import { useServerPage } from "@/components/ui/use-server-page";
+import { appointmentCalendarAction, appointmentPageAction } from "@/app/actions/appointment-list";
+import {
+  whenOptions,
+  type AppointmentItem,
+  type AppointmentPage,
+  type AppointmentStatusFilter,
+  type AppointmentWhen,
+  type CalendarData,
+} from "@/features/appointments/model";
 import { StackTable } from "@/components/ui/stack-table";
 
-export interface AppointmentItem {
-  id: string;
-  time: string;
-  customer: string;
-  service: string;
-  staff: string;
-  source: "Online" | "Walk-In";
-  status:
-    | "Confirmed"
-    | "Check In"
-    | "Pending approval"
-    | "In service"
-    | "Completed"
-    | "Cancelled";
-  startsAt?: string;
-  staffScheduleMatch?: boolean;
-}
+export type { AppointmentItem };
 
 interface AppointmentsViewProps {
   businessName?: string;
@@ -61,7 +55,9 @@ interface AppointmentsViewProps {
   awaitingCount?: number;
   checkedInCount?: number;
   completedTodayCount?: number;
-  initialItems?: AppointmentItem[];
+  initialPage?: AppointmentPage;
+  /** the schedule being shown, null for everyone's */
+  staffId?: string | null;
   focusedStaffName?: string;
   basePath?: string;
   services?: AppointmentServiceOption[];
@@ -183,7 +179,8 @@ const HOURS = Array.from(
 
 // ─── component ──────────────────────────────────────────────────────────────
 
-const EMPTY_ITEMS: AppointmentItem[] = [];
+const EMPTY_PAGE: AppointmentPage = { rows: [], total: 0, page: 1, pages: 1 };
+const EMPTY_CALENDAR: CalendarData = { rows: [], partial: false };
 
 export function AppointmentsView({
   businessName = "Bella Vita",
@@ -195,7 +192,8 @@ export function AppointmentsView({
   awaitingCount = 0,
   checkedInCount = 0,
   completedTodayCount = 0,
-  initialItems = EMPTY_ITEMS,
+  initialPage = EMPTY_PAGE,
+  staffId = null,
   focusedStaffName,
   basePath = "",
   services,
@@ -203,16 +201,10 @@ export function AppointmentsView({
 }: AppointmentsViewProps) {
   const router = useRouter();
   const canManage = canManageBookings(workspaceRoleFromLabel(userRole));
-  const [items, setItems] = React.useState<AppointmentItem[]>(initialItems);
-  const [prevInitialItems, setPrevInitialItems] =
-    React.useState<AppointmentItem[]>(initialItems);
-  if (initialItems !== prevInitialItems) {
-    setPrevInitialItems(initialItems);
-    setItems(initialItems);
-  }
-
   const [searchQuery, setSearchQuery] = React.useState("");
-  const [filterStatus, setFilterStatus] = React.useState<string>("All");
+  const [filterStatus, setFilterStatus] = React.useState<AppointmentStatusFilter>("All");
+  const [when, setWhen] = React.useState<AppointmentWhen>("upcoming");
+  const [page, setPage] = React.useState(1);
   const [viewMode, setViewMode] = React.useState<"list" | "calendar">("list");
   const [calSubView, setCalSubView] = React.useState<
     "day" | "week" | "resources"
@@ -238,23 +230,41 @@ export function AppointmentsView({
     setTimeout(() => setToastMessage(null), 2500);
   };
 
-  const filtered = items.filter((item) => {
-    const matchesSearch =
-      !searchQuery ||
-      item.customer.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.service.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.staff.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus =
-      filterStatus === "All" || item.status === filterStatus;
-    return matchesSearch && matchesStatus;
-  });
-
   // ── week navigation ──────────────────────────────────────────────────────
   const weekDates = React.useMemo(
     () => getWeekRange(calendarAnchor),
     [calendarAnchor],
   );
   const weekLabel = formatWeekLabel(weekDates);
+
+  // ── data ─────────────────────────────────────────────────────────────────
+  const scope = { tenantId: tenantId ?? "", staffId, query: searchQuery, status: filterStatus };
+  const list = useServerPage(initialPage, { ...scope, when, page }, appointmentPageAction, {
+    enabled: Boolean(tenantId),
+    revision: initialPage,
+  });
+  const weekStart = new Date(weekDates[0]);
+  weekStart.setHours(0, 0, 0, 0);
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekEnd.getDate() + 7);
+  // the calendar only ever loads the week on screen
+  const calendar = useServerPage(
+    EMPTY_CALENDAR,
+    { ...scope, from: weekStart.toISOString(), to: weekEnd.toISOString() },
+    appointmentCalendarAction,
+    { enabled: Boolean(tenantId) && viewMode === "calendar", fetchOnMount: true, revision: initialPage }
+  );
+  const shown = viewMode === "calendar" ? calendar : list;
+  const source = shown.data.rows;
+
+  // a status chosen here shows at once, until fresh rows arrive
+  const [overrides, setOverrides] = React.useState<Record<string, AppointmentItem["status"]>>({});
+  const [overridden, setOverridden] = React.useState(source);
+  if (source !== overridden) {
+    setOverridden(source);
+    setOverrides({});
+  }
+  const filtered = source.map((item) => (overrides[item.id] ? { ...item, status: overrides[item.id] } : item));
 
   const shiftWeek = (dir: -1 | 1) => {
     setCalendarAnchor((prev) => {
@@ -290,12 +300,8 @@ export function AppointmentsView({
     newStatus: AppointmentItem["status"],
   ) => {
     setPopoverItem(null);
-    const prevItems = items;
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: newStatus } : item,
-      ),
-    );
+    const previous = overrides;
+    setOverrides({ ...previous, [id]: newStatus });
     try {
       const res = await updateAppointmentStatusAction({
         appointmentId: id,
@@ -303,13 +309,13 @@ export function AppointmentsView({
         tenantIdParam: tenantId,
       });
       if (!res.success) {
-        setItems(prevItems);
+        setOverrides(previous);
         showToast(res.error || "Failed to update.");
         return;
       }
       router.refresh();
     } catch (err: unknown) {
-      setItems(prevItems);
+      setOverrides(previous);
       showToast(err instanceof Error ? err.message : "Failed to update.");
     }
   };
@@ -318,8 +324,8 @@ export function AppointmentsView({
     if (!cancelTarget) return;
     const target = cancelTarget;
     setCancelTarget(null);
-    const prevItems = items;
-    setItems((prev) => prev.filter((item) => item.id !== target.id));
+    const previous = overrides;
+    setOverrides({ ...previous, [target.id]: "Cancelled" });
     try {
       const res = await updateAppointmentStatusAction({
         appointmentId: target.id,
@@ -327,13 +333,13 @@ export function AppointmentsView({
         tenantIdParam: tenantId,
       });
       if (!res.success) {
-        setItems(prevItems);
+        setOverrides(previous);
         showToast(res.error || "Failed to cancel.");
         return;
       }
       router.refresh();
     } catch (err: unknown) {
-      setItems(prevItems);
+      setOverrides(previous);
       showToast(err instanceof Error ? err.message : "Failed to cancel.");
     }
   };
@@ -467,7 +473,7 @@ export function AppointmentsView({
                   </h2>
                 </div>
                 <span className="inline-flex items-center rounded-md bg-mist px-2 py-1 text-xs font-semibold leading-[18px] text-ink">
-                  {items.length} appointments
+                  {viewMode === "calendar" ? `${filtered.length} this week` : `${list.data.total.toLocaleString()} appointments`}
                 </span>
               </div>
 
@@ -477,8 +483,26 @@ export function AppointmentsView({
                   placeholder="Search customer or service"
                   aria-label="Search appointments"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  maxLength={80}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setPage(1);
+                  }}
                 />
+
+                {viewMode === "list" && (
+                  <SelectField
+                    ariaLabel="Filter appointments by date"
+                    compact
+                    className="w-full sm:w-40"
+                    value={when}
+                    options={[...whenOptions]}
+                    onChange={(value) => {
+                      setWhen(value);
+                      setPage(1);
+                    }}
+                  />
+                )}
 
                 <SelectField
                   ariaLabel="Filter appointments by status"
@@ -486,7 +510,10 @@ export function AppointmentsView({
                   className="w-full sm:w-52"
                   value={filterStatus}
                   options={statusFilterOptions}
-                  onChange={setFilterStatus}
+                  onChange={(value) => {
+                    setFilterStatus(value as AppointmentStatusFilter);
+                    setPage(1);
+                  }}
                 />
 
                 {/* View toggle — ICON buttons */}
@@ -528,6 +555,23 @@ export function AppointmentsView({
                 </div>
               </div>
             </div>
+
+            {shown.error ? (
+              <p role="alert" className="mx-4 mt-3 rounded-lg bg-danger-bg p-3 text-sm text-danger-dark sm:mx-6">
+                {shown.error}
+              </p>
+            ) : null}
+            {viewMode === "calendar" && calendar.data.partial ? (
+              <p role="status" className="mx-4 mt-3 rounded-lg bg-warn-bg p-3 text-sm text-warn-fg sm:mx-6">
+                This week has more bookings than the calendar can show. Use the list view to see them all.
+              </p>
+            ) : null}
+            {shown.loading ? (
+              <p role="status" className="flex items-center gap-2 px-4 pt-3 text-xs text-muted sm:px-6">
+                <Spinner className="size-4 text-burnt" />
+                Loading…
+              </p>
+            ) : null}
 
             {/* ═══════════════════════════════════════════════════════════════
                 CALENDAR VIEW
@@ -1169,7 +1213,7 @@ export function AppointmentsView({
                                   {row.customer}
                                 </p>
                                 <p className="mt-1 text-sm text-muted">
-                                  {row.time} · {row.service}
+                                  {row.date} · {row.time} · {row.service}
                                 </p>
                               </div>
                               <AppointmentStatusPill status={row.status} />
@@ -1209,7 +1253,7 @@ export function AppointmentsView({
                     <thead className="bg-mist border-b border-hairline text-subtle font-semibold">
                       <tr>
                         {[
-                          "Time",
+                          "Date & time",
                           "Customer",
                           "Service",
                           "Staff",
@@ -1252,7 +1296,8 @@ export function AppointmentsView({
                             className={row.staffScheduleMatch ? "bg-burnt/5 hover:bg-burnt/10 transition-colors" : "hover:bg-mist transition-colors"}
                           >
                             <td className="px-5 py-3.5 font-medium text-body">
-                              {row.time}
+                              <span className="block whitespace-nowrap">{row.date}</span>
+                              <span className="block text-muted">{row.time}</span>
                             </td>
                             <td className="px-5 py-3.5 font-semibold text-ink">
                               {row.customer}
@@ -1296,9 +1341,10 @@ export function AppointmentsView({
 
                 <div className="p-4 sm:p-6 border-t border-hairline flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
                   <span>
-                    Showing {filtered.length} of {items.length} appointments ·
+                    Showing {filtered.length} of {list.data.total.toLocaleString()} appointments ·
                     All times in Asia/Manila (UTC+8)
                   </span>
+                  <Pager page={list.data.page} pages={list.data.pages} disabled={list.loading} onPage={setPage} />
                 </div>
               </>
             )}
@@ -1329,7 +1375,7 @@ export function AppointmentsView({
             <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
               <div>
                 <span className="text-subtle block">Time</span>
-                <span className="font-medium text-ink">{popoverItem.time}</span>
+                <span className="font-medium text-ink">{popoverItem.date} · {popoverItem.time}</span>
               </div>
               <div>
                 <span className="text-subtle block">Staff</span>
@@ -1436,41 +1482,13 @@ export function AppointmentsView({
         services={services}
         staff={staff}
         onClose={() => setIsNewBookingOpen(false)}
-        onCreated={(result: NewAppointmentResult) => {
-          setItems((prev) => [
-            {
-              id: result.id,
-              time: result.time,
-              customer: result.customer,
-              service: result.service,
-              staff: result.staff,
-              source: result.source,
-              status: "Confirmed",
-              startsAt: result.startsAt,
-            },
-            ...prev,
-          ]);
-        }}
+        onCreated={() => router.refresh()}
       />
       <WalkInModal
         isOpen={isWalkInOpen}
         tenantId={tenantId}
         onClose={() => setIsWalkInOpen(false)}
-        onCreated={(result: WalkInResult) => {
-          setItems((prev) => [
-            {
-              id: result.id,
-              time: result.time,
-              customer: result.customer,
-              service: result.service,
-              staff: result.staff,
-              source: "Walk-In",
-              status: "Confirmed",
-              startsAt: result.startsAt,
-            },
-            ...prev,
-          ]);
-        }}
+        onCreated={() => router.refresh()}
       />
     </div>
   );

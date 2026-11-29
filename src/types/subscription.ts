@@ -153,7 +153,9 @@ export interface SubscriptionWorkspaceData {
   usage: SubscriptionUsageMetrics;
   billingProfile: TenantBillingProfile;
   businessDefaults: BusinessContactDefaults;
-  invoices: SubscriptionInvoice[];
+  invoicePage: { rows: SubscriptionInvoice[]; total: number; page: number; pages: number };
+  latestInvoice: SubscriptionInvoice | null;
+  latestUnpaidInvoice: SubscriptionInvoice | null;
 }
 
 export const SUPPLIER_BILLING_INFO = {
