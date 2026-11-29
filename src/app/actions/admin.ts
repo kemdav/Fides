@@ -9,10 +9,12 @@ import {
   documentLinkInput,
   rejectApplicationInput,
   remindersInput,
+  requestChangesInput,
   saveTierInput,
   tenantAccessInput,
   tierInput,
 } from "@/features/admin/schema";
+import { requestChanges, resendChangesLink } from "@/features/application-updates/service";
 import { adminAction } from "@/lib/admin/action";
 import type { AdminOutcome } from "@/features/admin/run";
 import {
@@ -53,6 +55,16 @@ export async function rejectApplicationAction(input: unknown): Promise<ActionRes
   return adminAction("reject", rejectApplicationInput, input, ({ applicationId, reason }, admin) =>
     decided(rejectApplication(applicationId, reason, admin))
   );
+}
+
+export async function requestChangesAction(input: unknown): Promise<ActionResult<DecisionValue>> {
+  return adminAction("request-changes", requestChangesInput, input, ({ applicationId, documents, note }, admin) =>
+    decided(requestChanges(applicationId, [...new Set(documents)], note || null, admin))
+  );
+}
+
+export async function resendChangesLinkAction(input: unknown): Promise<ActionResult<DecisionValue>> {
+  return adminAction("resend-changes-link", applicationInput, input, ({ applicationId }) => decided(resendChangesLink(applicationId)));
 }
 
 export async function resendApprovalEmailAction(input: unknown): Promise<ActionResult<DecisionValue>> {

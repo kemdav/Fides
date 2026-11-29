@@ -2088,6 +2088,18 @@ type DatabaseCore = {
         Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_slug_base: string; p_trial_days: number }
         Returns: string
       }
+      request_application_changes: {
+        Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_document_types: string[]; p_note: string | null; p_token_hash: string; p_expires_at: string }
+        Returns: undefined
+      }
+      renew_change_link: {
+        Args: { p_application_id: string; p_token_hash: string; p_expires_at: string }
+        Returns: boolean
+      }
+      submit_application_changes: {
+        Args: { p_token_hash: string; p_documents: Json }
+        Returns: string
+      }
       reject_application: {
         Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_reason: string }
         Returns: boolean
@@ -2141,7 +2153,7 @@ type DatabaseCore = {
 
 export type AppRole = DatabaseCore["public"]["Enums"]["app_role"];
 export type TenantStatus = DatabaseCore["public"]["Enums"]["tenant_status"];
-export type ApplicationStatus = "pending" | "approved" | "rejected" | "suspended";
+export type ApplicationStatus = "pending" | "changes_requested" | "approved" | "rejected" | "suspended";
 export type PlanCode = "starter" | "professional" | "business";
 export type ActivityCategory = "verification" | "account" | "pricing";
 
@@ -2167,9 +2179,22 @@ export type AccountApplicationRow = {
   review_notes: string | null;
   approved_at: string | null;
   decided_at: string | null;
+  resubmitted_at: string | null;
   tenant_id: string | null;
   created_at: string;
   updated_at: string;
+};
+
+export type ApplicationChangeRequestRow = {
+  id: string;
+  application_id: string;
+  document_types: string[];
+  note: string | null;
+  token_hash: string;
+  expires_at: string;
+  used_at: string | null;
+  requested_by: string;
+  created_at: string;
 };
 
 export type RejectedAccountRow = {
@@ -2304,6 +2329,7 @@ type AccountTables = {
   registration_email_codes: AccountTable<RegistrationEmailCodeRow>;
   document_types: AccountTable<DocumentTypeRow>;
   application_documents: AccountTable<ApplicationDocumentRow>;
+  application_change_requests: AccountTable<ApplicationChangeRequestRow>;
   admin_activity_log: AccountTable<AdminActivityRow>;
   platform_admins: AccountTable<PlatformAdminRow>;
 };
@@ -2429,7 +2455,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "owner", "receptionist", "staff"],
-      application_status: ["pending", "approved", "rejected", "suspended"],
+      application_status: ["pending", "approved", "rejected", "suspended", "changes_requested"],
       appointment_status: [
         "pending_approval",
         "confirmed",

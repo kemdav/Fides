@@ -8,6 +8,7 @@ export const RESERVED_SUBDOMAINS: ReadonlySet<string> = new Set([
   "www",
   "app",
   "admin",
+  "application-update",
   "api",
   "dashboard",
   "auth",

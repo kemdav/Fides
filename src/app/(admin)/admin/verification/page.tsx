@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { VerificationWorkspace } from "@/components/admin/verification-workspace";
+import { loadReviewQueue } from "@/features/verification/service";
+import { requireAdminPortal } from "@/lib/admin/access";
 
 export const metadata: Metadata = {
   title: "Merchant verification",
@@ -10,7 +12,9 @@ export default async function VerificationPage({
 }: {
   searchParams: Promise<{ submission?: string }>;
 }) {
-  const { submission } = await searchParams;
+  // checked here as well as in the layout: this page reads applicant data
+  await requireAdminPortal();
+  const [{ submission }, data] = await Promise.all([searchParams, loadReviewQueue()]);
 
-  return <VerificationWorkspace initialSelectedId={submission} />;
+  return <VerificationWorkspace data={data} initialSelectedId={submission} />;
 }

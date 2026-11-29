@@ -1,6 +1,6 @@
-import { BUSINESS_DOCUMENTS, businessDocumentsFor, type BusinessDocumentKey } from "./document-requirements";
+import { BUSINESS_DOCUMENTS, businessDocumentsFor, type BusinessDocumentKey } from "./document-requirements.ts";
 
-export { type BusinessDocumentKey } from "./document-requirements";
+export { type BusinessDocumentKey } from "./document-requirements.ts";
 
 export const TRIAL_DAYS = 30;
 export const REGISTRATION_CODE_LENGTH = 6;

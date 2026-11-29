@@ -475,6 +475,37 @@ export function registerUrl(): string {
   return `${publicEnv.siteUrl.replace(/\/$/, "")}/register`;
 }
 
+export async function sendChangesRequestedEmail(input: {
+  to: string;
+  ownerName: string;
+  businessName: string;
+  documents: string[];
+  note: string | null;
+  url: string;
+  days: number;
+  referenceCode: string;
+}) {
+  return sendMail({
+    to: input.to,
+    allowTestRecipientRedirect: false,
+    ...renderActionEmail({
+      name: input.ownerName,
+      header: "fides-wordmark",
+      label: "Account application",
+      subject: "Your Fides application needs updated documents",
+      heading: "Updated documents needed",
+      preheader: "Upload the requested documents to continue your application.",
+      body: [
+        `We reviewed the application for ${input.businessName} and need these documents again: ${input.documents.join(", ")}.`,
+        ...(input.note ? [`Message from our team: ${input.note}`] : []),
+      ],
+      action: { label: "Upload documents", url: input.url },
+      note: `This private link works once and expires in ${input.days} days. Do not forward it. Application reference: ${input.referenceCode}`,
+      closing: "Thank you for choosing Fides.",
+    }),
+  });
+}
+
 /** Sent when the administrator rejects the application. */
 export async function sendRejectionEmail(input: {
   to: string;

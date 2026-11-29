@@ -42,4 +42,13 @@ export const saveTierInput = z.strictObject({
 
 export const tierInput = z.strictObject({ code: planCode });
 
+export const requestChangesInput = z.strictObject({
+  applicationId: id,
+  documents: z
+    .array(z.string().regex(/^[a-z][a-z0-9_]{1,59}$/, "Choose a valid document."))
+    .min(1, "Select at least one document.")
+    .max(20, "Select 20 documents or fewer."),
+  note: z.string().trim().max(REASON_MAX, `Keep the message under ${REASON_MAX} characters.`),
+});
+
 export const documentLinkInput = z.strictObject({ documentId: id, download: z.boolean() });

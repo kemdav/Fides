@@ -15,7 +15,7 @@ How to read this:
 | --- | --- |
 | `npm run typecheck` | Clean (with `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride` on) |
 | `npm run lint` | 0 errors, 0 warnings, and now type-aware: no floating or misused promises, no unnecessary assertions, no non-null `!`, no `any`, no `@ts-ignore`, `import type` enforced |
-| `npm test` | 60 passing. `npm run test:db`: 24 passing against the local database |
+| `npm test` | 71 passing. `npm run test:db`: 28 passing against the local database |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run typecheck:strict` (adds `noUncheckedIndexedAccess`) | 130 errors, tracked in issue T1 |
 
@@ -67,7 +67,7 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | S4 | The in-memory rate-limit fallback is per process during a Redis outage. | P2 | S | Production startup requires `REDIS_URL`. Monitor Redis availability so an outage does not extend per-process fallback. |
 | S5 | `GET /api/tenant/website-settings` and the storefront services route use the service-role client for public reads. Intentional, but each should be reviewed for exactly the columns returned. | P3 | S | |
 | S6 | Contact forms (global and storefront) send mail or insert rows with no spam challenge beyond the honeypot and rate limit. | P3 | S | Consider a captcha if abuse appears. |
-| S7 | The admin screens still show sample data, and nothing calls the approval service, so new applications cannot be approved. | P1 | L | AD1. |
+| S7 | The Tenants, Subscription tiers and Activity log screens, and most of the Overview, still show sample data. | P1 | L | AD2, AD3, AD6. |
 
 ## 4. Testing
 
@@ -101,7 +101,6 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | F6 | `book-settings` icon is a Solar notebook plus gear composed by hand (no single Solar icon). `shield` is only partly Solar. | `admin/icon-data.ts` | P3 | S |
 | F7 | `loading.tsx` exists only for the merchant dashboard and admin. Other data pages, including storefront pages, have none. | `src/app/**` | P3 | S |
 | F8 | Accessibility pass not done: keyboard order in dialogs with nested dropdowns, screen reader labels on icon-only buttons, colour contrast on `subtle` text over tinted cards. | whole app | P2 | M |
-| F10 | Admin approval surfaces missing industry licenses on pending applications. Applicants who submitted while those documents were deferred still need a way to add them to an existing application. | `src/lib/applications/service.ts` | P2 | M |
 | F9 | Add Business Verification under Website / Account Settings. Group deferred documents under Invoicing & BIR Tax Exports (ATP/PTU, service invoices, registered books), Public Storefront & Online Payouts (address proof, barangay clearance, community tax certificate, zoning clearance, fire safety certificate), and Staff Health & Regulated Services (LGU health cards, pathogen and sterilization training). Apply each group's requirements when enabling the associated capability. | `src/lib/registration/document-requirements.ts` | P2 | L |
 
 ## 7. Documentation and process
@@ -119,7 +118,7 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 
 | ID | Still to build | Sev | Effort |
 | --- | --- | --- | --- |
-| AD1 | Verification: real review queue (search, sort, waiting time, overdue), private short-lived document viewer, approve, reject with reason, resend email, earlier rejections, "request changes" and resubmission (needs a new status). | P1 | L |
+| AD1 | Verification leftovers: "request changes" covers documents only (applicants cannot correct business details), and the queue lists only the latest 100 decisions. | P3 | M |
 | AD2 | Tenants: real list with filters and pages, detail page (owner, plan, usage, invoices, history), suspend and reactivate single and bulk, change plan. | P1 | L |
 | AD3 | Tiers: create, edit and archive tiers and features; merchant billing accepts more than the three built-in codes; enforce tier limits on the merchant side. Do not add a fourth tier before this. | P2 | L |
 | AD4 | Billing: payment proof review, renewal and overdue invoices, scheduled plan changes, cancellations, trial expiry. | P1 | L |
