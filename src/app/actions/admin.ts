@@ -4,16 +4,24 @@
 // input checks in adminAction.
 import { revalidatePath } from "next/cache";
 import {
+  activityExportInput,
+  activityPageInput,
   applicationInput,
   changePlanInput,
   documentLinkInput,
   rejectApplicationInput,
   remindersInput,
   requestChangesInput,
+  reviewPageInput,
   saveTierInput,
   tenantAccessInput,
+  tenantExportInput,
+  tenantListPageInput,
+  tenantPageInput,
   tierInput,
 } from "@/features/admin/schema";
+import type { ActivityEvent, ActivityPage } from "@/features/activity/model";
+import { loadActivityExport, loadActivityPage } from "@/features/activity/service";
 import { requestChanges, resendChangesLink } from "@/features/application-updates/service";
 import { adminAction } from "@/lib/admin/action";
 import type { AdminOutcome } from "@/features/admin/run";
@@ -29,7 +37,18 @@ import {
   type DecisionResult,
   type DocumentLink,
 } from "@/lib/applications/service";
-import { changeTenantPlan, sendRenewalReminders } from "@/features/tenants/service";
+import type { TenantEvent, TenantInvoice, TenantItem, TenantPage } from "@/features/tenants/model";
+import {
+  changeTenantPlan,
+  loadTenantExport,
+  loadTenantHistory,
+  loadTenantInvoices,
+  loadTenantPage,
+  sendRenewalReminders,
+} from "@/features/tenants/service";
+import type { ReviewPage } from "@/features/verification/model";
+import { loadReviewPage } from "@/features/verification/service";
+import type { Paged } from "@/lib/paging";
 import type { ActionResult } from "@/lib/result";
 
 export type DecisionValue = { warning?: string };
@@ -111,5 +130,41 @@ export async function deactivateTierAction(input: unknown): Promise<ActionResult
 export async function documentLinkAction(input: unknown): Promise<ActionResult<DocumentLink>> {
   return adminAction("document-link", documentLinkInput, input, async ({ documentId, download }) => ({
     value: await createDocumentLink(documentId, download),
+  }));
+}
+
+export async function reviewPageAction(input: unknown): Promise<ActionResult<ReviewPage>> {
+  return adminAction("review-page", reviewPageInput, input, async (query) => ({ value: await loadReviewPage(query) }));
+}
+
+export async function tenantPageAction(input: unknown): Promise<ActionResult<TenantPage>> {
+  return adminAction("tenant-page", tenantPageInput, input, async (query) => ({ value: await loadTenantPage(query) }));
+}
+
+export async function tenantExportAction(input: unknown): Promise<ActionResult<{ tenants: TenantItem[]; total: number }>> {
+  return adminAction("tenant-export", tenantExportInput, input, async (filters) => ({ value: await loadTenantExport(filters) }));
+}
+
+export async function tenantInvoicesAction(input: unknown): Promise<ActionResult<Paged<TenantInvoice>>> {
+  return adminAction("tenant-invoices", tenantListPageInput, input, async ({ applicationId, page }) => ({
+    value: await loadTenantInvoices(applicationId, page),
+  }));
+}
+
+export async function tenantHistoryAction(input: unknown): Promise<ActionResult<Paged<TenantEvent>>> {
+  return adminAction("tenant-history", tenantListPageInput, input, async ({ applicationId, page }) => ({
+    value: await loadTenantHistory(applicationId, page),
+  }));
+}
+
+export async function activityPageAction(input: unknown): Promise<ActionResult<ActivityPage>> {
+  return adminAction("activity-page", activityPageInput, input, async ({ page, ...filters }) => ({
+    value: await loadActivityPage(filters, page),
+  }));
+}
+
+export async function activityExportAction(input: unknown): Promise<ActionResult<{ events: ActivityEvent[]; total: number }>> {
+  return adminAction("activity-export", activityExportInput, input, async (filters) => ({
+    value: await loadActivityExport(filters),
   }));
 }

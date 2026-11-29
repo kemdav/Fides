@@ -8,9 +8,9 @@ import { OverviewQueue } from "@/components/admin/overview/overview-queue";
 import { RecentDecisions } from "@/components/admin/overview/recent-decisions";
 import { UserDistribution } from "@/components/admin/overview/user-distribution";
 import { PageContent, PageHeading } from "@/components/admin/primitives";
-import { isOverdue } from "@/features/verification/model";
-import { loadReviewQueue } from "@/features/verification/service";
-import { loadTenants } from "@/features/tenants/service";
+import { loadReviewPage, loadReviewStats } from "@/features/verification/service";
+import { loadOverviewActivity } from "@/features/activity/service";
+import { loadTenantSummary } from "@/features/tenants/service";
 import { requireAdminPortal } from "@/lib/admin/access";
 import { buttonClasses } from "@/components/ui/button";
 import { MetricGrid } from "@/components/ui/metric-grid";
@@ -22,9 +22,12 @@ export const metadata: Metadata = {
 
 export default async function AdminPage() {
   await requireAdminPortal();
-  const [queue, tenants] = await Promise.all([loadReviewQueue(), loadTenants()]);
-  const pending = queue.items.filter((item) => item.status === "pending");
-  const overdue = pending.filter((item) => isOverdue(item, queue.now)).length;
+  const [queue, stats, tenants, activity] = await Promise.all([
+    loadReviewPage({ tab: "pending", query: "", sort: "oldest", page: 1 }),
+    loadReviewStats(),
+    loadTenantSummary(),
+    loadOverviewActivity(),
+  ]);
 
   return (
     <PageContent>
@@ -44,24 +47,24 @@ export default async function AdminPage() {
           featured
           href="/admin/verification"
           label="Awaiting verification"
-          value={pending.length}
+          value={stats.pending}
           caption="Open verification"
           captionArrow
           icon="verified"
-          badge={overdue > 0 ? <OverdueBadge count={overdue} /> : undefined}
+          badge={stats.overdue > 0 ? <OverdueBadge count={stats.overdue} /> : undefined}
         />
         <TenantMetricCards data={tenants} />
       </MetricGrid>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1010fr)_minmax(0,578fr)]">
-        <PhoneCollapse title="Verification activity"><ActivityChart /></PhoneCollapse>
-        <PhoneCollapse title="User distribution"><UserDistribution /></PhoneCollapse>
+        <PhoneCollapse title="Verification activity · last 7 days"><ActivityChart week={activity.week} /></PhoneCollapse>
+        <PhoneCollapse title="User distribution"><UserDistribution users={activity.users} /></PhoneCollapse>
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1016fr)_minmax(0,568fr)]">
-        <OverviewQueue data={queue} />
+        <OverviewQueue initial={queue} />
         <div className="flex flex-col gap-5">
-          <PhoneCollapse title="Recent decisions"><RecentDecisions /></PhoneCollapse>
+          <PhoneCollapse title="Recent decisions"><RecentDecisions events={activity.recent} now={activity.now} /></PhoneCollapse>
           <AccountFollowUp data={tenants} />
         </div>
       </div>

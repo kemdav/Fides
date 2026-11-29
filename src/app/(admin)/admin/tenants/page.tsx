@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { TenantsScreen } from "@/components/admin/tenants-screen";
 import type { TenantStatusFilter } from "@/features/tenants/model";
-import { loadTenants } from "@/features/tenants/service";
+import { loadTenantPage } from "@/features/tenants/service";
 import { requireAdminPortal } from "@/lib/admin/access";
 
 export const metadata: Metadata = {
@@ -12,8 +12,9 @@ const filters: TenantStatusFilter[] = ["active", "suspended", "renewing"];
 
 export default async function TenantsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   await requireAdminPortal();
-  const [{ status }, data] = await Promise.all([searchParams, loadTenants()]);
+  const { status } = await searchParams;
   const initialFilter = filters.find((filter) => filter === status) ?? "all";
+  const initial = await loadTenantPage({ query: "", status: initialFilter, plan: "all", page: 1 });
 
-  return <TenantsScreen data={data} initialFilter={initialFilter} />;
+  return <TenantsScreen key={initialFilter} initial={initial} initialFilter={initialFilter} />;
 }

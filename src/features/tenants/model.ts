@@ -1,7 +1,12 @@
 // shared by the tenant screens and their server code. no server imports here.
+import { toCsv } from "../../lib/csv.ts";
+import type { Paged } from "../../lib/paging.ts";
+import { manilaDateKey, manilaMidnight } from "../../lib/manila.ts";
 
 export const RENEWAL_WINDOW_DAYS = 7;
 export const PAGE_SIZE = 20;
+export const DETAIL_PAGE_SIZE = 10;
+export const EXPORT_LIMIT = 5000;
 
 export type TenantAccessState = "active" | "suspended";
 export type BillingStatus = "trialing" | "active" | "past_due" | "cancelled" | "expired" | "none";
@@ -28,11 +33,31 @@ export type TenantItem = {
   approvedAt: string | null;
 };
 
-export type TenantList = {
+export type PlanOption = { code: string; name: string; price: number };
+
+export type TenantCounts = { all: number; active: number; renewing: number; suspended: number };
+
+export type TenantFilters = { query: string; status: TenantStatusFilter; plan: string };
+
+export type TenantPage = {
   now: string;
-  tenants: TenantItem[];
-  plans: { code: string; name: string; price: number }[];
+  rows: TenantItem[];
+  total: number;
+  page: number;
+  pages: number;
+  /** across all businesses, whatever the filters */
+  counts: TenantCounts;
+  plans: PlanOption[];
 };
+
+export type TenantSummary = {
+  counts: TenantCounts;
+  nextRenewal: { id: string; name: string; at: string } | null;
+};
+
+export type TenantInvoice = { id: string; number: string; plan: string; issuedAt: string; dueAt: string; total: number; paid: number; status: string };
+
+export type TenantEvent = { id: string; at: string; actor: string; action: string; before: string; after: string; reason: string };
 
 export type TenantDetail = TenantItem & {
   phone: string;
@@ -43,9 +68,9 @@ export type TenantDetail = TenantItem & {
   cancelAtPeriodEnd: boolean;
   reactivationRequestedAt: string | null;
   usage: { label: string; used: number; limit: number | null }[];
-  invoices: { id: string; number: string; plan: string; issuedAt: string; dueAt: string; total: number; paid: number; status: string }[];
+  invoices: Paged<TenantInvoice>;
   paymentsToReview: number;
-  history: { id: string; at: string; actor: string; action: string; before: string; after: string; reason: string }[];
+  history: Paged<TenantEvent>;
 };
 
 export const billingLabels: Record<BillingStatus, string> = {
@@ -66,11 +91,9 @@ export function formatDay(value: string | null): string {
   return new Date(value).toLocaleDateString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric" });
 }
 
-const manilaDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" });
-
 /** calendar days in manila from `now` until `value` */
 export function daysUntil(value: string, now: string): number {
-  const dayNumber = (date: string) => Date.parse(`${manilaDay.format(new Date(date))}T00:00:00Z`) / 86_400_000;
+  const dayNumber = (date: string) => Date.parse(`${manilaDateKey(date)}T00:00:00Z`) / 86_400_000;
   return dayNumber(value) - dayNumber(now);
 }
 
@@ -81,37 +104,15 @@ export function isRenewingSoon(tenant: Pick<TenantItem, "access" | "nextBilling"
   return days >= 0 && days <= RENEWAL_WINDOW_DAYS;
 }
 
-export function filterTenants<T extends TenantItem>(
-  tenants: readonly T[],
-  filter: { query: string; status: TenantStatusFilter; plan: string },
-  now: string
-): T[] {
-  const needle = filter.query.trim().toLowerCase();
-  return tenants.filter((tenant) => {
-    if (filter.status === "renewing" && !isRenewingSoon(tenant, now)) return false;
-    if ((filter.status === "active" || filter.status === "suspended") && tenant.access !== filter.status) return false;
-    if (filter.plan !== "all" && tenant.planCode !== filter.plan) return false;
-    return !needle || [tenant.name, tenant.reference, tenant.owner, tenant.email].some((value) => value.toLowerCase().includes(needle));
-  });
-}
-
-export function paginate<T>(rows: readonly T[], page: number, size = PAGE_SIZE): { rows: T[]; page: number; pages: number } {
-  const pages = Math.max(1, Math.ceil(rows.length / size));
-  const current = Math.min(Math.max(1, Math.trunc(page) || 1), pages);
-  return { rows: rows.slice((current - 1) * size, current * size), page: current, pages };
-}
-
-/** spreadsheet apps run cells starting with these as formulas, and names come from applicants */
-function csvCell(value: string | number): string {
-  const text = String(value);
-  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return `"${safe.replace(/"/g, '""')}"`;
+/** the same window as isRenewingSoon, as instants the database can compare */
+export function renewalWindow(now: string): { from: string; before: string } {
+  return { from: manilaMidnight(now), before: manilaMidnight(now, -(RENEWAL_WINDOW_DAYS + 1)) };
 }
 
 export function tenantsCsv(tenants: readonly TenantItem[]): string {
-  const header = ["Business", "Account ID", "Owner", "Email", "Plan", "Monthly price (PHP)", "Billing", "Next billing", "Access"];
-  const rows = tenants.map((tenant) =>
-    [
+  return toCsv(
+    ["Business", "Account ID", "Owner", "Email", "Plan", "Monthly price (PHP)", "Billing", "Next billing", "Access"],
+    tenants.map((tenant) => [
       tenant.name,
       tenant.reference,
       tenant.owner,
@@ -121,9 +122,6 @@ export function tenantsCsv(tenants: readonly TenantItem[]): string {
       billingLabels[tenant.billingStatus],
       formatDay(tenant.nextBilling),
       tenant.access,
-    ]
-      .map(csvCell)
-      .join(",")
+    ])
   );
-  return [header.map(csvCell).join(","), ...rows].join("\n");
 }

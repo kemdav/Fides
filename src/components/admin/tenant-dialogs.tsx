@@ -4,7 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/input";
 import { REASON_MAX, REASON_MIN } from "@/features/admin/schema";
-import { daysUntil, formatDay, formatMoney, type TenantItem, type TenantList } from "@/features/tenants/model";
+import { daysUntil, formatDay, formatMoney, type PlanOption, type TenantItem } from "@/features/tenants/model";
 import { cn } from "@/lib/utils";
 import { Icon } from "./icon";
 import { Select } from "./select";
@@ -136,7 +136,7 @@ export function AccessDialog({
 }
 
 /** what the database will do with this choice (change_tenant_plan) */
-function planEffect(tenant: TenantItem, plan: TenantList["plans"][number], now: string): string {
+function planEffect(tenant: TenantItem, plan: PlanOption, now: string): string {
   if (plan.code === tenant.planCode) {
     return tenant.scheduledPlan
       ? `Cancels the scheduled move to ${tenant.scheduledPlan.name}.`
@@ -160,7 +160,7 @@ export function PlanDialog({
   onConfirm,
 }: {
   tenant: TenantItem;
-  plans: TenantList["plans"];
+  plans: PlanOption[];
   now: string;
   busy: boolean;
   error: string | null;

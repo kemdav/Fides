@@ -51,4 +51,35 @@ export const requestChangesInput = z.strictObject({
   note: z.string().trim().max(REASON_MAX, `Keep the message under ${REASON_MAX} characters.`),
 });
 
+const pageNumber = z.number().int().min(1).max(100000);
+
+export const reviewPageInput = z.strictObject({
+  tab: z.enum(["pending", "changes_requested", "approved", "rejected"]),
+  query: z.string().max(80),
+  sort: z.enum(["oldest", "newest"]),
+  page: pageNumber,
+});
+
+export const tenantListPageInput = z.strictObject({ applicationId: z.guid(), page: pageNumber });
+
+const tenantFilters = {
+  query: z.string().max(80),
+  status: z.enum(["all", "active", "suspended", "renewing"]),
+  plan: z.string().max(40),
+};
+
+export const tenantPageInput = z.strictObject({ ...tenantFilters, page: pageNumber });
+
+export const tenantExportInput = z.strictObject(tenantFilters);
+
+const activityFilters = {
+  query: z.string().max(80),
+  category: z.enum(["all", "verification", "account", "pricing"]),
+  range: z.enum(["all", "today", "yesterday", "week", "month"]),
+};
+
+export const activityPageInput = z.strictObject({ ...activityFilters, page: pageNumber });
+
+export const activityExportInput = z.strictObject(activityFilters);
+
 export const documentLinkInput = z.strictObject({ documentId: id, download: z.boolean() });

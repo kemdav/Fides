@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { changeTenantPlanAction, sendBillingRemindersAction, setTenantAccessAction, type DecisionValue } from "@/app/actions/admin";
-import type { TenantItem, TenantList } from "@/features/tenants/model";
+import type { PlanOption, TenantItem } from "@/features/tenants/model";
 import type { ActionResult } from "@/lib/result";
 import { AdminModal } from "./admin-modal";
 import { AccessDialog, PlanDialog, type AccessMode } from "./tenant-dialogs";
@@ -15,7 +15,7 @@ type DialogState =
   | { type: "result"; title: string; message: string };
 
 /** the dialogs and server calls behind every tenant action */
-export function useTenantActions(plans: TenantList["plans"], now: string) {
+export function useTenantActions(plans: PlanOption[], now: string) {
   const router = useRouter();
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [busy, setBusy] = useState(false);

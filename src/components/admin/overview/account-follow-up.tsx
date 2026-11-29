@@ -1,20 +1,18 @@
 import Link from "next/link";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { formatDay, isRenewingSoon, type TenantList } from "@/features/tenants/model";
+import { formatDay, type TenantSummary } from "@/features/tenants/model";
 import { Icon, type IconName } from "../icon";
 import { Surface } from "../primitives";
 
-export function AccountFollowUp({ data }: { data: TenantList }) {
-  const renewal = data.tenants
-    .filter((tenant) => isRenewingSoon(tenant, data.now))
-    .sort((a, b) => (a.nextBilling ?? "").localeCompare(b.nextBilling ?? ""))[0];
-  const suspended = data.tenants.filter((tenant) => tenant.access === "suspended").length;
+export function AccountFollowUp({ data }: { data: TenantSummary }) {
+  const renewal = data.nextRenewal;
+  const suspended = data.counts.suspended;
 
   const followUps: { icon: IconName; title: string; detail: string; action: string; href: string | null }[] = [
     {
       icon: "clock",
       title: "Upcoming renewal",
-      detail: renewal ? `${renewal.name} · ${formatDay(renewal.nextBilling)}` : "No renewals in the next 7 days",
+      detail: renewal ? `${renewal.name} · ${formatDay(renewal.at)}` : "No renewals in the next 7 days",
       action: "Manage",
       href: renewal ? `/admin/tenants/${renewal.id}` : null,
     },

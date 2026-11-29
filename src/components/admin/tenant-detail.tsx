@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { tenantHistoryAction, tenantInvoicesAction } from "@/app/actions/admin";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { billingLabels, formatDay, formatMoney, isRenewingSoon, type TenantDetail, type TenantList } from "@/features/tenants/model";
+import { billingLabels, formatDay, formatMoney, isRenewingSoon, type PlanOption, type TenantDetail } from "@/features/tenants/model";
 import { Icon } from "./icon";
 import { PageContent, PageHeading, StatusPill, Surface } from "./primitives";
 import { useTenantActions } from "./use-tenant-actions";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PhoneCollapse } from "@/components/ui/phone-collapse";
+import { Pager } from "@/components/ui/pager";
+import { useServerPage } from "@/components/ui/use-server-page";
 
 function Field({ term, children, wide }: { term: string; children: ReactNode; wide?: boolean }) {
   return (
@@ -30,8 +33,12 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 
 const invoiceLabels: Record<string, string> = { paid: "Paid", unpaid: "Unpaid", overdue: "Overdue", partially_paid: "Partly paid", void: "Void" };
 
-export function TenantDetailScreen({ tenant, plans, now }: { tenant: TenantDetail; plans: TenantList["plans"]; now: string }) {
+export function TenantDetailScreen({ tenant, plans, now }: { tenant: TenantDetail; plans: PlanOption[]; now: string }) {
   const actions = useTenantActions(plans, now);
+  const [invoicePage, setInvoicePage] = useState(1);
+  const [historyPage, setHistoryPage] = useState(1);
+  const invoices = useServerPage(tenant.invoices, { applicationId: tenant.id, page: invoicePage }, tenantInvoicesAction);
+  const history = useServerPage(tenant.history, { applicationId: tenant.id, page: historyPage }, tenantHistoryAction);
 
   return (
     <PageContent>
@@ -150,11 +157,12 @@ export function TenantDetailScreen({ tenant, plans, now }: { tenant: TenantDetai
         </Panel></PhoneCollapse>
 
         <PhoneCollapse title="Invoices"><Panel title="Invoices">
-          {tenant.invoices.length === 0 ? (
+          {invoices.error ? <p role="alert" className="text-sm text-danger">{invoices.error}</p> : null}
+          {invoices.data.total === 0 ? (
             <EmptyState compact title="No invoices yet" description="Subscription invoices show up here once they are issued." />
           ) : (
             <ul className="flex flex-col">
-              {tenant.invoices.map((invoice) => (
+              {invoices.data.rows.map((invoice) => (
                 <li key={invoice.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline py-3 first:pt-0 last:border-b-0 last:pb-0">
                   <div className="min-w-0">
                     <p className="break-all text-sm font-semibold">{invoice.number}</p>
@@ -172,15 +180,17 @@ export function TenantDetailScreen({ tenant, plans, now }: { tenant: TenantDetai
               ))}
             </ul>
           )}
+          <Pager page={invoices.data.page} pages={invoices.data.pages} disabled={invoices.loading} onPage={setInvoicePage} />
         </Panel></PhoneCollapse>
       </div>
 
       <PhoneCollapse title="Account history"><Panel title="Account history">
-        {tenant.history.length === 0 ? (
+        {history.error ? <p role="alert" className="text-sm text-danger">{history.error}</p> : null}
+        {history.data.total === 0 ? (
           <EmptyState compact title="Nothing recorded yet" description="Decisions about this account show up here." />
         ) : (
           <ul className="flex flex-col">
-            {tenant.history.map((event) => (
+            {history.data.rows.map((event) => (
               <li key={event.id} className="flex flex-col gap-1 border-b border-hairline py-3 first:pt-0 last:border-b-0 last:pb-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-semibold">{event.action}</p>
@@ -196,6 +206,7 @@ export function TenantDetailScreen({ tenant, plans, now }: { tenant: TenantDetai
             ))}
           </ul>
         )}
+        <Pager page={history.data.page} pages={history.data.pages} disabled={history.loading} onPage={setHistoryPage} />
       </Panel></PhoneCollapse>
       {actions.dialogs}
     </PageContent>

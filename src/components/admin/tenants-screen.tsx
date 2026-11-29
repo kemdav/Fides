@@ -2,32 +2,36 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
+import { tenantExportAction, tenantPageAction } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchField } from "@/components/ui/search-field";
 import { BULK_MAX } from "@/features/admin/schema";
 import {
   billingLabels,
-  filterTenants,
+  EXPORT_LIMIT,
   formatDay,
   formatMoney,
   isRenewingSoon,
-  paginate,
   tenantsCsv,
   type TenantItem,
-  type TenantList,
+  type TenantPage,
   type TenantStatusFilter,
 } from "@/features/tenants/model";
+import { downloadCsv } from "@/lib/csv";
 import { cn } from "@/lib/utils";
 import { Icon } from "./icon";
 import { MetricCard } from "./metric-card";
 import { PageContent, PageHeading, StatusPill, Surface } from "./primitives";
 import { RowActionMenu, type RowActionMenuItem } from "./row-action-menu";
 import { Select } from "./select";
+import { useServerPage } from "@/components/ui/use-server-page";
 import { useTenantActions } from "./use-tenant-actions";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MetricGrid } from "@/components/ui/metric-grid";
+import { Pager } from "@/components/ui/pager";
+import { Spinner } from "@/components/ui/spinner";
 
 const statusOptions: { value: TenantStatusFilter; label: string }[] = [
   { value: "all", label: "All businesses" },
@@ -93,54 +97,69 @@ function RowMenu({ tenant, now, actions }: { tenant: TenantItem; now: string; ac
   );
 }
 
-export function TenantsScreen({ data, initialFilter = "all" }: { data: TenantList; initialFilter?: TenantStatusFilter }) {
-  const { tenants, plans, now } = data;
-  const actions = useTenantActions(plans, now);
+export function TenantsScreen({ initial, initialFilter = "all" }: { initial: TenantPage; initialFilter?: TenantStatusFilter }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<TenantStatusFilter>(initialFilter);
   const [plan, setPlan] = useState("all");
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<string[]>([]);
+  // whole rows are kept, because a selection survives turning the page
+  const [picked, setPicked] = useState<TenantItem[]>([]);
+  const [exporting, setExporting] = useState(false);
+  const [exportNote, setExportNote] = useState<string | null>(null);
   const searchId = useId();
+  const { data, loading, error } = useServerPage(initial, { query, status, plan, page }, tenantPageAction);
+  const { rows, plans, now, counts } = data;
+  const actions = useTenantActions(plans, now);
 
-  const filtered = useMemo(() => filterTenants(tenants, { query, status, plan }, now), [tenants, query, status, plan, now]);
-  const visible = paginate(filtered, page);
-  // a selection survives paging, but never includes rows the filters have hidden
-  const chosen = filtered.filter((tenant) => selected.includes(tenant.id));
-  const allOnPage = visible.rows.length > 0 && visible.rows.every((tenant) => selected.includes(tenant.id));
+  const selected = new Set(picked.map((tenant) => tenant.id));
+  const chosen = picked.map((tenant) => rows.find((row) => row.id === tenant.id) ?? tenant);
+  const allOnPage = rows.length > 0 && rows.every((tenant) => selected.has(tenant.id));
 
   const due = chosen.filter((tenant) => isRenewingSoon(tenant, now));
   const active = chosen.filter((tenant) => tenant.access === "active");
   const suspended = chosen.filter((tenant) => tenant.access === "suspended");
   const tooMany = chosen.length > BULK_MAX;
-  const clear = () => setSelected([]);
+  const clear = () => setPicked([]);
 
+  // a selection never includes rows the filters have hidden, so changing them clears it
   function changeFilter(apply: () => void) {
     apply();
     setPage(1);
+    clear();
+    setExportNote(null);
   }
 
-  function toggleRow(id: string, checked: boolean) {
-    setSelected((current) => (checked ? [...current, id] : current.filter((item) => item !== id)));
+  function toggleRow(tenant: TenantItem, checked: boolean) {
+    setPicked((current) => (checked ? [...current, tenant] : current.filter((item) => item.id !== tenant.id)));
   }
 
   function togglePage(checked: boolean) {
-    const ids = visible.rows.map((tenant) => tenant.id);
-    setSelected((current) => (checked ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))));
+    setPicked((current) => {
+      const others = current.filter((item) => !rows.some((row) => row.id === item.id));
+      return checked ? [...others, ...rows] : others;
+    });
   }
 
   function toggleCard(next: TenantStatusFilter) {
     changeFilter(() => setStatus((current) => (current === next ? "all" : next)));
   }
 
-  function exportTenants() {
-    const rows = chosen.length ? chosen : filtered;
-    const url = URL.createObjectURL(new Blob([`﻿${tenantsCsv(rows)}`], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "fides-tenants.csv";
-    link.click();
-    URL.revokeObjectURL(url);
+  async function exportTenants() {
+    setExportNote(null);
+    if (chosen.length) {
+      downloadCsv("fides-tenants.csv", tenantsCsv(chosen));
+      return;
+    }
+    setExporting(true);
+    const result = await tenantExportAction({ query, status, plan }).catch(() => null);
+    setExporting(false);
+    if (!result?.ok) {
+      setExportNote(result?.error ?? "The export did not finish. Please try again.");
+      return;
+    }
+    const { tenants, total } = result.value;
+    downloadCsv("fides-tenants.csv", tenantsCsv(tenants));
+    if (total > tenants.length) setExportNote(`Only the newest ${EXPORT_LIMIT.toLocaleString()} of ${total.toLocaleString()} were exported.`);
   }
 
   return (
@@ -150,8 +169,8 @@ export function TenantsScreen({ data, initialFilter = "all" }: { data: TenantLis
         title="Tenants & subscriptions"
         description="Manage account access, plans and upcoming renewals."
         actions={
-          <Button size="form" variant="secondary" onClick={exportTenants} disabled={filtered.length === 0}>
-            {chosen.length ? `Export ${chosen.length} selected` : "Export businesses"}
+          <Button size="form" variant="secondary" onClick={() => void exportTenants()} disabled={exporting || data.total === 0}>
+            {exporting ? "Exporting…" : chosen.length ? `Export ${chosen.length} selected` : "Export businesses"}
           </Button>
         }
       />
@@ -160,7 +179,7 @@ export function TenantsScreen({ data, initialFilter = "all" }: { data: TenantLis
         <MetricCard
           featured
           label="Active accounts"
-          value={tenants.filter((tenant) => tenant.access === "active").length}
+          value={counts.active}
           caption="Verified and available"
           icon="users"
           pressed={status === "active"}
@@ -168,7 +187,7 @@ export function TenantsScreen({ data, initialFilter = "all" }: { data: TenantLis
         />
         <MetricCard
           label="Renewing within 7 days"
-          value={tenants.filter((tenant) => isRenewingSoon(tenant, now)).length}
+          value={counts.renewing}
           caption="Trial or billing period ending"
           icon="card"
           pressed={status === "renewing"}
@@ -176,7 +195,7 @@ export function TenantsScreen({ data, initialFilter = "all" }: { data: TenantLis
         />
         <MetricCard
           label="Suspended accounts"
-          value={tenants.filter((tenant) => tenant.access === "suspended").length}
+          value={counts.suspended}
           caption="Account access is restricted"
           icon="lock"
           pressed={status === "suspended"}
@@ -190,7 +209,7 @@ export function TenantsScreen({ data, initialFilter = "all" }: { data: TenantLis
             <Icon name="users" className="size-[18px] text-glyph" />
             <h2 className="text-base font-semibold leading-[23px] text-body">All businesses</h2>
             <span className="rounded-full bg-wash px-2.5 py-1 text-xs font-semibold leading-4 text-body">
-              {filtered.length} {filtered.length === 1 ? "business" : "businesses"}
+              {data.total.toLocaleString()} {data.total === 1 ? "business" : "businesses"}
             </span>
           </div>
           <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
@@ -222,6 +241,12 @@ export function TenantsScreen({ data, initialFilter = "all" }: { data: TenantLis
             />
           </div>
         </div>
+
+        {error || exportNote ? (
+          <p role="alert" className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">
+            {error ?? exportNote}
+          </p>
+        ) : null}
 
         {chosen.length > 0 ? (
           <div role="region" aria-label="Bulk actions" className="flex flex-col gap-3 rounded-lg bg-selected px-4 py-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4">
@@ -258,28 +283,28 @@ export function TenantsScreen({ data, initialFilter = "all" }: { data: TenantLis
           <span className="py-3 text-right">Action</span>
         </div>
 
-        {visible.rows.length > 0 ? (
+        {rows.length > 0 ? (
           <div className="border-b border-hairline pb-3 md:hidden">
             <Checkbox checked={allOnPage} onChange={togglePage} label={<span className="text-sm font-semibold">Select all on this page</span>} />
           </div>
         ) : null}
 
-        {visible.rows.length === 0 ? (
+        {rows.length === 0 ? (
           <div role="status">
             <EmptyState
               compact
-              title={tenants.length === 0 ? "No businesses yet" : "No matches"}
-              description={tenants.length === 0 ? "Approve one under Verification." : "No businesses match your filters."}
+              title={counts.all === 0 ? "No businesses yet" : "No matches"}
+              description={counts.all === 0 ? "Approve one under Verification." : "No businesses match your filters."}
             />
           </div>
         ) : (
-          <ul className="flex flex-col">
-            {visible.rows.map((tenant) => (
+          <ul aria-busy={loading} className={cn("flex flex-col", loading && "opacity-60")}>
+            {rows.map((tenant) => (
               <li key={tenant.id} className="border-b border-hairline last:border-b-0 md:border-b-0 md:border-t md:first:border-t-0">
                 <div className={cn("hidden px-1 text-sm leading-5 text-body md:grid md:min-h-[60px] md:items-center md:gap-4", rowGrid)}>
                   <Checkbox
-                    checked={selected.includes(tenant.id)}
-                    onChange={(checked) => toggleRow(tenant.id, checked)}
+                    checked={selected.has(tenant.id)}
+                    onChange={(checked) => toggleRow(tenant, checked)}
                     label={<span className="sr-only">Select {tenant.name}</span>}
                     className="gap-0"
                   />
@@ -306,8 +331,8 @@ export function TenantsScreen({ data, initialFilter = "all" }: { data: TenantLis
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-3">
                       <Checkbox
-                        checked={selected.includes(tenant.id)}
-                        onChange={(checked) => toggleRow(tenant.id, checked)}
+                        checked={selected.has(tenant.id)}
+                        onChange={(checked) => toggleRow(tenant, checked)}
                         label={<span className="sr-only">Select {tenant.name}</span>}
                         className="mt-0.5 gap-0"
                       />
@@ -346,22 +371,16 @@ export function TenantsScreen({ data, initialFilter = "all" }: { data: TenantLis
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs leading-4 text-subtle">
-            Showing {visible.rows.length} of {filtered.length} · PHP · Monthly billing
-          </p>
-          {visible.pages > 1 ? (
-            <nav aria-label="Pages" className="flex items-center gap-2">
-              <Button variant="secondary" size="xs" disabled={visible.page === 1} onClick={() => setPage(visible.page - 1)}>
-                Previous
-              </Button>
-              <span className="text-xs text-muted">
-                Page {visible.page} of {visible.pages}
+          <p className="flex items-center gap-2 text-xs leading-4 text-subtle">
+            Showing {rows.length} of {data.total.toLocaleString()} · PHP · Monthly billing
+            {loading ? (
+              <span role="status" className="flex items-center">
+                <Spinner className="size-4 text-burnt" />
+                <span className="sr-only">Loading…</span>
               </span>
-              <Button variant="secondary" size="xs" disabled={visible.page === visible.pages} onClick={() => setPage(visible.page + 1)}>
-                Next
-              </Button>
-            </nav>
-          ) : null}
+            ) : null}
+          </p>
+          <Pager page={data.page} pages={data.pages} disabled={loading} onPage={setPage} />
         </div>
       </Surface>
       {actions.dialogs}

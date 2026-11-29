@@ -2,13 +2,11 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { publicEnv } from "@/lib/env";
 import { normalizeSlugInput, slugSchema, type SlugValidationResult } from "@/lib/registration/slug";
-import { nextBillingDate } from "@/lib/billing";
 import { logError } from "@/lib/log";
-import { isMailConfigured } from "@/lib/mail/mailer";
 import { sendApprovalEmail, sendRejectionEmail, sendSubmissionEmail } from "@/lib/mail/emails";
 import { formatRegistrationStreetAddress } from "@/lib/registration/address";
 import { readMissingApprovalDocuments } from "./document-queries";
-import { buildDocumentList, initialsOf, prepareDocument, safeFileName, type PreparedDocument } from "./documents";
+import { prepareDocument, safeFileName, type PreparedDocument } from "./documents";
 import { DocumentUploadError, ServiceError } from "./errors";
 import type { AdminActor } from "@/lib/admin/identity";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
@@ -17,7 +15,6 @@ import {
   DOCUMENT_BUCKET,
   FILE_LIMITS,
   GOVERNMENT_ID_SLOT,
-  ID_TYPES,
   ID_TYPE_STORAGE_VALUES,
   TRIAL_DAYS,
   applicationDocumentsFor,
@@ -25,14 +22,7 @@ import {
   type DocumentKey,
 } from "@/lib/registration/options";
 import type { RegistrationInput } from "@/lib/registration/schema";
-import type {
-  ActivityEvent,
-  PlanSummary,
-  Submission,
-  SubmissionStatus,
-  Tenant,
-  Tier,
-} from "./admin-types";
+import type { SubmissionStatus } from "./admin-types";
 import type {
   AccountApplicationRow,
   ActivityCategory,
@@ -324,148 +314,6 @@ async function loadJoined(admin: AdminClient): Promise<Joined[]> {
     identity: identityMap.get(app.id),
     business: businessMap.get(app.id),
   }));
-}
-
-export type AdminSnapshot = {
-  now: string;
-  submissions: Submission[];
-  tenants: Tenant[];
-  tiers: Tier[];
-  plans: PlanSummary[];
-  activity: ActivityEvent[];
-  mailConfigured: boolean;
-};
-
-export async function loadAdminSnapshot(): Promise<AdminSnapshot> {
-  const admin = createAdminClient();
-  const now = new Date();
-  const [joined, planRows, activityRes, documentsRes, rejectedRes] = await Promise.all([
-    loadJoined(admin),
-    listTiers(admin),
-    admin.from("admin_activity_log").select("*").order("created_at", { ascending: false }).limit(500),
-    admin.from("application_documents").select("*"),
-    admin.from("rejected_accounts").select("*").order("rejected_at", { ascending: false }),
-  ]);
-  const rejectedRows = rejectedRes.data ?? [];
-  const rejectionsByEmail = new Map<string, { rejectedAt: string; reason: string }[]>();
-  for (const row of rejectedRows) {
-    const key = row.email.toLowerCase();
-    const list = rejectionsByEmail.get(key) ?? [];
-    list.push({ rejectedAt: row.rejected_at, reason: row.rejection_reason });
-    rejectionsByEmail.set(key, list);
-  }
-  const documentsByApplication = new Map<string, ApplicationDocumentRow[]>();
-  for (const row of documentsRes.data ?? []) {
-    const list = documentsByApplication.get(row.application_id) ?? [];
-    list.push(row);
-    documentsByApplication.set(row.application_id, list);
-  }
-  const planMap = new Map(planRows.map((plan) => [plan.code, plan]));
-
-  const submissions: Submission[] = joined.map(({ app, identity, business }) => ({
-    id: app.id,
-    reference: app.reference_code,
-    initials: initialsOf(business?.business_name ?? app.full_name),
-    business: business?.business_name ?? "Unnamed business",
-    category: business?.business_type ?? "Service business",
-    owner: identity?.owner_legal_name ?? app.full_name,
-    location: business ? `${business.city}, ${business.province}` : "—",
-    email: app.email,
-    phone: app.phone ?? "—",
-    plan: planMap.get(app.plan_code)?.name ?? app.plan_code,
-    submittedAt: app.submitted_at,
-    reviewedAt: app.reviewed_at,
-    status: app.status,
-    idType: ID_TYPES.find(({ value }) => value === identity?.id_type || ID_TYPE_STORAGE_VALUES[value] === identity?.id_type)?.label ?? identity?.id_type ?? "—",
-    documents: buildDocumentList(documentsByApplication.get(app.id) ?? [], business?.business_type ?? ""),
-    note: app.review_notes ? [app.review_notes] : undefined,
-    decidedAt: app.status === "pending" ? null : (app.decided_at ?? app.approved_at ?? app.reviewed_at),
-    previousRejections: rejectionsByEmail.get(app.email.toLowerCase()),
-  }));
-
-  // Rejected accounts no longer have an application row (it was deleted): show them from the permanent record.
-  const liveIds = new Set(joined.map(({ app }) => app.id));
-  for (const row of rejectedRows) {
-    if (row.application_id && liveIds.has(row.application_id)) continue;
-    submissions.push({
-      id: row.id,
-      reference: row.reference_code ?? "—",
-      initials: initialsOf(row.business_name ?? row.full_name),
-      business: row.business_name ?? "Unnamed business",
-      category: row.business_type ?? "Service business",
-      owner: row.owner_legal_name ?? row.full_name,
-      location: row.location ?? "—",
-      email: row.email,
-      phone: row.phone ?? "—",
-      plan: (row.plan_code ? planMap.get(row.plan_code)?.name : null) ?? row.plan_code ?? "—",
-      submittedAt: row.submitted_at ?? row.rejected_at,
-      reviewedAt: row.rejected_at,
-      status: "rejected",
-      idType: "—",
-      documents: [],
-      note: [row.rejection_reason],
-      decidedAt: row.rejected_at,
-      archived: true,
-    });
-  }
-
-  const tenants: Tenant[] = joined
-    .filter(({ app }) => app.status === "approved" || app.status === "suspended")
-    .map(({ app, identity, business }) => {
-      const plan = planMap.get(app.plan_code);
-      const next = nextBillingDate(app.approved_at, now);
-      return {
-        id: app.id,
-        name: business?.business_name ?? "Unnamed business",
-        reference: app.reference_code,
-        owner: identity?.owner_legal_name ?? app.full_name,
-        email: app.email,
-        nextBilling: next ? next.toISOString() : null,
-        planCode: app.plan_code,
-        plan: plan?.name ?? app.plan_code,
-        price: plan?.price ?? 0,
-        access: app.status === "suspended" ? "suspended" : "active",
-      };
-    });
-
-  const counts = new Map<string, number>();
-  for (const tenant of tenants) counts.set(tenant.planCode, (counts.get(tenant.planCode) ?? 0) + 1);
-
-  const tiers: Tier[] = planRows
-    .filter((plan) => plan.active)
-    .map((plan) => ({
-      id: plan.code,
-      eyebrow: plan.eyebrow,
-      name: plan.name,
-      price: plan.price,
-      staffLimit: plan.staffLimit,
-      locationLimit: plan.locationLimit,
-      features: plan.features,
-      subscribed: counts.get(plan.code) ?? 0,
-    }));
-
-  const activity: ActivityEvent[] = (activityRes.data ?? []).map((row) => ({
-    id: row.id,
-    title: `${row.business_name} · ${row.action}`,
-    business: row.business_name,
-    actor: row.actor,
-    action: row.action,
-    category: row.category,
-    createdAt: row.created_at,
-    before: row.before_value || "—",
-    after: row.after_value || "—",
-    reason: row.reason || "No additional details recorded.",
-  }));
-
-  return {
-    now: now.toISOString(),
-    submissions,
-    tenants,
-    tiers,
-    plans: tiers.map((tier) => ({ code: tier.id, name: tier.name, price: tier.price })),
-    activity,
-    mailConfigured: isMailConfigured(),
-  };
 }
 
 async function getJoined(admin: AdminClient, id: string): Promise<Joined> {

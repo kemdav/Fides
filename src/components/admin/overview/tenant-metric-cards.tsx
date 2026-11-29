@@ -1,13 +1,13 @@
-import { isRenewingSoon, type TenantList } from "@/features/tenants/model";
+import type { TenantSummary } from "@/features/tenants/model";
 import { MetricCard } from "../metric-card";
 
-export function TenantMetricCards({ data }: { data: TenantList }) {
+export function TenantMetricCards({ data }: { data: TenantSummary }) {
   return (
     <>
       <MetricCard
         href="/admin/tenants?status=active"
         label="Active businesses"
-        value={data.tenants.filter((tenant) => tenant.access === "active").length}
+        value={data.counts.active}
         caption="View active accounts"
         captionArrow
         icon="users"
@@ -15,7 +15,7 @@ export function TenantMetricCards({ data }: { data: TenantList }) {
       <MetricCard
         href="/admin/tenants?status=renewing"
         label="Renewing in 7 days"
-        value={data.tenants.filter((tenant) => isRenewingSoon(tenant, data.now)).length}
+        value={data.counts.renewing}
         caption="Review upcoming renewals"
         captionArrow
         icon="card"
@@ -23,7 +23,7 @@ export function TenantMetricCards({ data }: { data: TenantList }) {
       <MetricCard
         href="/admin/tenants?status=suspended"
         label="Suspended accounts"
-        value={data.tenants.filter((tenant) => tenant.access === "suspended").length}
+        value={data.counts.suspended}
         caption="Review account access"
         captionArrow
         icon="lock"

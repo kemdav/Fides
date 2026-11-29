@@ -1,26 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
+import { reviewPageAction } from "@/app/actions/admin";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pager } from "@/components/ui/pager";
 import { SearchField } from "@/components/ui/search-field";
+import { Spinner } from "@/components/ui/spinner";
 import {
   daysWaiting,
+  defaultSort,
   formatReviewDate,
   formatWaiting,
   isOverdue,
-  matchesQuery,
-  sortItems,
   statusLabels,
-  tabOf,
   type ReviewItem,
-  type ReviewSort,
+  type ReviewPage,
+  type ReviewQuery,
   type ReviewStatus,
   type ReviewTab,
 } from "@/features/verification/model";
 import { cn } from "@/lib/utils";
 import { StatusPill, Surface, type PillTone } from "./primitives";
 import { Select } from "./select";
-import { EmptyState } from "@/components/ui/empty-state";
+import { useServerPage } from "@/components/ui/use-server-page";
 
 export const statusTones: Record<ReviewStatus, PillTone> = {
   pending: "warning",
@@ -42,11 +45,20 @@ export type QueueEntry = Pick<
   "id" | "status" | "reference" | "initials" | "business" | "category" | "owner" | "email" | "waitingSince" | "decidedAt"
 >;
 
+/** which tab, search, order and page the queue shows, and that page from the server */
+export function useReviewQueue(initial: ReviewPage) {
+  const [query, setQuery] = useState<ReviewQuery>({ tab: initial.tab, query: "", sort: defaultSort(initial.tab), page: 1 });
+  const server = useServerPage(initial, query, reviewPageAction);
+  // anything but turning the page starts from the first one again
+  const change = (next: Partial<ReviewQuery>) => setQuery((current) => ({ ...current, page: 1, ...next }));
+  // until the new tab arrives there is nothing of it to show
+  const switching = server.data.tab !== query.tab;
+  return { query, change, switching, items: switching ? [] : server.data.items, ...server };
+}
+
 type ReviewQueueProps = {
   title: string;
-  items: QueueEntry[];
-  now: string;
-  initialTab?: ReviewTab;
+  queue: ReturnType<typeof useReviewQueue>;
   selectedId?: string | null;
   onSelect?: (id: string) => void;
   onTabChange?: (tab: ReviewTab) => void;
@@ -112,30 +124,21 @@ function QueueRow({
   );
 }
 
-export function ReviewQueue({ title, items, now, initialTab = "pending", selectedId, onSelect, onTabChange, hrefFor, className }: ReviewQueueProps) {
-  const [tab, setTab] = useState<ReviewTab>(initialTab);
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<ReviewSort | null>(null);
+export function ReviewQueue({ title, queue, selectedId, onSelect, onTabChange, hrefFor, className }: ReviewQueueProps) {
+  const { query, change, data, items, loading, switching, error } = queue;
   const searchId = useId();
   const panelId = useId();
-
-  const order = sort ?? (tab === "pending" || tab === "changes_requested" ? "oldest" : "newest");
-  const pendingCount = items.filter((item) => item.status === "pending").length;
-  const rows = useMemo(
-    () => sortItems(items.filter((item) => tabOf(item.status) === tab && matchesQuery(item, query)), order),
-    [items, tab, query, order]
-  );
 
   return (
     <Surface className={cn("flex flex-col gap-2", className)}>
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold leading-[27px]">{title}</h2>
-        <StatusPill>{pendingCount} pending</StatusPill>
+        <StatusPill>{data.pending} pending</StatusPill>
       </div>
 
       <div role="tablist" aria-label="Submission status" className="flex flex-wrap items-center gap-x-5 gap-y-1 py-1 text-xs">
         {tabs.map((item) => {
-          const active = item.tab === tab;
+          const active = item.tab === query.tab;
           return (
             <button
               key={item.tab}
@@ -144,8 +147,7 @@ export function ReviewQueue({ title, items, now, initialTab = "pending", selecte
               aria-selected={active}
               aria-controls={panelId}
               onClick={() => {
-                setTab(item.tab);
-                setSort(null);
+                change({ tab: item.tab, sort: defaultSort(item.tab) });
                 onTabChange?.(item.tab);
               }}
               className={cn(
@@ -166,16 +168,17 @@ export function ReviewQueue({ title, items, now, initialTab = "pending", selecte
           </label>
           <SearchField
             id={searchId}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            value={query.query}
+            maxLength={80}
+            onChange={(event) => change({ query: event.target.value })}
             placeholder="Name, email or reference"
             className="sm:w-full"
           />
         </div>
         <Select
           label="Sort by"
-          value={order}
-          onChange={setSort}
+          value={query.sort}
+          onChange={(sort) => change({ sort })}
           options={[
             { value: "oldest", label: "Oldest first" },
             { value: "newest", label: "Newest first" },
@@ -184,28 +187,50 @@ export function ReviewQueue({ title, items, now, initialTab = "pending", selecte
         />
       </div>
 
-      <div id={panelId} role="tabpanel" className="flex max-h-[640px] flex-col gap-2 overflow-y-auto">
-        {rows.length === 0 ? (
+      {error ? (
+        <p role="alert" className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">
+          {error}
+        </p>
+      ) : null}
+
+      <div id={panelId} role="tabpanel" aria-busy={loading} className="flex flex-col gap-2">
+        {switching ? (
+          <div role="status" className="flex justify-center py-8">
+            <Spinner className="size-6 text-burnt" />
+            <span className="sr-only">Loading…</span>
+          </div>
+        ) : items.length === 0 ? (
           <div role="status">
             <EmptyState
               compact
-              title={query.trim() ? "No matches" : "Nothing here yet"}
-              description={query.trim() ? "No submissions match your search." : "No submissions in this view."}
+              title={query.query.trim() ? "No matches" : "Nothing here yet"}
+              description={query.query.trim() ? "No submissions match your search." : "No submissions in this view."}
             />
           </div>
         ) : (
-          rows.map((entry) => (
-            <QueueRow
-              key={entry.id}
-              entry={entry}
-              now={now}
-              selected={entry.id === selectedId}
-              onSelect={onSelect}
-              href={hrefFor?.(entry.id)}
-            />
-          ))
+          <div className={cn("flex flex-col gap-2", loading && "opacity-60")}>
+            {items.map((entry) => (
+              <QueueRow
+                key={entry.id}
+                entry={entry}
+                now={data.now}
+                selected={entry.id === selectedId}
+                onSelect={onSelect}
+                href={hrefFor?.(entry.id)}
+              />
+            ))}
+          </div>
         )}
       </div>
+
+      {switching ? null : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs leading-4 text-subtle">
+            Showing {items.length} of {data.total.toLocaleString()}
+          </p>
+          <Pager page={data.page} pages={data.pages} disabled={loading} onPage={(page) => change({ page })} />
+        </div>
+      )}
     </Surface>
   );
 }

@@ -19,12 +19,10 @@ import {
   missingRequired,
   REVIEW_CHECKS,
   REVIEW_TARGET_DAYS,
-  sortItems,
   statusLabels,
   tabOf,
   type ReviewItem,
-  type ReviewQueueData,
-  type ReviewTab,
+  type ReviewWorkspaceData,
 } from "@/features/verification/model";
 import type { SubmissionDocument } from "@/lib/applications/admin-types";
 import type { ActionResult } from "@/lib/result";
@@ -33,7 +31,7 @@ import { AdminModal } from "./admin-modal";
 import { Icon } from "./icon";
 import { MetricCard } from "./metric-card";
 import { PageContent, PageHeading, StatusPill, Surface } from "./primitives";
-import { ReviewQueue, statusTones } from "./review-queue";
+import { ReviewQueue, statusTones, useReviewQueue } from "./review-queue";
 import { ApproveDialog, DocumentDialog, RejectDialog, RequestChangesDialog, ResultDialog } from "./verification-dialogs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -46,30 +44,31 @@ type DialogState =
   | { type: "document"; item: ReviewItem; documentId: string; label: string }
   | { type: "result"; title: string; message: string };
 
-function firstOf(items: ReviewItem[], tab: ReviewTab): ReviewItem | undefined {
-  return sortItems(
-    items.filter((item) => tabOf(item.status) === tab),
-    tab === "pending" || tab === "changes_requested" ? "oldest" : "newest"
-  )[0];
-}
-
-export function VerificationWorkspace({ data, initialSelectedId }: { data: ReviewQueueData; initialSelectedId?: string }) {
+export function VerificationWorkspace({ data }: { data: ReviewWorkspaceData }) {
   const router = useRouter();
-  const { items, now } = data;
-  const requested = items.find((item) => item.id === initialSelectedId);
-  const [tab, setTab] = useState<ReviewTab>(requested ? tabOf(requested.status) : "pending");
-  const [selectedId, setSelectedId] = useState<string | null>(requested?.id ?? null);
+  const queue = useReviewQueue(data.initial);
+  const { items } = queue;
+  const { now } = queue.data;
+  const tab = queue.query.tab;
+  const [selectedId, setSelectedId] = useState<string | null>(data.selected?.id ?? null);
+  // the chosen submission stays open when it is not on the page being looked at
+  const [pinned, setPinned] = useState<ReviewItem | null>(data.selected);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const selected = items.find((item) => item.id === selectedId && tabOf(item.status) === tab) ?? firstOf(items, tab) ?? null;
-  const pending = items.filter((item) => item.status === "pending");
-  const overdue = pending.filter((item) => isOverdue(item, now));
+  const kept = pinned && pinned.id === selectedId && tabOf(pinned.status) === tab ? pinned : null;
+  const selected = items.find((item) => item.id === selectedId) ?? kept ?? items[0] ?? null;
+
+  function clearSelection() {
+    setSelectedId(null);
+    setPinned(null);
+  }
 
   function select(id: string) {
     setSelectedId(id);
+    setPinned(items.find((item) => item.id === id) ?? null);
     setError(null);
     if (window.matchMedia("(max-width: 1279px)").matches) {
       requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -93,10 +92,13 @@ export function VerificationWorkspace({ data, initialSelectedId }: { data: Revie
       if (!result.ok) {
         setError(result.error);
         // someone else may have decided it: show the current state behind the message
-        if (result.code === "CONFLICT" || result.code === "NOT_FOUND") router.refresh();
+        if (result.code === "CONFLICT" || result.code === "NOT_FOUND") {
+          setPinned(null);
+          router.refresh();
+        }
         return;
       }
-      setSelectedId(null);
+      clearSelection();
       setDialog({ type: "result", title, message: [result.message, result.value.warning].filter(Boolean).join(" ") });
       router.refresh();
     } catch {
@@ -121,27 +123,24 @@ export function VerificationWorkspace({ data, initialSelectedId }: { data: Revie
       )}
 
       <MetricGrid columns={3}>
-        <MetricCard featured label="Pending submissions" value={pending.length} caption="Ready for review" icon="verified" />
+        <MetricCard featured label="Pending submissions" value={data.stats.pending} caption="Ready for review" icon="verified" />
         <MetricCard
           label="Past review target"
-          value={overdue.length}
+          value={data.stats.overdue}
           caption={`Waiting longer than ${REVIEW_TARGET_DAYS} days`}
           icon="clock"
         />
-        <MetricCard label="Reviewed today" value={data.reviewedToday} caption="Approved or rejected" icon="verified" />
+        <MetricCard label="Reviewed today" value={data.stats.reviewedToday} caption="Approved or rejected" icon="verified" />
       </MetricGrid>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
         <ReviewQueue
           title="Review queue"
-          items={items}
-          now={now}
-          initialTab={tab}
+          queue={queue}
           selectedId={selected?.id}
           onSelect={select}
-          onTabChange={(next) => {
-            setTab(next);
-            setSelectedId(null);
+          onTabChange={() => {
+            clearSelection();
             setError(null);
           }}
         />

@@ -1,8 +1,9 @@
 import "server-only";
 import type { AdminClient } from "@/lib/supabase/admin";
+import { matchAny } from "@/lib/search";
+import type { TenantStatusFilter } from "./model";
 
-// the api returns at most 1000 rows per request, and ids travel in the url
-const PAGE = 1000;
+// ids travel in the url, so they are sent in batches
 const BATCH = 100;
 
 type Result<T> = { data: T[] | null; error: { message: string } | null };
@@ -19,23 +20,47 @@ async function inBatches<T>(values: string[], load: (batch: string[]) => Promise
   return results.flatMap((result) => rows(result, what));
 }
 
-export async function readTenantApplications(admin: AdminClient) {
-  const all = [];
-  for (let from = 0; ; from += PAGE) {
-    const page = rows(
-      await admin
-        .from("account_applications")
-        .select("*")
-        .in("status", ["approved", "suspended"])
-        .not("tenant_id", "is", null)
-        .order("approved_at", { ascending: false })
-        .order("id")
-        .range(from, from + PAGE - 1),
-      "tenants"
-    );
-    all.push(...page);
-    if (page.length < PAGE) return all;
+export type ListFilter = { term: string; status: TenantStatusFilter; plan: string; renewal: { from: string; before: string } };
+
+function listQuery(admin: AdminClient, { term, status, plan, renewal }: ListFilter, head: boolean) {
+  let query = admin.from("admin_tenant_list").select("application_id, business_name, next_billing", { count: "exact", head });
+  if (status === "active") query = query.eq("status", "approved");
+  if (status === "suspended") query = query.eq("status", "suspended");
+  if (status === "renewing") {
+    query = query
+      .eq("status", "approved")
+      .not("billing_status", "in", "(cancelled,expired)")
+      .gte("next_billing", renewal.from)
+      .lt("next_billing", renewal.before);
   }
+  if (plan !== "all") query = query.eq("plan_code", plan);
+  if (term) query = query.or(matchAny(["business_name", "reference_code", "owner_name", "email"], term));
+  return query;
+}
+
+export async function countTenants(admin: AdminClient, filter: ListFilter): Promise<number> {
+  const { error, count } = await listQuery(admin, filter, true);
+  if (error) throw new Error(`could not count tenants: ${error.message}`);
+  return count ?? 0;
+}
+
+/** application ids, newest approval first */
+export async function readTenantIds(admin: AdminClient, filter: ListFilter, first: number, last: number): Promise<string[]> {
+  const query = listQuery(admin, filter, false).order("approved_at", { ascending: false }).order("application_id").range(first, last);
+  return rows(await query, "tenants").flatMap((row) => (row.application_id ? [row.application_id] : []));
+}
+
+export async function readNextRenewal(admin: AdminClient, filter: ListFilter) {
+  const query = listQuery(admin, { ...filter, status: "renewing" }, false).order("next_billing").limit(1);
+  return rows(await query, "the next renewal")[0] ?? null;
+}
+
+export function readTenantApplications(admin: AdminClient, applicationIds: string[]) {
+  return inBatches(
+    applicationIds,
+    (ids) => admin.from("account_applications").select("*").in("id", ids).in("status", ["approved", "suspended"]).not("tenant_id", "is", null),
+    "tenants"
+  );
 }
 
 export async function readTenantApplication(admin: AdminClient, applicationId: string) {
@@ -66,9 +91,31 @@ export async function readNamesAndSubscriptions(admin: AdminClient, applicationI
   return { businesses, identities, subscriptions };
 }
 
-export async function readTenantActivity(admin: AdminClient, tenantId: string, applicationId: string, monthStart: string, monthEnd: string) {
+export async function countInvoices(admin: AdminClient, tenantId: string): Promise<number> {
+  const { error, count } = await admin.from("subscription_invoices").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId);
+  if (error) throw new Error(`could not count invoices: ${error.message}`);
+  return count ?? 0;
+}
+
+export async function readInvoices(admin: AdminClient, tenantId: string, first: number, last: number) {
+  const query = admin.from("subscription_invoices").select("*").eq("tenant_id", tenantId).order("issued_at", { ascending: false }).order("id").range(first, last);
+  return rows(await query, "invoices");
+}
+
+export async function countHistory(admin: AdminClient, applicationId: string): Promise<number> {
+  const { error, count } = await admin.from("admin_activity_log").select("id", { count: "exact", head: true }).eq("application_id", applicationId);
+  if (error) throw new Error(`could not count the history: ${error.message}`);
+  return count ?? 0;
+}
+
+export async function readHistory(admin: AdminClient, applicationId: string, first: number, last: number) {
+  const query = admin.from("admin_activity_log").select("*").eq("application_id", applicationId).order("created_at", { ascending: false }).order("id").range(first, last);
+  return rows(await query, "the history");
+}
+
+export async function readTenantActivity(admin: AdminClient, tenantId: string, monthStart: string, monthEnd: string) {
   const count = { count: "exact", head: true } as const;
-  const [tenant, settings, staff, appointments, customers, invoices, payments, history] = await Promise.all([
+  const [tenant, settings, staff, appointments, customers, payments] = await Promise.all([
     admin.from("tenants").select("slug").eq("id", tenantId).maybeSingle(),
     admin.from("tenant_settings").select("is_published").eq("tenant_id", tenantId).maybeSingle(),
     admin.from("staff_members").select("id", count).eq("tenant_id", tenantId).eq("active", true),
@@ -80,11 +127,9 @@ export async function readTenantActivity(admin: AdminClient, tenantId: string, a
       .lt("starts_at", monthEnd)
       .neq("status", "cancelled"),
     admin.from("customers").select("id", count).eq("tenant_id", tenantId).is("archived_at", null),
-    admin.from("subscription_invoices").select("*").eq("tenant_id", tenantId).order("issued_at", { ascending: false }).limit(10),
     admin.from("subscription_payment_submissions").select("id", count).eq("tenant_id", tenantId).eq("status", "pending_verification"),
-    admin.from("admin_activity_log").select("*").eq("application_id", applicationId).order("created_at", { ascending: false }).limit(20),
   ]);
-  for (const result of [tenant, settings, staff, appointments, customers, invoices, payments, history]) {
+  for (const result of [tenant, settings, staff, appointments, customers, payments]) {
     if (result.error) throw new Error(`could not load the tenant details: ${result.error.message}`);
   }
   return {
@@ -93,9 +138,7 @@ export async function readTenantActivity(admin: AdminClient, tenantId: string, a
     staff: staff.count ?? 0,
     appointments: appointments.count ?? 0,
     customers: customers.count ?? 0,
-    invoices: invoices.data ?? [],
     paymentsToReview: payments.count ?? 0,
-    history: history.data ?? [],
   };
 }
 

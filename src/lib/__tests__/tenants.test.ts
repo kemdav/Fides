@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  filterTenants,
   formatMoney,
   isRenewingSoon,
-  paginate,
+  renewalWindow,
   tenantsCsv,
   type TenantItem,
 } from "../../features/tenants/model.ts";
@@ -46,24 +45,11 @@ describe("renewals", () => {
 });
 
 describe("tenant list", () => {
-  const list = [tenant({}), tenant({ id: "b", name: "Calm Spa", access: "suspended", planCode: "basic", owner: "Jo Lim" })];
-
-  it("filters by search, status and plan together", () => {
-    const ids = (filter: { query?: string; status?: "all" | "suspended" | "renewing"; plan?: string }) =>
-      filterTenants(list, { query: "", status: "all", plan: "all", ...filter }, now).map((item) => item.id);
-    assert.deepEqual(ids({ query: "calm" }), ["b"]);
-    assert.deepEqual(ids({ status: "suspended" }), ["b"]);
-    assert.deepEqual(ids({ status: "renewing" }), ["a"]);
-    assert.deepEqual(ids({ plan: "basic" }), ["b"]);
-    assert.deepEqual(ids({ query: "calm", plan: "business" }), []);
-  });
-
-  it("keeps the page number in range", () => {
-    const rows = Array.from({ length: 45 }, (_, index) => index);
-    assert.deepEqual(paginate(rows, 3, 20), { rows: [40, 41, 42, 43, 44], page: 3, pages: 3 });
-    assert.equal(paginate(rows, 9, 20).page, 3);
-    assert.equal(paginate(rows, 0, 20).page, 1);
-    assert.deepEqual(paginate([], 1), { rows: [], page: 1, pages: 1 });
+  it("asks the database for the same renewal window the screen uses", () => {
+    const { from, before } = renewalWindow(now);
+    for (const nextBilling of ["2026-10-31T15:59:00Z", from, "2026-11-08T02:00:00Z", "2026-11-08T15:59:00Z", before]) {
+      assert.equal(isRenewingSoon(tenant({ nextBilling }), now), nextBilling >= from && Date.parse(nextBilling) < Date.parse(before), nextBilling);
+    }
   });
 
   it("exports pesos and stops spreadsheet formulas from applicant names", () => {
