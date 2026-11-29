@@ -518,3 +518,63 @@
     border: none !important;
   }
 }
+
+/* phones: tables marked .stack-table show one card per row (see components/ui/stack-table.tsx) */
+@media (max-width: 767.98px) {
+  .stack-table {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .stack-table :is(tbody, tr, td, th) {
+    display: block;
+    width: auto !important;
+  }
+  .stack-table tbody tr {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--color-hairline);
+  }
+  .stack-table tbody :is(td, th) {
+    padding: 0.25rem 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  /* the first cell names the card. the others sit beside their column heading */
+  .stack-table tbody td[data-label]:not([data-label=""]):not(:first-child) {
+    display: grid;
+    grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 0.75rem;
+  }
+  .stack-table tbody td[data-label]:not([data-label=""]):not(:first-child) > * {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .stack-table tbody td[data-label]:not([data-label=""]):not(:first-child)::before {
+    content: attr(data-label);
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+    color: var(--color-muted);
+  }
+  .stack-table tbody a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+  }
+  /* finger-sized controls. switches and checkboxes keep their shape and have clickable labels */
+  button:not([role="switch"]):not([role="checkbox"]):not([data-compact]),
+  [role="tab"],
+  summary {
+    min-height: 2.75rem;
+  }
+}
