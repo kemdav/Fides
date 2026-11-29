@@ -48,7 +48,6 @@ export function DatePicker({
   compact = false,
   disabled = false,
   className,
-  floating: _floating = false,
 }: {
   id: string;
   value: string;
@@ -65,6 +64,7 @@ export function DatePicker({
   compact?: boolean;
   disabled?: boolean;
   className?: string;
+  /** Accepted for parity with SelectField: this picker always floats. */
   floating?: boolean;
 }) {
   const now = new Date();
