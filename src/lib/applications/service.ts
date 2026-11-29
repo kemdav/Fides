@@ -30,7 +30,7 @@ import type {
   ApplicationDocumentRow,
   ApplicationIdentityRow,
 } from "@/types/database.types";
-import { findTier, listTiers, setTierLimits } from "./tiers";
+import { findTier, listTiers } from "./tiers";
 
 const LOGO_BUCKET = "business-logos";
 
@@ -592,91 +592,6 @@ export async function setAccess(ids: string[], access: "active" | "suspended", r
   });
   if (error) decisionFailed(error, "Could not update account access");
   return { message: `${changed} ${changed === 1 ? "business" : "businesses"} ${access === "suspended" ? "suspended" : "reactivated"}.` };
-}
-
-export type PlanInput = {
-  code?: string;
-  name: string;
-  price: number;
-  staffLimit: number | null;
-  locationLimit: number | null;
-};
-
-export async function savePlan(input: PlanInput, actor: AdminActor): Promise<DecisionResult> {
-  const admin = createAdminClient();
-  const name = input.name.trim();
-  if (!name || !(input.price > 0)) throw new ServiceError("Enter a tier name and a price above zero.", 400);
-
-  const priceCents = Math.round(input.price * 100);
-
-  if (input.code) {
-    const before = await findTier(admin, input.code);
-    if (!before) throw new ServiceError("This tier no longer exists.", 404);
-    const { error } = await admin.from("subscription_tiers").update({ name, price_cents: priceCents }).eq("id", before.id);
-    if (error) fail(error, "Could not save the tier");
-    await setTierLimits(admin, before.id, input.staffLimit, input.locationLimit);
-    await logActivity(admin, {
-      actor,
-      applicationId: null,
-      business: name,
-      action: "Tier updated",
-      category: "pricing",
-      before: `${before.name} · ₱${before.price}`,
-      after: `${name} · ₱${input.price}`,
-      reason: "Subscription tier pricing or limits were edited.",
-    });
-    return { message: `${name} has been updated.` };
-  }
-
-  const code = slugify(name);
-  const tiers = await listTiers(admin);
-  if (tiers.some((tier) => tier.code === code)) throw new ServiceError("A tier with this name already exists.", 409);
-  const { data: created, error } = await admin
-    .from("subscription_tiers")
-    .insert({
-      code,
-      name,
-      eyebrow: "CUSTOM",
-      price_cents: priceCents,
-      billing_interval: "month",
-      features: ["Online booking"],
-      active: true,
-      sort_order: Math.max(0, ...tiers.map((tier) => tier.sortOrder)) + 1,
-    })
-    .select("id")
-    .single();
-  if (error || !created) fail(error, "Could not create the tier");
-  await setTierLimits(admin, created.id, input.staffLimit, input.locationLimit);
-  await logActivity(admin, {
-    actor,
-    applicationId: null,
-    business: name,
-    action: "Tier created",
-    category: "pricing",
-    before: "None",
-    after: `${name} · ₱${input.price}`,
-    reason: "A new subscription tier was added to the catalog.",
-  });
-  return { message: `${name} is now in the subscription catalog.` };
-}
-
-export async function deactivatePlan(code: string, actor: AdminActor): Promise<DecisionResult> {
-  const admin = createAdminClient();
-  const plan = await findTier(admin, code);
-  if (!plan) throw new ServiceError("This tier no longer exists.", 404);
-  const { error } = await admin.from("subscription_tiers").update({ active: false }).eq("id", plan.id);
-  if (error) fail(error, "Could not remove the tier");
-  await logActivity(admin, {
-    actor,
-    applicationId: null,
-    business: plan.name,
-    action: "Tier removed",
-    category: "pricing",
-    before: "Available",
-    after: "Removed",
-    reason: "The tier was removed from the subscription catalog.",
-  });
-  return { message: `${plan.name} has been removed from the catalog.` };
 }
 
 export type AccountAccess =

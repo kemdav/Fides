@@ -607,3 +607,33 @@ export async function sendBillingReminderEmail(input: {
     }),
   });
 }
+
+export async function sendPlanPriceEmail(input: {
+  to: string;
+  ownerName: string;
+  businessName: string;
+  planName: string;
+  oldPrice: string;
+  newPrice: string;
+  /** the date of the next invoice, when known */
+  from: string | null;
+}) {
+  const start = input.from ? `your next invoice on ${input.from}` : "your next invoice";
+  return sendMail({
+    to: input.to,
+    ...renderActionEmail({
+      name: input.ownerName,
+      label: "Subscription billing",
+      subject: `The ${input.planName} plan price is changing`,
+      heading: "Your plan price is changing",
+      preheader: `${input.planName} will be ${input.newPrice} per month from ${start}.`,
+      body: [
+        `The ${input.planName} plan for ${input.businessName} changes from ${input.oldPrice} to ${input.newPrice} per month.`,
+        `The new price starts with ${start}. Invoices already issued stay as they are.`,
+      ],
+      action: { label: "Log in to Fides", url: loginUrl() },
+      steps: [{ text: "Sign in to view your plan or switch to another one." }],
+      closing: "If you have any questions about your subscription, reply to this email.",
+    }),
+  });
+}

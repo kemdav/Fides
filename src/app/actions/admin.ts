@@ -13,12 +13,10 @@ import {
   remindersInput,
   requestChangesInput,
   reviewPageInput,
-  saveTierInput,
   tenantAccessInput,
   tenantExportInput,
   tenantListPageInput,
   tenantPageInput,
-  tierInput,
 } from "@/features/admin/schema";
 import type { ActivityEvent, ActivityPage } from "@/features/activity/model";
 import { loadActivityExport, loadActivityPage } from "@/features/activity/service";
@@ -28,11 +26,9 @@ import type { AdminOutcome } from "@/features/admin/run";
 import {
   approveApplication,
   createDocumentLink,
-  deactivatePlan,
   deleteApplication,
   rejectApplication,
   resendApprovalEmail,
-  savePlan,
   setAccess,
   type DecisionResult,
   type DocumentLink,
@@ -48,6 +44,8 @@ import {
 } from "@/features/tenants/service";
 import type { ReviewPage } from "@/features/verification/model";
 import { loadReviewPage } from "@/features/verification/service";
+import { planActiveInput, planInput } from "@/features/plans/schema";
+import { savePlan, setPlanActive } from "@/features/plans/service";
 import type { Paged } from "@/lib/paging";
 import type { ActionResult } from "@/lib/result";
 
@@ -111,17 +109,17 @@ export async function sendBillingRemindersAction(input: unknown): Promise<Action
   return adminAction("billing-reminders", remindersInput, input, ({ applicationIds }) => decided(sendRenewalReminders(applicationIds)));
 }
 
-export async function saveTierAction(input: unknown): Promise<ActionResult<DecisionValue>> {
-  return adminAction("save-tier", saveTierInput, input, async (tier, admin) => {
-    const outcome = await decided(savePlan(tier, admin));
+export async function savePlanAction(input: unknown): Promise<ActionResult<DecisionValue>> {
+  return adminAction("save-plan", planInput, input, async (plan, admin) => {
+    const outcome = await decided(savePlan(plan, admin));
     refreshPlanPages();
     return outcome;
   });
 }
 
-export async function deactivateTierAction(input: unknown): Promise<ActionResult<DecisionValue>> {
-  return adminAction("deactivate-tier", tierInput, input, async ({ code }, admin) => {
-    const outcome = await decided(deactivatePlan(code, admin));
+export async function setPlanActiveAction(input: unknown): Promise<ActionResult<DecisionValue>> {
+  return adminAction("plan-active", planActiveInput, input, async ({ code, active }, admin) => {
+    const outcome = await decided(setPlanActive(code, active, admin));
     refreshPlanPages();
     return outcome;
   });

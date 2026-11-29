@@ -44,14 +44,3 @@ export async function listTiers(admin: AdminClient): Promise<PlanTier[]> {
 export async function findTier(admin: AdminClient, code: string): Promise<PlanTier | null> {
   return (await listTiers(admin)).find((tier) => tier.code === code) ?? null;
 }
-
-export async function setTierLimits(admin: AdminClient, tierId: string, staffLimit: number | null, locationLimit: number | null): Promise<void> {
-  const { error } = await admin.from("tier_features").upsert(
-    [
-      { tier_id: tierId, feature_key: "staff_accounts", enabled: true, limit_value: staffLimit },
-      { tier_id: tierId, feature_key: "branches", enabled: true, limit_value: locationLimit },
-    ],
-    { onConflict: "tier_id,feature_key" }
-  );
-  if (error) throw new Error(`Could not save the tier limits: ${error.message}`);
-}
