@@ -13,6 +13,11 @@
     cursor: pointer;
   }
 
+  /* the native clear button is blue and cannot follow our icons: search fields draw their own */
+  input[type="search"]::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
   :disabled,
   [aria-disabled="true"] {
     cursor: not-allowed;
@@ -20,6 +25,9 @@
 }
 
 @theme inline {
+  /* a business accent too light to read as text gets a readable shade for text only */
+  --text-color-burnt: var(--accent-text, var(--color-burnt));
+  --text-color-burnt-dark: var(--accent-text, var(--color-burnt-dark));
   --font-sans: var(--font-mulish), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-ovo), ui-serif, Georgia, serif;
 }
