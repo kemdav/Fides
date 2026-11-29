@@ -47,6 +47,8 @@ import {
   DeleteModal,
   SuccessFeedbackModal,
 } from "./confirmation-modals";
+import { Modal } from "@/components/ui/modal";
+import { FilterButton } from "@/components/ui/filter-button";
 
 // Hoisted constants to avoid React render-time infinite loop triggers
 const EMPTY_SERVICES: ServiceDTO[] = [];
@@ -73,7 +75,7 @@ type TabKey = "services" | "packages" | "addons" | "archived";
 type StatusFilter = "all" | "active" | "inactive";
 
 const visibilityOptions: { value: StatusFilter; label: string }[] = [
-  { value: "all", label: "All Visibility" },
+  { value: "all", label: "All visibility" },
   { value: "active", label: "Active only" },
   { value: "inactive", label: "Hidden only" },
 ];
@@ -103,11 +105,6 @@ function CatalogFilterSection<T extends string>({ title, options, value, onChang
       </div>
     </details>
   );
-}
-
-interface ToastState {
-  id: string;
-  message: string;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -411,19 +408,7 @@ export function ServicesView({
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [, setTogglingIds] = React.useState<Record<string, boolean>>({});
 
-  // Local Toast notifications
-  const [toasts, setToasts] = React.useState<ToastState[]>([]);
-
-  const showErrorToast = React.useCallback(
-    (message: string) => {
-      const id = Math.random().toString(36).substring(2, 9);
-      setToasts((prev) => [...prev, { id, message }]);
-      setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 4000);
-    },
-    []
-  );
+  const [errorMessage, showError] = React.useState<string | null>(null);
 
   // ─── Filtered Data Calculations ───────────────────────────────────────────
   const nonArchivedServices = React.useMemo(
@@ -586,7 +571,7 @@ export function ServicesView({
     if (res.success) {
       if (nextStatus) {
         setSuccessModal({
-          title: "Service Active",
+          title: "Service active",
           description: `“${service.name}” is now visible and bookable.`,
         });
       }
@@ -595,7 +580,7 @@ export function ServicesView({
       setServices((prev) =>
         prev.map((s) => (s.id === service.id ? { ...s, active: !nextStatus } : s))
       );
-      showErrorToast(res.error);
+      showError(res.error);
     }
   };
 
@@ -652,11 +637,11 @@ export function ServicesView({
         setServiceModalOpen(false);
         setEditingService(null);
         setSuccessModal({
-          title: "Service Updated",
+          title: "Service updated",
           description: `Changes to “${data.name}” have been saved.`,
         });
       } else {
-        showErrorToast(res.error);
+        showError(res.error);
       }
     } else {
       // Create
@@ -674,7 +659,7 @@ export function ServicesView({
       setIsSubmitting(false);
 
       if (!res.success) {
-        showErrorToast(res.error);
+        showError(res.error);
         return;
       }
 
@@ -703,7 +688,7 @@ export function ServicesView({
         setServices((prev) => [newService, ...prev]);
         setServiceModalOpen(false);
         setSuccessModal({
-          title: "Service Created",
+          title: "Service created",
           description: `“${data.name}” has been added to your service catalog.`,
         });
       }
@@ -726,7 +711,7 @@ export function ServicesView({
     if (res.success) {
       if (nextStatus) {
         setSuccessModal({
-          title: "Package Active",
+          title: "Package active",
           description: `“${pkg.name}” is now visible and bookable.`,
         });
       }
@@ -734,7 +719,7 @@ export function ServicesView({
       setPackages((prev) =>
         prev.map((p) => (p.id === pkg.id ? { ...p, active: !nextStatus } : p))
       );
-      showErrorToast(res.error);
+      showError(res.error);
     }
   };
 
@@ -790,11 +775,11 @@ export function ServicesView({
         setPackageModalOpen(false);
         setEditingPackage(null);
         setSuccessModal({
-          title: "Package Updated",
+          title: "Package updated",
           description: `Changes to “${data.name}” have been saved.`,
         });
       } else {
-        showErrorToast(res.error);
+        showError(res.error);
       }
     } else {
       const res = await createPackageAction({
@@ -809,7 +794,7 @@ export function ServicesView({
       setIsSubmitting(false);
 
       if (!res.success) {
-        showErrorToast(res.error);
+        showError(res.error);
         return;
       }
 
@@ -842,7 +827,7 @@ export function ServicesView({
         setPackages((prev) => [newPkg, ...prev]);
         setPackageModalOpen(false);
         setSuccessModal({
-          title: "Package Created",
+          title: "Package created",
           description: `“${data.name}” has been created.`,
         });
       }
@@ -865,7 +850,7 @@ export function ServicesView({
     if (res.success) {
       if (nextStatus) {
         setSuccessModal({
-          title: "Add-on Active",
+          title: "Add-on active",
           description: `“${addon.name}” is now visible and bookable.`,
         });
       }
@@ -873,7 +858,7 @@ export function ServicesView({
       setAddons((prev) =>
         prev.map((a) => (a.id === addon.id ? { ...a, active: !nextStatus } : a))
       );
-      showErrorToast(res.error);
+      showError(res.error);
     }
   };
 
@@ -920,11 +905,11 @@ export function ServicesView({
         setAddonModalOpen(false);
         setEditingAddon(null);
         setSuccessModal({
-          title: "Add-on Updated",
+          title: "Add-on updated",
           description: `Changes to “${data.name}” have been saved.`,
         });
       } else {
-        showErrorToast(res.error);
+        showError(res.error);
       }
     } else {
       const res = await createAddonAction({
@@ -939,7 +924,7 @@ export function ServicesView({
       setIsSubmitting(false);
 
       if (!res.success) {
-        showErrorToast(res.error);
+        showError(res.error);
         return;
       }
 
@@ -962,7 +947,7 @@ export function ServicesView({
         setAddons((prev) => [newAddon, ...prev]);
         setAddonModalOpen(false);
         setSuccessModal({
-          title: "Add-on Created",
+          title: "Add-on created",
           description: `“${data.name}” has been created.`,
         });
       }
@@ -986,11 +971,11 @@ export function ServicesView({
           );
           setArchiveTarget(null);
           setSuccessModal({
-            title: "Service Hidden",
+            title: "Service hidden",
             description: `“${item.name}” is now hidden from your public booking menu.`,
           });
         } else {
-          showErrorToast(res.error);
+          showError(res.error);
         }
       } else if (type === "package") {
         const res = await togglePackageStatusAction(item.id, tenantId, false);
@@ -1001,11 +986,11 @@ export function ServicesView({
           );
           setArchiveTarget(null);
           setSuccessModal({
-            title: "Package Hidden",
+            title: "Package hidden",
             description: `“${item.name}” is now hidden from your public booking menu.`,
           });
         } else {
-          showErrorToast(res.error);
+          showError(res.error);
         }
       } else if (type === "add-on") {
         const res = await toggleAddonStatusAction(item.id, tenantId, false);
@@ -1016,11 +1001,11 @@ export function ServicesView({
           );
           setArchiveTarget(null);
           setSuccessModal({
-            title: "Add-on Hidden",
+            title: "Add-on hidden",
             description: `“${item.name}” is now hidden from your public booking menu.`,
           });
         } else {
-          showErrorToast(res.error);
+          showError(res.error);
         }
       }
       return;
@@ -1039,11 +1024,11 @@ export function ServicesView({
         setServiceModalOpen(false);
         setEditingService(null);
         setSuccessModal({
-          title: "Service Archived",
+          title: "Service archived",
           description: `“${item.name}” has been hidden and archived.`,
         });
       } else {
-        showErrorToast(res.error);
+        showError(res.error);
       }
     } else if (type === "package") {
       const res = await archivePackageAction(item.id, tenantId);
@@ -1058,11 +1043,11 @@ export function ServicesView({
         setPackageModalOpen(false);
         setEditingPackage(null);
         setSuccessModal({
-          title: "Package Archived",
+          title: "Package archived",
           description: `“${item.name}” has been hidden and archived.`,
         });
       } else {
-        showErrorToast(res.error);
+        showError(res.error);
       }
     } else if (type === "add-on") {
       const res = await archiveAddonAction(item.id, tenantId);
@@ -1077,11 +1062,11 @@ export function ServicesView({
         setAddonModalOpen(false);
         setEditingAddon(null);
         setSuccessModal({
-          title: "Add-on Archived",
+          title: "Add-on archived",
           description: `“${item.name}” has been hidden and archived.`,
         });
       } else {
-        showErrorToast(res.error);
+        showError(res.error);
       }
     }
   };
@@ -1100,7 +1085,7 @@ export function ServicesView({
         setServiceModalOpen(false);
         setEditingService(null);
         setSuccessModal({
-          title: "Service Deleted",
+          title: "Service deleted",
           description: `“${item.name}” was permanently deleted.`,
         });
       } else {
@@ -1111,7 +1096,7 @@ export function ServicesView({
             message: res.error,
           });
         } else {
-          showErrorToast(res.error);
+          showError(res.error);
         }
       }
     } else if (type === "package") {
@@ -1123,11 +1108,11 @@ export function ServicesView({
         setPackageModalOpen(false);
         setEditingPackage(null);
         setSuccessModal({
-          title: "Package Deleted",
+          title: "Package deleted",
           description: `“${item.name}” was permanently deleted.`,
         });
       } else {
-        showErrorToast(res.error);
+        showError(res.error);
       }
     } else if (type === "add-on") {
       const res = await deleteAddonAction(item.id, tenantId);
@@ -1138,11 +1123,11 @@ export function ServicesView({
         setAddonModalOpen(false);
         setEditingAddon(null);
         setSuccessModal({
-          title: "Add-on Deleted",
+          title: "Add-on deleted",
           description: `“${item.name}” was permanently deleted.`,
         });
       } else {
-        showErrorToast(res.error);
+        showError(res.error);
       }
     }
   };
@@ -1155,11 +1140,11 @@ export function ServicesView({
           prev.map((s) => (s.id === item.id ? { ...s, isArchived: false, active: true } : s))
         );
         setSuccessModal({
-          title: "Service Restored",
+          title: "Service restored",
           description: `“${item.name}” has been restored to your service catalog.`,
         });
       } else {
-        showErrorToast(res.error);
+        showError(res.error);
       }
     } else if (type === "package") {
       const res = await unarchivePackageAction(item.id, tenantId);
@@ -1168,11 +1153,11 @@ export function ServicesView({
           prev.map((p) => (p.id === item.id ? { ...p, isArchived: false, active: true } : p))
         );
         setSuccessModal({
-          title: "Package Restored",
+          title: "Package restored",
           description: `“${item.name}” has been restored to Packages.`,
         });
       } else {
-        showErrorToast(res.error);
+        showError(res.error);
       }
     } else if (type === "add-on") {
       const res = await unarchiveAddonAction(item.id, tenantId);
@@ -1181,11 +1166,11 @@ export function ServicesView({
           prev.map((a) => (a.id === item.id ? { ...a, isArchived: false, active: true } : a))
         );
         setSuccessModal({
-          title: "Add-on Restored",
+          title: "Add-on restored",
           description: `“${item.name}” has been restored to Add-ons.`,
         });
       } else {
-        showErrorToast(res.error);
+        showError(res.error);
       }
     }
   };
@@ -1223,7 +1208,7 @@ export function ServicesView({
                     setAddonModalOpen(true);
                   }}
                 >
-                  + Add Add-on
+                  + Add add-on
                 </Button>
                 <Button variant="secondary" size="form"
                   onClick={() => {
@@ -1231,7 +1216,7 @@ export function ServicesView({
                     setPackageModalOpen(true);
                   }}
                 >
-                  + Create Package
+                  + Create package
                 </Button>
               </div>
             }
@@ -1285,10 +1270,10 @@ export function ServicesView({
               <div className="flex items-center gap-2">
                 <Icon name="layers" className="size-5 text-glyph" />
                 <h2 className="text-base font-semibold leading-6 text-ink">
-                  {activeTab === "services" && "Service Catalog"}
+                  {activeTab === "services" && "Service catalog"}
                   {activeTab === "packages" && "Packages"}
                   {activeTab === "addons" && "Add-Ons"}
-                  {activeTab === "archived" && "Hidden Services"}
+                  {activeTab === "archived" && "Hidden services"}
                 </h2>
               </div>
 
@@ -1306,12 +1291,12 @@ export function ServicesView({
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={
                       activeTab === "services"
-                        ? "Search service..."
+                        ? "Search service…"
                         : activeTab === "packages"
-                        ? "Search package..."
+                        ? "Search package…"
                         : activeTab === "addons"
-                        ? "Search add-on..."
-                        : "Search hidden..."
+                        ? "Search add-on…"
+                        : "Search hidden…"
                     }
                     className="h-11 w-full rounded-lg border border-hairline bg-white pl-10 pr-9 text-sm text-ink placeholder:text-glyph transition-shadow focus:outline-none focus:ring-2 focus:ring-burnt/40"
                   />
@@ -1338,23 +1323,7 @@ export function ServicesView({
                       filterTriggerRef.current?.focus();
                     }}
                   >
-                    <button
-                      type="button"
-                      ref={filterTriggerRef}
-                      aria-expanded={filterOpen}
-                      aria-controls={filterPanelId}
-                      onClick={() => setFilterOpen((open) => !open)}
-                      className={`inline-flex h-11 items-center gap-2 rounded-lg border bg-white px-3 text-sm font-semibold text-ink transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
-                        filterOpen || hasActiveFilter ? "border-burnt" : "border-hairline"
-                      }`}
-                    >
-                      <Icon name="filter" className="size-3.5 text-glyph" />
-                      <span>Filter</span>
-                      {hasActiveFilter && (
-                        <span className="size-1.5 rounded-full bg-burnt" role="img" aria-label="Filters applied" />
-                      )}
-                      <Icon name="chevron-down" className={`size-3.5 text-glyph transition-transform ${filterOpen ? "rotate-180" : ""}`} />
-                    </button>
+                    <FilterButton open={filterOpen} filtered={hasActiveFilter} ref={filterTriggerRef} onClick={() => setFilterOpen((open) => !open)} aria-controls={filterPanelId} />
 
                     {filterOpen && (
                       <div id={filterPanelId} className="absolute right-0 z-30 mt-1 max-h-[min(60dvh,24rem)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[10px] border border-hairline bg-white shadow-lg">
@@ -1362,7 +1331,7 @@ export function ServicesView({
                         {showCategoryFilter && (
                           <CatalogFilterSection
                             title="Category"
-                            options={[{ value: "all", label: "All Categories" }, ...categories.map(({ id, name }) => ({ value: id, label: name }))]}
+                            options={[{ value: "all", label: "All categories" }, ...categories.map(({ id, name }) => ({ value: id, label: name }))]}
                             value={categoryFilter}
                             onChange={setCategoryFilter}
                             open={categoryFilter !== "all"}
@@ -1574,7 +1543,7 @@ export function ServicesView({
                             setPackageModalOpen(true);
                           }}
                         >
-                          + Create Package
+                          + Create package
                         </Button>
                       )}
                     </div>
@@ -1710,7 +1679,7 @@ export function ServicesView({
                             setAddonModalOpen(true);
                           }}
                         >
-                          + Add Add-on
+                          + Add add-on
                         </Button>
                       )}
                     </div>
@@ -1878,7 +1847,7 @@ export function ServicesView({
                                         },
                                       },
                                       {
-                                        label: "Restore / Set Active",
+                                        label: "Restore / set active",
                                         variant: "brand" as const,
                                         onClick: () => {
                                           if (item.isArchived) {
@@ -2039,11 +2008,11 @@ export function ServicesView({
               )
             );
             setSuccessModal({
-              title: "Service Archived",
+              title: "Service archived",
               description: `“${srv.name}” has been archived instead to keep appointment records safe.`,
             });
           } else {
-            showErrorToast(res.error);
+            showError(res.error);
           }
         }}
         title={blockedDeleteError?.service.name || ""}
@@ -2069,24 +2038,12 @@ export function ServicesView({
         document.body
       )}
 
-      {/* Toast notifications */}
-      {toasts.length > 0 && (
-        <div className={`pointer-events-none fixed inset-x-4 z-50 flex max-w-sm flex-col gap-2 sm:left-auto sm:w-full ${
-          serviceModalOpen || packageModalOpen || addonModalOpen
-            ? "bottom-[calc(4dvh+9rem)] sm:bottom-[calc(4dvh+6rem)] xl:bottom-4"
-            : "bottom-4"
-        }`}>
-          {toasts.map((t) => (
-            <div
-              key={t.id}
-              role="alert"
-              className="flex items-start gap-3 rounded-lg border border-danger-dark bg-danger-dark/90 p-3.5 text-xs font-medium text-white shadow-lg"
-            >
-              <div className="flex-1">{t.message}</div>
-            </div>
-          ))}
+      <Modal open={errorMessage !== null} onClose={() => showError(null)} title="That did not work">
+        <p role="alert" className="text-sm leading-relaxed text-muted">{errorMessage}</p>
+        <div className="mt-5 flex justify-end">
+          <Button variant="brand" size="dialog" onClick={() => showError(null)}>OK</Button>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

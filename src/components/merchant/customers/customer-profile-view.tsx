@@ -34,6 +34,7 @@ import {
 import { inputClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { DbAppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
+import { EmptyState } from "@/components/ui/empty-state";
 
 function PaymentStatusPill({
   status,
@@ -109,7 +110,7 @@ export function CustomerProfileView({
     setShowEditModal(false);
     await refreshProfile();
     setStatusModal({
-      title: "Customer Changes Saved",
+      title: "Customer changes saved",
       description: "Contact details and account preferences were saved.",
     });
     return { ok: true };
@@ -131,7 +132,7 @@ export function CustomerProfileView({
       setShowArchiveModal(false);
       await refreshProfile();
       setStatusModal({
-        title: archive ? "Customer Archived" : "Customer Restored",
+        title: archive ? "Customer archived" : "Customer restored",
         description: archive
           ? "This record is hidden from the active registry. Visit history and notes remain preserved."
           : "This record is active in your customer registry again.",
@@ -153,7 +154,7 @@ export function CustomerProfileView({
       setShowResendModal(false);
       await refreshProfile();
       setStatusModal({
-        title: "Invitation Sent",
+        title: "Invitation sent",
         description: "The invite link has been sent successfully.",
         inviteUrl: res.data?.inviteUrl ?? null,
         deliveryWarning: res.data?.deliveryWarning ?? null,
@@ -175,7 +176,7 @@ export function CustomerProfileView({
       setShowCancelInviteModal(false);
       await refreshProfile();
       setStatusModal({
-        title: "Invitation Canceled",
+        title: "Invitation canceled",
         description: "The invite link has been canceled successfully.",
       });
     } finally {
@@ -222,7 +223,7 @@ export function CustomerProfileView({
   const appointmentsHref = `${basePath}/dashboard/appointments`;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-mist text-ink lg:flex-row">
+    <div className="flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden">
       <MerchantSidebar
         businessName={meta.businessName}
         userName={meta.userName}
@@ -231,14 +232,15 @@ export function CustomerProfileView({
         basePath={basePath}
       />
 
-      <main className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 lg:p-8">
+      <div className="min-w-0 flex-1 lg:h-dvh lg:overflow-y-auto">
+      <main className="flex w-full min-w-0 flex-col gap-5 p-4 sm:p-6 lg:p-8">
         <div>
           <Link
             href={customersHref}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-burnt hover:text-burnt-dark"
           >
             <Icon name="arrow-left" weight="medium" className="size-3.5" />
-            <span>Back to Customers</span>
+            <span>Back to customers</span>
           </Link>
         </div>
 
@@ -256,7 +258,7 @@ export function CustomerProfileView({
           <Link className={buttonClasses({ variant: "brand", size: "form", className: "inline-flex h-10 items-center justify-center rounded-lg border-2 border-burnt bg-white px-4 text-xs font-semibold text-burnt transition-colors hover:bg-burnt/10" })}
             href={appointmentsHref}
           >
-            Book Appointment
+            Book appointment
           </Link>
         </header>
 
@@ -303,9 +305,9 @@ export function CustomerProfileView({
               <button
                 type="button"
                 onClick={() => setShowEditModal(true)}
-                className="h-9 rounded-lg border border-line bg-white px-4 text-xs font-semibold text-body transition-colors hover:bg-mist"
+                className={buttonClasses({ variant: "outline", size: "xs" })}
               >
-                Edit Customer
+                Edit customer
               </button>
               {customer.archivedAt ? (
                 <button
@@ -314,15 +316,15 @@ export function CustomerProfileView({
                   onClick={() => void handleArchiveToggle(false)}
                   className="h-9 rounded-lg bg-success px-4 text-xs font-semibold text-white transition-colors hover:bg-success-deep disabled:opacity-50"
                 >
-                  Restore Customer
+                  Restore customer
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => setShowArchiveModal(true)}
-                  className="h-9 rounded-lg bg-danger px-4 text-xs font-semibold text-white transition-colors hover:bg-danger-dark"
+                  className={buttonClasses({ variant: "danger", size: "xs" })}
                 >
-                  Archive Customer
+                  Archive customer
                 </button>
               )}
             </div>
@@ -383,7 +385,7 @@ export function CustomerProfileView({
           <Surface className="rounded-xl border border-hairline bg-white p-5 sm:p-6 lg:col-span-5">
             <div className="flex items-center gap-2.5">
               <h3 className="text-base font-semibold text-ink">
-                Account Status
+                Account status
               </h3>
               <span
                 className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${inviteBadge.cls}`}
@@ -416,17 +418,17 @@ export function CustomerProfileView({
                     type="button"
                     disabled={actionBusy}
                     onClick={() => setShowResendModal(true)}
-                    className="h-9 rounded-lg border-2 border-burnt bg-white px-4 text-xs font-semibold text-burnt transition-colors hover:bg-burnt/10 disabled:opacity-50"
+                    className={buttonClasses({ variant: "brand-outline", size: "xs" })}
                   >
-                    Resend Invite
+                    Resend invite
                   </button>
                   <button
                     type="button"
                     disabled={actionBusy}
                     onClick={() => setShowCancelInviteModal(true)}
-                    className="h-9 rounded-lg border border-line bg-white px-4 text-xs font-semibold text-muted transition-colors hover:bg-mist disabled:opacity-50"
+                    className={buttonClasses({ variant: "outline", size: "xs" })}
                   >
-                    Cancel Invite
+                    Cancel invite
                   </button>
                 </div>
                 <p className="text-xs leading-relaxed text-glyph">
@@ -464,11 +466,11 @@ export function CustomerProfileView({
                           void handleSendInvite();
                         }
                       }}
-                      className="h-9 rounded-lg border-2 border-burnt bg-white px-4 text-xs font-semibold text-burnt transition-colors hover:bg-burnt/10 disabled:opacity-50"
+                      className={buttonClasses({ variant: "brand-outline", size: "xs" })}
                     >
                       {customer.invitations.length > 0
-                        ? "Resend Invite"
-                        : "Send Invite"}
+                        ? "Resend invite"
+                        : "Send invite"}
                     </button>
                   </div>
                 ) : (
@@ -476,9 +478,9 @@ export function CustomerProfileView({
                     <button
                       type="button"
                       onClick={() => setShowEditModal(true)}
-                      className="h-9 rounded-lg border border-line bg-white px-4 text-xs font-semibold text-body hover:bg-mist"
+                      className={buttonClasses({ variant: "outline", size: "xs" })}
                     >
-                      Add Email Address
+                      Add email address
                     </button>
                   </div>
                 )}
@@ -498,15 +500,13 @@ export function CustomerProfileView({
                 className="flex items-center gap-2 text-xs font-medium text-subtle hover:text-ink"
               >
                 <span aria-hidden="true">✉</span>
-                <span>Invitation History ({customer.invitations.length})</span>
+                <span>Invitation history ({customer.invitations.length})</span>
               </button>
 
               {showInviteHistory && (
                 <div className="mt-3 space-y-2">
                   {customer.invitations.length === 0 ? (
-                    <p className="text-xs text-glyph">
-                      No invitations have been sent yet.
-                    </p>
+                    <EmptyState compact title="No invitations yet" description="Invitations you send show up here." />
                   ) : (
                     customer.invitations.map((inv) => (
                       <div
@@ -538,7 +538,7 @@ export function CustomerProfileView({
           {/* Internal Notes Card */}
           <Surface className="rounded-xl border border-hairline bg-white p-5 sm:p-6 lg:col-span-7">
             <h3 className="text-base font-semibold text-ink">
-              Internal Notes
+              Internal notes
             </h3>
             <p className="mt-1 text-xs text-subtle">
               Visible to staff only. Newest notes appear first.
@@ -564,9 +564,9 @@ export function CustomerProfileView({
                 <button
                   type="submit"
                   disabled={!noteInput.trim() || postingNote}
-                  className="h-9 rounded-lg border border-line bg-white px-4 text-xs font-semibold text-body transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-45"
+                  className={buttonClasses({ variant: "outline", size: "xs" })}
                 >
-                  {postingNote ? "Posting..." : "Post note"}
+                  {postingNote ? "Posting…" : "Post note"}
                 </button>
               </div>
             </form>
@@ -599,7 +599,7 @@ export function CustomerProfileView({
               <button
                 type="button"
                 onClick={() => setShowAllVisits((prev) => !prev)}
-                className="h-8 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-body hover:bg-mist"
+                className={buttonClasses({ variant: "outline", size: "sm" })}
               >
                 {showAllVisits
                   ? "Show recent 5"
@@ -623,12 +623,7 @@ export function CustomerProfileView({
               <tbody className="divide-y divide-mist text-xs">
                 {visibleVisits.length === 0 ? (
                   <tr>
-                    <td
-                      colSpan={6}
-                      className="px-6 py-10 text-center text-sm text-subtle"
-                    >
-                      No appointments recorded for this customer yet.
-                    </td>
+                    <td colSpan={6} className="px-6 py-2"><div className="sticky left-0 w-[calc(100vw-5rem)] max-w-full"><EmptyState compact title="No visits yet" description="Appointments for this customer show up here." /></div></td>
                   </tr>
                 ) : (
                   visibleVisits.map((visit) => (
@@ -668,6 +663,7 @@ export function CustomerProfileView({
           </div>
         </Surface>
       </main>
+      </div>
 
       {/* Modals */}
       <EditCustomerModal
@@ -687,10 +683,10 @@ export function CustomerProfileView({
       <ConfirmActionModal
         isOpen={showArchiveModal}
         tone="danger"
-        title="Archive Customer Record?"
+        title="Archive customer record?"
         description="Hide this record from the active registry. Existing appointments, payments, and notes are kept. You can restore the record later."
         cancelLabel="Keep active"
-        confirmLabel="Confirm Archive"
+        confirmLabel="Confirm archive"
         confirmTone="danger"
         isLoading={actionBusy}
         onCancel={() => setShowArchiveModal(false)}
@@ -700,10 +696,10 @@ export function CustomerProfileView({
       <ConfirmActionModal
         isOpen={showResendModal}
         tone="warning"
-        title="Resend Invite Link?"
+        title="Resend invite link?"
         description="Send a new account setup link to the saved email. The previous link will stop working. The customer record is retained."
         cancelLabel="Cancel"
-        confirmLabel="Resend Invite"
+        confirmLabel="Resend invite"
         confirmTone="brand"
         isLoading={actionBusy}
         onCancel={() => setShowResendModal(false)}
@@ -713,11 +709,11 @@ export function CustomerProfileView({
       <ConfirmActionModal
         isOpen={showCancelInviteModal}
         tone="warning"
-        title="Cancel this Invitation?"
+        title="Cancel this invitation?"
         description="The account setup link will stop working. This walk-in record, visit history, and internal notes will be kept."
-        cancelLabel="Keep Invite"
+        cancelLabel="Keep invite"
         cancelTone="brand"
-        confirmLabel="Cancel Invite"
+        confirmLabel="Cancel invite"
         confirmTone="outline"
         isLoading={actionBusy}
         onCancel={() => setShowCancelInviteModal(false)}

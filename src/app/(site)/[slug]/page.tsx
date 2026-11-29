@@ -16,6 +16,7 @@ import {
   getStorefrontHomeData,
   toStorefrontServiceCard,
 } from "@/lib/storefront";
+import { tenantColorStyle } from "@/lib/brand-colors";
 
 const GOOGLE_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Lora:wght@500;600;700&family=Montserrat:wght@400;500;600;700&family=Mulish:wght@400;500;600;700&family=Ovo&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap";
@@ -125,17 +126,8 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
     "--font-sans": fonts.body,
     "--font-mulish": fonts.body,
     fontFamily: fonts.body,
-    ...(tenant.accentColor
-      ? {
-          "--color-burnt": tenant.accentColor,
-          "--color-burnt-dark": tenant.accentColor,
-        }
-      : {}),
-    ...(tenant.brandColor
-      ? {
-          "--color-sky": tenant.brandColor,
-        }
-      : {}),
+    // the same readability rules as the rest of the tenant's pages
+    ...tenantColorStyle(null, tenant.brandColor, tenant.accentColor),
   } as CSSProperties;
 
   return (
@@ -158,7 +150,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
         <StorefrontHero
           heading={heroHeading}
           subtitle={heroSubtitle}
-          ctaLabel="Book An Appointment"
+          ctaLabel="Book an appointment"
           ctaHref={`/${slug}/book`}
           imageSrc={heroImageSrc}
           imageAlt={`${businessName} booking on a mobile phone`}

@@ -24,7 +24,7 @@ export function Operations() {
     <section id="about" className="relative scroll-mt-16 lg:scroll-mt-[88px] overflow-hidden bg-burnt/10 pt-12 lg:pt-[100px]">
       <div className="mx-auto max-w-[1440px] text-ink">
         <div className="relative z-10 px-4 sm:px-8">
-          <SectionHeading reveal title="Streamlining Service Business Operations">
+          <SectionHeading reveal title="Streamlining service business operations">
             Give your customers an easy way to discover your services and book
             appointments, while you keep track of your schedules, customers,
             staff, and daily operations.

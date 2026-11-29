@@ -260,6 +260,7 @@ Types are part of the architecture: a layer boundary is only real if the types a
 ### 6.6 Platform and billing decisions
 
 - One plan catalog, `subscription_tiers` (Basic ₱499, Business ₱1,499, Enterprise ₱2,999 per month).
+- Plan changes by an admin: upgrades and trial changes apply at once, a downgrade of a paid period waits for renewal (`pg_cron` applies it hourly).
 - Approval does not publish the business website. The owner publishes it.
 - Billing is manual bank transfer verified by an admin, with generated invoices and reminders. No payment gateway.
 - Admin decisions that change several tables are one database function each.

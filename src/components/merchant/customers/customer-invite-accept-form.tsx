@@ -7,6 +7,7 @@ import type { CustomerInvitePreview } from "@/types/customers";
 import { Icon } from "@/components/admin/icon";
 import { inputClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { buttonClasses } from "@/components/ui/button";
 
 export function CustomerInviteAcceptForm({
   token,
@@ -185,9 +186,9 @@ export function CustomerInviteAcceptForm({
       <button
         type="submit"
         disabled={submitting}
-        className="mt-6 h-11 w-full rounded-lg bg-burnt text-sm font-semibold text-on-burnt transition-colors hover:bg-burnt-dark disabled:opacity-50"
+        className={buttonClasses({ variant: "brand", size: "dialog", className: "mt-6 w-full" })}
       >
-        {submitting ? "Activating account..." : "Set Password & Activate"}
+        {submitting ? "Activating account…" : "Set password & activate"}
       </button>
     </form>
   );

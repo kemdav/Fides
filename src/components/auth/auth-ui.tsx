@@ -3,17 +3,9 @@ import type { InputHTMLAttributes, ReactNode } from "react";
 import { buttonClasses, inputClasses, PasswordInput } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/admin/icon";
+import { Spinner } from "@/components/ui/spinner";
 
 export const authButtonClass = buttonClasses({ variant: "brand", size: "form", className: "w-full rounded-md" });
-
-function Spinner() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className="size-[18px] animate-spin" fill="none">
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" />
-      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 function AlertIcon({ tone }: { tone: "error" | "warning" }) {
   return <Icon name={tone === "error" ? "alert" : "warning"} className="mt-px size-5 shrink-0" />;
@@ -85,7 +77,7 @@ export function AuthSubmit({ loading = false, loadingLabel = "Signing in…", ch
     <button type="submit" disabled={loading || props.disabled} className={authButtonClass} {...props}>
       {loading ? (
         <>
-          <Spinner />
+          <Spinner className="size-[18px]" />
           {loadingLabel}
         </>
       ) : (

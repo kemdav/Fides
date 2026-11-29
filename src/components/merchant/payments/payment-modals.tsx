@@ -172,7 +172,7 @@ export function SelectAppointmentModal({
           {filtered.length === 0 ? (
             <EmptyState
               compact
-              title={search.trim() ? "No appointments match your search." : "No unsettled appointments."}
+              title={search.trim() ? "No appointments match your search" : "No unsettled appointments"}
               description={search.trim() ? "Try a different customer, service, or staff member." : "Appointments with an outstanding balance will appear here."}
             />
           ) : (
@@ -340,13 +340,13 @@ function RecordPaymentForm({
 
             <div className="grid gap-2 pt-1 text-center min-[420px]:grid-cols-3">
               <div className="rounded-lg bg-white p-2 border border-hairline">
-                <span className="text-muted block text-[10px]">Total Due</span>
+                <span className="text-muted block text-[10px]">Total due</span>
                 <span className="font-semibold text-xs text-ink">
                   {formatPeso(appointment.totalCents)}
                 </span>
               </div>
               <div className="rounded-lg bg-white p-2 border border-hairline">
-                <span className="text-muted block text-[10px]">Previously Paid</span>
+                <span className="text-muted block text-[10px]">Previously paid</span>
                 <span className="font-semibold text-xs text-success">
                   {formatPeso(appointment.paidCents)}
                 </span>
@@ -395,14 +395,14 @@ function RecordPaymentForm({
           <div className="mt-4">
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
               <label htmlFor="payment-amount" className="text-sm font-semibold text-ink">
-                Amount Received (₱ PHP)
+                Amount received (₱ PHP)
               </label>
               <button
                 type="button"
                 onClick={() => setAmountStr((remainingBalanceCents / 100).toFixed(2))}
                 className="rounded-full bg-burnt/10 border border-burnt/30 px-2.5 py-0.5 text-[11px] font-semibold text-burnt-dark hover:bg-burnt/15"
               >
-                Pay Full Balance
+                Pay full balance
               </button>
             </div>
             <div className="relative">
@@ -445,7 +445,7 @@ function RecordPaymentForm({
           {/* Reference Number */}
           <div className="mt-4">
             <label htmlFor="payment-reference" className="mb-1.5 block text-sm font-semibold text-ink">
-              Reference Number{" "}
+              Reference number{" "}
               {method !== "cash" ? (
                 <span className="text-danger">*</span>
               ) : (
@@ -476,7 +476,7 @@ function RecordPaymentForm({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={2}
-              placeholder="Add internal settlement notes or cashier remarks..."
+              placeholder="Add internal settlement notes or cashier remarks…"
               className={cn(fieldOutlineClasses, "min-h-20 py-2 w-full px-3 text-sm text-ink placeholder:text-glyph")}
             />
           </div>
@@ -503,7 +503,7 @@ function RecordPaymentForm({
             type="submit"
             disabled={isSubmitting}
           >
-            {isSubmitting ? "Recording..." : "Record Payment"}
+            {isSubmitting ? "Recording…" : "Record payment"}
           </Button>
         </PaymentDialogFooter>
       </form>
@@ -553,15 +553,15 @@ export function ConfirmPartialPaymentModal({
             <span className="font-semibold text-ink">{appointment.customerName}</span>
           </div>
           <div className="flex justify-between gap-3 py-1 border-b border-hairline">
-            <span className="text-muted">Current Balance</span>
+            <span className="text-muted">Current balance</span>
             <span className="font-semibold text-ink">{formatPeso(totalDue)}</span>
           </div>
           <div className="flex justify-between gap-3 py-1 border-b border-hairline">
-            <span className="text-muted">Paying Now ({resolvePaymentMethodLabel(input.method)})</span>
+            <span className="text-muted">Paying now ({resolvePaymentMethodLabel(input.method)})</span>
             <span className="font-bold text-success">{formatPeso(payingNow)}</span>
           </div>
           <div className="flex justify-between gap-3 py-1 pt-1.5 font-bold">
-            <span className="text-burnt-dark">Remaining Balance</span>
+            <span className="text-burnt-dark">Remaining balance</span>
             <span className="text-burnt-dark">{formatPeso(remaining)}</span>
           </div>
         </div>
@@ -587,7 +587,7 @@ export function ConfirmPartialPaymentModal({
           onClick={onConfirm}
           disabled={isSubmitting}
         >
-          {isSubmitting ? "Recording..." : "Confirm Partial"}
+          {isSubmitting ? "Recording…" : "Confirm partial"}
         </Button>
       </PaymentDialogFooter>
     </PaymentDialog>
@@ -634,17 +634,17 @@ export function PaymentRecordedSuccessModal({
             <span className="font-semibold text-ink">{payment.methodLabel}</span>
           </div>
           <div className="flex justify-between gap-3 py-1 border-b border-hairline">
-            <span className="text-muted">Amount Paid</span>
+            <span className="text-muted">Amount paid</span>
             <span className="font-bold text-success">{formatPeso(payment.amountCents)}</span>
           </div>
           {result.changeCents > 0 && (
             <div className="flex justify-between gap-3 py-1 border-b border-hairline">
-              <span className="text-muted">Cash Change Tendered</span>
+              <span className="text-muted">Cash change tendered</span>
               <span className="font-bold text-ink">{formatPeso(result.changeCents)}</span>
             </div>
           )}
           <div className="flex justify-between gap-3 py-1 pt-1.5 items-center">
-            <span className="text-muted">New Status</span>
+            <span className="text-muted">New status</span>
             <StatusBadge status={payment.status} />
           </div>
         </div>
@@ -659,7 +659,7 @@ export function PaymentRecordedSuccessModal({
             onViewReceipt(payment);
           }}
         >
-          View Receipt
+          View receipt
         </Button>
         <Button
           size="form"
@@ -715,11 +715,11 @@ export function PaymentReceiptModal({
         {/* Receipt Header Strip */}
         <div className="mb-4 flex flex-wrap justify-between gap-3 rounded-xl bg-mist p-4">
           <div>
-            <span className="text-muted block text-[11px]">Receipt Reference</span>
+            <span className="text-muted block text-[11px]">Receipt reference</span>
             <span className="break-all font-mono text-sm font-semibold text-ink">{receiptNumber}</span>
           </div>
           <div className="text-right">
-            <span className="text-muted block text-[11px]">Payment Date</span>
+            <span className="text-muted block text-[11px]">Payment date</span>
             <span className="font-medium text-ink">
               {record.formattedDate} • {record.formattedTime}
             </span>
@@ -739,15 +739,15 @@ export function PaymentReceiptModal({
             </span>
           </div>
           <div className="flex justify-between gap-3 py-1 border-b border-mist">
-            <span className="text-muted">Assigned Staff</span>
+            <span className="text-muted">Assigned staff</span>
             <span className="font-medium text-ink">{record.staffName}</span>
           </div>
           <div className="flex justify-between gap-3 py-1 border-b border-mist">
-            <span className="text-muted">Payment Method</span>
+            <span className="text-muted">Payment method</span>
             <span className="font-medium text-ink">{record.methodLabel}</span>
           </div>
           <div className="flex justify-between gap-3 py-1">
-            <span className="text-muted">Recorded By</span>
+            <span className="text-muted">Recorded by</span>
             <span className="font-medium text-ink">{record.recordedByName}</span>
           </div>
         </div>
@@ -755,23 +755,23 @@ export function PaymentReceiptModal({
         {/* BIR Financial Breakdown Box */}
         <div className="rounded-xl border border-hairline bg-mist p-4 space-y-2">
           <div className="text-[11px] font-semibold text-body uppercase tracking-wider mb-1">
-            Philippine BIR Sales Summary (12% VAT)
+            Philippine BIR sales summary (12% VAT)
           </div>
           <div className="flex justify-between gap-3 text-muted">
-            <span>Net of VAT (Vatable Sales)</span>
+            <span>Net of VAT (vatable sales)</span>
             <span className="font-medium text-ink">{formatPeso(record.netCents)}</span>
           </div>
           <div className="flex justify-between gap-3 text-muted">
-            <span>Value Added Tax (12%)</span>
+            <span>Value added tax (12%)</span>
             <span className="font-medium text-ink">{formatPeso(record.vatCents)}</span>
           </div>
           <div className="flex justify-between gap-3 border-t border-hairline pt-2 text-sm font-bold text-ink">
-            <span>Total Amount Paid</span>
+            <span>Total amount paid</span>
             <span className="text-success-deep">{formatPeso(record.amountCents)}</span>
           </div>
           {record.appointmentBalanceCents > 0 && (
             <div className="flex justify-between gap-3 pt-1 font-semibold text-burnt-dark">
-              <span>Remaining Balance</span>
+              <span>Remaining balance</span>
               <span>{formatPeso(record.appointmentBalanceCents)}</span>
             </div>
           )}
@@ -781,7 +781,7 @@ export function PaymentReceiptModal({
         {record.status === "voided" && record.voidReason && (
           <div className="mt-4 rounded-xl border border-danger/20 bg-danger-bg p-3.5 text-xs text-danger-dark">
             <p className="font-semibold flex items-center gap-1.5">
-              <Icon name="alert" className="size-4" /> Void Reason Recorded
+              <Icon name="alert" className="size-4" /> Void reason recorded
             </p>
             <p className="mt-1">{record.voidReason}</p>
           </div>
@@ -790,7 +790,7 @@ export function PaymentReceiptModal({
         {record.status === "refunded" && record.refundReason && (
           <div className="mt-4 rounded-xl border border-hairline bg-warn-bg p-3.5 text-xs text-warn-fg">
             <p className="font-semibold flex items-center gap-1.5">
-              <Icon name="alert" className="size-4" /> Refund Reason Recorded
+              <Icon name="alert" className="size-4" /> Refund reason recorded
             </p>
             <p className="mt-1">{record.refundReason}</p>
           </div>
@@ -810,7 +810,7 @@ export function PaymentReceiptModal({
                   onTriggerVoid(record);
                 }}
               >
-                Void Payment
+                Void payment
               </Button>
               <Button
                 size="form"
@@ -835,7 +835,7 @@ export function PaymentReceiptModal({
                 onTriggerVoid(record);
               }}
             >
-              Void Payment
+              Void payment
             </Button>
           )}
         </div>
@@ -859,7 +859,7 @@ export function PaymentReceiptModal({
                 onTriggerSettleBalance(record);
               }}
             >
-              Settle Balance
+              Settle balance
             </Button>
           ) : (
             <Button
@@ -868,7 +868,7 @@ export function PaymentReceiptModal({
               className="gap-1.5"
               onClick={handlePrint}
             >
-              <Icon name="document" className="size-4" /> Print Receipt
+              <Icon name="document" className="size-4" /> Print receipt
             </Button>
           )}
         </div>
@@ -926,7 +926,7 @@ function VoidPaymentForm({
             <span className="font-semibold text-ink">{record.customerName}</span>
           </div>
           <div className="flex justify-between gap-3 py-1 border-b border-hairline">
-            <span className="text-muted">Amount to Void</span>
+            <span className="text-muted">Amount to void</span>
             <span className="font-bold text-danger">{formatPeso(record.amountCents)}</span>
           </div>
           <div className="flex justify-between gap-3 py-1">
@@ -972,7 +972,7 @@ function VoidPaymentForm({
           onClick={handleConfirm}
           disabled={!isFormValid || isSubmitting}
         >
-          {isSubmitting ? "Voiding..." : "Void Payment"}
+          {isSubmitting ? "Voiding…" : "Void payment"}
         </Button>
       </PaymentDialogFooter>
     </PaymentDialog>
@@ -1031,7 +1031,7 @@ function RefundPaymentForm({
             <span className="font-semibold text-ink">{record.customerName}</span>
           </div>
           <div className="flex justify-between gap-3 py-1">
-            <span className="text-muted">Original Payment</span>
+            <span className="text-muted">Original payment</span>
             <span className="font-bold text-ink">{formatPeso(record.amountCents)}</span>
           </div>
         </div>
@@ -1039,7 +1039,7 @@ function RefundPaymentForm({
         {/* Refund Amount Input */}
         <div className="text-left mb-3">
           <label htmlFor="payment-refund-amount" className="mb-1.5 block text-sm font-semibold text-ink">
-            Refund Amount (₱ PHP) <span className="text-danger">*</span>
+            Refund amount (₱ PHP) <span className="text-danger">*</span>
           </label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted">
@@ -1089,7 +1089,7 @@ function RefundPaymentForm({
           onClick={handleConfirm}
           disabled={!isFormValid || isSubmitting}
         >
-          {isSubmitting ? "Refunding..." : "Confirm Refund"}
+          {isSubmitting ? "Refunding…" : "Confirm refund"}
         </Button>
       </PaymentDialogFooter>
     </PaymentDialog>

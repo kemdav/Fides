@@ -32,6 +32,7 @@ import { WebsiteSetupPrompt } from "@/components/merchant/onboarding/website-set
 import type { AppointmentServiceOption, AppointmentStaffOption } from "@/types/appointments";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectField, type SelectOption } from "@/components/ui/select-field";
+import { buttonClasses } from "@/components/ui/button";
 
 export interface AppointmentRow {
   id: string;
@@ -102,7 +103,7 @@ function AppointmentStatusPill({
   > = {
     Confirmed: { tone: "success", label: "Confirmed" },
     "Pending approval": { tone: "warning", label: "Pending approval" },
-    "Check In": { tone: "info", label: "Check In" },
+    "Check In": { tone: "info", label: "Checked in" },
     "In service": { tone: "info", label: "In service" },
     Completed: { tone: "neutral", label: "Completed" },
     Cancelled: { tone: "danger", label: "Cancelled" },
@@ -113,8 +114,8 @@ function AppointmentStatusPill({
 
 const periodOptions: SelectOption<"Today" | "This Week" | "This Month">[] = [
   { value: "Today", label: "Today" },
-  { value: "This Week", label: "This Week" },
-  { value: "This Month", label: "This Month" },
+  { value: "This Week", label: "This week" },
+  { value: "This Month", label: "This month" },
 ];
 
 export function OverviewView({
@@ -395,12 +396,12 @@ export function OverviewView({
                 <Button variant="brand" size="form"
                   onClick={() => setIsNewBookingOpen(true)}
                 >
-                  + New Booking
+                  + New booking
                 </Button>
                 <Button variant="brand-outline" size="form"
                   onClick={() => setIsWalkInOpen(true)}
                 >
-                  + Add Walk-in
+                  + Add walk-in
                 </Button>
                 </>}
               </div>
@@ -533,7 +534,7 @@ export function OverviewView({
                 <div className="flex items-center gap-2">
                   <Icon name="chart" className="size-5 text-glyph" />
                   <h3 className="text-sm font-semibold text-ink tracking-wide">
-                    Appointment Statistics
+                    Appointment statistics
                   </h3>
                 </div>
                 <div className="flex items-center gap-5 text-sm">
@@ -956,9 +957,7 @@ export function OverviewView({
                         </div>
                       ))
                     ) : (
-                      <span className="text-sm text-subtle block">
-                        No activity scheduled for this date.
-                      </span>
+                      <EmptyState compact title="Nothing scheduled" description="No activity for this date." />
                     )}
                   </div>
                   <div className="border-t border-hairline pt-3 text-xs text-muted">
@@ -981,11 +980,11 @@ export function OverviewView({
                 <div className="flex items-center gap-2">
                   <Icon name="users" className="size-5 text-glyph" />
                   <h3 className="text-base font-semibold leading-6 text-ink">
-                    Today&apos;s Appointments
+                    Today&apos;s appointments
                   </h3>
                 </div>
                 <span className="inline-flex items-center rounded-md bg-mist px-2 py-1 text-xs font-semibold leading-[18px] text-ink">
-                  {appointments.length} appointments
+                  {appointments.length} {appointments.length === 1 ? "appointment" : "appointments"}
                 </span>
               </div>
 
@@ -1018,7 +1017,7 @@ export function OverviewView({
                         : "Filter"
                     }
                     onClick={() => setIsFilterOpen(!isFilterOpen)}
-                    className="h-11 rounded-lg border border-hairline bg-white px-3 text-sm font-semibold text-ink hover:bg-mist flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+                    className={buttonClasses({ variant: "outline", size: "dialog" })}
                   >
                     <Icon name="filter" className="size-3.5 text-glyph" />
                     <span className="relative">
@@ -1119,8 +1118,8 @@ export function OverviewView({
                   compact
                   title={
                     hasFilters
-                      ? "No appointments match your search."
-                      : "No appointments scheduled."
+                      ? "No appointments match your search"
+                      : "No appointments scheduled"
                   }
                   description={
                     hasFilters
@@ -1226,8 +1225,8 @@ export function OverviewView({
                           compact
                           title={
                             hasFilters
-                              ? "No appointments match your search."
-                              : "No appointments scheduled."
+                              ? "No appointments match your search"
+                              : "No appointments scheduled"
                           }
                           description={
                             hasFilters
@@ -1292,14 +1291,14 @@ export function OverviewView({
             {/* Table Footer */}
             <div className="p-4 sm:p-6 border-t border-hairline flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
               <span>
-                Showing {filtered.length} of {appointments.length} appointments
+                Showing {filtered.length} of {appointments.length} {appointments.length === 1 ? "appointment" : "appointments"}
                 · All times in Asia/Manila (UTC+8)
               </span>
               <Link
                 href={`${basePath}/dashboard/appointments`}
                 className="text-burnt font-semibold hover:underline inline-flex items-center gap-1"
               >
-                <span>View All Appointments</span>
+                <span>View all appointments</span>
                 <Icon name="arrow-right" weight="medium" className="size-3.5" />
               </Link>
             </div>

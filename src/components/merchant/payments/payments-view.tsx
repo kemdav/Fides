@@ -50,10 +50,11 @@ import type {
   UnsettledAppointmentDTO,
 } from "@/types/payments";
 import type { WorkspaceRole } from "@/lib/merchant/workspace-roles";
+import { FilterButton } from "@/components/ui/filter-button";
 
 const ledgerTabs = [
-  { id: "unsettled", label: "Unsettled Appointments" },
-  { id: "history", label: "Payment History" },
+  { id: "unsettled", label: "Unsettled appointments" },
+  { id: "history", label: "Payment history" },
 ] as const;
 
 type LedgerTab = (typeof ledgerTabs)[number]["id"];
@@ -329,7 +330,7 @@ export function PaymentsView({
       if (!res.ok) {
         setShowConfirmPartialModal(false);
         setErrorModal({
-          title: "Payment Recording Failed",
+          title: "Payment recording failed",
           message: res.error,
         });
         return;
@@ -387,7 +388,7 @@ export function PaymentsView({
       router.refresh();
     } catch {
       setErrorModal({
-        title: "Network or System Error",
+        title: "Network or system error",
         message:
           "Unable to reach server to record payment. Please check connection.",
       });
@@ -408,7 +409,7 @@ export function PaymentsView({
 
       if (!res.ok) {
         setErrorModal({
-          title: "Unable to Void Payment",
+          title: "Unable to void payment",
           message: res.error,
         });
         return;
@@ -425,14 +426,14 @@ export function PaymentsView({
 
       setShowVoidModal(false);
       setActionSuccessModal({
-        title: "Payment Voided",
+        title: "Payment voided",
         description:
           "The payment has been marked as voided. The appointment balance has been reopened.",
       });
       router.refresh();
     } catch {
       setErrorModal({
-        title: "Action Error",
+        title: "Action error",
         message: "Failed to process void transaction. Please try again.",
       });
     } finally {
@@ -457,7 +458,7 @@ export function PaymentsView({
 
       if (!res.ok) {
         setErrorModal({
-          title: "Refund Failed",
+          title: "Refund failed",
           message: res.error,
         });
         return;
@@ -474,13 +475,13 @@ export function PaymentsView({
 
       setShowRefundModal(false);
       setActionSuccessModal({
-        title: "Refund Recorded",
+        title: "Refund recorded",
         description: `Successfully processed refund of ${formatPeso(amountCents)}. The audit log has been updated.`,
       });
       router.refresh();
     } catch {
       setErrorModal({
-        title: "Action Error",
+        title: "Action error",
         message: "Failed to record refund. Please try again.",
       });
     } finally {
@@ -529,12 +530,12 @@ export function PaymentsView({
       const apt = dropdownTargetItem.item as UnsettledAppointmentDTO;
       return [
         {
-          label: "Record Payment",
+          label: "Record payment",
           tone: "primary",
           onClick: () => handleStartRecordPayment(apt),
         },
         {
-          label: "View Appointment",
+          label: "View appointment",
           onClick: () => router.push(`/${slug}/dashboard/appointments`),
         },
       ];
@@ -542,14 +543,14 @@ export function PaymentsView({
       const rec = dropdownTargetItem.item as PaymentRecordDTO;
       const items: DropdownMenuItem[] = [
         {
-          label: "View Receipt",
+          label: "View receipt",
           onClick: () => showReceipt(rec),
         },
       ];
 
       if (rec.status === "partial") {
         items.push({
-          label: "Settle Balance",
+          label: "Settle balance",
           tone: "primary",
           onClick: () => {
             // Find unsettled appointment matching this record
@@ -570,7 +571,7 @@ export function PaymentsView({
         (rec.status === "paid" || rec.status === "partial")
       ) {
         items.push({
-          label: "Void Payment",
+          label: "Void payment",
           tone: "danger",
           onClick: () => {
             setVoidingRecord(rec);
@@ -581,7 +582,7 @@ export function PaymentsView({
 
       if (isOwnerOrAdmin && rec.status === "paid") {
         items.push({
-          label: "Issue Refund",
+          label: "Issue refund",
           tone: "danger",
           onClick: () => {
             setRefundingRecord(rec);
@@ -671,7 +672,7 @@ export function PaymentsView({
                     aria-haspopup="dialog"
                     onClick={() => handleStartRecordPayment()}
                   >
-                    + Record Payment
+                    + Record payment
                   </Button>
                   <Button
                     size="form"
@@ -749,8 +750,8 @@ export function PaymentsView({
                       }
                       placeholder={
                         isHistory
-                          ? "Search payments..."
-                          : "Search appointments..."
+                          ? "Search payments…"
+                          : "Search appointments…"
                       }
                       value={searchQuery}
                       onChange={(event) => setSearchQuery(event.target.value)}
@@ -769,36 +770,7 @@ export function PaymentsView({
                   </div>
 
                   <div ref={filterRef} className="relative shrink-0">
-                    <button
-                      ref={filterButtonRef}
-                      type="button"
-                      aria-expanded={filterMenuOpen}
-                      aria-controls={filterPanelId}
-                      onClick={() => setFilterMenuOpen((open) => !open)}
-                      className={cn(
-                        "inline-flex h-11 items-center gap-2 rounded-lg border bg-white px-3 text-sm font-semibold text-ink transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
-                        filterMenuOpen || hasFilters
-                          ? "border-burnt"
-                          : "border-hairline",
-                      )}
-                    >
-                      <Icon name="filter" className="size-3.5 text-glyph" />
-                      <span>Filter</span>
-                      {hasFilters && (
-                        <span
-                          className="size-1.5 rounded-full bg-burnt"
-                          role="img"
-                          aria-label="Filters applied"
-                        />
-                      )}
-                      <Icon
-                        name="chevron-down"
-                        className={cn(
-                          "size-3.5 text-glyph transition-transform",
-                          filterMenuOpen && "rotate-180",
-                        )}
-                      />
-                    </button>
+                    <FilterButton open={filterMenuOpen} filtered={hasFilters} ref={filterButtonRef} onClick={() => setFilterMenuOpen((open) => !open)} aria-controls={filterPanelId} />
 
                     {filterMenuOpen && (
                       <div
@@ -927,7 +899,7 @@ export function PaymentsView({
                       aria-haspopup="dialog"
                       onClick={() => handleStartRecordPayment()}
                     >
-                      + Record Payment
+                      + Record payment
                     </Button>
                   ) : undefined
                 }

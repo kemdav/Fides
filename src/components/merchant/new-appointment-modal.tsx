@@ -358,7 +358,7 @@ export function NewAppointmentModal({
                 {bookingMode === "walk-in" ? "Add walk-in" : "New appointment"}
               </h2>
               <p className="text-xs text-muted mt-1">
-                Step {step} of 2: {step === 1 ? "Customer Details" : "Service & Schedule"}
+                Step {step} of 2: {step === 1 ? "Customer details" : "Service & schedule"}
               </p>
             </div>
             <button type="button" onClick={onClose} aria-label="Close"
@@ -389,7 +389,7 @@ export function NewAppointmentModal({
                       onClick={() => { setCustomerType(type); setStep1Error(null); }}
                       className={`py-2.5 text-sm font-semibold transition-colors ${customerType === type ? "bg-burnt text-on-burnt" : "bg-white text-body hover:bg-mist"}`}
                     >
-                      {type === "existing" ? "Existing Customer" : "New Customer"}
+                      {type === "existing" ? "Existing customer" : "New customer"}
                     </button>
                   ))}
                 </div>
@@ -698,7 +698,7 @@ export function NewAppointmentModal({
                 disabled={isSubmitting || !selectedService || !staffId || !date || !time}
                 onClick={handleSubmit}
               >
-                {isSubmitting ? "Creating..." : "Create Appointment"}
+                {isSubmitting ? "Creating…" : "Create appointment"}
               </Button>
             )}
           </div>

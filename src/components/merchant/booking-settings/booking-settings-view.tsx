@@ -387,7 +387,7 @@ export function BookingSettingsView({
               href={websiteSettingsHref}
               className="inline-flex min-h-10 w-fit shrink-0 items-center gap-1.5 rounded-md text-sm font-semibold text-ink underline decoration-burnt underline-offset-4 focus-visible:outline-2 focus-visible:outline-burnt"
             >
-              <span>Go to Website Settings</span>
+              <span>Go to website settings</span>
               <Icon
                 name="arrow-right"
                 weight="medium"
@@ -445,7 +445,7 @@ export function BookingSettingsView({
                       className="rounded-lg text-xs font-semibold"
                     >
                       {form.autoConfirm && <CheckBadgeIcon />}
-                      <span>Automatic Confirmation</span>
+                      <span>Automatic confirmation</span>
                     </Button>
 
                     <Button
@@ -457,7 +457,7 @@ export function BookingSettingsView({
                       className="rounded-lg text-xs font-semibold"
                     >
                       {!form.autoConfirm && <CheckBadgeIcon />}
-                      <span>Manual Approval</span>
+                      <span>Manual approval</span>
                     </Button>
                   </div>
 
@@ -506,7 +506,7 @@ export function BookingSettingsView({
                       {form.staffAssignmentMode === "specific_staff" && (
                         <CheckBadgeIcon />
                       )}
-                      <span>Specific Staff</span>
+                      <span>Specific staff</span>
                     </Button>
 
                     <Button
@@ -528,7 +528,7 @@ export function BookingSettingsView({
                       {form.staffAssignmentMode === "any_available" && (
                         <CheckBadgeIcon />
                       )}
-                      <span>Any Available</span>
+                      <span>Any available</span>
                     </Button>
                   </div>
 
@@ -545,7 +545,7 @@ export function BookingSettingsView({
                     htmlFor="default-buffer-minutes"
                     className="block text-xs font-semibold text-ink"
                   >
-                    Business Default Buffer
+                    Business default buffer
                   </label>
                   <NumberSelectField
                     id="default-buffer-minutes"
@@ -580,7 +580,7 @@ export function BookingSettingsView({
               {/* Card 3: Booking Windows & Cancellations */}
               <Surface className="rounded-xl border border-hairline bg-white p-5 sm:p-6">
                 <h2 className="text-base font-semibold text-ink">
-                  Booking Windows &amp; Cancellations
+                  Booking windows &amp; cancellations
                 </h2>
 
                 <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -733,7 +733,7 @@ export function BookingSettingsView({
                     htmlFor="slot-interval-minutes"
                     className="block text-xs font-semibold text-ink"
                   >
-                    Slot Interval
+                    Slot interval
                   </label>
                   <NumberSelectField
                     id="slot-interval-minutes"
@@ -800,7 +800,7 @@ export function BookingSettingsView({
                   onClick={handleSave}
                   className="min-w-[124px] rounded-lg text-xs font-semibold"
                 >
-                  {isSaving ? "Saving..." : "Save changes"}
+                  {isSaving ? "Saving…" : "Save changes"}
                 </Button>
               </div>
             </div>

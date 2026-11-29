@@ -31,6 +31,8 @@ import {
 import { formatPesoCents, formatShortDate } from "./customer-formatters";
 import { Icon } from "@/components/admin/icon";
 import { SearchField, SelectField, type SelectOption } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const PAGE_SIZE = 10;
 
@@ -188,7 +190,7 @@ export function CustomersRegistryView({
     setShowAddModal(false);
     await refreshRegistry();
     setStatusModal({
-      title: "Customer Added",
+      title: "Customer added",
       description: res.data?.inviteSent
         ? `${res.data.fullName} was added as a walk-in record and an account invite link was generated.`
         : `${res.data?.fullName ?? input.fullName} was added as a walk-in record. You can book an appointment or send an account invite later.`,
@@ -211,7 +213,7 @@ export function CustomersRegistryView({
     setEditingCustomer(null);
     await refreshRegistry();
     setStatusModal({
-      title: "Customer Changes Saved",
+      title: "Customer changes saved",
       description: "Contact details and account preferences were saved.",
     });
     return { ok: true };
@@ -232,7 +234,7 @@ export function CustomersRegistryView({
       setResendingCustomer(null);
       await refreshRegistry();
       setStatusModal({
-        title: "Invitation Sent",
+        title: "Invitation sent",
         description: "The invite link has been sent successfully.",
         inviteUrl: res.data?.inviteUrl ?? null,
         deliveryWarning: res.data?.deliveryWarning ?? null,
@@ -258,7 +260,7 @@ export function CustomersRegistryView({
       setCancelingCustomer(null);
       await refreshRegistry();
       setStatusModal({
-        title: "Invitation Canceled",
+        title: "Invitation canceled",
         description: "The invite link has been canceled successfully.",
       });
     } finally {
@@ -285,7 +287,7 @@ export function CustomersRegistryView({
       setArchivingCustomer(null);
       await refreshRegistry();
       setStatusModal({
-        title: archive ? "Customer Archived" : "Customer Restored",
+        title: archive ? "Customer archived" : "Customer restored",
         description: archive
           ? "The customer record is now hidden from the active registry. Visit history and notes remain preserved."
           : "The customer record is active in your registry again.",
@@ -298,7 +300,7 @@ export function CustomersRegistryView({
   const { meta, stats } = data;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
+    <div className="flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden">
       <MerchantSidebar
         businessName={meta.businessName}
         userName={meta.userName}
@@ -307,7 +309,8 @@ export function CustomersRegistryView({
         basePath={basePath}
       />
 
-      <main className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 lg:p-8">
+      <div className="min-w-0 flex-1 lg:h-dvh lg:overflow-y-auto">
+      <main className="flex w-full min-w-0 flex-col gap-5 p-4 sm:p-6 lg:p-8">
         {/* Header */}
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -323,7 +326,7 @@ export function CustomersRegistryView({
             className="gap-2 shadow-xs"
           >
             <span className="text-base leading-none">+</span>
-            <span>Add Customer</span>
+            <span>Add customer</span>
           </Button>
         </header>
 
@@ -374,7 +377,7 @@ export function CustomersRegistryView({
           {/* Toolbar */}
           <div className="flex flex-col justify-between gap-3 border-b border-mist px-5 py-4 sm:flex-row sm:items-center sm:px-6">
             <h2 className="text-sm font-semibold text-ink">
-              Customer Registry
+              Customer registry
             </h2>
 
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -411,21 +414,16 @@ export function CustomersRegistryView({
                   <th className="px-6 py-3.5">Customer</th>
                   <th className="px-4 py-3.5">Contact</th>
                   <th className="px-4 py-3.5">Account</th>
-                  <th className="px-4 py-3.5">Last Visit</th>
-                  <th className="px-4 py-3.5 text-right">Total Visit</th>
-                  <th className="px-4 py-3.5 text-right">Lifetime Spend</th>
+                  <th className="px-4 py-3.5">Last visit</th>
+                  <th className="px-4 py-3.5 text-right">Total visit</th>
+                  <th className="px-4 py-3.5 text-right">Lifetime spend</th>
                   <th className="px-6 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-mist text-xs">
                 {pageItems.length === 0 ? (
                   <tr>
-                    <td
-                      colSpan={7}
-                      className="px-6 py-12 text-center text-sm text-subtle"
-                    >
-                      No customer records match your current search or filter.
-                    </td>
+                    <td colSpan={7} className="px-6 py-2"><div className="sticky left-0 w-[calc(100vw-5rem)] max-w-full"><EmptyState compact title="No matches" description="No customers match your search or filter." /></div></td>
                   </tr>
                 ) : (
                   pageItems.map((item, idx) => {
@@ -613,7 +611,7 @@ export function CustomersRegistryView({
                 type="button"
                 disabled={safePage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="h-8 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-body hover:bg-mist disabled:opacity-40"
+                className={buttonClasses({ variant: "outline", size: "sm" })}
               >
                 Previous
               </button>
@@ -624,7 +622,7 @@ export function CustomersRegistryView({
                 type="button"
                 disabled={safePage >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="h-8 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-body hover:bg-mist disabled:opacity-40"
+                className={buttonClasses({ variant: "outline", size: "sm" })}
               >
                 Next
               </button>
@@ -632,6 +630,7 @@ export function CustomersRegistryView({
           </div>
         </Surface>
       </main>
+      </div>
 
       {/* Modals */}
       <AddCustomerModal
@@ -659,10 +658,10 @@ export function CustomersRegistryView({
       <ConfirmActionModal
         isOpen={Boolean(resendingCustomer)}
         tone="warning"
-        title="Resend Invite Link?"
+        title="Resend invite link?"
         description="Send a new account setup link to the saved email. The previous link will stop working. The customer record is retained."
         cancelLabel="Cancel"
-        confirmLabel="Resend Invite"
+        confirmLabel="Resend invite"
         confirmTone="brand"
         isLoading={actionBusy}
         onCancel={() => setResendingCustomer(null)}
@@ -675,11 +674,11 @@ export function CustomersRegistryView({
       <ConfirmActionModal
         isOpen={Boolean(cancelingCustomer)}
         tone="warning"
-        title="Cancel this Invitation?"
+        title="Cancel this invitation?"
         description="The account setup link will stop working. This walk-in record, visit history, and internal notes will be kept."
-        cancelLabel="Keep Invite"
+        cancelLabel="Keep invite"
         cancelTone="brand"
-        confirmLabel="Cancel Invite"
+        confirmLabel="Cancel invite"
         confirmTone="outline"
         isLoading={actionBusy}
         onCancel={() => setCancelingCustomer(null)}
@@ -689,10 +688,10 @@ export function CustomersRegistryView({
       <ConfirmActionModal
         isOpen={Boolean(archivingCustomer)}
         tone="danger"
-        title="Archive Customer Record?"
+        title="Archive customer record?"
         description="Hide this record from the active registry. Existing appointments, payments, and notes are kept. You can restore the record later."
         cancelLabel="Keep active"
-        confirmLabel="Confirm Archive"
+        confirmLabel="Confirm archive"
         confirmTone="danger"
         isLoading={actionBusy}
         onCancel={() => setArchivingCustomer(null)}

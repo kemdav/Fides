@@ -46,6 +46,8 @@ import {
   ALLOWED_MIME_TYPES,
   MAX_FILE_SIZES,
 } from "@/lib/validations/website-settings";
+import { brandPalette } from "@/lib/brand-colors";
+import { Switch } from "@/components/ui/switch";
 
 const DEFAULT_COVER_IMAGE =
   "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=600&q=80";
@@ -173,45 +175,6 @@ const fieldTextarea =
 
 const sectionTitle = "text-base font-semibold leading-6 text-ink";
 const sectionSubtitle = "mt-1 text-xs leading-relaxed text-muted";
-
-interface ToggleSwitchProps {
-  checked: boolean;
-  disabled?: boolean;
-  onChange: () => void;
-  ariaLabel?: string;
-}
-
-function ToggleSwitch({
-  checked,
-  disabled = false,
-  onChange,
-  ariaLabel,
-}: ToggleSwitchProps) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={ariaLabel}
-      disabled={disabled}
-      onClick={onChange}
-      className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
-    >
-      <span
-        className={`block h-3.5 w-full rounded-full transition-colors duration-200 ${
-          checked ? "bg-outline/80" : "bg-line"
-        }`}
-      />
-      <span
-        className={`pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full shadow-xs transition-all duration-200 ${
-          checked
-            ? "translate-x-4 bg-burnt"
-            : "translate-x-0 bg-white border border-outline"
-        }`}
-      />
-    </button>
-  );
-}
 
 interface WebsiteSettingsViewProps {
   initialData?: Partial<WebsiteSettingsData>;
@@ -507,6 +470,7 @@ export function WebsiteSettingsView({
   const resolvedSocialImage = form.socialImageUrl || resolvedCoverImage;
   const isMobilePreview = previewDevice === "mobile";
   const previewFonts = getTypographyFonts(form.typography);
+  const previewColors = brandPalette(form.mainColor, form.secondaryColor, form.accentColor);
 
   const tabs: { id: ActiveTab; label: string }[] = [
     { id: "branding", label: "Branding & homepage" },
@@ -569,7 +533,7 @@ export function WebsiteSettingsView({
         <PageContent>
           {/* Page Heading */}
           <PageHeading
-            title="Website Settings"
+            title="Website settings"
             description="Set your logo, colors and homepage content. Preview your changes before publishing."
             actions={
               <div className="flex flex-wrap items-center gap-2">
@@ -632,7 +596,7 @@ export function WebsiteSettingsView({
                 {/* 01 Brand identity */}
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Brand Identity</h2>
+                    <h2 className={sectionTitle}>Brand identity</h2>
                     <p className={sectionSubtitle}>
                       Visible across your website.
                     </p>
@@ -677,7 +641,7 @@ export function WebsiteSettingsView({
                           className="text-xs font-semibold text-burnt hover:text-burnt-dark underline whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         >
                           {isUploadingLogo
-                            ? "Uploading..."
+                            ? "Uploading…"
                             : form.logoUrl
                               ? "Replace logo"
                               : "Upload logo"}
@@ -885,7 +849,9 @@ export function WebsiteSettingsView({
                     </div>
                     <p className="text-xs text-muted">
                       Use 60% Main for backgrounds, 30% Secondary for supporting
-                      sections, and 10% Accent for key actions.
+                      sections, and 10% Accent for key actions. Text on
+                      your colors switches between dark and light so it stays
+                      readable.
                     </p>
                   </div>
                 </Surface>
@@ -893,7 +859,7 @@ export function WebsiteSettingsView({
                 {/* 02 Homepage content */}
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Homepage Content</h2>
+                    <h2 className={sectionTitle}>Homepage content</h2>
                     <p className={sectionSubtitle}>
                       Set the headline, supporting message, and hero imagery on
                       your storefront.
@@ -959,7 +925,7 @@ export function WebsiteSettingsView({
                             onClick={() => coverInputRef.current?.click()}
                             className="text-burnt hover:underline font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                           >
-                            {isUploadingCover ? "Uploading..." : "Change"}
+                            {isUploadingCover ? "Uploading…" : "Change"}
                           </button>
                         </div>
                         <span className="text-muted block truncate">
@@ -997,10 +963,10 @@ export function WebsiteSettingsView({
                               {desc}
                             </span>
                           </div>
-                          <ToggleSwitch
+                          <Switch
                             checked={form[key]}
                             disabled={!canEdit}
-                            ariaLabel={label}
+                            label={label}
                             onChange={() => handleChange(key, !form[key])}
                           />
                         </div>
@@ -1017,7 +983,7 @@ export function WebsiteSettingsView({
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
                     <div className="flex items-center gap-2">
                       <Icon name="settings" className="size-4 text-glyph" />
-                      <h2 className={sectionTitle}>Website Preview</h2>
+                      <h2 className={sectionTitle}>Website preview</h2>
                     </div>
                     <div className="flex items-center gap-2">
                       {/* Device switcher */}
@@ -1070,7 +1036,7 @@ export function WebsiteSettingsView({
                         : "w-full"
                     }`}
                     style={{
-                      backgroundColor: form.mainColor,
+                      backgroundColor: previewColors.main,
                       fontFamily: previewFonts.body,
                     }}
                   >
@@ -1096,8 +1062,8 @@ export function WebsiteSettingsView({
                           </>
                         )}
                         <span
-                          className="px-2.5 py-1 rounded-md text-[10px] font-bold text-white shadow-sm whitespace-nowrap"
-                          style={{ backgroundColor: form.accentColor }}
+                          className="px-2.5 py-1 rounded-md text-[10px] font-bold shadow-sm whitespace-nowrap"
+                          style={{ backgroundColor: previewColors.accent, color: previewColors.onAccent }}
                         >
                           Book now
                         </span>
@@ -1118,7 +1084,7 @@ export function WebsiteSettingsView({
                       >
                         <span
                           className="text-[9px] uppercase tracking-wider font-bold block truncate"
-                          style={{ color: form.accentColor }}
+                          style={{ color: previewColors.accentText }}
                         >
                           {form.businessCategory.toUpperCase()}
                         </span>
@@ -1133,8 +1099,8 @@ export function WebsiteSettingsView({
                         </p>
                         <div className="pt-1">
                           <span
-                            className="inline-block px-3 py-1 rounded-md text-[10px] font-semibold text-white shadow-sm"
-                            style={{ backgroundColor: form.accentColor }}
+                            className="inline-block px-3 py-1 rounded-md text-[10px] font-semibold shadow-sm"
+                            style={{ backgroundColor: previewColors.accent, color: previewColors.onAccent }}
                           >
                             Book an appointment
                           </span>
@@ -1160,11 +1126,11 @@ export function WebsiteSettingsView({
                     {form.showFeaturedServices && (
                       <div
                         className="p-3.5 space-y-2"
-                        style={{ backgroundColor: form.secondaryColor }}
+                        style={{ backgroundColor: previewColors.secondary }}
                       >
                         <span
-                          className="text-[11px] font-semibold text-ink block"
-                          style={{ fontFamily: previewFonts.display }}
+                          className="text-[11px] font-semibold block"
+                          style={{ fontFamily: previewFonts.display, color: previewColors.onSecondary }}
                         >
                           Find your moment of care
                         </span>
@@ -1192,7 +1158,7 @@ export function WebsiteSettingsView({
                                 </span>
                                 <span
                                   className="text-[8px] font-medium mt-1 block"
-                                  style={{ color: form.accentColor }}
+                                  style={{ color: previewColors.accentText }}
                                 >
                                   View service
                                 </span>
@@ -1229,7 +1195,7 @@ export function WebsiteSettingsView({
               <div className="min-w-0 space-y-5">
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Public Profile</h2>
+                    <h2 className={sectionTitle}>Public profile</h2>
                     <p className={sectionSubtitle}>
                       These details appear on your About &amp; contact page.
                     </p>
@@ -1280,7 +1246,7 @@ export function WebsiteSettingsView({
 
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Customer Contact</h2>
+                    <h2 className={sectionTitle}>Customer contact</h2>
                     <p className={sectionSubtitle}>
                       Use contact details your customers can access.
                     </p>
@@ -1393,7 +1359,7 @@ export function WebsiteSettingsView({
 
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Opening Hours</h2>
+                    <h2 className={sectionTitle}>Opening hours</h2>
                     <p className={sectionSubtitle}>
                       These are display hours. Appointment availability follows
                       Booking settings.
@@ -1427,10 +1393,10 @@ export function WebsiteSettingsView({
                           Display your weekly hours on the contact page.
                         </span>
                       </div>
-                      <ToggleSwitch
+                      <Switch
                         checked={form.showOpeningHours}
                         disabled={!canEdit}
-                        ariaLabel="Show opening hours"
+                        label="Show opening hours"
                         onChange={() =>
                           handleChange(
                             "showOpeningHours",
@@ -1454,7 +1420,7 @@ export function WebsiteSettingsView({
                 <Surface className="space-y-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h2 className={sectionTitle}>Website Address</h2>
+                      <h2 className={sectionTitle}>Website address</h2>
                       <p className={sectionSubtitle}>
                         Share this address with customers so they can book
                         directly.
@@ -1517,7 +1483,7 @@ export function WebsiteSettingsView({
 
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Custom Domain</h2>
+                    <h2 className={sectionTitle}>Custom domain</h2>
                     <p className={sectionSubtitle}>
                       Connect a domain you already own. Keep the Fides address
                       as a fallback.
@@ -1562,7 +1528,7 @@ export function WebsiteSettingsView({
               <div className="xl:col-span-5 min-w-0 space-y-4">
                 <Surface className="space-y-4">
                   <div>
-                    <h2 className={sectionTitle}>Customer Link</h2>
+                    <h2 className={sectionTitle}>Customer link</h2>
                   </div>
                   <div className="rounded-lg border border-hairline bg-mist p-4 space-y-1">
                     <span className="text-sm font-bold text-ink block break-words">
@@ -1605,7 +1571,7 @@ export function WebsiteSettingsView({
               <div className="xl:col-span-7 min-w-0 space-y-5">
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Search Listing</h2>
+                    <h2 className={sectionTitle}>Search listing</h2>
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
@@ -1656,10 +1622,10 @@ export function WebsiteSettingsView({
                         changes.
                       </p>
                     </div>
-                    <ToggleSwitch
+                    <Switch
                       checked={form.allowIndexing}
                       disabled={!canEdit}
-                      ariaLabel="Allow search engine indexing"
+                      label="Allow search engine indexing"
                       onChange={() =>
                         handleChange("allowIndexing", !form.allowIndexing)
                       }
@@ -1669,7 +1635,7 @@ export function WebsiteSettingsView({
 
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Social Sharing</h2>
+                    <h2 className={sectionTitle}>Social sharing</h2>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-ink mb-1.5">
@@ -1747,7 +1713,7 @@ export function WebsiteSettingsView({
                         disabled={!canEdit || isUploadingSocial}
                         onClick={() => socialInputRef.current?.click()}
                       >
-                        {isUploadingSocial ? "Uploading..." : "Change image"}
+                        {isUploadingSocial ? "Uploading…" : "Change image"}
                       </Button>
                     </div>
                   </div>
@@ -1757,7 +1723,7 @@ export function WebsiteSettingsView({
               {/* Right: Previews */}
               <div className="xl:col-span-5 xl:sticky xl:top-6 min-w-0 space-y-4">
                 <Surface className="space-y-3">
-                  <h2 className={sectionTitle}>Search Preview</h2>
+                  <h2 className={sectionTitle}>Search preview</h2>
                   <div className="text-sm text-ink font-medium break-words">
                     {form.businessName}
                   </div>
@@ -1829,14 +1795,14 @@ export function WebsiteSettingsView({
                 disabled={isSavingDraft}
                 onClick={handleSaveDraft}
               >
-                {isSavingDraft ? "Saving..." : "Save draft"}
+                {isSavingDraft ? "Saving…" : "Save draft"}
               </Button>
               <Button variant="brand" size="form"
                 type="button"
                 disabled={isPublishing}
                 onClick={() => setIsPublishReviewOpen(true)}
               >
-                {isPublishing ? "Publishing..." : "Publish changes"}
+                {isPublishing ? "Publishing…" : "Publish changes"}
               </Button>
             </div>
           </div>

@@ -22,7 +22,7 @@ import {
   type WalkInResult,
 } from "@/components/merchant/walk-in-modal";
 import { EmptyState } from "@/components/ui/empty-state";
-import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
+import { AppointmentStatusPill, statusText } from "@/components/merchant/appointment-status-pill";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { QrCheckInButton } from "@/components/merchant/appointments/qr-check-in-button";
@@ -404,14 +404,14 @@ export function AppointmentsView({
                   size="form"
                   onClick={() => setIsNewBookingOpen(true)}
                 >
-                  + New Booking
+                  + New booking
                 </Button>
                 <Button
                   variant="secondary"
                   size="form"
                   onClick={() => setIsWalkInOpen(true)}
                 >
-                  + Add Walk-in
+                  + Add walk-in
                 </Button>
               </div>
             )}
@@ -959,7 +959,7 @@ export function AppointmentsView({
                                     <span
                                       className={`mt-1 inline-flex items-center rounded-full border px-2 py-px text-xs font-semibold ${colors.pill}`}
                                     >
-                                      {item.status}
+                                      {statusText(item.status)}
                                     </span>
                                   )}
                                 </button>
@@ -969,13 +969,7 @@ export function AppointmentsView({
                             {/* Empty state */}
                             {dayItems.length === 0 && (
                               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none">
-                                <Icon
-                                  name="calendar"
-                                  className="size-8 text-line"
-                                />
-                                <p className="text-sm text-subtle">
-                                  No appointments scheduled for this day.
-                                </p>
+                                <EmptyState compact title="Nothing booked" description="No appointments scheduled for this day." />
                               </div>
                             )}
                           </div>
@@ -1101,7 +1095,7 @@ export function AppointmentsView({
                                     <span
                                       className={`mt-0.5 inline-flex items-center rounded-full border px-1.5 py-px text-xs font-semibold ${colors.pill}`}
                                     >
-                                      {item.status}
+                                      {statusText(item.status)}
                                     </span>
                                   </button>
                                 );
@@ -1128,8 +1122,8 @@ export function AppointmentsView({
                     compact
                     title={
                       searchQuery || filterStatus !== "All"
-                        ? "No appointments match your search."
-                        : "No appointments scheduled."
+                        ? "No appointments match your search"
+                        : "No appointments scheduled"
                     }
                     description="Try adjusting your filter or navigate to another week."
                   />
@@ -1147,8 +1141,8 @@ export function AppointmentsView({
                       compact
                       title={
                         searchQuery || filterStatus !== "All"
-                          ? "No appointments match your search."
-                          : "No appointments scheduled."
+                          ? "No appointments match your search"
+                          : "No appointments scheduled"
                       }
                       description="Try a different name, service, staff member, or status."
                     />
@@ -1242,8 +1236,8 @@ export function AppointmentsView({
                               compact
                               title={
                                 searchQuery || filterStatus !== "All"
-                                  ? "No appointments match your search."
-                                  : "No appointments scheduled."
+                                  ? "No appointments match your search"
+                                  : "No appointments scheduled"
                               }
                               description="Try a different name, service, staff member, or status."
                             />
@@ -1405,7 +1399,7 @@ export function AppointmentsView({
       {cancelTarget && (
         <Modal open onClose={() => setCancelTarget(null)} unstyled className="w-[calc(100%-1rem)] max-w-sm rounded-[10px] bg-white p-6 shadow-2xl border border-line overflow-visible text-ink">
             <h3 className="font-display text-[22px] leading-tight text-ink">
-              Cancel Appointment?
+              Cancel appointment?
             </h3>
             <p className="mt-2 text-sm text-muted leading-relaxed">
               Are you sure you want to cancel the appointment for{" "}
@@ -1427,7 +1421,7 @@ export function AppointmentsView({
                 size="xs"
                 onClick={handleConfirmCancel}
               >
-                Confirm Cancel
+                Confirm cancel
               </Button>
             </div>
           </Modal>

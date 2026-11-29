@@ -17,6 +17,7 @@ import {
   formatPhpInputValue,
 } from "./formatters";
 import { Checkbox } from "@/components/ui/checkbox";
+import { buttonClasses } from "@/components/ui/button";
 
 interface BillingDetailsModalProps {
   open: boolean;
@@ -109,7 +110,7 @@ export function BillingDetailsModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="inline-flex h-11 min-w-[110px] items-center justify-center rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-mist"
+            className={buttonClasses({ variant: "outline", size: "dialog", className: "min-w-[110px]" })}
           >
             Cancel
           </button>
@@ -129,9 +130,9 @@ export function BillingDetailsModal({
                 branchCode,
               })
             }
-            className="inline-flex h-11 min-w-[148px] items-center justify-center rounded-lg bg-burnt px-6 text-sm font-semibold text-on-burnt transition-colors hover:bg-burnt-dark disabled:bg-sand-400 disabled:text-on-burnt"
+            className={buttonClasses({ variant: "brand", size: "dialog", className: "min-w-[148px]" })}
           >
-            {submitting ? "Saving..." : "Save changes"}
+            {submitting ? "Saving…" : "Save changes"}
           </button>
         </>
       }
@@ -174,7 +175,7 @@ export function BillingDetailsModal({
               onChange={handleToggleSync}
               label={
                 <span className="font-medium text-ink">
-                  Same as Business Email
+                  Same as business email
                 </span>
               }
             />
@@ -309,9 +310,9 @@ export function InvoiceDeliveryPreferencesModal({
             onSave({ ccEmail, renewalRemindersEnabled: remindersEnabled })
           }
           disabled={submitting}
-          className="inline-flex h-11 items-center justify-center rounded-lg bg-burnt px-6 text-sm font-semibold text-on-burnt transition-colors hover:bg-burnt-dark disabled:opacity-50"
+          className={buttonClasses({ variant: "brand", size: "dialog" })}
         >
-          {submitting ? "Saving..." : "Save preferences"}
+          {submitting ? "Saving…" : "Save preferences"}
         </button>
       }
     >
@@ -405,7 +406,7 @@ export function SubscriptionInvoiceModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-11 min-w-[96px] items-center justify-center rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-mist"
+            className={buttonClasses({ variant: "outline", size: "dialog", className: "min-w-[96px]" })}
           >
             Close
           </button>
@@ -413,12 +414,7 @@ export function SubscriptionInvoiceModal({
             type="button"
             onClick={() => onDownloadPdf(invoice)}
             disabled={downloading}
-            className={cn(
-              "inline-flex h-11 items-center justify-center rounded-lg text-sm font-semibold transition-colors disabled:opacity-50",
-              canSubmitPayment
-                ? "border border-line bg-white px-5 text-ink hover:bg-mist"
-                : "bg-burnt px-6 text-on-burnt hover:bg-burnt-dark",
-            )}
+            className={buttonClasses({ variant: canSubmitPayment ? "outline" : "brand", size: "dialog" })}
           >
             Download PDF
           </button>
@@ -426,7 +422,7 @@ export function SubscriptionInvoiceModal({
             <button
               type="button"
               onClick={() => onOpenSubmitPayment(invoice)}
-              className="inline-flex h-11 items-center justify-center rounded-lg bg-burnt px-5 text-sm font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+              className={buttonClasses({ variant: "brand", size: "dialog" })}
             >
               Submit payment details
             </button>
@@ -627,7 +623,7 @@ export function SubmitPaymentDetailsModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="inline-flex h-11 min-w-[108px] items-center justify-center rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-mist"
+            className={buttonClasses({ variant: "outline", size: "dialog", className: "min-w-[108px]" })}
           >
             Cancel
           </button>
@@ -643,9 +639,9 @@ export function SubmitPaymentDetailsModal({
                 receiptFile,
               })
             }
-            className="inline-flex h-11 min-w-[144px] items-center justify-center rounded-lg bg-burnt px-6 text-sm font-semibold text-on-burnt transition-colors hover:bg-burnt-dark disabled:bg-sand-400 disabled:text-on-burnt"
+            className={buttonClasses({ variant: "brand", size: "dialog", className: "min-w-[144px]" })}
           >
-            {submitting ? "Submitting..." : "Submit details"}
+            {submitting ? "Submitting…" : "Submit details"}
           </button>
         </>
       }
@@ -730,7 +726,7 @@ export function SubmitPaymentDetailsModal({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex h-11 min-w-[140px] items-center justify-center rounded-lg border border-line bg-white px-4 text-sm font-medium text-ink transition-colors hover:bg-mist"
+            className={buttonClasses({ variant: "outline", size: "dialog", className: "min-w-[140px]" })}
           >
             Choose file
           </button>

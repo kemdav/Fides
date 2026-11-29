@@ -82,7 +82,7 @@ export function ServicesList({
               href={contactHref}
               className="font-medium text-burnt hover:text-burnt-dark"
             >
-              Contact Us
+              Contact us
             </Link>
           </p>
         </div>

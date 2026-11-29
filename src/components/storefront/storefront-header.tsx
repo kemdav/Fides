@@ -117,13 +117,13 @@ export function StorefrontHeader({
                 size: "lg",
               })}
             >
-              Contact Us
+              Contact us
             </Link>
             <Link
               href={bookHref}
               className={buttonClasses({ variant: "brand", size: "lg" })}
             >
-              Book Now
+              Book now
             </Link>
           </div>
         </div>
@@ -165,8 +165,8 @@ export function StorefrontHeader({
           homeHref={homeHref}
           links={navLinks.map((link) => ({ label: link.label, href: link.href, active: activeHref === link.href }))}
           actions={[
-            { label: "Contact Us", href: contactHref, variant: "brand-outline" },
-            { label: "Book Now", href: bookHref, variant: "brand" },
+            { label: "Contact us", href: contactHref, variant: "brand-outline" },
+            { label: "Book now", href: bookHref, variant: "brand" },
           ]}
           onClose={() => setOpen(false)}
         />

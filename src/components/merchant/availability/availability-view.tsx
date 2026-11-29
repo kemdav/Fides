@@ -126,7 +126,7 @@ export function AvailabilityView({
       <div className="relative min-w-0 flex-1 lg:h-dvh lg:overflow-y-auto">
         <PageContent>
           <PageHeading
-            title="Availability & Resources"
+            title="Availability & resources"
             description="Manage recurring shifts, temporary closures, and the resources services need."
             actions={
               <div className="flex flex-wrap items-center gap-2">
@@ -135,14 +135,14 @@ export function AvailabilityView({
                   size="form"
                   onClick={() => setDialog({ type: "resource" })}
                 >
-                  <span aria-hidden="true">+</span> Add Resource
+                  <span aria-hidden="true">+</span> Add resource
                 </Button>
                 <Button
                   variant="secondary"
                   size="form"
                   onClick={() => setDialog({ type: "time-off" })}
                 >
-                  <span aria-hidden="true">+</span> Add Time Off
+                  <span aria-hidden="true">+</span> Add time off
                 </Button>
               </div>
             }

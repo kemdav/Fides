@@ -15,7 +15,7 @@ How to read this:
 | --- | --- |
 | `npm run typecheck` | Clean (with `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride` on) |
 | `npm run lint` | 0 errors, 0 warnings, and now type-aware: no floating or misused promises, no unnecessary assertions, no non-null `!`, no `any`, no `@ts-ignore`, `import type` enforced |
-| `npm test` | 71 passing. `npm run test:db`: 28 passing against the local database |
+| `npm test` | 82 passing. `npm run test:db`: 33 passing against the local database |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run typecheck:strict` (adds `noUncheckedIndexedAccess`) | 130 errors, tracked in issue T1 |
 
@@ -61,13 +61,12 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | S8 | **The hosted database does not have the admin migrations yet.** The access hotfix (`20261126140000`) was applied by hand and verified on 2026-11-28, but is not recorded in the hosted migration history, and the data has not been checked for earlier misuse. | P1 | S | Release steps in [SECURITY](SECURITY.md). Before that, run `supabase migration repair --status applied 20261126140000` and look for unexpected admin profiles, tenant moves and edited applications. |
 | S9 | An owner can still set any amount on a reactivation invoice they create. | P2 | S | Generate invoices only on the server (AD4). |
 | S10 | A test account script with an email and password was committed under `supabase/snippets/`. It is untracked now but stays in git history. Change that password anywhere the account exists. | P1 | S | |
-| S11 | A suspended owner gets a not-found page for the whole dashboard, so they cannot reach billing to pay or ask for reactivation. | P2 | M | Show a suspended notice and keep the subscription page open. AD2. |
 | S2 | Admin accounts have no password reset screen and no MFA. "Forgot password" on `/admin/login` is design only, and the Figma MFA and "unauthorized role" states are not wired. | P2 | M | Both are available now that admins use Supabase Auth. AD7. |
 | S3 | RLS and grant checks cover admin access and the main client write paths (`npm run test:db`). Tenant A versus tenant B reads and the walk-in RPC guards are still untested. | P2 | M | Extend `scripts/tests/`. |
 | S4 | The in-memory rate-limit fallback is per process during a Redis outage. | P2 | S | Production startup requires `REDIS_URL`. Monitor Redis availability so an outage does not extend per-process fallback. |
 | S5 | `GET /api/tenant/website-settings` and the storefront services route use the service-role client for public reads. Intentional, but each should be reviewed for exactly the columns returned. | P3 | S | |
 | S6 | Contact forms (global and storefront) send mail or insert rows with no spam challenge beyond the honeypot and rate limit. | P3 | S | Consider a captcha if abuse appears. |
-| S7 | The Tenants, Subscription tiers and Activity log screens, and most of the Overview, still show sample data. | P1 | L | AD2, AD3, AD6. |
+| S7 | The Subscription tiers and Activity log screens, and the Overview's chart, user distribution and recent decisions, still show sample data. | P1 | L | AD3, AD6. |
 
 ## 4. Testing
 
@@ -102,6 +101,14 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | F7 | `loading.tsx` exists only for the merchant dashboard and admin. Other data pages, including storefront pages, have none. | `src/app/**` | P3 | S |
 | F8 | Accessibility pass not done: keyboard order in dialogs with nested dropdowns, screen reader labels on icon-only buttons, colour contrast on `subtle` text over tinted cards. | whole app | P2 | M |
 | F9 | Add Business Verification under Website / Account Settings. Group deferred documents under Invoicing & BIR Tax Exports (ATP/PTU, service invoices, registered books), Public Storefront & Online Payouts (address proof, barangay clearance, community tax certificate, zoning clearance, fire safety certificate), and Staff Health & Regulated Services (LGU health cards, pathogen and sterilization training). Apply each group's requirements when enabling the associated capability. | `src/lib/registration/document-requirements.ts` | P2 | L |
+| M1 | On phones the summary cards stack one per row (customers, walk-ins, tenants, verification, admin overview). | `components/admin/metric-card.tsx` | P2 | M |
+| M2 | Customers, walk-ins and resource tables scroll sideways on phones and hide columns. Tenants shows the card-list pattern to copy. | merchant views | P2 | M |
+| M3 | Long pages (admin overview, website settings, billing, payments) have no collapsible sections. | various | P3 | M |
+| M4 | Tap targets under 36px, most on website settings, customers and staff. | various | P2 | M |
+| M5 | Text under 12px on website settings and both overviews. | various | P2 | S |
+| M6 | Forms and detail lists stay in two columns on phones (billing popups, shift editors, verification details). | various | P3 | S |
+| M7 | Page header buttons wrap unevenly on phones. | various | P3 | S |
+| F11 | Pages under a business stream their loading screen, so an unpublished or suspended website now answers 200 (with the not-found page and noindex) instead of 404. An unknown business still answers 404. | `app/(site)/[slug]` | P3 | S |
 
 ## 7. Documentation and process
 
@@ -119,9 +126,8 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 | ID | Still to build | Sev | Effort |
 | --- | --- | --- | --- |
 | AD1 | Verification leftovers: "request changes" covers documents only (applicants cannot correct business details), and the queue lists only the latest 100 decisions. | P3 | M |
-| AD2 | Tenants: real list with filters and pages, detail page (owner, plan, usage, invoices, history), suspend and reactivate single and bulk, change plan. | P1 | L |
 | AD3 | Tiers: create, edit and archive tiers and features; merchant billing accepts more than the three built-in codes; enforce tier limits on the merchant side. Do not add a fourth tier before this. | P2 | L |
-| AD4 | Billing: payment proof review, renewal and overdue invoices, scheduled plan changes, cancellations, trial expiry. | P1 | L |
+| AD4 | Billing: payment proof review, renewal and overdue invoices, owner-requested plan changes and cancellations (only admin-scheduled downgrades are applied), trial expiry. Nothing advances a billing period yet. | P1 | L |
 | AD5 | Scheduler, admin notification bell, merchant email for every decision with retry. | P2 | M |
 | AD6 | Overview metrics and activity log with filters and CSV export. | P2 | M |
 | AD7 | Admin profile, password reset and MFA, support inbox, global search. | P2 | M |

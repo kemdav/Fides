@@ -52,7 +52,7 @@ export function AdminLoginForm() {
 
   return (
     <AdminAuthShell>
-      <AuthCard eyebrow="Fides admin" title="Welcome back, Admin!" description="Access the Fides administration portal.">
+      <AuthCard eyebrow="Fides admin" title="Welcome back, admin!" description="Access the Fides administration portal.">
         <form action={action} noValidate aria-busy={pending} className="flex flex-col gap-4">
           {invalid ? <AuthBanner title="Email or password is incorrect">Check your details and try again, or reset your password.</AuthBanner> : null}
           {locked ? <AuthBanner tone="warning" title="Too many sign-in attempts">Please wait before trying again. Your account is temporarily rate-limited.</AuthBanner> : null}

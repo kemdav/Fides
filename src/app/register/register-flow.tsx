@@ -705,7 +705,7 @@ function RegisterSteps({ requestAccount = false, plans }: RegisterFlowProps) {
               href="/"
               className="inline-flex min-h-11 items-center gap-2 rounded-md pr-2 text-base font-semibold text-burnt hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
             >
-              <Icon name="arrow-left" className="size-5" /> Back to Home
+              <Icon name="arrow-left" className="size-5" /> Back to home
             </Link>
           </nav>
         )}
@@ -985,13 +985,13 @@ function AccountStep({
       }}
     >
       <Heading
-        title="Create Your Account"
+        title="Create your account"
         subtitle="Start your journey with Fides — it only takes a few minutes."
         className="mb-10"
       />
       <fieldset disabled={sendingCode} className="min-w-0">
         <div className="grid gap-7 sm:gap-8">
-          <Field label="Business Email" htmlFor="email" error={errors.email}>
+          <Field label="Business email" htmlFor="email" error={errors.email}>
             <TextInput
               id="email"
               type="email"
@@ -1060,7 +1060,7 @@ function AccountStep({
             )}
           </div>
           <Field
-            label="Confirm Password"
+            label="Confirm password"
             htmlFor="confirmPassword"
             error={errors.confirmPassword}
           >
@@ -1174,13 +1174,13 @@ function IdentityStep({
     >
       <Heading
         center={false}
-        title="Verify Your Identity"
+        title="Verify your identity"
         subtitle="We need to confirm the identity of the business owner. This information is kept secure and used only for verification purposes."
       />
       <Card>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field
-            label="Owner's Legal Full Name"
+            label="Owner's legal full name"
             htmlFor="ownerLegalName"
             error={errors.ownerLegalName}
           >
@@ -1194,7 +1194,7 @@ function IdentityStep({
             />
           </Field>
           <Field
-            label="Date of Birth"
+            label="Date of birth"
             htmlFor="dateOfBirth"
             error={errors.dateOfBirth}
           >
@@ -1213,7 +1213,7 @@ function IdentityStep({
           </Field>
           <Listbox
             id="idType"
-            label="ID Type"
+            label="ID type"
             required
             value={values.idType}
             options={ID_TYPES}
@@ -1324,13 +1324,13 @@ function BusinessStep({
           </div>
           <div className="flex min-w-0 flex-col items-start gap-2">
             <p id="business-logo-label" className="text-base font-semibold text-ink">
-              Business Logo <span className="text-danger" aria-hidden="true">*</span>
+              Business logo <span className="text-danger" aria-hidden="true">*</span>
             </p>
             <p className="text-sm text-subtle">
               Recommended: square JPG or PNG, at least 400×400 px. Max 2 MB.
             </p>
             <label className="inline-flex h-12 w-40 cursor-pointer items-center justify-center rounded-md border border-outline/70 px-3 text-base font-semibold text-muted transition-colors hover:border-burnt hover:text-burnt focus-within:ring-2 focus-within:ring-burnt/40">
-              {logo ? "Replace Logo" : "Upload Logo"}
+              {logo ? "Replace logo" : "Upload logo"}
               <input
                 type="file"
                 required={!logo}
@@ -1356,7 +1356,7 @@ function BusinessStep({
 
         <div className="mt-6 grid gap-x-5 gap-y-5 sm:grid-cols-6">
           <Field
-            label="Business Name"
+            label="Business name"
             htmlFor="businessName"
             error={errors.businessName}
             className="sm:col-span-4"
@@ -1370,7 +1370,7 @@ function BusinessStep({
             />
           </Field>
           <Field
-            label="Established Year"
+            label="Established year"
             htmlFor="establishedYear"
             error={errors.establishedYear}
             className="sm:col-span-2"
@@ -1388,7 +1388,7 @@ function BusinessStep({
             />
           </Field>
           {values.businessType === OTHER_BUSINESS_TYPE ? (
-            <Field label="Business Type" htmlFor="customBusinessType" error={errors.customBusinessType} className="sm:col-span-4">
+            <Field label="Business type" htmlFor="customBusinessType" error={errors.customBusinessType} className="sm:col-span-4">
               <div className="flex min-w-0 items-center gap-2">
                 <TextInput
                   id="customBusinessType"
@@ -1415,7 +1415,7 @@ function BusinessStep({
           ) : (
             <Listbox
               id="businessType"
-              label="Business Type"
+              label="Business type"
               required
               searchable
               size="large"
@@ -1473,7 +1473,7 @@ function BusinessStep({
             className="sm:col-span-2"
           />
           <Field
-            label="ZIP Code"
+            label="ZIP code"
             htmlFor="zipCode"
             error={errors.zipCode}
             hint={zipHint}
@@ -1494,7 +1494,7 @@ function BusinessStep({
             />
           </Field>
           <Field
-            label="Street Address"
+            label="Street address"
             htmlFor="streetAddress"
             error={errors.streetAddress}
             className="sm:col-span-6"
@@ -1524,9 +1524,9 @@ function BusinessStep({
 }
 
 const documentSections: { title: string; keys: readonly BusinessDocumentKey[] }[] = [
-  { title: "Core Registration", keys: ["dti_sec_registration", "community_tax", "bir_registration", "authority_to_print", "service_invoices", "books_of_accounts", "gpp_registration"] },
-  { title: "Premises & Permits", keys: ["barangay_clearance", "proof_of_address", "zoning_clearance", "occupancy_inspection", "fire_safety", "mayors_permit", "sanitary_permit"] },
-  { title: "Staff Health & Safety", keys: ["health_cards", "massage_certificates", "pathogen_training", "hazardous_waste", "waste_transport", "water_potability", "construction_safety", "sss_employer", "philhealth_employer", "pagibig_employer"] },
+  { title: "Core registration", keys: ["dti_sec_registration", "community_tax", "bir_registration", "authority_to_print", "service_invoices", "books_of_accounts", "gpp_registration"] },
+  { title: "Premises & permits", keys: ["barangay_clearance", "proof_of_address", "zoning_clearance", "occupancy_inspection", "fire_safety", "mayors_permit", "sanitary_permit"] },
+  { title: "Staff health & safety", keys: ["health_cards", "massage_certificates", "pathogen_training", "hazardous_waste", "waste_transport", "water_potability", "construction_safety", "sss_employer", "philhealth_employer", "pagibig_employer"] },
 ];
 
 const groupedDocumentKeys = new Set(documentSections.flatMap(({ keys }) => keys));
@@ -1534,7 +1534,7 @@ const groupedDocumentKeys = new Set(documentSections.flatMap(({ keys }) => keys)
 function groupBusinessDocuments(documents: ReturnType<typeof businessDocumentsFor>) {
   return [
     ...documentSections.map(({ title, keys }) => ({ title, documents: documents.filter(({ key }) => keys.includes(key)) })),
-    { title: "Industry Requirements", documents: documents.filter(({ key }) => !groupedDocumentKeys.has(key)) },
+    { title: "Industry requirements", documents: documents.filter(({ key }) => !groupedDocumentKeys.has(key)) },
   ].filter((section) => section.documents.length > 0);
 }
 
@@ -1725,10 +1725,7 @@ function PlanStep({
         <button
           type="button"
           onClick={onBack}
-          className={cn(
-            secondaryButton,
-            "border-burnt text-burnt hover:bg-burnt/5",
-          )}
+          className={buttonClasses({ variant: "brand-outline", size: "form" })}
         >
           Back
         </button>
@@ -1842,7 +1839,7 @@ function SummaryStep({
           tabIndex={-1}
           className="font-display text-[28px] leading-[38px] text-ink focus:outline-none sm:text-[32px] sm:leading-[42px]"
         >
-          Application Summary
+          Application summary
         </h1>
         <p className="text-base text-muted">
           Review your details and documents before submitting your application.
@@ -1851,27 +1848,27 @@ function SummaryStep({
 
       <div className="grid gap-4 md:grid-cols-2">
         <SummaryCard
-          title="Account Details"
+          title="Account details"
           onEdit={() => onEdit(0)}
         >
-          <Row label="Email Address" value={values.email} />
+          <Row label="Email address" value={values.email} />
           <Row label="Password" value="Set securely" />
         </SummaryCard>
 
         <SummaryCard
-          title="Subscription Package"
+          title="Subscription package"
           onEdit={() => onEdit(4)}
         >
           <SelectedPlanSummary code={values.planCode} />
         </SummaryCard>
 
         <SummaryCard
-          title="Identity Verification"
+          title="Identity verification"
           onEdit={() => onEdit(1)}
         >
-          <Row label="Owner Name" value={values.ownerLegalName} />
-          <Row label="Date of Birth" value={dob} />
-          <Row label="ID Type" value={idLabel} />
+          <Row label="Owner name" value={values.ownerLegalName} />
+          <Row label="Date of birth" value={dob} />
+          <Row label="ID type" value={idLabel} />
           <div className="mt-1 grid gap-2 border-t border-line pt-3">
             {IDENTITY_DOCUMENT_SLOTS.map(({ key, title }) => {
               const file = docs[key];
@@ -1881,10 +1878,10 @@ function SummaryStep({
         </SummaryCard>
 
         <SummaryCard
-          title="Business Information"
+          title="Business information"
           onEdit={() => onEdit(2)}
         >
-          <Row label="Business Name" value={values.businessName} />
+          <Row label="Business name" value={values.businessName} />
           {values.requestedSlug && (
             <Row label="Requested subdomain" value={values.requestedSlug} />
           )}
@@ -1906,15 +1903,15 @@ function SummaryStep({
           />
           <div className="mt-1 border-t border-line pt-3">
             {logo ? (
-              <FileRow label="Business Logo" file={logo} onPreview={() => onPreview(logo, "Business Logo")} />
+              <FileRow label="Business logo" file={logo} onPreview={() => onPreview(logo, "Business Logo")} />
             ) : (
-              <Row label="Business Logo" value="No logo added" />
+              <Row label="Business logo" value="No logo added" />
             )}
           </div>
         </SummaryCard>
 
         <SummaryCard
-          title="Document Requirements"
+          title="Document requirements"
           className="md:col-span-2"
           onEdit={() => onEdit(3)}
         >
@@ -1944,7 +1941,7 @@ function SummaryStep({
       </div>
 
       <section className="rounded-xl border border-line bg-white p-4 sm:p-5">
-        <h2 className="text-base font-semibold text-ink">Accuracy &amp; Consent</h2>
+        <h2 className="text-base font-semibold text-ink">Accuracy &amp; consent</h2>
         <Checkbox
           align="start"
           aria-invalid={Boolean(errors.confirmAccuracy)}
@@ -1983,7 +1980,7 @@ function SummaryStep({
             Back
           </button>
           <button type="button" onClick={onSaveDraft} disabled={submitting} className={secondaryButton}>
-            Save Draft
+            Save draft
           </button>
           <button
             type="button"
@@ -1991,7 +1988,7 @@ function SummaryStep({
             disabled={submitting}
             className={cn(primaryButton, "w-full sm:ml-auto sm:w-auto")}
           >
-            Confirm Application
+            Confirm application
           </button>
         </div>
         {draftError ? (

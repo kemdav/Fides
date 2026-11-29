@@ -39,6 +39,21 @@ Buttons never move on hover (colour change only) and always show a hand cursor a
   `AuthCard`, `AuthFootnote`. Use them for any sign-in, reset or contact style form.
 - `AdminAuthShell` (`src/components/auth/admin-auth-shell.tsx`) is the two-panel layout for admin auth screens.
 
+## Other shared pieces
+
+- `Switch` turns a setting on or off, `Checkbox` ticks items.
+- `SearchField` has the one clear button (the browser's own is hidden).
+- `EmptyState` for every empty list, table or panel (dropdown popups and blank field values stay plain text).
+- `PageLoading` for `loading.tsx`: it shows the business inside its pages and Fides elsewhere. `Spinner` for waiting.
+- `FilterButton` for table filters, `MobileMenu` for small-screen navigation.
+- Busy labels end with a single ellipsis character (Saving…).
+
+## Business colours
+
+A business's colours are used as chosen (`lib/brand-colors.ts`). Fills use the exact colour with a readable text
+colour (`text-on-burnt`, never `text-white` on `bg-burnt`). `text-burnt` takes a darker shade only when the exact
+colour could not be read as text. Previews use `brandPalette`.
+
 ## Navigation
 
 - Public headers (`landing/header.tsx`, `landing/provider-header.tsx`, `storefront/storefront-header.tsx`) share the same rules:

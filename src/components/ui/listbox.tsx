@@ -3,19 +3,7 @@
 import * as React from "react";
 import { fieldOutlineClasses } from "@/components/admin/fields";
 import { cn } from "@/lib/utils";
-
-// ─── Chevron SVG ─────────────────────────────────────────────────────────────
-
-function ChevronSvg({ open }: { open: boolean }) {
-  return (
-    <svg aria-hidden viewBox="0 0 16 10"
-      className={`size-4 text-glyph shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
-      fill="currentColor"
-    >
-      <path d="M1.2 1.4a1 1 0 0 1 1.4-.2L8 5.7l5.4-4.5a1 1 0 1 1 1.2 1.6l-6 5a1 1 0 0 1-1.2 0l-6-5a1 1 0 0 1-.2-1.4Z" />
-    </svg>
-  );
-}
+import { Icon } from "@/components/admin/icon";
 
 // ─── Listbox (contact-page dropdown pattern) ─────────────────────────────────
 
@@ -170,7 +158,7 @@ export function Listbox(props: ListboxProps) {
                 }
               }}
             />
-            <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center"><ChevronSvg open={open} /></span>
+            <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center"><Icon name="chevron-down" className={cn("size-4 shrink-0 text-glyph transition-transform", open && "rotate-180")} /></span>
           </>
         ) : (
           <button ref={triggerRef} id={id} type="button" disabled={disabled} aria-haspopup="listbox" aria-expanded={open}
@@ -186,7 +174,7 @@ export function Listbox(props: ListboxProps) {
             <span className={cn(size === "large" && "truncate", selected ? "text-ink" : "text-glyph")}>
               {selected ?? placeholder ?? "Select an option"}
             </span>
-            <ChevronSvg open={open} />
+            <Icon name="chevron-down" className={cn("size-4 shrink-0 text-glyph transition-transform", open && "rotate-180")} />
           </button>
         )}
         {open && (
