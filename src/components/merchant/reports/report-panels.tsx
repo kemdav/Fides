@@ -1,10 +1,10 @@
 import type { ReactElement } from "react";
 import { MetricCard } from "@/components/admin/metric-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { IconName } from "@/components/admin/icon";
 import { formatPeso } from "@/lib/payments";
 import { money, percentage, rangeLabel } from "./report-data";
-import type { DateRange, grossTrend, summarize } from "./report-data";
-import type { Outcome } from "./report-fixtures";
+import type { Outcome, ReportSummary } from "@/features/reports/model";
 import { DailyAppointments, SalesTrend, SourceDonut } from "./report-charts";
 import { numeric, ReportCard, ReportTable } from "./report-ui";
 
@@ -14,7 +14,7 @@ export const OUTCOMES = [
   { id: "noShow", label: "No-show" },
 ] as const satisfies readonly { id: Outcome; label: string }[];
 
-type Summary = ReturnType<typeof summarize>;
+type Summary = ReportSummary;
 type Metric = { label: string; value: string | number; caption: string; icon: IconName };
 
 function Metrics({ metrics }: { metrics: readonly Metric[] }): ReactElement {
@@ -54,8 +54,8 @@ function StaffActivity({ summary }: { summary: Summary }): ReactElement {
   );
 }
 
-export function OperationalReport({ range, summary }: { range: DateRange; summary: Summary }): ReactElement {
-  const { counts, completed, staff } = summary;
+export function OperationalReport({ summary }: { summary: Summary }): ReactElement {
+  const { counts, staff, range, daily, bySource } = summary;
   const total = counts.completed + counts.cancelled + counts.noShow;
   return (
     <>
@@ -67,10 +67,10 @@ export function OperationalReport({ range, summary }: { range: DateRange; summar
       ]} />
       <div className="grid min-w-0 gap-5 xl:grid-cols-[1.15fr_1fr_0.85fr]">
         <ReportCard title="Appointments by source & day" description={`Completed appointments · ${rangeLabel(range)}`}>
-          <DailyAppointments rows={completed} />
+          <DailyAppointments days={daily} />
         </ReportCard>
         <ReportCard title="Booking source split" description="Share of completed appointments and revenue">
-          <SourceDonut rows={completed} />
+          <SourceDonut totals={bySource} />
         </ReportCard>
         <ReportCard title="Appointment outcome breakdown" description={`${total} appointments with a recorded outcome`}>
           <div className="mt-4">
@@ -117,7 +117,7 @@ function CommissionTable({ summary, sourceLabel }: { summary: Summary; sourceLab
                   <td data-label="Earned commission" className={numeric}>{formatPeso(member.commission)}</td>
                 </tr>
               ))}
-              {!summary.completed.length && <tr><td colSpan={5}>No services were completed in this period.</td></tr>}
+              {!summary.counts.completed && <tr><td colSpan={5}><EmptyState compact title="No services yet" description="No services were completed in this period." /></td></tr>}
             </tbody>
           </ReportTable>
         </div>
@@ -127,10 +127,8 @@ function CommissionTable({ summary, sourceLabel }: { summary: Summary; sourceLab
   );
 }
 
-export function BusinessReport({ range, summary, sourceLabel, trend }: {
-  range: DateRange; summary: Summary; sourceLabel: string; trend: ReturnType<typeof grossTrend>;
-}): ReactElement {
-  const { counts, gross, commissions } = summary;
+export function BusinessReport({ summary, sourceLabel }: { summary: Summary; sourceLabel: string }): ReactElement {
+  const { counts, gross, commissions, range, trend } = summary;
   const total = counts.completed + counts.cancelled + counts.noShow;
   return (
     <>
