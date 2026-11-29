@@ -153,6 +153,7 @@ export async function updateAppointmentStatusAction({
  */
 export async function createAppointmentBookingAction({
   customerName,
+  customerId: customerIdParam,
   customerEmail,
   customerPhone,
   serviceName,
@@ -166,6 +167,8 @@ export async function createAppointmentBookingAction({
   tenantIdParam,
 }: {
   customerName: string;
+  /** an existing customer chosen from the search */
+  customerId?: string;
   customerEmail?: string;
   customerPhone?: string;
   serviceName?: string;
@@ -241,13 +244,14 @@ export async function createAppointmentBookingAction({
 
   // 2. Resolve or insert customer in public.customers
   let customerId: string | null = null;
-  const { data: existingCustomer } = await supabase
-    .from("customers")
-    .select("id")
-    .eq("tenant_id", tenantId)
-    .eq("full_name", cleanCustomerName)
+  const lookup = supabase.from("customers").select("id").eq("tenant_id", tenantId);
+  const { data: existingCustomer } = await (customerIdParam ? lookup.eq("id", customerIdParam) : lookup.eq("full_name", cleanCustomerName))
     .limit(1)
     .maybeSingle();
+  // a chosen record must belong to this business. never replace it with a new one
+  if (customerIdParam && !existingCustomer) {
+    return { success: false, error: "That customer is no longer available. Search again." };
+  }
 
   if (existingCustomer) {
     customerId = existingCustomer.id;
