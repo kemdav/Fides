@@ -1,4 +1,5 @@
-export type SubscriptionTierCode = "basic" | "business" | "enterprise";
+/** the plan's code in `subscription_tiers`. admins can add more */
+export type SubscriptionTierCode = string;
 
 export type SubscriptionStatus =
   | "trialing"
@@ -23,10 +24,13 @@ export interface SubscriptionTierOption {
   priceCents: number;
   billingInterval: "month" | "year";
   sortOrder: number;
+  /** false once archived: kept by businesses on it, not offered to others */
+  active: boolean;
+  /** null means unlimited */
   limits: {
-    staffAccounts: number;
-    branches: number;
-    appointmentsPerMonth: number;
+    staffAccounts: number | null;
+    branches: number | null;
+    appointmentsPerMonth: number | null;
   };
   features: {
     bookingWebsite: boolean;

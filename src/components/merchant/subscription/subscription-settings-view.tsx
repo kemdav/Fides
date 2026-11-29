@@ -33,7 +33,6 @@ import {
   formatLastSaved,
   formatLongDate,
   formatMonthDay,
-  formatPeriodNoYear,
   formatPeriodRange,
   formatPhp,
   formatShortDate,
@@ -192,10 +191,7 @@ export function SubscriptionSettingsView({
     timezone,
   } = data;
 
-  const currentTier =
-    tiers.find((t) => t.code === subscription.tierCode) ?? tiers[0];
-  const basicTier = tiers.find((t) => t.code === "basic");
-  const enterpriseTier = tiers.find((t) => t.code === "enterprise");
+  const currentTier = tiers.find((t) => t.code === subscription.tierCode);
 
   // Modal state
   const [compareOpen, setCompareOpen] = React.useState(false);
@@ -262,11 +258,6 @@ export function SubscriptionSettingsView({
     subscription.currentPeriodEnd,
     timezone,
   );
-  const currentPeriodNoYear = formatPeriodNoYear(
-    subscription.currentPeriodStart,
-    subscription.currentPeriodEnd,
-    timezone,
-  );
   const nextInvoiceDateLabel = formatLongDate(nextStartIso, timezone);
   const nextInvoicePeriodLabel = formatPeriodRange(
     nextStartIso,
@@ -299,23 +290,21 @@ export function SubscriptionSettingsView({
   );
 
   // Usage bar calculations
-  const staffLimit = currentTier?.limits.staffAccounts ?? 15;
-  const branchLimit = currentTier?.limits.branches ?? 1;
-  const apptLimit = currentTier?.limits.appointmentsPerMonth ?? 1000;
+  // null means unlimited
+  const staffLimit = currentTier?.limits.staffAccounts ?? null;
+  const branchLimit = currentTier?.limits.branches ?? null;
+  const apptLimit = currentTier?.limits.appointmentsPerMonth ?? null;
 
-  const staffPct = Math.min(
-    100,
-    Math.round((usage.totalStaffSeatsUsed / staffLimit) * 100),
-  );
-  const branchPct = Math.min(
-    100,
-    Math.round((usage.branchesCount / branchLimit) * 100),
-  );
-  const apptPct = Math.min(
-    100,
-    Math.round((usage.appointmentsThisPeriod / apptLimit) * 100),
-  );
-  const branchAtLimit = usage.branchesCount >= branchLimit;
+  const percentOf = (used: number, limit: number | null) => (limit ? Math.min(100, Math.round((used / limit) * 100)) : 0);
+  const staffPct = percentOf(usage.totalStaffSeatsUsed, staffLimit);
+  const branchPct = percentOf(usage.branchesCount, branchLimit);
+  const apptPct = percentOf(usage.appointmentsThisPeriod, apptLimit);
+  const branchAtLimit = branchLimit !== null && usage.branchesCount >= branchLimit;
+  const offered = tiers.filter((t) => t.active && t.code !== subscription.tierCode);
+  // offered plans are listed cheapest first
+  const branchUpgrade = offered.find((t) => branchLimit !== null && (t.limits.branches === null || t.limits.branches > branchLimit));
+  const lowerTier = offered.find((t) => currentTier !== undefined && t.priceCents < currentTier.priceCents);
+  const atAppointmentLimit = apptLimit !== null && usage.appointmentsThisPeriod >= apptLimit;
 
   // Included features for current tier
   const includedFeatures = FEATURE_CATALOG.filter(
@@ -778,7 +767,7 @@ export function SubscriptionSettingsView({
                 {/* Staff accounts */}
                 <div>
                   <p className="text-[13px] font-medium text-ink">
-                    Staff accounts · {usage.totalStaffSeatsUsed} of {staffLimit}
+                    Staff accounts · {usage.totalStaffSeatsUsed} of {staffLimit ?? "unlimited"}
                   </p>
                   <div className="mt-2 h-[6px] w-full overflow-hidden rounded-full bg-hairline">
                     <div
@@ -800,7 +789,7 @@ export function SubscriptionSettingsView({
                 {/* Branches */}
                 <div>
                   <p className="text-[13px] font-medium text-ink">
-                    Branches · {usage.branchesCount} of {branchLimit}
+                    Branches · {usage.branchesCount} of {branchLimit ?? "unlimited"}
                   </p>
                   <div className="mt-2 h-[6px] w-full overflow-hidden rounded-full bg-hairline">
                     <div
@@ -813,19 +802,21 @@ export function SubscriptionSettingsView({
                   </div>
                   <p className="mt-2 text-[12px] leading-[17px] text-muted">
                     {branchAtLimit
-                      ? subscription.tierCode === "enterprise"
-                        ? "At plan branch limit."
-                        : "At limit · Upgrade to Enterprise to add another branch."
-                      : `${branchLimit - usage.branchesCount} branch ${branchLimit - usage.branchesCount === 1 ? "slot" : "slots"} available.`}
+                      ? branchUpgrade
+                        ? `At limit · Upgrade to ${branchUpgrade.name} to add another branch.`
+                        : "At plan branch limit."
+                      : branchLimit === null
+                        ? "No branch limit."
+                        : `${branchLimit - usage.branchesCount} branch ${branchLimit - usage.branchesCount === 1 ? "slot" : "slots"} available.`}
                   </p>
                 </div>
 
                 {/* Appointments */}
                 <div>
                   <p className="text-[13px] font-medium text-ink">
-                    Appointments this period ·{" "}
+                    Appointments this month ·{" "}
                     {usage.appointmentsThisPeriod.toLocaleString()} of{" "}
-                    {apptLimit.toLocaleString()}
+                    {apptLimit?.toLocaleString() ?? "unlimited"}
                   </p>
                   <div className="mt-2 h-[6px] w-full overflow-hidden rounded-full bg-hairline">
                     <div
@@ -834,16 +825,16 @@ export function SubscriptionSettingsView({
                     />
                   </div>
                   <p className="mt-2 text-[12px] leading-[17px] text-muted">
-                    {isCancelling || isEnded
-                      ? "Last billing period usage · New usage starts after a paid plan is active."
-                      : `${currentPeriodNoYear} · Resets ${nextResetDateLabel} at 00:00 (${timezone}).`}
+                    {atAppointmentLimit
+                      ? "Limit reached. Online booking is paused until next month; you can still add phone bookings and walk-ins."
+                      : "Counts bookings dated this month. Cancelled ones are left out."}
                   </p>
                 </div>
               </div>
 
               {canEdit && (
                 <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
-                  {branchAtLimit && subscription.tierCode !== "enterprise" && (
+                  {branchAtLimit && branchUpgrade && (
                     <button
                       type="button"
                       onClick={() => setWhyBranchOpen(true)}
@@ -1198,7 +1189,7 @@ export function SubscriptionSettingsView({
         onClose={() => setWhyBranchOpen(false)}
         currentTierName={subscription.tierName}
         currentBranchLimit={branchLimit}
-        enterpriseBranchLimit={enterpriseTier?.limits.branches ?? 3}
+        upgrade={branchUpgrade}
         canEdit={canEdit}
         onUpgradeClick={handleOpenChangePlan}
       />
@@ -1208,7 +1199,7 @@ export function SubscriptionSettingsView({
         open={cancelStep1Open}
         onClose={() => setCancelStep1Open(false)}
         subscription={subscription}
-        basicTier={basicTier}
+        lowerTier={lowerTier}
         usage={usage}
         timezone={timezone}
         onProceedToFinalConfirm={(reason) => {

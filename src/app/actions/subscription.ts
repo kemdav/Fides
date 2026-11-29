@@ -3,8 +3,10 @@
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { loadInvoicePage, loadLatestUnpaidInvoice } from "@/features/billing/invoices";
 import { logError } from "@/lib/log";
+import { countAppointmentsThisMonth } from "@/features/plans/limits";
 import type { Paged } from "@/lib/paging";
 import { fail, ok, type ActionResult } from "@/lib/result";
 import { z } from "zod";
@@ -52,6 +54,7 @@ interface RawTierRow {
   price_cents: number;
   billing_interval: "month" | "year";
   sort_order: number;
+  active: boolean;
 }
 
 interface RawTierFeatureRow {
@@ -123,10 +126,11 @@ function mapTierOptions(
       priceCents: tier.price_cents,
       billingInterval: tier.billing_interval,
       sortOrder: tier.sort_order,
+      active: tier.active,
       limits: {
-        staffAccounts: f?.get("staff_accounts")?.limit_value ?? 15,
-        branches: f?.get("branches")?.limit_value ?? 1,
-        appointmentsPerMonth: f?.get("appointments_per_month")?.limit_value ?? 1000,
+        staffAccounts: f?.get("staff_accounts")?.limit_value ?? null,
+        branches: f?.get("branches")?.limit_value ?? null,
+        appointmentsPerMonth: f?.get("appointments_per_month")?.limit_value ?? null,
       },
       features: {
         bookingWebsite: Boolean(f?.get("booking_website")?.enabled ?? true),
@@ -242,23 +246,16 @@ function revalidateSubscriptionPaths(slug: string) {
 async function computeUsageMetrics(
   client: SupabaseClient,
   tenantId: string,
-  periodStart: string,
-  periodEnd: string,
   addOnBranches: number
 ) {
-  const [staffCountRes, apptCountRes] = await Promise.all([
+  const [staffCountRes, appointmentsThisMonth] = await Promise.all([
     client
       .from("staff_members")
       .select("id", { count: "exact", head: true })
       .eq("tenant_id", tenantId)
       .eq("active", true),
-    client
-      .from("appointments")
-      .select("id", { count: "exact", head: true })
-      .eq("tenant_id", tenantId)
-      .gte("starts_at", periodStart)
-      .lte("starts_at", periodEnd)
-      .neq("status", "cancelled"),
+    // the same count the online booking limit uses
+    countAppointmentsThisMonth(tenantId),
   ]);
 
   let pendingInvitationsCount = 0;
@@ -267,7 +264,9 @@ async function computeUsageMetrics(
       .from("staff_invitations")
       .select("id", { count: "exact", head: true })
       .eq("tenant_id", tenantId)
-      .eq("status", "pending");
+      .is("accepted_at", null)
+      .is("cancelled_at", null)
+      .gt("expires_at", new Date().toISOString());
     if (!inviteRes.error && typeof inviteRes.count === "number") {
       pendingInvitationsCount = inviteRes.count;
     }
@@ -278,7 +277,7 @@ async function computeUsageMetrics(
   const activeStaffCount = staffCountRes.count ?? 0;
   const totalStaffSeatsUsed = activeStaffCount + pendingInvitationsCount;
   const branchesCount = Math.max(1, 1 + addOnBranches);
-  const appointmentsThisPeriod = apptCountRes.count ?? 0;
+  const appointmentsThisPeriod = appointmentsThisMonth;
 
   return {
     activeStaffCount,
@@ -305,14 +304,14 @@ export async function getSubscriptionWorkspaceAction(
     p_tenant_id: access.tenantId,
   });
 
+  const plansClient: SupabaseClient = createAdminClient();
   const [tiersRes, featuresRes, subRes, billingRes, invoicePage, unpaidInvoice] =
     await Promise.all([
-      client
+      plansClient
         .from("subscription_tiers")
-        .select("id, code, name, price_cents, billing_interval, sort_order")
-        .eq("active", true)
-        .order("sort_order", { ascending: true }),
-      client
+        .select("id, code, name, price_cents, billing_interval, sort_order, active")
+        .order("price_cents", { ascending: true }),
+      plansClient
         .from("tier_features")
         .select("tier_id, feature_key, enabled, limit_value"),
       client
@@ -342,12 +341,15 @@ export async function getSubscriptionWorkspaceAction(
     return { success: false, error: "Could not load your active subscription." };
   }
 
-  const tiers = mapTierOptions(
-    tiersRes.data,
-    (featuresRes.data ?? [])
-  );
   const subRow = subRes.data;
-  const currentTier = tiers.find((t) => t.id === subRow.tier_id) ?? tiers[1] ?? tiers[0];
+  // offered plans, plus the ones this business is on or moving to even if archived
+  const tiers = mapTierOptions(tiersRes.data, featuresRes.data ?? []).filter(
+    (t) => t.active || t.id === subRow.tier_id || t.id === subRow.scheduled_tier_id
+  );
+  const currentTier = tiers.find((t) => t.id === subRow.tier_id);
+  if (!currentTier) {
+    return { success: false, error: "Could not load your plan." };
+  }
   const scheduledTier = subRow.scheduled_tier_id
     ? tiers.find((t) => t.id === subRow.scheduled_tier_id) ?? null
     : null;
@@ -360,13 +362,7 @@ export async function getSubscriptionWorkspaceAction(
     subRow.current_period_end ??
     new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0, 23, 59, 59)).toISOString();
 
-  const usage = await computeUsageMetrics(
-    client,
-    access.tenantId,
-    periodStart,
-    periodEnd,
-    subRow.add_on_branches ?? 0
-  );
+  const usage = await computeUsageMetrics(client, access.tenantId, subRow.add_on_branches ?? 0);
 
   const billingRow = billingRes.data;
   const billingProfile: TenantBillingProfile = {
@@ -475,19 +471,19 @@ export async function schedulePlanChangeAction(input: {
 
   const { subscription, tiers, usage } = workspace.data;
   const targetTier = tiers.find((t) => t.code === parsed.data.targetTierCode);
-  if (!targetTier) {
+  if (!targetTier || !targetTier.active) {
     return { success: false, error: "Selected plan is not available." };
   }
   if (targetTier.id === subscription.tierId) {
     return { success: false, error: "You are already on this plan." };
   }
-  if (usage.totalStaffSeatsUsed > targetTier.limits.staffAccounts) {
+  if (targetTier.limits.staffAccounts !== null && usage.totalStaffSeatsUsed > targetTier.limits.staffAccounts) {
     return {
       success: false,
       error: `Your ${usage.totalStaffSeatsUsed} staff accounts exceed ${targetTier.name}'s ${targetTier.limits.staffAccounts}-seat limit. Reduce usage before downgrading.`,
     };
   }
-  if (usage.branchesCount > targetTier.limits.branches) {
+  if (targetTier.limits.branches !== null && usage.branchesCount > targetTier.limits.branches) {
     return {
       success: false,
       error: `Your ${usage.branchesCount} branches exceed ${targetTier.name}'s ${targetTier.limits.branches}-branch limit.`,
