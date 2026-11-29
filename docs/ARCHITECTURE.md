@@ -259,7 +259,9 @@ Types are part of the architecture: a layer boundary is only real if the types a
 
 ### 6.6 Platform and billing decisions
 
-- One plan catalog, `subscription_tiers` (Basic ₱499, Business ₱1,499, Enterprise ₱2,999 per month).
+- One plan catalog, `subscription_tiers`, managed under Admin → Subscription tiers (starts as Basic ₱499, Business ₱1,499, Enterprise ₱2,999 per month). Never hard-code a plan code or limit; ask `features/plans/limits.ts`. An empty limit means unlimited.
+- Plan limits: staff seats are enforced in the database; at the monthly appointment limit only online booking stops; commission figures and custom domains need the plan feature; every plan keeps sales, activity and BIR reports.
+- A new price applies from each subscriber's next invoice, and subscribers are emailed. Plans are archived, never deleted.
 - Plan changes by an admin: upgrades and trial changes apply at once, a downgrade of a paid period waits for renewal (`pg_cron` applies it hourly).
 - Approval does not publish the business website. The owner publishes it.
 - Billing is manual bank transfer verified by an admin, with generated invoices and reminders. No payment gateway.
