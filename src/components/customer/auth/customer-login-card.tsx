@@ -31,11 +31,11 @@ export type CustomerLoginCardProps = {
   onResendVerification?: () => void;
   onBackToSignIn?: () => void;
   className?: string;
+  /** render without the white card surface (full-page layout) */
+  plain?: boolean;
 };
 
 const cardHeader = {
-  eyebrow: "Customer account",
-  eyebrowClassName: "text-burnt",
   headerClassName: "items-center text-center",
 } as const;
 
@@ -51,13 +51,14 @@ export function CustomerLoginCard({
   onResendVerification,
   onBackToSignIn,
   className,
+  plain = false,
 }: CustomerLoginCardProps): ReactElement {
   const [remember, setRemember] = useState(false);
   const description = `Sign in to book your next visit at ${businessName}.`;
 
   if (status === "verification-sent") {
     return (
-      <AuthCard {...cardHeader} title="Welcome back" description={description} className={className}>
+      <AuthCard {...cardHeader} title="Welcome back" description={description} className={className} plain={plain}>
         <AuthBanner tone="warning" title="Check your email">
           If eligible, you’ll receive a verification email. Check your inbox and spam folder.
         </AuthBanner>
@@ -76,7 +77,7 @@ export function CustomerLoginCard({
   const inputsDisabled = submitting || locked;
 
   return (
-    <AuthCard {...cardHeader} title="Welcome back" description={description} className={className}>
+    <AuthCard {...cardHeader} title="Welcome back" description={description} className={className} plain={plain}>
       <form action={action} onSubmit={onSubmit} noValidate aria-busy={submitting} className="flex flex-col gap-4">
         {invalid ? (
           <AuthBanner title="Email or password is incorrect">
@@ -145,8 +146,9 @@ export function CustomerLoginCard({
         ) : null}
       </form>
 
-      <p className="text-center">
-        <AuthTextLink href={createAccountHref}>New here? Create an account</AuthTextLink>
+      <p className="text-center text-xs text-burnt">
+        New here?{" "}
+        <AuthTextLink href={createAccountHref}>Create an account</AuthTextLink>
       </p>
     </AuthCard>
   );

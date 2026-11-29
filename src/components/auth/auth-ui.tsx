@@ -27,6 +27,7 @@ export function AuthCard({
   className,
   eyebrowClassName,
   headerClassName,
+  plain = false,
 }: {
   eyebrow?: string;
   title: string;
@@ -35,9 +36,17 @@ export function AuthCard({
   className?: string;
   eyebrowClassName?: string;
   headerClassName?: string;
+  /** drops the white card surface, for forms that sit directly on a page background */
+  plain?: boolean;
 }) {
   return (
-    <section className={cn("flex w-full max-w-[520px] flex-col gap-4 rounded-2xl border border-hairline bg-white p-6 shadow-card sm:p-9", className)}>
+    <section
+      className={cn(
+        "flex w-full max-w-[520px] flex-col gap-4",
+        !plain && "rounded-2xl border border-hairline bg-white p-6 shadow-card sm:p-9",
+        className
+      )}
+    >
       {eyebrow ? <p className={cn("text-xs uppercase text-body", eyebrowClassName)}>{eyebrow}</p> : null}
       <div className={cn("flex flex-col gap-1", headerClassName)}>
         <h1 className="font-display text-[26px] leading-9 text-body sm:text-3xl sm:leading-[38px]">{title}</h1>
