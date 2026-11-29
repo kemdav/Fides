@@ -95,17 +95,18 @@ export function OperationalReport({ summary }: { summary: Summary }): ReactEleme
 }
 
 function CommissionTable({ summary, sourceLabel }: { summary: Summary; sourceLabel: string }): ReactElement {
+  const shown = summary.commissionsIncluded;
   return (
     <div data-detail>
-      <ReportCard title="Staff performance & commission" description={sourceLabel}>
+      <ReportCard title={shown ? "Staff performance & commission" : "Staff performance"} description={sourceLabel}>
         <div className="mt-4">
-          <ReportTable label="Staff performance and commission" stack>
+          <ReportTable label="Staff performance" stack>
             <thead><tr>
               <th scope="col">Staff</th>
               <th scope="col" className={numeric}>Services rendered</th>
               <th scope="col" className={numeric}>Service revenue</th>
-              <th scope="col">Commission rule</th>
-              <th scope="col" className={numeric}>Earned commission</th>
+              {shown && <th scope="col">Commission rule</th>}
+              {shown && <th scope="col" className={numeric}>Earned commission</th>}
             </tr></thead>
             <tbody>
               {summary.staff.filter((member) => member.quantity > 0).map((member) => (
@@ -113,15 +114,19 @@ function CommissionTable({ summary, sourceLabel }: { summary: Summary; sourceLab
                   <th scope="row" className="font-semibold">{member.name}</th>
                   <td data-label="Services rendered" className={numeric}>{member.quantity}</td>
                   <td data-label="Service revenue" className={numeric}>{formatPeso(member.revenue)}</td>
-                  <td data-label="Commission rule">{member.rule}</td>
-                  <td data-label="Earned commission" className={numeric}>{formatPeso(member.commission)}</td>
+                  {shown && <td data-label="Commission rule">{member.rule}</td>}
+                  {shown && <td data-label="Earned commission" className={numeric}>{formatPeso(member.commission)}</td>}
                 </tr>
               ))}
-              {!summary.counts.completed && <tr><td colSpan={5}><EmptyState compact title="No services yet" description="No services were completed in this period." /></td></tr>}
+              {!summary.counts.completed && <tr><td colSpan={shown ? 5 : 3}><EmptyState compact title="No services yet" description="No services were completed in this period." /></td></tr>}
             </tbody>
           </ReportTable>
         </div>
-        <p className="mt-4 text-sm text-muted">Fixed and percentage commissions follow the rules configured for each staff member.</p>
+        <p className="mt-4 text-sm text-muted">
+          {shown
+            ? "Fixed and percentage commissions follow the rules configured for each staff member."
+            : "Commission figures are not part of your plan. Change plan under Subscription to see them."}
+        </p>
       </ReportCard>
     </div>
   );
@@ -136,7 +141,12 @@ export function BusinessReport({ summary, sourceLabel }: { summary: Summary; sou
         { label: "Gross sales", value: money(gross), caption: "Before refunds and deductions", icon: "card" },
         { label: "Completed appointments", value: counts.completed, caption: "In the applied date and source scope", icon: "calendar" },
         { label: "Cancelled / no-shows", value: `${counts.cancelled} / ${counts.noShow}`, caption: `${percentage(counts.cancelled, total)} cancelled · ${percentage(counts.noShow, total)} no-show`, icon: "chart" },
-        { label: "Earned commissions", value: money(commissions), caption: "Based on staff rules", icon: "card" },
+        {
+          label: "Earned commissions",
+          value: summary.commissionsIncluded ? money(commissions) : "—",
+          caption: summary.commissionsIncluded ? "Based on staff rules" : "Not part of your plan",
+          icon: "card",
+        },
       ]} />
       <div className="grid min-w-0 gap-5 xl:grid-cols-[1.7fr_1fr]">
         <ReportCard title="Gross sales trend" description={`${sourceLabel} · Prior months shown in full`}>

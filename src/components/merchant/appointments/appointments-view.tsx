@@ -30,6 +30,7 @@ import { SelectField } from "@/components/ui/select-field";
 import { statusFilterOptions } from "@/components/merchant/appointment-filter-options";
 import { MetricGrid } from "@/components/ui/metric-grid";
 import { Pager } from "@/components/ui/pager";
+import type { AppointmentAllowance } from "@/features/plans/limits";
 import { Spinner } from "@/components/ui/spinner";
 import { useServerPage } from "@/components/ui/use-server-page";
 import { appointmentCalendarAction, appointmentPageAction } from "@/app/actions/appointment-list";
@@ -56,6 +57,7 @@ interface AppointmentsViewProps {
   checkedInCount?: number;
   completedTodayCount?: number;
   initialPage?: AppointmentPage;
+  allowance?: AppointmentAllowance;
   /** the schedule being shown, null for everyone's */
   staffId?: string | null;
   focusedStaffName?: string;
@@ -177,6 +179,20 @@ const HOURS = Array.from(
   (_, i) => CAL_START_HOUR + i,
 );
 
+/** warns from 90% of the monthly limit */
+function AllowanceNotice({ allowance }: { allowance?: AppointmentAllowance }) {
+  if (!allowance?.limit || allowance.used < allowance.limit * 0.9) return null;
+  const reached = allowance.used >= allowance.limit;
+  return (
+    <p role="status" className="rounded-lg bg-warn-bg p-3 text-sm text-warn-fg">
+      {allowance.used.toLocaleString()} of {allowance.limit.toLocaleString()} appointments used this month.{" "}
+      {reached
+        ? "Online booking is paused until next month. You can still add phone bookings and walk-ins. Change plan under Subscription to raise the limit."
+        : "Online booking pauses when the limit is reached."}
+    </p>
+  );
+}
+
 // ─── component ──────────────────────────────────────────────────────────────
 
 const EMPTY_PAGE: AppointmentPage = { rows: [], total: 0, page: 1, pages: 1 };
@@ -194,6 +210,7 @@ export function AppointmentsView({
   completedTodayCount = 0,
   initialPage = EMPTY_PAGE,
   staffId = null,
+  allowance,
   focusedStaffName,
   basePath = "",
   services,
@@ -458,6 +475,8 @@ export function AppointmentsView({
               progress={75}
             />
           </MetricGrid>
+
+          <AllowanceNotice allowance={allowance} />
 
           {focusedStaffName && <p className="rounded-lg bg-burnt/5 px-4 py-2 text-sm font-semibold text-burnt-dark">Schedule for {focusedStaffName}</p>}
           {/* Main Appointments Surface */}

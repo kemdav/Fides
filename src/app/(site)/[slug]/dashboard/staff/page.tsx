@@ -148,7 +148,7 @@ export default async function StaffPage({ params }: StaffPageProps) {
       pendingInvitations={invitationItems.filter((invite) => invite.invitationStatus === "pending").length}
       staffLimit={staffLimit}
       services={services.data ?? []}
-      commissionThisMonth={commission.reduce((sum, entry) => sum + Number(entry.commission_cents), 0) / 100}
+      commissionThisMonth={commission && commission.reduce((sum, entry) => sum + Number(entry.commission_cents), 0) / 100}
       initialItems={[...staffItems.filter(({ role }) => role !== "owner"), ...invitationItems]}
     />
   );

@@ -107,7 +107,7 @@ export default async function MerchantDashboardPage({
       bookingCount={overview.metrics.bookingCount}
       {...(userRole === "staff" && {
         activeCustomerCount: overview.metrics.activeCustomerCount,
-        commissionThisMonth: commission.reduce((sum, total) => sum + Number(total.commission_cents), 0) / 100,
+        commissionThisMonth: commission && commission.reduce((sum, total) => sum + Number(total.commission_cents), 0) / 100,
       })}
       {...(canViewBusinessMetrics && {
         revenueTotal: Math.round(overview.metrics.revenueCents / 100),

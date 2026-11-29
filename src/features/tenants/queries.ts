@@ -113,30 +113,22 @@ export async function readHistory(admin: AdminClient, applicationId: string, fir
   return rows(await query, "the history");
 }
 
-export async function readTenantActivity(admin: AdminClient, tenantId: string, monthStart: string, monthEnd: string) {
+export async function readTenantActivity(admin: AdminClient, tenantId: string) {
   const count = { count: "exact", head: true } as const;
-  const [tenant, settings, staff, appointments, customers, payments] = await Promise.all([
+  const [tenant, settings, staff, customers, payments] = await Promise.all([
     admin.from("tenants").select("slug").eq("id", tenantId).maybeSingle(),
     admin.from("tenant_settings").select("is_published").eq("tenant_id", tenantId).maybeSingle(),
     admin.from("staff_members").select("id", count).eq("tenant_id", tenantId).eq("active", true),
-    admin
-      .from("appointments")
-      .select("id", count)
-      .eq("tenant_id", tenantId)
-      .gte("starts_at", monthStart)
-      .lt("starts_at", monthEnd)
-      .neq("status", "cancelled"),
     admin.from("customers").select("id", count).eq("tenant_id", tenantId).is("archived_at", null),
     admin.from("subscription_payment_submissions").select("id", count).eq("tenant_id", tenantId).eq("status", "pending_verification"),
   ]);
-  for (const result of [tenant, settings, staff, appointments, customers, payments]) {
+  for (const result of [tenant, settings, staff, customers, payments]) {
     if (result.error) throw new Error(`could not load the tenant details: ${result.error.message}`);
   }
   return {
     slug: tenant.data?.slug ?? "",
     published: settings.data?.is_published !== false,
     staff: staff.count ?? 0,
-    appointments: appointments.count ?? 0,
     customers: customers.count ?? 0,
     paymentsToReview: payments.count ?? 0,
   };

@@ -43,11 +43,17 @@ function reportRows(mode: Mode, result: ReportSummary, section: ExportSection): 
     ...OUTCOMES.map(({ id, label }) => [label, result.counts[id]]),
   ];
   if (mode === "business") {
-    rows.push(["Gross sales (PHP)", result.gross / 100], ["Earned commissions (PHP)", result.commissions / 100]);
+    rows.push(["Gross sales (PHP)", result.gross / 100]);
+    if (result.commissionsIncluded) rows.push(["Earned commissions (PHP)", result.commissions / 100]);
     rows.push([], ["Month", "Gross sales (PHP)"], ...result.trend.map((point) => [point.key.slice(0, 7), point.gross / 100]));
     if (section === "all") {
-      rows.push([], ["Staff", "Services rendered", "Service revenue (PHP)", "Commission rule", "Earned commission (PHP)"]);
-      rows.push(...result.staff.filter((member) => member.quantity > 0).map((member) => [member.name, member.quantity, member.revenue / 100, member.rule, member.commission / 100]));
+      const extra = result.commissionsIncluded;
+      rows.push([], ["Staff", "Services rendered", "Service revenue (PHP)", ...(extra ? ["Commission rule", "Earned commission (PHP)"] : [])]);
+      rows.push(
+        ...result.staff
+          .filter((member) => member.quantity > 0)
+          .map((member) => [member.name, member.quantity, member.revenue / 100, ...(extra ? [member.rule, member.commission / 100] : [])])
+      );
     }
   } else {
     rows.push(["Active staff", result.staff.filter((member) => member.counts.completed > 0).length]);

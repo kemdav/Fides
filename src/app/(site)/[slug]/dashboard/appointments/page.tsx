@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AppointmentsView } from "@/components/merchant/appointments/appointments-view";
+import { appointmentAllowance } from "@/features/plans/limits";
 import { loadAppointmentCounts, loadAppointmentPage, resolveScope } from "@/features/appointments/service";
 import { createClient } from "@/lib/supabase/server";
 import { getAppointmentBookingOptions } from "@/lib/merchant/appointment-booking-options";
@@ -93,16 +94,18 @@ export default async function MerchantAppointmentsPage({
 
   const viewer = { tenantId: tenant.id, userId: user.id, role: userRole };
   const scope = await resolveScope(supabase, viewer, requestedStaffId ?? null);
-  const [initialPage, counts, { services: serviceOptions, staff: staffOptions }] = await Promise.all([
+  const [initialPage, counts, { services: serviceOptions, staff: staffOptions }, allowance] = await Promise.all([
     loadAppointmentPage(supabase, viewer, scope, { query: "", status: "All", when: "upcoming", page: 1 }),
     loadAppointmentCounts(supabase, viewer, scope),
     getAppointmentBookingOptions(supabase, tenant.id),
+    appointmentAllowance(tenant.id),
   ]);
 
   return (
     <AppointmentsView
       key={scope?.staffId ?? "all"}
       staffId={scope?.staffId ?? null}
+      allowance={allowance}
       businessName={tenant.name}
       userName={
         profile?.full_name?.trim() || user.email?.split("@")[0] || "Merchant"

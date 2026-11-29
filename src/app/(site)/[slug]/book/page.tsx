@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { canBookOnline } from "@/features/plans/limits";
 import { notFound } from "next/navigation";
 import {
   ALL_SERVICES,
@@ -56,12 +57,22 @@ export default async function BookingPage({
   const initialServiceId =
     typeof query.service === "string" ? query.service : "";
 
+  // the business reached its plan's monthly bookings. the database refuses online ones too
+  const open = await canBookOnline(data.tenant.id);
+
   return (
-    <StorefrontServicePage
-      slug={slug}
-      services={services}
-      staff={staff}
-      initialServiceId={initialServiceId}
-    />
+    <>
+      {open ? null : (
+        <p role="status" className="bg-warn-bg px-4 py-3 text-center text-sm font-semibold text-warn-fg">
+          Online booking is paused for this month. Please contact the business to book.
+        </p>
+      )}
+      <StorefrontServicePage
+        slug={slug}
+        services={services}
+        staff={staff}
+        initialServiceId={initialServiceId}
+      />
+    </>
   );
 }

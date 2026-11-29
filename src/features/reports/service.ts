@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatTimeManila } from "@/lib/date-utils";
+import { hasPlanFeature } from "@/features/plans/limits";
 import { manilaDateKey } from "@/lib/manila";
 import { formatStaffCommission } from "@/lib/merchant/staff-profile";
 import { readPaged } from "@/lib/paging";
@@ -45,7 +46,7 @@ export async function loadReportSummary(
   { start, end, source, mode }: DateRange & { source: SourceFilter; mode: "operational" | "business" }
 ): Promise<ReportSummary> {
   const months = trendMonths(end);
-  const [document, members] = await Promise.all([
+  const [document, members, commissionsIncluded] = await Promise.all([
     readSummary(supabase, {
       tenantId,
       from: start,
@@ -54,6 +55,7 @@ export async function loadReportSummary(
       trendFrom: mode === "business" ? (months[0] ?? null) : null,
     }),
     readStaffMembers(supabase, tenantId),
+    hasPlanFeature(tenantId, "reports_commissions"),
   ]);
 
   const counts = noOutcomes();
@@ -73,11 +75,12 @@ export async function loadReportSummary(
     .map((member) => ({
       id: member.id,
       name: member.full_name,
-      rule: formatStaffCommission(member.commission_type, member.commission_value),
+      rule: commissionsIncluded ? formatStaffCommission(member.commission_type, member.commission_value) : "",
       counts: byStaff.get(member.id) ?? noOutcomes(),
       quantity: work.get(member.id)?.services ?? 0,
       revenue: work.get(member.id)?.revenue ?? 0,
-      commission: work.get(member.id)?.commission ?? 0,
+      // left out here, so the figures never reach a browser whose plan does not include them
+      commission: commissionsIncluded ? (work.get(member.id)?.commission ?? 0) : 0,
     }));
 
   const daily = new Map<string, ReportSummary["daily"][number]>();
@@ -103,6 +106,7 @@ export async function loadReportSummary(
     counts,
     gross: bySource.reduce((sum, item) => sum + item.gross, 0),
     commissions: staff.reduce((sum, member) => sum + member.commission, 0),
+    commissionsIncluded,
     daily: [...daily.values()].sort((a, b) => a.day.localeCompare(b.day)),
     bySource,
     staff,

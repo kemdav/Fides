@@ -55,7 +55,8 @@ interface StaffViewProps {
   activeMembers?: number;
   onShiftToday?: number;
   pendingInvitations?: number;
-  commissionThisMonth?: number;
+  /** null when the plan does not include commission figures */
+  commissionThisMonth?: number | null;
   initialItems?: StaffItem[];
   basePath?: string;
   services?: StaffServiceOption[];
@@ -312,11 +313,11 @@ export function StaffView({
             />
             <MetricCard
               label="Commission this month"
-              value={commissionThisMonth}
-              valuePrefix="₱"
-              caption="Completed services · This month"
+              value={commissionThisMonth ?? "—"}
+              valuePrefix={commissionThisMonth === null ? undefined : "₱"}
+              caption={commissionThisMonth === null ? "Not part of your plan" : "Completed services · This month"}
               icon="chart"
-              progress={commissionThisMonth > 0 ? 60 : 0}
+              progress={commissionThisMonth ? 60 : 0}
             />
           </MetricGrid>
 

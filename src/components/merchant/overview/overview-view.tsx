@@ -79,7 +79,8 @@ export interface OverviewViewProps {
   revenueChangePercent?: number;
   bookingCount?: number;
   activeCustomerCount?: number;
-  commissionThisMonth?: number;
+  /** null when the plan does not include commission figures */
+  commissionThisMonth?: number | null;
   calendarMonthKey?: string;
   todayKey?: string;
   customerGrowthPercent?: number;
@@ -425,15 +426,17 @@ export function OverviewView({
               }
               value={
                 isServiceStaff
-                  ? commissionThisMonth
+                  ? (commissionThisMonth ?? "—")
                   : canViewBusinessMetrics
                     ? revenueTotal
                     : todayCount
               }
-              valuePrefix={isServiceStaff ? "₱" : undefined}
+              valuePrefix={isServiceStaff && commissionThisMonth !== null ? "₱" : undefined}
               caption={
                 isServiceStaff
-                  ? "Earned from completed services"
+                  ? commissionThisMonth === null
+                    ? "Not part of the business’s plan"
+                    : "Earned from completed services"
                   : canViewBusinessMetrics
                     ? `${revenueChangePercent >= 0 ? "+" : ""}${revenueChangePercent.toFixed(1)}% vs previous week`
                     : `${confirmedCount} confirmed today`
@@ -441,7 +444,7 @@ export function OverviewView({
               icon="calendar"
               progress={
                 isServiceStaff
-                  ? commissionThisMonth > 0
+                  ? commissionThisMonth
                     ? 100
                     : 0
                   : canViewBusinessMetrics

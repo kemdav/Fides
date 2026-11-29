@@ -162,7 +162,8 @@ export async function createAppointmentBookingAction({
   staffId: staffIdParam,
   date,
   time,
-  source = "online",
+  // staff enter these. "online" is for customers booking themselves, which the plan can limit
+  source = "phone",
   notes,
   tenantIdParam,
 }: {

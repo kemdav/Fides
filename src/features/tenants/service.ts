@@ -4,6 +4,7 @@ import { initialsOf } from "@/lib/applications/documents";
 import { ServiceError } from "@/lib/applications/errors";
 import { listTiers, type PlanTier } from "@/lib/applications/tiers";
 import { logError } from "@/lib/log";
+import { countAppointmentsThisMonth } from "@/features/plans/limits";
 import { sendBillingReminderEmail } from "@/lib/mail/emails";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
 import type { AccountApplicationRow } from "@/types/database.types";
@@ -153,13 +154,6 @@ export async function loadTenantSummary(): Promise<TenantSummary> {
   return { counts, nextRenewal };
 }
 
-/** the month in manila (utc+8) that contains `now` */
-function manilaMonth(now: Date): { start: string; end: string } {
-  const local = new Date(now.getTime() + 8 * 3_600_000);
-  const boundary = (offset: number) => new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth() + offset, 1) - 8 * 3_600_000).toISOString();
-  return { start: boundary(0), end: boundary(1) };
-}
-
 async function loadOne(admin: AdminClient, applicationId: string) {
   const [app, tiers] = await Promise.all([readTenantApplication(admin, applicationId), listTiers(admin)]);
   if (!app?.tenant_id) return null;
@@ -228,13 +222,13 @@ export async function loadTenant(applicationId: string): Promise<{ now: string; 
   if (!found) return null;
   const { app, item, related, tiers } = found;
   const now = new Date();
-  const month = manilaMonth(now);
   const tier = tiers.find((entry) => entry.code === item.planCode);
-  const [activity, appointmentLimit, invoices, history] = await Promise.all([
-    readTenantActivity(admin, item.tenantId, month.start, month.end),
+  const [activity, appointmentLimit, invoices, history, appointments] = await Promise.all([
+    readTenantActivity(admin, item.tenantId),
     tier ? readAppointmentLimit(admin, tier.id) : Promise.resolve(null),
     invoicePage(admin, item.tenantId, 1),
     historyPage(admin, app.id, 1),
+    countAppointmentsThisMonth(item.tenantId),
   ]);
   const business = related.businesses[0];
   const subscription = related.subscriptions.find((row) => CURRENT.has(row.status)) ?? related.subscriptions[0];
@@ -253,7 +247,7 @@ export async function loadTenant(applicationId: string): Promise<{ now: string; 
       reactivationRequestedAt: subscription?.reactivation_requested_at ?? null,
       usage: [
         { label: "Active staff", used: activity.staff, limit: tier?.staffLimit ?? null },
-        { label: "Appointments this month", used: activity.appointments, limit: appointmentLimit },
+        { label: "Appointments this month", used: appointments, limit: appointmentLimit },
         { label: "Customers", used: activity.customers, limit: null },
       ],
       invoices,

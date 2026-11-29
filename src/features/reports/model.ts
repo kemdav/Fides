@@ -39,6 +39,8 @@ export type ReportSummary = {
   /** completed appointments, in cents */
   gross: number;
   commissions: number;
+  /** false when the plan does not include commission figures, which are then zero */
+  commissionsIncluded: boolean;
   daily: DayActivity[];
   bySource: SourceTotal[];
   staff: StaffReport[];
