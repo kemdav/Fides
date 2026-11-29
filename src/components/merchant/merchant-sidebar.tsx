@@ -67,7 +67,12 @@ const manageItems: NavigationItem[] = [
     suffix: "/payments",
     access: "operations",
   },
-  { label: "Reports", icon: "document", access: "management" },
+  {
+    label: "Reports",
+    icon: "document",
+    suffix: "/reports",
+    access: "management",
+  },
 ];
 
 export function MerchantSidebar({
