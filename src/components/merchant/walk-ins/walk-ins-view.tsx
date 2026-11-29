@@ -156,7 +156,6 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
       status,
     });
     if (res.success) {
-      showToast(res.message);
       void refreshData();
     } else {
       showToast(res.error);
@@ -194,19 +193,24 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
         title="Walk-Ins & Waiting List"
         description="Welcome every walk-in. Fill available slots without displacing existing bookings."
         actions={
-          <Button variant="brand" size="form"
+          <Button
+            variant="brand"
+            size="form"
             onClick={() => {
               setDefaultModalStaffId("any");
               setWalkInOpen(true);
             }}
             className="shrink-0 shadow-xs"
           >
-            + Add walk-in
+            + Add Walk-in
           </Button>
         }
       />
 
-      <section aria-label="Walk-in metrics" className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <section
+        aria-label="Walk-in metrics"
+        className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4"
+      >
         <MetricCard
           label="Waiting now"
           value={kpis.waitingNow}
@@ -502,7 +506,6 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
         onClose={() => setWalkInOpen(false)}
         onCreated={() => void refreshData()}
         onWaitlistAdded={() => void refreshData()}
-        showToast={showToast}
       />
 
       <AssignSlotModal
@@ -513,12 +516,11 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
         preselectedStaffId={assignPreselectStaffId}
         onClose={() => setAssigningEntry(null)}
         onConverted={() => void refreshData()}
-        showToast={showToast}
       />
 
       {/* Toast */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-lg bg-ink px-4 py-2.5 text-sm font-medium text-white shadow-lg">
+        <div role="alert" className="fixed bottom-5 right-5 z-50 rounded-lg bg-ink px-4 py-2.5 text-sm font-medium text-white shadow-lg">
           {toast}
         </div>
       )}

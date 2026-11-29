@@ -26,7 +26,10 @@ export async function adminLogin(_previous: AdminLoginState, formData: FormData)
     return { status: "field-error", email, fieldErrors: { email: errors.email?.[0], password: errors.password?.[0] } };
   }
 
-  if (await limitByClient("admin-login", { limit: 6, windowMs: MINUTES }, email)) return { status: "rate-limited", email };
+  if (
+    await limitByClient("admin-login-ip", { limit: 12, windowMs: MINUTES }) ||
+    await limitByClient("admin-login", { limit: 6, windowMs: MINUTES }, email)
+  ) return { status: "rate-limited", email };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);

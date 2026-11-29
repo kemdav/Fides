@@ -64,7 +64,7 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | S11 | A suspended owner gets a not-found page for the whole dashboard, so they cannot reach billing to pay or ask for reactivation. | P2 | M | Show a suspended notice and keep the subscription page open. AD2. |
 | S2 | Admin accounts have no password reset screen and no MFA. "Forgot password" on `/admin/login` is design only, and the Figma MFA and "unauthorized role" states are not wired. | P2 | M | Both are available now that admins use Supabase Auth. AD7. |
 | S3 | RLS and grant checks cover admin access and the main client write paths (`npm run test:db`). Tenant A versus tenant B reads and the walk-in RPC guards are still untested. | P2 | M | Extend `scripts/tests/`. |
-| S4 | The in-memory rate-limit fallback is per process. | P2 | S | Production must set `REDIS_URL`. Add a startup warning check in the deploy checklist. |
+| S4 | The in-memory rate-limit fallback is per process during a Redis outage. | P2 | S | Production startup requires `REDIS_URL`. Monitor Redis availability so an outage does not extend per-process fallback. |
 | S5 | `GET /api/tenant/website-settings` and the storefront services route use the service-role client for public reads. Intentional, but each should be reviewed for exactly the columns returned. | P3 | S | |
 | S6 | Contact forms (global and storefront) send mail or insert rows with no spam challenge beyond the honeypot and rate limit. | P3 | S | Consider a captcha if abuse appears. |
 | S7 | The admin screens still show sample data, and nothing calls the approval service, so new applications cannot be approved. | P1 | L | AD1. |
