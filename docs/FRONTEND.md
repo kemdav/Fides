@@ -48,6 +48,14 @@ Buttons never move on hover (colour change only) and always show a hand cursor a
 - `FilterButton` for table filters, `MobileMenu` for small-screen navigation.
 - Busy labels end with a single ellipsis character (Saving…).
 
+## Phones
+
+- Summary cards go in `MetricGrid`: one per row on phones.
+- Tables use `StackTable`, which shows one card per row. Wide comparison grids may keep scrolling.
+- Fold secondary sections with `PhoneCollapse`.
+- Controls are at least 44px tall on phones (global rule; `data-compact` opts out), text at least 12px.
+- Forms use one column on phones (`grid-cols-1 sm:grid-cols-2`). Header buttons are laid out by `PageHeading`.
+
 ## Business colours
 
 A business's colours are used as chosen (`lib/brand-colors.ts`). Fills use the exact colour with a readable text

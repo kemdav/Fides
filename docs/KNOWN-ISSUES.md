@@ -101,13 +101,6 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | F7 | `loading.tsx` exists only for the merchant dashboard and admin. Other data pages, including storefront pages, have none. | `src/app/**` | P3 | S |
 | F8 | Accessibility pass not done: keyboard order in dialogs with nested dropdowns, screen reader labels on icon-only buttons, colour contrast on `subtle` text over tinted cards. | whole app | P2 | M |
 | F9 | Add Business Verification under Website / Account Settings. Group deferred documents under Invoicing & BIR Tax Exports (ATP/PTU, service invoices, registered books), Public Storefront & Online Payouts (address proof, barangay clearance, community tax certificate, zoning clearance, fire safety certificate), and Staff Health & Regulated Services (LGU health cards, pathogen and sterilization training). Apply each group's requirements when enabling the associated capability. | `src/lib/registration/document-requirements.ts` | P2 | L |
-| M1 | On phones the summary cards stack one per row (customers, walk-ins, tenants, verification, admin overview). | `components/admin/metric-card.tsx` | P2 | M |
-| M2 | Customers, walk-ins and resource tables scroll sideways on phones and hide columns. Tenants shows the card-list pattern to copy. | merchant views | P2 | M |
-| M3 | Long pages (admin overview, website settings, billing, payments) have no collapsible sections. | various | P3 | M |
-| M4 | Tap targets under 36px, most on website settings, customers and staff. | various | P2 | M |
-| M5 | Text under 12px on website settings and both overviews. | various | P2 | S |
-| M6 | Forms and detail lists stay in two columns on phones (billing popups, shift editors, verification details). | various | P3 | S |
-| M7 | Page header buttons wrap unevenly on phones. | various | P3 | S |
 | F11 | Pages under a business stream their loading screen, so an unpublished or suspended website now answers 200 (with the not-found page and noindex) instead of 404. An unknown business still answers 404. | `app/(site)/[slug]` | P3 | S |
 
 ## 7. Documentation and process
