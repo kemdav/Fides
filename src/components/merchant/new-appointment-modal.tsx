@@ -90,7 +90,7 @@ function StepperIndicator({ step }: { step: 1 | 2 }) {
             <Icon name="check" weight="bold" className="size-3.5" />
           ) : "1"}
         </span>
-        <span className={`text-center text-[11px] font-semibold transition-colors ${step === 1 ? "text-ink" : "text-muted"}`}>
+        <span className={`text-center text-xs font-semibold transition-colors ${step === 1 ? "text-ink" : "text-muted"}`}>
           Customer details
         </span>
       </div>
@@ -107,7 +107,7 @@ function StepperIndicator({ step }: { step: 1 | 2 }) {
         }`}>
           2
         </span>
-        <span className={`text-center text-[11px] font-semibold transition-colors ${step === 2 ? "text-ink" : "text-muted"}`}>
+        <span className={`text-center text-xs font-semibold transition-colors ${step === 2 ? "text-ink" : "text-muted"}`}>
           Service &amp; schedule
         </span>
       </div>
@@ -424,7 +424,7 @@ export function NewAppointmentModal({
                         <p className="mt-1 truncate text-xs text-muted">
                           ana.reyes@email.com · +63 995 122 3548
                         </p>
-                        <p className="mt-2 text-[11px] text-muted">No match? Create a new customer instead.</p>
+                        <p className="mt-2 text-xs text-muted">No match? Create a new customer instead.</p>
                       </div>
                       <button
                         type="button"

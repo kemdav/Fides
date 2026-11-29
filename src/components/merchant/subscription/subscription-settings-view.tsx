@@ -54,6 +54,8 @@ import {
 } from "./billing-modals";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClasses } from "@/components/ui/button";
+import { StackTable } from "@/components/ui/stack-table";
+import { PhoneCollapse } from "@/components/ui/phone-collapse";
 
 interface SubscriptionSettingsViewProps {
   initialData: SubscriptionWorkspaceData;
@@ -902,13 +904,13 @@ export function SubscriptionSettingsView({
 
               {!isCancelling && !isEnded && (
                 <dl className="mt-5 space-y-3 text-[13px]">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
                     <dt className="text-muted">Billing period</dt>
                     <dd className="font-medium text-ink">
                       {nextInvoicePeriodLabel}
                     </dd>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
                     <dt className="text-muted">
                       {nextPlanName} monthly plan
                     </dt>
@@ -916,17 +918,17 @@ export function SubscriptionSettingsView({
                       {formatPhp(nextPlanPriceCents)}
                     </dd>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
                     <dt className="text-muted">Add-ons</dt>
                     <dd className="font-medium text-ink">₱0</dd>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
                     <dt className="text-muted">Tax</dt>
                     <dd className="font-medium text-ink">
                       Included in the estimate
                     </dd>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
                     <dt className="text-muted">Next invoice total</dt>
                     <dd className="font-semibold text-ink">
                       {formatPhp(nextPlanPriceCents)}
@@ -994,7 +996,7 @@ export function SubscriptionSettingsView({
           </div>
 
           {/* Included Features Section */}
-          <section className={cardClass}>
+          <PhoneCollapse title="What your plan includes"><section className={cardClass}>
             <h2 className="text-[17px] font-medium leading-[24px] text-ink">
               Included in {subscription.tierName}
             </h2>
@@ -1022,10 +1024,10 @@ export function SubscriptionSettingsView({
                 </div>
               ))}
             </div>
-          </section>
+          </section></PhoneCollapse>
 
           {/* Billing History Table */}
-          <section className={cardClass}>
+          <PhoneCollapse title="Billing history"><section className={cardClass}>
             <h2 className="text-[17px] font-medium leading-[24px] text-ink">
               Billing history
             </h2>
@@ -1048,7 +1050,7 @@ export function SubscriptionSettingsView({
             ) : (
               <>
                 <div className="mt-4 overflow-x-auto overflow-y-hidden">
-                  <table className="w-full min-w-[680px] border-collapse text-left text-[13px]">
+                  <StackTable className="w-full min-w-[680px] border-collapse text-left text-[13px]">
                     <thead>
                       <tr className="text-[12.5px] text-muted">
                         <th className="pb-4 pr-4 font-normal">Invoice</th>
@@ -1133,7 +1135,7 @@ export function SubscriptionSettingsView({
                         );
                       })}
                     </tbody>
-                  </table>
+                  </StackTable>
                 </div>
 
                 {/* Pagination Footer */}
@@ -1166,7 +1168,7 @@ export function SubscriptionSettingsView({
                 </div>
               </>
             )}
-          </section>
+          </section></PhoneCollapse>
 
           {/* Bottom Metadata & Subscription Cancellation Link */}
           <div className="flex flex-wrap items-center justify-between gap-3 px-1 pb-4 text-[12px] text-muted">

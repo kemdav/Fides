@@ -19,7 +19,7 @@ const PX_PER_UNIT = 7;
 function Bar({ value, className, delay }: { value: number; className: string; delay: number }) {
   return (
     <div className="flex h-[192px] w-full min-w-0 max-w-[30px] flex-col items-center justify-end gap-1">
-      <span className="hidden text-[11px] leading-4 text-subtle sm:block">{value}</span>
+      <span className="hidden text-xs leading-4 text-subtle sm:block">{value}</span>
       <div
         className={`chart-bar w-full rounded-[3px] ${className}`}
         style={{ "--h": `${value * PX_PER_UNIT}px`, "--delay": `${delay}ms` } as React.CSSProperties}
@@ -37,11 +37,11 @@ export function ActivityChart() {
           <h2 className="text-base font-semibold leading-[23px] text-body">Verification activity · sample week</h2>
         </div>
         <ul className="flex gap-5">
-          <li className="flex items-center gap-[7px] text-[11px] leading-4 text-subtle">
+          <li className="flex items-center gap-[7px] text-xs leading-4 text-subtle">
             <AssetImage name="dot-submitted" width={7} height={7} />
             Submitted
           </li>
-          <li className="flex items-center gap-[7px] text-[11px] leading-4 text-subtle">
+          <li className="flex items-center gap-[7px] text-xs leading-4 text-subtle">
             <AssetImage name="dot-reviewed" width={7} height={7} />
             Reviewed
           </li>
@@ -55,7 +55,7 @@ export function ActivityChart() {
       >
         <div
           aria-hidden
-          className="flex h-[194px] w-7 shrink-0 flex-col items-center justify-between text-[11px] leading-4 text-subtle"
+          className="flex h-[194px] w-7 shrink-0 flex-col items-center justify-between text-xs leading-4 text-subtle"
         >
           {yAxis.map((tick) => (
             <span key={tick}>{tick}</span>
@@ -68,7 +68,7 @@ export function ActivityChart() {
                 <Bar value={entry.submitted} className="bg-burnt" delay={index * 80} />
                 <Bar value={entry.reviewed} className="bg-sky" delay={index * 80 + 120} />
               </div>
-              <span className="text-[11px] leading-4 text-subtle">{entry.day}</span>
+              <span className="text-xs leading-4 text-subtle">{entry.day}</span>
             </div>
           ))}
         </div>

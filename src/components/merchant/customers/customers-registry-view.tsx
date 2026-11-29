@@ -33,6 +33,8 @@ import { Icon } from "@/components/admin/icon";
 import { SearchField, SelectField, type SelectOption } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { MetricGrid } from "@/components/ui/metric-grid";
+import { StackTable } from "@/components/ui/stack-table";
 
 const PAGE_SIZE = 10;
 
@@ -339,7 +341,7 @@ export function CustomersRegistryView({
           </div>
         )}
 
-        <section aria-label="Customer metrics" className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricGrid aria-label="Customer metrics">
           <MetricCard
             label="Total customers"
             value={stats.totalCustomers}
@@ -370,7 +372,7 @@ export function CustomersRegistryView({
             icon="bell"
             progress={100}
           />
-        </section>
+        </MetricGrid>
 
         {/* Registry Table Card */}
         <Surface className="rounded-xl border border-hairline bg-white p-0">
@@ -408,7 +410,7 @@ export function CustomersRegistryView({
 
           {/* Table */}
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] border-collapse text-left">
+            <StackTable className="w-full min-w-[780px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-mist text-xs font-semibold uppercase tracking-wide text-subtle">
                   <th className="px-6 py-3.5">Customer</th>
@@ -592,7 +594,7 @@ export function CustomersRegistryView({
                   })
                 )}
               </tbody>
-            </table>
+            </StackTable>
           </div>
 
           {/* Pagination Footer */}

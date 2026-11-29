@@ -84,7 +84,7 @@ export function BirLedgerTable({ rows, page, book, tax, sort, onSort, onReceipt 
           {!rows.length && <tr><td colSpan={baseHeaders.length + taxHeaders.length + 1}>No receipts match the selected filters.</td></tr>}
         </tbody>
         <tfoot className="bg-info-bg"><tr>
-          <th scope="row" colSpan={baseHeaders.length}>Period Total</th>
+          <th scope="row" colSpan={baseHeaders.length}>Period total</th>
           {(isVat ? [totals.net, totals.vat, totals.gross] : [totals.gross, totals.vat]).map((value, index) =>
             <td key={taxHeaders[index]} data-label={taxHeaders[index]} className={numeric}>{decimalMoney(value)}</td>,
           )}

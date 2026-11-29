@@ -30,6 +30,8 @@ import type { AppointmentServiceOption, AppointmentStaffOption } from "@/types/a
 import { SearchField } from "@/components/ui/search-field";
 import { SelectField } from "@/components/ui/select-field";
 import { statusFilterOptions } from "@/components/merchant/appointment-filter-options";
+import { MetricGrid } from "@/components/ui/metric-grid";
+import { StackTable } from "@/components/ui/stack-table";
 
 export interface AppointmentItem {
   id: string;
@@ -418,7 +420,7 @@ export function AppointmentsView({
           />
 
           {/* KPI Metric Cards */}
-          <div className="grid grid-cols-2 gap-5 xl:grid-cols-4">
+          <MetricGrid>
             <MetricCard
               featured
               label="Today's appointments"
@@ -449,7 +451,7 @@ export function AppointmentsView({
               icon="clock"
               progress={75}
             />
-          </div>
+          </MetricGrid>
 
           {focusedStaffName && <p className="rounded-lg bg-burnt/5 px-4 py-2 text-sm font-semibold text-burnt-dark">Schedule for {focusedStaffName}</p>}
           {/* Main Appointments Surface */}
@@ -1203,7 +1205,7 @@ export function AppointmentsView({
 
                 {/* Desktop table */}
                 <div className="hidden overflow-x-auto md:block">
-                  <table className="w-full text-left text-sm">
+                  <StackTable className="w-full text-left text-sm">
                     <thead className="bg-mist border-b border-hairline text-subtle font-semibold">
                       <tr>
                         {[
@@ -1216,13 +1218,13 @@ export function AppointmentsView({
                         ].map((h) => (
                           <th
                             key={h}
-                            className={`py-3 pl-5 text-[11px] leading-4 uppercase tracking-wide ${h === "Status" && canManage ? "w-32 pr-2" : "pr-5"}`}
+                            className={`py-3 pl-5 text-xs leading-4 uppercase tracking-wide ${h === "Status" && canManage ? "w-32 pr-2" : "pr-5"}`}
                           >
                             {h}
                           </th>
                         ))}
                         {canManage && (
-                          <th className="w-[12%] px-2 py-3 text-center text-[11px] leading-4 uppercase tracking-wide">
+                          <th className="w-[12%] px-2 py-3 text-center text-xs leading-4 uppercase tracking-wide">
                             Action
                           </th>
                         )}
@@ -1289,7 +1291,7 @@ export function AppointmentsView({
                         ))
                       )}
                     </tbody>
-                  </table>
+                  </StackTable>
                 </div>
 
                 <div className="p-4 sm:p-6 border-t border-hairline flex flex-wrap items-center justify-between gap-3 text-xs text-muted">

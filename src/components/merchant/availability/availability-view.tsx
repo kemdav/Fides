@@ -41,6 +41,7 @@ import { ScheduleTable } from "./schedule-table";
 import { ShiftEditor } from "./shift-editor";
 import { TimeOffEditor } from "./time-off-editor";
 import { WeeklyCalendar } from "./weekly-calendar";
+import { MetricGrid } from "@/components/ui/metric-grid";
 
 type Mode = "table" | "calendar";
 type ReturnTo = "resources" | "closures";
@@ -148,7 +149,7 @@ export function AvailabilityView({
             }
           />
 
-          <div className="grid grid-cols-2 gap-4 sm:gap-5 xl:grid-cols-4">
+          <MetricGrid>
             <MetricCard
               featured
               icon="users"
@@ -178,7 +179,7 @@ export function AvailabilityView({
               value={closingDay.label}
               caption="Unavailable for new bookings"
             />
-          </div>
+          </MetricGrid>
 
           <Surface className={`${surfaceClass} @container`}>
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline p-4 sm:p-6">

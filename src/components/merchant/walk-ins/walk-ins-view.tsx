@@ -19,6 +19,8 @@ import type {
 import { Icon } from "@/components/admin/icon";
 import { SearchField, SelectField, type SelectOption } from "@/components/ui";
 import { EmptyState } from "@/components/ui/empty-state";
+import { MetricGrid } from "@/components/ui/metric-grid";
+import { StackTable } from "@/components/ui/stack-table";
 
 interface WalkInsViewProps {
   initialData: WalkInWorkspaceData;
@@ -208,10 +210,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
         }
       />
 
-      <section
-        aria-label="Walk-in metrics"
-        className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4"
-      >
+      <MetricGrid aria-label="Walk-in metrics">
         <MetricCard
           label="Waiting now"
           value={kpis.waitingNow}
@@ -242,7 +241,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
           icon="clock"
           progress={100}
         />
-      </section>
+      </MetricGrid>
 
       {/* Active Waiting Lists Table */}
       <section className="rounded-xl border border-hairline bg-white p-5 shadow-xs">
@@ -276,7 +275,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
         </div>
 
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+          <StackTable className="w-full min-w-[680px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-hairline text-xs font-medium text-muted">
                 <th className="py-2.5 pr-4">Time</th>
@@ -396,7 +395,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
                 ))
               )}
             </tbody>
-          </table>
+          </StackTable>
         </div>
 
         <p className="mt-4 text-xs text-muted">
@@ -410,7 +409,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
         <h2 className="text-base font-semibold text-ink">Available now</h2>
 
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+          <StackTable className="w-full min-w-[640px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-hairline text-xs font-medium text-muted">
                 <th className="py-2.5 pr-4">Staff</th>
@@ -496,7 +495,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
                 ))
               )}
             </tbody>
-          </table>
+          </StackTable>
         </div>
       </section>
 

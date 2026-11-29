@@ -194,13 +194,13 @@ export function ServiceFormModal({
 
   return (
     <CatalogFormDialog
-      title={isEdit ? "Edit Service" : "Add Service"}
+      title={isEdit ? "Edit service" : "Add service"}
       description={
         isEdit
           ? "Update pricing, duration, and staff assignments."
           : "Create a new bookable service for your catalog."
       }
-      submitLabel={isEdit ? "Save changes" : "Add Service"}
+      submitLabel={isEdit ? "Save changes" : "Add service"}
       error={error}
       isLoading={isLoading}
       onClose={onClose}
@@ -453,7 +453,7 @@ export function PackageFormModal({
 
   return (
     <CatalogFormDialog
-      title={isEdit ? "Edit Package" : "Add Package"}
+      title={isEdit ? "Edit package" : "Add package"}
       description="Bundle multiple services together at a special bundle price."
       submitLabel={isEdit ? "Save changes" : "Create Package"}
       error={error}
@@ -497,7 +497,7 @@ export function PackageFormModal({
           <span className="text-sm font-semibold text-ink">
             Bundled services <span className="text-burnt">*</span>
           </span>
-          <span className="text-[11px] font-medium text-muted">
+          <span className="text-xs font-medium text-muted">
             {selectedServiceIds.length} selected
             {regularTotalPrice > 0 && ` (Regular: ₱${regularTotalPrice.toLocaleString("en-PH")})`}
           </span>
@@ -688,7 +688,7 @@ export function AddonFormModal({
 
   return (
     <CatalogFormDialog
-      title={isEdit ? "Edit Add-on" : "Add Add-on"}
+      title={isEdit ? "Edit add-on" : "Add add-on"}
       description="Optional upgrades or extras clients can attach to their appointment."
       submitLabel={isEdit ? "Save changes" : "Add Add-on"}
       error={error}

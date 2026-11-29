@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactElement } from "react";
 import { ReportsView } from "@/components/merchant/reports/reports-view";
 
-export const metadata: Metadata = { title: "Merchant Reports" };
+export const metadata: Metadata = { title: "Merchant reports" };
 
 export default async function ReportsPage({
   params,

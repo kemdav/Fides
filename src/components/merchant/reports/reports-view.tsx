@@ -19,7 +19,7 @@ import { ExportConfirmation, ReportExportDialog } from "./report-export-dialog";
 import type { ExportFormat, ExportSection } from "./report-export-dialog";
 import styles from "./reports.module.css";
 
-const modes = [{ value: "operational", label: "Operational Reports" }, { value: "business", label: "Business Reports" }] as const;
+const modes = [{ value: "operational", label: "Operational reports" }, { value: "business", label: "Business reports" }] as const;
 const sources = [
   { value: "all", label: "All sources" },
   { value: "online", label: SOURCE_LABELS.online },
@@ -123,7 +123,7 @@ export function ReportsView({ slug, initialMode }: { slug: string; initialMode: 
             <div className="w-full sm:w-48"><DateRangeFilter key="operational" placement="end" value={operationalRange} onChange={setOperationalRange} /></div>
           )}
         </div>
-        <p className="hidden text-sm print:block">{business ? "Business Reports" : "Operational Reports"} · {scope}</p>
+        <p className="hidden text-sm print:block">{business ? "Business reports" : "Operational reports"} · {scope}</p>
 
         {business ? <BusinessReport range={range} summary={summary} sourceLabel={sourceLabel} trend={grossTrend(range, source)} /> : <OperationalReport range={range} summary={summary} />}
       </PageContent>

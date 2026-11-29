@@ -203,12 +203,12 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
                         const bookings = day.appointments.filter((booking) => Math.floor(startMinute(booking, day.date) / 60) === hour);
                         return (
                           <td key={day.date} className={cn("h-12 border-b border-l border-hairline p-1 align-top", !working && "bg-mist")}>
-                            {label && <span className="block px-1 text-[11px] text-muted">{label}</span>}
+                            {label && <span className="block px-1 text-xs text-muted">{label}</span>}
                             {bookings.map((booking) => (
                               <button key={booking.id} type="button" onClick={() => setSelected(booking)}
                                 className={cn("mb-1 block w-full rounded px-1.5 py-1 text-left hover:brightness-95", booking.status === "confirmed" ? "bg-wash" : booking.status === "pending_approval" ? "bg-warn-bg" : "bg-mist")}>
                                 <span className="block break-words font-semibold">{booking.customer}</span>
-                                <span className="text-[11px] text-muted">{time.format(new Date(booking.start))} · {statusLabel(booking.status)}</span>
+                                <span className="text-xs text-muted">{time.format(new Date(booking.start))} · {statusLabel(booking.status)}</span>
                               </button>
                             ))}
                           </td>

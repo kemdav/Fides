@@ -480,13 +480,13 @@ export function SubscriptionInvoiceModal({
         </div>
 
         <dl className="space-y-2.5 pt-1 text-sm">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
             <dt className="text-muted">Invoice number</dt>
             <dd className="font-medium text-ink">
               {invoice.invoiceNumber}
             </dd>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
             <dt className="text-muted">Billing period</dt>
             <dd className="font-medium text-ink">
               {formatPeriodRange(
@@ -496,27 +496,27 @@ export function SubscriptionInvoiceModal({
               )}
             </dd>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
             <dt className="text-muted">Issued</dt>
             <dd className="font-medium text-ink">
               {formatLongDate(invoice.issuedAt, timezone)}
             </dd>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
             <dt className="text-muted">Due date</dt>
             <dd className="font-medium text-ink">
               {formatLongDate(invoice.dueAt, timezone)}
             </dd>
           </div>
           {invoice.paidAt && (
-            <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
               <dt className="text-muted">Paid date</dt>
               <dd className="font-medium text-ink">
                 {formatLongDate(invoice.paidAt, timezone)}
               </dd>
             </div>
           )}
-          <div className="grid grid-cols-2 gap-4 pt-1">
+          <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4 pt-1">
             <dt className="text-muted">
               {invoice.tierName} subscription · 1 month
             </dt>
@@ -524,25 +524,25 @@ export function SubscriptionInvoiceModal({
               {formatPhp(invoice.subtotalCents, true)}
             </dd>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
             <dt className="text-muted">VAT · Illustrative 12%</dt>
             <dd className="font-medium text-ink">
               {formatPhp(invoice.vatCents, true)}
             </dd>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
             <dt className="text-muted">Total invoice amount</dt>
             <dd className="font-medium text-ink">
               {formatPhp(invoice.totalCents)}
             </dd>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
             <dt className="text-muted">Amount paid</dt>
             <dd className="font-medium text-ink">
               {formatPhp(invoice.amountPaidCents)}
             </dd>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
             <dt className="text-muted">Balance due</dt>
             <dd className="font-medium text-ink">
               {formatPhp(invoice.balanceDueCents)}

@@ -27,6 +27,7 @@ import { RowActionMenu, type RowActionMenuItem } from "./row-action-menu";
 import { Select } from "./select";
 import { useTenantActions } from "./use-tenant-actions";
 import { EmptyState } from "@/components/ui/empty-state";
+import { MetricGrid } from "@/components/ui/metric-grid";
 
 const statusOptions: { value: TenantStatusFilter; label: string }[] = [
   { value: "all", label: "All businesses" },
@@ -155,7 +156,7 @@ export function TenantsScreen({ data, initialFilter = "all" }: { data: TenantLis
         }
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-3">
+      <MetricGrid columns={3}>
         <MetricCard
           featured
           label="Active accounts"
@@ -181,7 +182,7 @@ export function TenantsScreen({ data, initialFilter = "all" }: { data: TenantLis
           pressed={status === "suspended"}
           onClick={() => toggleCard("suspended")}
         />
-      </div>
+      </MetricGrid>
 
       <Surface className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -311,7 +312,7 @@ export function TenantsScreen({ data, initialFilter = "all" }: { data: TenantLis
                         className="mt-0.5 gap-0"
                       />
                       <div className="min-w-0">
-                        <Link href={`/admin/tenants/${tenant.id}`} className="block break-words text-sm font-semibold leading-5 hover:text-burnt">
+                        <Link href={`/admin/tenants/${tenant.id}`} className="flex min-h-11 items-center break-words text-sm font-semibold leading-5 hover:text-burnt">
                           {tenant.name}
                         </Link>
                         <p className="break-all text-xs leading-[18px] text-muted">{tenant.reference}</p>
@@ -322,7 +323,7 @@ export function TenantsScreen({ data, initialFilter = "all" }: { data: TenantLis
                       <RowMenu tenant={tenant} now={now} actions={actions} />
                     </div>
                   </div>
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm leading-5">
+                  <dl className="grid grid-cols-1 gap-y-2 text-sm leading-5">
                     <div className="min-w-0">
                       <dt className="text-xs leading-[18px] text-subtle">Account owner</dt>
                       <dd className="break-words">{tenant.owner}</dd>
@@ -331,7 +332,7 @@ export function TenantsScreen({ data, initialFilter = "all" }: { data: TenantLis
                       <dt className="text-xs leading-[18px] text-subtle">Next billing</dt>
                       <dd>{formatDay(tenant.nextBilling)}</dd>
                     </div>
-                    <div className="col-span-2 min-w-0">
+                    <div className="min-w-0">
                       <dt className="text-xs leading-[18px] text-subtle">Subscription</dt>
                       <dd>
                         <PlanSummary tenant={tenant} />

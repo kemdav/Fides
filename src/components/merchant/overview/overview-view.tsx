@@ -33,6 +33,8 @@ import type { AppointmentServiceOption, AppointmentStaffOption } from "@/types/a
 import { SearchField } from "@/components/ui/search-field";
 import { SelectField, type SelectOption } from "@/components/ui/select-field";
 import { buttonClasses } from "@/components/ui/button";
+import { MetricGrid } from "@/components/ui/metric-grid";
+import { StackTable } from "@/components/ui/stack-table";
 
 export interface AppointmentRow {
   id: string;
@@ -376,7 +378,7 @@ export function OverviewView({
         <PageContent>
           {/* Page Heading */}
           <PageHeading
-            title={`Welcome Back, ${displayName.split(" ")[0] || "Maria"}`}
+            title={`Welcome back, ${displayName.split(" ")[0] || "Maria"}`}
             description="Here's the latest update on your business. Let's make today a great one."
             actions={
               <div className="flex flex-wrap items-center gap-2">
@@ -411,7 +413,7 @@ export function OverviewView({
           {tenantId && websiteSetupUserId && <WebsiteSetupPrompt tenantId={tenantId} userId={websiteSetupUserId} basePath={basePath} />}
 
           {/* KPI Metric Cards (QA #1: Real loaded counts and amounts) */}
-          <div className="grid grid-cols-2 gap-5 xl:grid-cols-4">
+          <MetricGrid>
             <MetricCard
               featured
               label={
@@ -524,7 +526,7 @@ export function OverviewView({
                     : 0
               }
             />
-          </div>
+          </MetricGrid>
 
           {/* Middle Section: Appointment statistics & Calendar */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
@@ -622,7 +624,7 @@ export function OverviewView({
                               x={lineLeft - 8}
                               y={y + 4}
                               textAnchor="end"
-                              className="fill-subtle text-[11px] font-medium"
+                              className="fill-subtle text-xs font-medium"
                             >
                               {tick}
                             </text>
@@ -729,7 +731,7 @@ export function OverviewView({
                               x={x}
                               y={lineHeight - 14}
                               textAnchor="middle"
-                              className={`text-[11px] font-medium ${isToday ? "fill-burnt" : "fill-subtle"}`}
+                              className={`text-xs font-medium ${isToday ? "fill-burnt" : "fill-subtle"}`}
                             >
                               {item.day}
                             </text>
@@ -738,7 +740,7 @@ export function OverviewView({
                                 x={x}
                                 y={lineHeight - 2}
                                 textAnchor="middle"
-                                className="fill-burnt text-[10px] font-semibold"
+                                className="fill-burnt text-xs font-semibold"
                               >
                                 Today
                               </text>
@@ -825,7 +827,7 @@ export function OverviewView({
                               height: `${item.booked > 0 ? (item.booked / maxVal) * 100 : 4}%`,
                             }}
                           >
-                            <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-subtle">
+                            <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-xs font-semibold text-subtle">
                               {item.booked}
                             </span>
                           </div>
@@ -835,13 +837,13 @@ export function OverviewView({
                               height: `${item.completed > 0 ? (item.completed / maxVal) * 100 : 4}%`,
                             }}
                           >
-                            <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-subtle">
+                            <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-xs font-semibold text-subtle">
                               {item.completed}
                             </span>
                           </div>
                         </div>
                         <span
-                          className={`text-[11px] font-medium sm:text-sm ${item.isToday ? "rounded-full bg-burnt px-2 text-on-burnt" : "text-muted"}`}
+                          className={`text-xs font-medium sm:text-sm ${item.isToday ? "rounded-full bg-burnt px-2 text-on-burnt" : "text-muted"}`}
                         >
                           {item.day}
                         </span>
@@ -1180,7 +1182,7 @@ export function OverviewView({
 
             {/* Desktop table (QA #1: Empty state row when 0 appointments) */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full min-w-[760px] table-fixed text-left text-sm">
+              <StackTable className="w-full min-w-[760px] table-fixed text-left text-sm">
                 <colgroup>
                   <col className="w-[12%]" />
                   <col className="w-[18%]" />
@@ -1192,26 +1194,26 @@ export function OverviewView({
                 </colgroup>
                 <thead className="bg-mist border-b border-hairline text-subtle font-semibold">
                   <tr>
-                    <th className="px-6 py-4 text-[11px] leading-4 uppercase tracking-wide">
+                    <th className="px-6 py-4 text-xs leading-4 uppercase tracking-wide">
                       Time
                     </th>
-                    <th className="px-6 py-4 text-[11px] leading-4 uppercase tracking-wide">
+                    <th className="px-6 py-4 text-xs leading-4 uppercase tracking-wide">
                       Customer
                     </th>
-                    <th className="px-6 py-4 text-[11px] leading-4 uppercase tracking-wide">
+                    <th className="px-6 py-4 text-xs leading-4 uppercase tracking-wide">
                       Service
                     </th>
-                    <th className="px-6 py-4 text-[11px] leading-4 uppercase tracking-wide">
+                    <th className="px-6 py-4 text-xs leading-4 uppercase tracking-wide">
                       Staff
                     </th>
-                    <th className="px-6 py-4 text-[11px] leading-4 uppercase tracking-wide">
+                    <th className="px-6 py-4 text-xs leading-4 uppercase tracking-wide">
                       Source
                     </th>
-                    <th className="py-4 pl-6 pr-2 text-[11px] leading-4 uppercase tracking-wide">
+                    <th className="py-4 pl-6 pr-2 text-xs leading-4 uppercase tracking-wide">
                       Status
                     </th>
                     {canManage && (
-                      <th className="px-2 py-4 text-center text-[11px] leading-4 uppercase tracking-wide">
+                      <th className="px-2 py-4 text-center text-xs leading-4 uppercase tracking-wide">
                         Action
                       </th>
                     )}
@@ -1285,18 +1287,18 @@ export function OverviewView({
                     ))
                   )}
                 </tbody>
-              </table>
+              </StackTable>
             </div>
 
             {/* Table Footer */}
             <div className="p-4 sm:p-6 border-t border-hairline flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
               <span>
-                Showing {filtered.length} of {appointments.length} {appointments.length === 1 ? "appointment" : "appointments"}
+                Showing {filtered.length} of {appointments.length} {appointments.length === 1 ? "appointment" : "appointments"}{" "}
                 · All times in Asia/Manila (UTC+8)
               </span>
               <Link
                 href={`${basePath}/dashboard/appointments`}
-                className="text-burnt font-semibold hover:underline inline-flex items-center gap-1"
+                className="text-burnt font-semibold hover:underline inline-flex items-center gap-1 max-md:min-h-11"
               >
                 <span>View all appointments</span>
                 <Icon name="arrow-right" weight="medium" className="size-3.5" />

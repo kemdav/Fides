@@ -13,6 +13,8 @@ import { loadReviewQueue } from "@/features/verification/service";
 import { loadTenants } from "@/features/tenants/service";
 import { requireAdminPortal } from "@/lib/admin/access";
 import { buttonClasses } from "@/components/ui/button";
+import { MetricGrid } from "@/components/ui/metric-grid";
+import { PhoneCollapse } from "@/components/ui/phone-collapse";
 
 export const metadata: Metadata = {
   title: "Platform overview",
@@ -37,7 +39,7 @@ export default async function AdminPage() {
         }
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <MetricGrid>
         <MetricCard
           featured
           href="/admin/verification"
@@ -49,17 +51,17 @@ export default async function AdminPage() {
           badge={overdue > 0 ? <OverdueBadge count={overdue} /> : undefined}
         />
         <TenantMetricCards data={tenants} />
-      </div>
+      </MetricGrid>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1010fr)_minmax(0,578fr)]">
-        <ActivityChart />
-        <UserDistribution />
+        <PhoneCollapse title="Verification activity"><ActivityChart /></PhoneCollapse>
+        <PhoneCollapse title="User distribution"><UserDistribution /></PhoneCollapse>
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1016fr)_minmax(0,568fr)]">
         <OverviewQueue data={queue} />
         <div className="flex flex-col gap-5">
-          <RecentDecisions />
+          <PhoneCollapse title="Recent decisions"><RecentDecisions /></PhoneCollapse>
           <AccountFollowUp data={tenants} />
         </div>
       </div>

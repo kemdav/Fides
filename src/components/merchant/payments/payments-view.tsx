@@ -51,6 +51,7 @@ import type {
 } from "@/types/payments";
 import type { WorkspaceRole } from "@/lib/merchant/workspace-roles";
 import { FilterButton } from "@/components/ui/filter-button";
+import { MetricGrid } from "@/components/ui/metric-grid";
 
 const ledgerTabs = [
   { id: "unsettled", label: "Unsettled appointments" },
@@ -685,7 +686,7 @@ export function PaymentsView({
               }
             />
 
-            <div className="grid grid-cols-1 gap-5 min-[440px]:grid-cols-2 xl:grid-cols-4">
+            <MetricGrid>
               <MetricCard
                 featured={isHistory}
                 pressed={isHistory}
@@ -724,7 +725,7 @@ export function PaymentsView({
                 caption="Per settled transaction"
                 icon="chart"
               />
-            </div>
+            </MetricGrid>
 
             <Surface className="!p-0">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline p-4 sm:p-6">

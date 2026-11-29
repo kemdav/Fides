@@ -48,6 +48,7 @@ import {
 } from "@/lib/validations/website-settings";
 import { brandPalette } from "@/lib/brand-colors";
 import { Switch } from "@/components/ui/switch";
+import { PhoneCollapse } from "@/components/ui/phone-collapse";
 
 const DEFAULT_COVER_IMAGE =
   "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=600&q=80";
@@ -568,7 +569,7 @@ export function WebsiteSettingsView({
 
           {/* Tab Navigation */}
           <div className="-mt-1 border-b border-hairline">
-            <div className="flex items-center gap-4 sm:gap-6 overflow-x-auto text-sm font-medium">
+            <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-6 text-sm font-medium">
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
@@ -630,7 +631,7 @@ export function WebsiteSettingsView({
                           form.logoInitials
                         )}
                       </div>
-                      <span className="block text-[10px] text-subtle mt-1 whitespace-nowrap">
+                      <span className="block text-xs text-subtle mt-1 whitespace-nowrap">
                         PNG or SVG · 2 MB
                       </span>
                       <div className="flex items-center gap-2 mt-2">
@@ -660,7 +661,7 @@ export function WebsiteSettingsView({
                               val.toUpperCase().slice(0, 3),
                             );
                           }}
-                          className="text-[11px] text-muted hover:text-ink underline whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                          className="text-xs text-muted hover:text-ink underline whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         >
                           Initials
                         </button>
@@ -806,7 +807,7 @@ export function WebsiteSettingsView({
                                 <span className="font-semibold text-ink">
                                   {labels[type]}
                                 </span>
-                                <span className="text-[10px] text-subtle">
+                                <span className="text-xs text-subtle">
                                   {percents[type]}
                                 </span>
                               </div>
@@ -819,7 +820,7 @@ export function WebsiteSettingsView({
                                   {color}
                                 </span>
                               </div>
-                              <span className="block text-[10px] text-subtle mt-1.5">
+                              <span className="block text-xs text-subtle mt-1.5">
                                 {descs[type]}
                               </span>
                             </button>
@@ -931,7 +932,7 @@ export function WebsiteSettingsView({
                         <span className="text-muted block truncate">
                           {form.coverPhotoName}
                         </span>
-                        <span className="text-subtle text-[10px] block">
+                        <span className="text-subtle text-xs block">
                           Recommended: 1600 × 900
                         </span>
                       </div>
@@ -959,7 +960,7 @@ export function WebsiteSettingsView({
                             <span className="text-xs font-semibold text-ink block">
                               {label}
                             </span>
-                            <span className="text-[11px] text-muted block">
+                            <span className="text-xs text-muted block">
                               {desc}
                             </span>
                           </div>
@@ -978,7 +979,7 @@ export function WebsiteSettingsView({
 
               {/* Right: Website Preview */}
               <div className="xl:col-span-5 xl:sticky xl:top-6 min-w-0 space-y-4">
-                <Surface className="space-y-4">
+                <PhoneCollapse title="Website preview"><Surface className="space-y-4">
                   {/* Preview header */}
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
                     <div className="flex items-center gap-2">
@@ -1181,7 +1182,7 @@ export function WebsiteSettingsView({
                       Only you can see these updates until you publish.
                     </span>
                   </p>
-                </Surface>
+                </Surface></PhoneCollapse>
               </div>
             </div>
           )}
@@ -1749,7 +1750,7 @@ export function WebsiteSettingsView({
                     />
                   </div>
                   <div className="p-4 space-y-1 bg-mist">
-                    <span className="font-mono text-[10px] uppercase font-bold text-subtle block break-all">
+                    <span className="font-mono text-xs uppercase font-bold text-subtle block break-all">
                       {form.subdomain.toUpperCase()}.FIDES.APP
                     </span>
                     <h4 className="text-sm font-bold text-ink break-words">
@@ -1758,7 +1759,7 @@ export function WebsiteSettingsView({
                     <p className="text-sm text-muted line-clamp-2 break-words">
                       {form.socialDescription}
                     </p>
-                    <p className="text-[11px] text-subtle pt-1">
+                    <p className="text-xs text-subtle pt-1">
                       Preview appearance may vary by platform. Existing shares
                       can keep a cached preview.
                     </p>

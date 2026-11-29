@@ -24,6 +24,8 @@ import {
 } from "@/app/actions/staff";
 import { Modal } from "@/components/ui/modal";
 import { FilterButton } from "@/components/ui/filter-button";
+import { MetricGrid } from "@/components/ui/metric-grid";
+import { StackTable } from "@/components/ui/stack-table";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -285,7 +287,7 @@ export function StaffView({
           />
 
           {/* ── KPI Metric Cards ─────────────────────────────────────────── */}
-          <div className="grid grid-cols-2 gap-5 xl:grid-cols-4">
+          <MetricGrid>
             <MetricCard
               featured
               label="Active team members"
@@ -316,7 +318,7 @@ export function StaffView({
               icon="chart"
               progress={commissionThisMonth > 0 ? 60 : 0}
             />
-          </div>
+          </MetricGrid>
 
           {/* ── Main Staff Roster Surface ───────────────────────────────── */}
           <Surface className="!p-0">
@@ -400,7 +402,7 @@ export function StaffView({
 
             {/* ── Desktop table headers ────────────────────────────────────── */}
             <div className="hidden md:block">
-              <table className="w-full table-fixed text-left text-sm">
+              <StackTable className="w-full table-fixed text-left text-sm">
                 <colgroup>
                   <col className="w-[26%]" />
                   <col className="w-[17%]" />
@@ -411,12 +413,12 @@ export function StaffView({
                 </colgroup>
                 <thead className="bg-mist border-b border-hairline text-subtle font-semibold">
                   <tr>
-                    <th className="px-5 py-3 text-[11px] leading-4 uppercase tracking-wide">Team member / email</th>
-                    <th className="px-5 py-3 text-[11px] leading-4 uppercase tracking-wide">Role / public title</th>
-                    <th className="px-5 py-3 text-[11px] leading-4 uppercase tracking-wide">Services</th>
-                    <th className="px-5 py-3 text-[11px] leading-4 uppercase tracking-wide">Commission</th>
-                    <th className="px-5 py-3 text-[11px] leading-4 uppercase tracking-wide">Status / shift</th>
-                    <th className="py-3 text-center text-[11px] leading-4 uppercase tracking-wide">Action</th>
+                    <th className="px-5 py-3 text-xs leading-4 uppercase tracking-wide">Team member / email</th>
+                    <th className="px-5 py-3 text-xs leading-4 uppercase tracking-wide">Role / public title</th>
+                    <th className="px-5 py-3 text-xs leading-4 uppercase tracking-wide">Services</th>
+                    <th className="px-5 py-3 text-xs leading-4 uppercase tracking-wide">Commission</th>
+                    <th className="px-5 py-3 text-xs leading-4 uppercase tracking-wide">Status / shift</th>
+                    <th className="py-3 text-center text-xs leading-4 uppercase tracking-wide">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-hairline">
@@ -515,7 +517,7 @@ export function StaffView({
                     ))
                   )}
                 </tbody>
-              </table>
+              </StackTable>
             </div>
 
             {/* ── Mobile cards ─────────────────────────────────────────────── */}

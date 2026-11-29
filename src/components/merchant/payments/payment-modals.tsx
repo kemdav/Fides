@@ -333,26 +333,26 @@ function RecordPaymentForm({
                 <p className="font-bold text-sm text-ink">{appointment.customerName}</p>
                 <p className="text-muted mt-0.5">{appointment.serviceSummary}</p>
               </div>
-              <span className="text-[11px] font-medium text-muted">
+              <span className="text-xs font-medium text-muted">
                 {appointment.formattedDate} • {appointment.formattedTime}
               </span>
             </div>
 
             <div className="grid gap-2 pt-1 text-center min-[420px]:grid-cols-3">
               <div className="rounded-lg bg-white p-2 border border-hairline">
-                <span className="text-muted block text-[10px]">Total due</span>
+                <span className="text-muted block text-xs">Total due</span>
                 <span className="font-semibold text-xs text-ink">
                   {formatPeso(appointment.totalCents)}
                 </span>
               </div>
               <div className="rounded-lg bg-white p-2 border border-hairline">
-                <span className="text-muted block text-[10px]">Previously paid</span>
+                <span className="text-muted block text-xs">Previously paid</span>
                 <span className="font-semibold text-xs text-success">
                   {formatPeso(appointment.paidCents)}
                 </span>
               </div>
               <div className="rounded-lg bg-white p-2 border border-burnt/30">
-                <span className="text-burnt-dark font-medium block text-[10px]">Remaining</span>
+                <span className="text-burnt-dark font-medium block text-xs">Remaining</span>
                 <span className="font-bold text-xs text-burnt-dark">
                   {formatPeso(appointment.balanceCents)}
                 </span>
@@ -400,7 +400,7 @@ function RecordPaymentForm({
               <button
                 type="button"
                 onClick={() => setAmountStr((remainingBalanceCents / 100).toFixed(2))}
-                className="rounded-full bg-burnt/10 border border-burnt/30 px-2.5 py-0.5 text-[11px] font-semibold text-burnt-dark hover:bg-burnt/15"
+                className="rounded-full bg-burnt/10 border border-burnt/30 px-2.5 py-0.5 text-xs font-semibold text-burnt-dark hover:bg-burnt/15"
               >
                 Pay full balance
               </button>
@@ -566,7 +566,7 @@ export function ConfirmPartialPaymentModal({
           </div>
         </div>
 
-        <p className="text-[11px] text-muted leading-relaxed">
+        <p className="text-xs text-muted leading-relaxed">
           This appointment will remain marked as <span className="font-semibold text-warn-fg">Partial</span> until the remaining balance of{" "}
           <span className="font-semibold text-ink">{formatPeso(remaining)}</span> is settled.
         </p>
@@ -715,11 +715,11 @@ export function PaymentReceiptModal({
         {/* Receipt Header Strip */}
         <div className="mb-4 flex flex-wrap justify-between gap-3 rounded-xl bg-mist p-4">
           <div>
-            <span className="text-muted block text-[11px]">Receipt reference</span>
+            <span className="text-muted block text-xs">Receipt reference</span>
             <span className="break-all font-mono text-sm font-semibold text-ink">{receiptNumber}</span>
           </div>
           <div className="text-right">
-            <span className="text-muted block text-[11px]">Payment date</span>
+            <span className="text-muted block text-xs">Payment date</span>
             <span className="font-medium text-ink">
               {record.formattedDate} • {record.formattedTime}
             </span>
@@ -754,7 +754,7 @@ export function PaymentReceiptModal({
 
         {/* BIR Financial Breakdown Box */}
         <div className="rounded-xl border border-hairline bg-mist p-4 space-y-2">
-          <div className="text-[11px] font-semibold text-body uppercase tracking-wider mb-1">
+          <div className="text-xs font-semibold text-body uppercase tracking-wider mb-1">
             Philippine BIR sales summary (12% VAT)
           </div>
           <div className="flex justify-between gap-3 text-muted">
@@ -952,7 +952,7 @@ function VoidPaymentForm({
           />
         </div>
 
-        <div className="rounded-lg bg-warn-bg border border-hairline p-2.5 text-[11px] text-warn-fg text-left mb-6">
+        <div className="rounded-lg bg-warn-bg border border-hairline p-2.5 text-xs text-warn-fg text-left mb-6">
           This record will remain in the audit log as Voided and the appointment balance will be reopened.
         </div>
       </div>

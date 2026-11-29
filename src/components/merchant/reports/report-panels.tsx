@@ -19,7 +19,7 @@ type Metric = { label: string; value: string | number; caption: string; icon: Ic
 
 function Metrics({ metrics }: { metrics: readonly Metric[] }): ReactElement {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4 [&>div]:min-h-0 [&>div]:gap-2 [&>div]:rounded-xl [&>div]:border [&>div]:border-hairline [&>div]:p-3 sm:[&>div]:p-5 [&>div:first-child>p:last-child]:text-on-burnt">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4 [&>div]:min-h-0 [&>div]:gap-2 [&>div]:rounded-xl [&>div]:border [&>div]:border-hairline [&>div]:p-3 sm:[&>div]:p-5 [&>div:first-child>p:last-child]:text-on-burnt">
       {metrics.map((metric, index) => <MetricCard key={metric.label} {...metric} featured={index === 0} />)}
     </div>
   );

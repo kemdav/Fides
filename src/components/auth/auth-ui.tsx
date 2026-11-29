@@ -46,7 +46,7 @@ function FieldShell({ id, label, error, children }: { id: string; label: string;
       {children}
       {error ? (
         <p id={`${id}-error`} role="alert" className="flex items-center gap-1.5 text-[13px] text-danger-text">
-          <span aria-hidden className="size-3.5 shrink-0 rounded-full bg-danger text-center text-[10px] font-bold leading-[14px] text-white">!</span>
+          <span aria-hidden className="size-3.5 shrink-0 rounded-full bg-danger text-center text-xs font-bold leading-[14px] text-white">!</span>
           {error}
         </p>
       ) : null}

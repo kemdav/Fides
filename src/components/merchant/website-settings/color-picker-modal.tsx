@@ -171,7 +171,7 @@ function ColorPickerContent({
               placeholder="#000000"
               className="w-full rounded-lg border border-outline px-3 py-2.5 font-mono text-xs uppercase text-ink transition focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/25 aria-invalid:border-danger"
             />
-            <p id={hexHelpId} className="mt-1 text-[11px] text-muted">
+            <p id={hexHelpId} className="mt-1 text-xs text-muted">
               Enter a 6-digit HEX value, such as #0D6E6E.
             </p>
           </div>

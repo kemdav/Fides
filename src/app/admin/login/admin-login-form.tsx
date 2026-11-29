@@ -20,7 +20,7 @@ export function AdminLoginForm() {
       <AdminAuthShell eyebrow={view === "forgot" ? "Administration" : undefined}>
         {view === "forgot" ? (
           <AuthCard eyebrow="Fides admin" title="Reset your password" description="Enter your administrator email to receive a password reset link." className="gap-[18px]">
-            <button type="button" onClick={() => setView("login")} className="-ml-3 -mt-1 inline-flex w-fit cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-[11px] font-semibold text-burnt hover:text-burnt-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
+            <button type="button" onClick={() => setView("login")} className="-ml-3 -mt-1 inline-flex w-fit cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold text-burnt hover:text-burnt-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
               <Icon name="arrow-left" weight="medium" className="size-4" /> Back to login
             </button>
             <form

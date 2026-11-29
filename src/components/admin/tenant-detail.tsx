@@ -8,10 +8,11 @@ import { Icon } from "./icon";
 import { PageContent, PageHeading, StatusPill, Surface } from "./primitives";
 import { useTenantActions } from "./use-tenant-actions";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PhoneCollapse } from "@/components/ui/phone-collapse";
 
 function Field({ term, children, wide }: { term: string; children: ReactNode; wide?: boolean }) {
   return (
-    <div className={wide ? "col-span-2 min-w-0" : "min-w-0"}>
+    <div className={wide ? "min-w-0 sm:col-span-2" : "min-w-0"}>
       <dt className="text-xs leading-[18px] text-muted">{term}</dt>
       <dd className="break-words text-sm leading-[21px]">{children}</dd>
     </div>
@@ -75,7 +76,7 @@ export function TenantDetailScreen({ tenant, plans, now }: { tenant: TenantDetai
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
         <Panel title="Business">
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
             <Field term="Owner">{tenant.owner}</Field>
             <Field term="Phone">{tenant.phone}</Field>
             <Field term="Email" wide>
@@ -100,7 +101,7 @@ export function TenantDetailScreen({ tenant, plans, now }: { tenant: TenantDetai
         </Panel>
 
         <Panel title="Subscription">
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
             <Field term="Plan">{tenant.planName}</Field>
             <Field term="Price">{formatMoney(tenant.price)}/month</Field>
             <Field term="Billing">{billingLabels[tenant.billingStatus]}</Field>
@@ -123,7 +124,7 @@ export function TenantDetailScreen({ tenant, plans, now }: { tenant: TenantDetai
           ) : null}
         </Panel>
 
-        <Panel title="Usage">
+        <PhoneCollapse title="Usage"><Panel title="Usage">
           <ul className="flex flex-col gap-3">
             {tenant.usage.map((item) => {
               const over = item.limit !== null && item.used > item.limit;
@@ -146,9 +147,9 @@ export function TenantDetailScreen({ tenant, plans, now }: { tenant: TenantDetai
               );
             })}
           </ul>
-        </Panel>
+        </Panel></PhoneCollapse>
 
-        <Panel title="Invoices">
+        <PhoneCollapse title="Invoices"><Panel title="Invoices">
           {tenant.invoices.length === 0 ? (
             <EmptyState compact title="No invoices yet" description="Subscription invoices show up here once they are issued." />
           ) : (
@@ -171,10 +172,10 @@ export function TenantDetailScreen({ tenant, plans, now }: { tenant: TenantDetai
               ))}
             </ul>
           )}
-        </Panel>
+        </Panel></PhoneCollapse>
       </div>
 
-      <Panel title="Account history">
+      <PhoneCollapse title="Account history"><Panel title="Account history">
         {tenant.history.length === 0 ? (
           <EmptyState compact title="Nothing recorded yet" description="Decisions about this account show up here." />
         ) : (
@@ -195,7 +196,7 @@ export function TenantDetailScreen({ tenant, plans, now }: { tenant: TenantDetai
             ))}
           </ul>
         )}
-      </Panel>
+      </Panel></PhoneCollapse>
       {actions.dialogs}
     </PageContent>
   );

@@ -36,9 +36,9 @@ function QuarterlyConsolidation({ book, tax, period, onSelect }: {
   onSelect: (quarter: Quarter) => void;
 }): ReactElement {
   return (
-    <ReportCard title="Quarterly Consolidation">
+    <ReportCard title="Quarterly consolidation">
       <div className="mt-4">
-        <ReportTable label="Quarterly Consolidation" stack>
+        <ReportTable label="Quarterly consolidation" stack>
           <thead><tr>
             <th scope="col">Quarter</th>
             <th scope="col" className={numeric}>Gross sales (PHP)</th>
@@ -127,10 +127,10 @@ export function BirReportView({ slug }: { slug: string }): ReactElement {
     <div className={styles.ledgerPrint}>
       <PageContent>
         <Link href={`${reportPath}?view=business`} className={buttonClasses({ variant: "ghost", className: "w-fit text-burnt print:hidden" })}>
-          <Icon name="arrow-left" className="size-4" /> Back to Reports
+          <Icon name="arrow-left" className="size-4" /> Back to reports
         </Link>
         <PageHeading
-          title="BIR Report View"
+          title="BIR report view"
           description="Review sales records and prepare a columnar export for internal filing."
           actions={
             <div className="flex flex-wrap gap-2 print:hidden">
@@ -169,11 +169,11 @@ export function BirReportView({ slug }: { slug: string }): ReactElement {
                 {(close) => (
                   <div className="grid gap-3">
                     <div>
-                      <label htmlFor={methodId} className={fieldLabel}>Payment Method</label>
+                      <label htmlFor={methodId} className={fieldLabel}>Payment method</label>
                       <SelectField id={methodId} compact options={methods} value={method} onChange={(value) => { setMethod(value); setPage(1); }} />
                     </div>
                     <div>
-                      <label htmlFor={categoryId} className={fieldLabel}>Service Category</label>
+                      <label htmlFor={categoryId} className={fieldLabel}>Service category</label>
                       <SelectField id={categoryId} compact options={categories} value={category} onChange={(value) => { setCategory(value); setPage(1); }} />
                     </div>
                     <Button variant="outline" onClick={() => {

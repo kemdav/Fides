@@ -35,6 +35,7 @@ import { inputClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { DbAppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
 import { EmptyState } from "@/components/ui/empty-state";
+import { StackTable } from "@/components/ui/stack-table";
 
 function PaymentStatusPill({
   status,
@@ -609,7 +610,7 @@ export function CustomerProfileView({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] border-collapse text-left">
+            <StackTable className="w-full min-w-[700px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-mist text-xs font-semibold uppercase tracking-wide text-subtle">
                   <th className="px-6 py-3.5">Visit date</th>
@@ -653,7 +654,7 @@ export function CustomerProfileView({
                   ))
                 )}
               </tbody>
-            </table>
+            </StackTable>
           </div>
 
           <div className="border-t border-mist px-6 py-3 text-xs text-glyph">

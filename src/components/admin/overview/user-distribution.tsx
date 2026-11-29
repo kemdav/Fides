@@ -21,7 +21,7 @@ export function UserDistribution() {
           <h2 className="text-base font-semibold leading-[22px] text-body">User distribution</h2>
           <p className="text-xs leading-[18px] text-subtle">Breakdown by account role</p>
         </div>
-        <span className="rounded-md bg-mist px-2 py-[3px] text-[10px] leading-4 text-subtle">Sample data</span>
+        <span className="rounded-md bg-mist px-2 py-[3px] text-xs leading-4 text-subtle">Sample data</span>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
@@ -41,7 +41,7 @@ export function UserDistribution() {
           </InView>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <p className="text-[30px] font-bold leading-9 text-body">{total}</p>
-            <p className="text-[11px] leading-[17px] text-subtle">Total users</p>
+            <p className="text-xs leading-[17px] text-subtle">Total users</p>
           </div>
         </div>
 
@@ -51,7 +51,7 @@ export function UserDistribution() {
               <AssetImage name={role.marker} width={8} height={8} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <p className="text-[13px] font-semibold leading-[19px] text-body">{role.name}</p>
-                <p className="text-[11px] leading-[17px] text-subtle">{share(role.count)}% of users</p>
+                <p className="text-xs leading-[17px] text-subtle">{share(role.count)}% of users</p>
               </div>
               <p className="text-lg font-bold leading-6 text-body">{role.count}</p>
             </li>

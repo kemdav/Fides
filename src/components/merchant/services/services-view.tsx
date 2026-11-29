@@ -49,6 +49,8 @@ import {
 } from "./confirmation-modals";
 import { Modal } from "@/components/ui/modal";
 import { FilterButton } from "@/components/ui/filter-button";
+import { MetricGrid } from "@/components/ui/metric-grid";
+import { StackTable } from "@/components/ui/stack-table";
 
 // Hoisted constants to avoid React render-time infinite loop triggers
 const EMPTY_SERVICES: ServiceDTO[] = [];
@@ -1200,7 +1202,7 @@ export function ServicesView({
                     setServiceModalOpen(true);
                   }}
                 >
-                  + Add Service
+                  + Add service
                 </Button>
                 <Button variant="brand" size="form"
                   onClick={() => {
@@ -1222,7 +1224,7 @@ export function ServicesView({
             }
           />
 
-          <div className="grid grid-cols-2 gap-5 xl:grid-cols-4">
+          <MetricGrid>
             <MetricCard
               label="Active services"
               value={activeServicesCount}
@@ -1263,7 +1265,7 @@ export function ServicesView({
               pressed={activeTab === "archived"}
               onClick={() => setActiveTab("archived")}
             />
-          </div>
+          </MetricGrid>
 
           <Surface className="!p-0">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline p-4 sm:p-6">
@@ -1396,14 +1398,14 @@ export function ServicesView({
                             setServiceModalOpen(true);
                           }}
                         >
-                          + Add Service
+                          + Add service
                         </Button>
                       )}
                     </div>
                   ) : (
-                    <table className="w-full min-w-[760px] text-left text-sm">
+                    <StackTable className="w-full min-w-[760px] text-left text-sm">
                       <thead>
-                        <tr className="border-b border-hairline bg-mist text-[11px] font-semibold uppercase tracking-wide text-subtle">
+                        <tr className="border-b border-hairline bg-mist text-xs font-semibold uppercase tracking-wide text-subtle">
                           <th className="px-5 py-3">Service</th>
                           <th className="px-5 py-3">Category</th>
                           <th className="px-5 py-3">Duration</th>
@@ -1502,7 +1504,7 @@ export function ServicesView({
                           );
                         })}
                       </tbody>
-                    </table>
+                    </StackTable>
                   )}
                 </>
               )}
@@ -1548,9 +1550,9 @@ export function ServicesView({
                       )}
                     </div>
                   ) : (
-                    <table className="w-full min-w-[760px] text-left text-sm">
+                    <StackTable className="w-full min-w-[760px] text-left text-sm">
                       <thead>
-                        <tr className="border-b border-hairline bg-mist text-[11px] font-semibold uppercase tracking-wide text-subtle">
+                        <tr className="border-b border-hairline bg-mist text-xs font-semibold uppercase tracking-wide text-subtle">
                           <th className="px-5 py-3">Package</th>
                           <th className="px-5 py-3">Bundled services</th>
                           <th className="px-5 py-3">Duration</th>
@@ -1638,7 +1640,7 @@ export function ServicesView({
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </StackTable>
                   )}
                 </>
               )}
@@ -1684,9 +1686,9 @@ export function ServicesView({
                       )}
                     </div>
                   ) : (
-                    <table className="w-full min-w-[760px] text-left text-sm">
+                    <StackTable className="w-full min-w-[760px] text-left text-sm">
                       <thead>
-                        <tr className="border-b border-hairline bg-mist text-[11px] font-semibold uppercase tracking-wide text-subtle">
+                        <tr className="border-b border-hairline bg-mist text-xs font-semibold uppercase tracking-wide text-subtle">
                           <th className="px-5 py-3">Add-on</th>
                           <th className="px-5 py-3">Applicability</th>
                           <th className="px-5 py-3">Extra duration</th>
@@ -1777,7 +1779,7 @@ export function ServicesView({
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </StackTable>
                   )}
                 </>
               )}
@@ -1793,9 +1795,9 @@ export function ServicesView({
                       className="py-16"
                     />
                   ) : (
-                    <table className="w-full min-w-[760px] text-left text-sm">
+                    <StackTable className="w-full min-w-[760px] text-left text-sm">
                       <thead>
-                        <tr className="border-b border-hairline bg-mist text-[11px] font-semibold uppercase tracking-wide text-subtle">
+                        <tr className="border-b border-hairline bg-mist text-xs font-semibold uppercase tracking-wide text-subtle">
                           <th className="px-5 py-3">Item</th>
                           <th className="px-5 py-3">Type</th>
                           <th className="px-5 py-3">Duration</th>
@@ -1811,7 +1813,7 @@ export function ServicesView({
                               {item.name}
                             </td>
                             <td className="px-5 py-3.5 whitespace-nowrap">
-                              <span className="inline-block rounded-md bg-mist px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-body">
+                              <span className="inline-block rounded-md bg-mist px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-body">
                                 {item.type}
                               </span>
                             </td>
@@ -1883,7 +1885,7 @@ export function ServicesView({
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </StackTable>
                   )}
                 </>
               )}

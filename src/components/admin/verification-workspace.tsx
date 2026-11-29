@@ -37,6 +37,7 @@ import { ReviewQueue, statusTones } from "./review-queue";
 import { ApproveDialog, DocumentDialog, RejectDialog, RequestChangesDialog, ResultDialog } from "./verification-dialogs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
+import { MetricGrid } from "@/components/ui/metric-grid";
 
 type DialogState =
   | { type: "approve"; item: ReviewItem }
@@ -119,7 +120,7 @@ export function VerificationWorkspace({ data, initialSelectedId }: { data: Revie
         </p>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-3">
+      <MetricGrid columns={3}>
         <MetricCard featured label="Pending submissions" value={pending.length} caption="Ready for review" icon="verified" />
         <MetricCard
           label="Past review target"
@@ -128,7 +129,7 @@ export function VerificationWorkspace({ data, initialSelectedId }: { data: Revie
           icon="clock"
         />
         <MetricCard label="Reviewed today" value={data.reviewedToday} caption="Approved or rejected" icon="verified" />
-      </div>
+      </MetricGrid>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
         <ReviewQueue
@@ -224,7 +225,7 @@ export function VerificationWorkspace({ data, initialSelectedId }: { data: Revie
 
 function Detail({ term, children, wide }: { term: string; children: React.ReactNode; wide?: boolean }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-[3px]", wide && "col-span-2")}>
+    <div className={cn("flex min-w-0 flex-col gap-[3px]", wide && "sm:col-span-2")}>
       <dt className="text-xs leading-[18px] text-muted">{term}</dt>
       <dd className="break-words text-sm leading-[21px]">{children}</dd>
     </div>
@@ -308,7 +309,7 @@ function EvidencePanel({
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
         <Detail term="Business owner">{item.owner}</Detail>
         <Detail term="Plan">{item.plan}</Detail>
         <Detail term="Date of birth">{item.dateOfBirth ? formatReviewDate(item.dateOfBirth) : "—"}</Detail>
