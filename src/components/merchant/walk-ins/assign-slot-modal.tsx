@@ -14,6 +14,7 @@ import { Icon } from "@/components/admin/icon";
 import { DatePicker, inputClasses, SelectField } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { Modal } from "@/components/ui/modal";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface AssignSlotModalProps {
   entry: WaitlistQueueItem | null;
@@ -293,15 +294,12 @@ export function AssignSlotModal({
 
         {/* Notify customer checkbox */}
         <div className="mt-4">
-          <label className="flex items-center gap-2 text-xs font-medium text-ink">
-            <input
-              type="checkbox"
-              checked={notifyCustomer}
-              onChange={(e) => setNotifyCustomer(e.target.checked)}
-              className="size-4 accent-burnt"
-            />
-            Notify the customer: &ldquo;Your slot is ready&rdquo;
-          </label>
+          <Checkbox
+            checked={notifyCustomer}
+            onChange={setNotifyCustomer}
+            className="text-xs font-medium text-ink"
+            label={<span>Notify the customer: &ldquo;Your slot is ready&rdquo;</span>}
+          />
           <p className="mt-1 pl-6 text-xs text-muted">
             Uses the customer&apos;s recorded contact details. Notification
             status is recorded with the queue entry.

@@ -33,6 +33,8 @@ Buttons never move on hover (colour change only) and always show a hand cursor a
 - `inputClasses(invalid?)` (`src/components/ui/input.tsx`) is the one text-field style (48px, rounded, semibold text).
   Use it on any `<input>`, `<textarea>` or select-like control instead of writing border and focus classes.
 - `PasswordInput` (`src/components/ui`) has the show/hide toggle.
+- `Checkbox` (`src/components/ui/checkbox.tsx`) is the only checkbox. Do not write `<input type="checkbox">`; use
+  `align="start"` for labels that wrap. On/off switches and selectable cards are separate controls.
 - `src/components/auth/auth-ui.tsx` has the labelled field set: `AuthField`, `AuthPasswordField`, `AuthSubmit`, `AuthBanner`,
   `AuthCard`, `AuthFootnote`. Use them for any sign-in, reset or contact style form.
 - `AdminAuthShell` (`src/components/auth/admin-auth-shell.tsx`) is the two-panel layout for admin auth screens.

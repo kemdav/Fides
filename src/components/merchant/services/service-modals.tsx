@@ -15,6 +15,7 @@ import type {
   ServiceDTO,
   StaffOptionDTO,
 } from "@/types/services";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const fieldLabelClass = "mb-1.5 block text-sm font-semibold text-ink";
 const fieldClass = `${fieldOutlineClasses} h-11 w-full text-sm text-ink placeholder:text-glyph`;
@@ -524,28 +525,21 @@ export function PackageFormModal({
             {availableServices.map((srv) => {
               const checked = selectedServiceIds.includes(srv.id);
               return (
-                <label
+                <Checkbox
                   key={srv.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-hairline bg-white px-3 py-2 text-xs transition cursor-pointer hover:bg-mist"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleService(srv.id)}
-                      className="size-4 rounded accent-burnt focus-visible:ring-2 focus-visible:ring-burnt/40"
-                    />
-                    <span className="font-medium text-ink truncate">
-                      {srv.name}
+                  checked={checked}
+                  onChange={() => toggleService(srv.id)}
+                  className="w-full rounded-lg border border-hairline bg-white px-3 py-2 text-xs transition hover:bg-mist"
+                  label={
+                    <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
+                      <span className="truncate font-medium text-ink">{srv.name}</span>
+                      <span className="shrink-0 text-right text-muted">
+                        <span>{srv.durationMinutes} min</span> •{" "}
+                        <span className="font-semibold text-body">{srv.priceFormatted}</span>
+                      </span>
                     </span>
-                  </div>
-                  <div className="text-right shrink-0 text-muted text-[11px]">
-                    <span>{srv.durationMinutes} min</span> •{" "}
-                    <span className="font-semibold text-body">
-                      {srv.priceFormatted}
-                    </span>
-                  </div>
-                </label>
+                  }
+                />
               );
             })}
           </div>
@@ -830,18 +824,13 @@ export function AddonFormModal({
         {!applyToAll && (
           <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1 pt-1 border-t border-hairline">
             {availableServices.map((srv) => (
-              <label
+              <Checkbox
                 key={srv.id}
-                className="flex items-center gap-2 rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-xs transition cursor-pointer hover:bg-mist"
-              >
-                <input
-                  type="checkbox"
-                  checked={applicableServiceIds.includes(srv.id)}
-                  onChange={() => toggleService(srv.id)}
-                  className="size-3.5 rounded accent-burnt focus-visible:ring-2 focus-visible:ring-burnt/40"
-                />
-                <span className="font-medium text-ink truncate">{srv.name}</span>
-              </label>
+                checked={applicableServiceIds.includes(srv.id)}
+                onChange={() => toggleService(srv.id)}
+                className="w-full rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-xs transition hover:bg-mist"
+                label={<span className="truncate font-medium text-ink">{srv.name}</span>}
+              />
             ))}
           </div>
         )}

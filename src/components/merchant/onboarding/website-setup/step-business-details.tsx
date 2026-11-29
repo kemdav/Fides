@@ -1,5 +1,6 @@
 import { Listbox } from "@/components/admin/listbox";
 import { FIELD_CLASS, TEXTAREA_CLASS, type StepFields } from "./setup-data";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const fields = [
   { key: "businessEmail", label: "Business email *", placeholder: "hello@yourbusiness.com", max: 254, type: "email" },
@@ -56,7 +57,7 @@ export function StepBusinessDetails({ data, onChange }: StepFields) {
       </section>
       <fieldset className="space-y-4 border-t border-hairline pt-4">
         <legend className="pr-2 text-sm font-semibold">Opening hours <span className="font-normal text-muted">(optional)</span></legend>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" role="switch" className="size-4 accent-burnt" checked={data.showOpeningHours} onChange={(event) => onChange({ showOpeningHours: event.target.checked })} /> Show opening hours</label>
+        <Checkbox label="Show opening hours" checked={data.showOpeningHours} onChange={(showOpeningHours) => onChange({ showOpeningHours })} />
         <div className="grid gap-4 @sm:grid-cols-2">{fields.slice(6).map(renderField)}</div>
       </fieldset>
     </div>

@@ -83,6 +83,7 @@ import {
   validateFile,
   SummaryRow as Row,
 } from "./parts";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type DocMap = Partial<Record<DocumentKey, File>>;
 type UploadReceipt = Awaited<ReturnType<typeof uploadDocument>>;
@@ -1076,35 +1077,27 @@ function AccountStep({
         </div>
 
         <div className="mt-8 flex flex-col gap-1">
-          <label className="flex min-h-6 cursor-pointer items-start gap-3 text-sm leading-6 text-body">
-            <input
-              type="checkbox"
-              aria-invalid={Boolean(errors.acceptTerms)}
-              aria-describedby={
-                errors.acceptTerms ? "acceptTerms-error" : undefined
-              }
-              checked={values.acceptTerms}
-              onChange={(e) => set("acceptTerms", e.target.checked)}
-              className="mt-1 size-4 shrink-0 accent-burnt"
-            />
-            <span>
-              I agree to the{" "}
-              <Link
-                href="/#contact"
-                className="font-semibold text-burnt hover:underline"
-              >
-                Terms of Service
-              </Link>{" "}
-              and{" "}
-              <Link
-                href="/#contact"
-                className="font-semibold text-burnt hover:underline"
-              >
-                Privacy Policy
-              </Link>{" "}
-              of Fides.
-            </span>
-          </label>
+          <Checkbox
+            align="start"
+            aria-invalid={Boolean(errors.acceptTerms)}
+            aria-describedby={errors.acceptTerms ? "acceptTerms-error" : undefined}
+            checked={values.acceptTerms}
+            onChange={(checked) => set("acceptTerms", checked)}
+            className="min-h-6 w-full gap-3 leading-6 text-body"
+            label={
+              <span>
+                I agree to the{" "}
+                <Link href="/#contact" className="font-semibold text-burnt hover:underline">
+                  Terms of Service
+                </Link>{" "}
+                and{" "}
+                <Link href="/#contact" className="font-semibold text-burnt hover:underline">
+                  Privacy Policy
+                </Link>{" "}
+                of Fides.
+              </span>
+            }
+          />
           {errors.acceptTerms ? (
             <p
               id="acceptTerms-error"
@@ -1952,21 +1945,20 @@ function SummaryStep({
 
       <section className="rounded-xl border border-line bg-white p-4 sm:p-5">
         <h2 className="text-base font-semibold text-ink">Accuracy &amp; Consent</h2>
-        <label className="mt-3 flex cursor-pointer items-start gap-3 text-base leading-6 text-body">
-          <input
-            type="checkbox"
-            aria-invalid={!!errors.confirmAccuracy}
-            aria-describedby={errors.confirmAccuracy ? "confirmAccuracy-error" : undefined}
-            checked={values.confirmAccuracy}
-            onChange={(event) => set("confirmAccuracy", event.target.checked)}
-            className="mt-1 size-4 shrink-0 accent-burnt"
-          />
-          <span>
-            I confirm that all information and documents provided are accurate and
-            complete. I understand that submitting false information may result in
-            rejection of my application.
-          </span>
-        </label>
+        <Checkbox
+          align="start"
+          aria-invalid={Boolean(errors.confirmAccuracy)}
+          aria-describedby={errors.confirmAccuracy ? "confirmAccuracy-error" : undefined}
+          checked={values.confirmAccuracy}
+          onChange={(checked) => set("confirmAccuracy", checked)}
+          className="mt-3 w-full gap-3 text-base leading-6 text-body"
+          label={
+            <span>
+              I confirm that all information and documents provided are accurate and complete. I understand that
+              submitting false information may result in rejection of my application.
+            </span>
+          }
+        />
         {errors.confirmAccuracy ? (
           <p id="confirmAccuracy-error" role="alert" className="mt-2 text-sm text-danger">
             {errors.confirmAccuracy}

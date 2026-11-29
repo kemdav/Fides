@@ -13,6 +13,7 @@ import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { Listbox, TimeListbox } from "./new-appointment-modal";
 import { Icon } from "@/components/admin/icon";
 import { Modal } from "@/components/ui/modal";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export interface WalkInResult {
   id: string;
@@ -431,15 +432,12 @@ export function WalkInModal({
             />
           </label>
 
-          <label className="flex items-center gap-2 text-xs text-muted">
-            <input
-              type="checkbox"
-              checked={sendInvitation}
-              onChange={(e) => setSendInvitation(e.target.checked)}
-              className="size-3.5 accent-burnt"
-            />
-            Send account invitation after this visit
-          </label>
+          <Checkbox
+            checked={sendInvitation}
+            onChange={setSendInvitation}
+            className="text-xs text-muted"
+            label="Send account invitation after this visit"
+          />
           <p className="text-xs tracking-wide text-muted">
             Existing scheduled bookings are protected. If a slot becomes
             unavailable, use the waiting list.

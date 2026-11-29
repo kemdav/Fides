@@ -10,6 +10,7 @@ import { Icon } from "@/components/admin/icon";
 import { DatePicker, inputClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { Modal } from "@/components/ui/modal";
+import { Checkbox } from "@/components/ui/checkbox";
 
 /* ------------------------------------------------------------------ Shared */
 
@@ -442,22 +443,13 @@ export function AddCustomerModal({
 
           <div className="mt-4 space-y-3">
             <div>
-              <label
-                className={`flex items-center gap-2.5 text-xs font-medium ${
-                  hasValidEmail
-                    ? "cursor-pointer text-ink"
-                    : "cursor-not-allowed text-glyph"
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  disabled={!hasValidEmail}
-                  checked={hasValidEmail && sendInvite}
-                  onChange={(e) => setSendInvite(e.target.checked)}
-                  className="size-4 rounded border-line accent-burnt"
-                />
-                <span>Send account invite</span>
-              </label>
+              <Checkbox
+                disabled={!hasValidEmail}
+                checked={hasValidEmail && sendInvite}
+                onChange={setSendInvite}
+                className="text-xs font-medium text-ink"
+                label={<span>Send account invite</span>}
+              />
               <p className="mt-1 pl-6 text-xs text-glyph">
                 {hasValidEmail
                   ? "Sends a setup link so the customer can create a password later."
@@ -466,15 +458,12 @@ export function AddCustomerModal({
             </div>
 
             <div>
-              <label className="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-ink">
-                <input
-                  type="checkbox"
-                  checked={marketingOptIn}
-                  onChange={(e) => setMarketingOptIn(e.target.checked)}
-                  className="size-4 rounded border-line accent-burnt"
-                />
-                <span>Send occasional offers (marketing consent)</span>
-              </label>
+              <Checkbox
+                checked={marketingOptIn}
+                onChange={setMarketingOptIn}
+                className="text-xs font-medium text-ink"
+                label={<span>Send occasional offers (marketing consent)</span>}
+              />
               <p className="mt-1 pl-6 text-xs text-glyph">
                 Optional. Unchecked by default. Record the customer&apos;s
                 permission before enabling.
@@ -735,15 +724,12 @@ export function EditCustomerModal({
             </p>
 
             <div className="mt-4">
-              <label className="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-ink">
-                <input
-                  type="checkbox"
-                  checked={marketingOptIn}
-                  onChange={(e) => setMarketingOptIn(e.target.checked)}
-                  className="size-4 rounded border-line accent-burnt"
-                />
-                <span>Send occasional offers (marketing consent)</span>
-              </label>
+              <Checkbox
+                checked={marketingOptIn}
+                onChange={setMarketingOptIn}
+                className="text-xs font-medium text-ink"
+                label={<span>Send occasional offers (marketing consent)</span>}
+              />
               <p className="mt-1 pl-6 text-xs text-glyph">
                 Optional. Unchecked by default. Record the customer&apos;s
                 permission before enabling.
