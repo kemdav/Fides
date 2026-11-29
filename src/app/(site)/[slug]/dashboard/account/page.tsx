@@ -7,6 +7,7 @@ import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { staffRoleLabels } from "@/lib/merchant/staff-profile";
 import { createClient } from "@/lib/supabase/server";
 import { getInitials } from "@/lib/utils";
+import { workspaceRole } from "@/lib/merchant/workspace-roles";
 
 export const metadata: Metadata = { title: "My account", robots: { index: false, follow: false } };
 
@@ -22,15 +23,16 @@ export default async function MerchantAccountPage({ params }: { params: Promise<
   const { data: membership, error } = await supabase.from("tenant_memberships").select("role, profiles(full_name, email)")
     .eq("tenant_id", tenant.id).eq("profile_id", user.id).maybeSingle();
   if (error) throw error;
-  if (!membership) notFound();
+  const memberRole = workspaceRole(membership?.role);
+  if (!membership || !memberRole) notFound();
 
   const email = user.email || membership.profiles?.email || "";
   const name = membership.profiles?.full_name?.trim() || email || "My account";
-  const role = membership.role === "owner" ? "Business owner" : staffRoleLabels[membership.role];
+  const role = memberRole === "owner" ? "Business owner" : staffRoleLabels[memberRole];
 
   return (
     <div className="flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden">
-      <MerchantSidebar businessName={tenant.name} userName={name} userEmail={email} userRole={membership.role} basePath={`/${tenant.slug}`} />
+      <MerchantSidebar businessName={tenant.name} userName={name} userEmail={email} userRole={memberRole} basePath={`/${tenant.slug}`} />
       <div className="min-w-0 flex-1 lg:overflow-y-auto">
         <PageContent>
           <PageHeading title="My account" description="View the account signed in to this workspace." />

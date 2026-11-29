@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { zonedDateToUtc } from "@/lib/merchant/overview";
 import { formatStaffCommission, getMonthlyStaffCommission, staffDateKey, staffRoleLabels } from "@/lib/merchant/staff-profile";
+import { workspaceRole } from "@/lib/merchant/workspace-roles";
 
 interface StaffPageProps {
   params: Promise<{ slug: string }>;
@@ -90,7 +91,7 @@ export default async function StaffPage({ params }: StaffPageProps) {
   const onLeave = new Set(leaves.data?.map((leave) => leave.staff_id));
   const staffItems: StaffItem[] = (rows.data ?? []).map((row) => {
     const member = row.profile_id ? membershipByProfile.get(row.profile_id) : undefined;
-    const role = member?.role ?? "staff";
+    const role = workspaceRole(member?.role) ?? "staff";
     const names = (serviceNamesByStaff.get(row.id) ?? []).toSorted((a, b) => a.localeCompare(b));
     const shiftRanges = shiftsByStaff.get(row.id);
     const shiftDisplay = !row.active ? "Deactivated"
@@ -122,8 +123,8 @@ export default async function StaffPage({ params }: StaffPageProps) {
       fullName: invite.full_name,
       email: invite.email,
       title: invite.title ?? "",
-      role: invite.role,
-      roleLabel: staffRoleLabels[invite.role],
+      role: workspaceRole(invite.role) ?? "staff",
+      roleLabel: staffRoleLabels[workspaceRole(invite.role) ?? "staff"],
       servicesDisplay: "Assigned after acceptance",
       serviceNames: "",
       commissionDisplay: "—",

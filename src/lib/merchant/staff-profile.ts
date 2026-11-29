@@ -4,7 +4,7 @@ import { getAdminClient, type AdminClient } from "@/lib/supabase/admin";
 import { zonedDateToUtc } from "@/lib/merchant/overview";
 import { addScheduleDays, scheduleWeekStart, type StaffWorkDay } from "./staff-schedule";
 
-import { staffRoleLabels } from "./workspace-roles";
+import { staffRoleLabels, workspaceRole } from "./workspace-roles";
 export { staffRoleLabels };
 const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
 const staffProfileColumns = "id, full_name, title, bio, image_url, profile_id, active, commission_type, commission_value";
@@ -166,7 +166,7 @@ export async function getStaffProfile(tenantId: string, staffId: string, tenantT
       : null,
     commission > 0 ? getMonthlyStaffCommission(db, tenantId, timezone, now, staff.id) : [],
   ]);
-  const role = staffMembership.data?.role ?? "staff";
+  const role = workspaceRole(staffMembership.data?.role) ?? "staff";
   const staffPhone = "phone" in staff && typeof staff.phone === "string" ? staff.phone : null;
   const phone = staffPhone ?? (account?.phone ? `+${account.phone.replace(/^\+/, "")}` : "");
   const commissionRule = formatStaffCommission(staff.commission_type, commission);

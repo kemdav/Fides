@@ -2027,7 +2027,73 @@ type DatabaseCore = {
       };
     };
     Views: {
-      [_ in never]: never;
+      appointment_list: {
+        Row: {
+          id: string | null;
+          tenant_id: string | null;
+          starts_at: string | null;
+          status: string | null;
+          source: string | null;
+          staff_id: string | null;
+          customer_name: string | null;
+          noted_name: string | null;
+          staff_name: string | null;
+          first_service: string | null;
+          service_names: string | null;
+          assigned_staff_ids: string[] | null;
+        };
+        Relationships: [];
+      };
+      customer_registry: {
+        Row: {
+          id: string | null;
+          tenant_id: string | null;
+          full_name: string | null;
+          email: string | null;
+          phone: string | null;
+          birthday: string | null;
+          archived_at: string | null;
+          created_at: string | null;
+          invite_status: string | null;
+          last_visit_at: string | null;
+          sort_at: string | null;
+          marketing_opt_in: boolean | null;
+          registered: boolean | null;
+          total_visits: number | null;
+          lifetime_spend_cents: number | null;
+          notes_count: number | null;
+        };
+        Relationships: [];
+      };
+      admin_review_list: {
+        Row: {
+          id: string | null;
+          erased: boolean | null;
+          tab: string | null;
+          business_name: string | null;
+          reference_code: string | null;
+          owner_name: string | null;
+          email: string | null;
+          waiting_since: string | null;
+          sort_at: string | null;
+        };
+        Relationships: [];
+      };
+      admin_tenant_list: {
+        Row: {
+          application_id: string | null;
+          status: string | null;
+          approved_at: string | null;
+          business_name: string | null;
+          reference_code: string | null;
+          owner_name: string | null;
+          email: string | null;
+          plan_code: string | null;
+          billing_status: string | null;
+          next_billing: string | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       missing_required_documents: {
@@ -2145,7 +2211,7 @@ type DatabaseCore = {
       };
     };
     Enums: {
-      app_role: "admin" | "owner" | "receptionist" | "staff";
+      app_role: "admin" | "owner" | "receptionist" | "staff" | "customer";
       appointment_status:
         | "pending_approval"
         | "confirmed"
@@ -2499,7 +2565,7 @@ export const Constants = {
   },
   public: {
     Enums: {
-      app_role: ["admin", "owner", "receptionist", "staff"],
+      app_role: ["admin", "owner", "receptionist", "staff", "customer"],
       application_status: ["pending", "approved", "rejected", "suspended", "changes_requested"],
       appointment_status: [
         "pending_approval",
