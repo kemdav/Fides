@@ -6,7 +6,7 @@ import { loadAppointmentDetailsAction, rescheduleAppointmentAction, updateAppoin
 import { Icon } from "@/components/admin/icon";
 import { AppointmentCheckInCode } from "@/components/merchant/appointments/appointment-check-in-code";
 import { StatusPill } from "@/components/admin/primitives";
-import { StaffSuccessDialog, type StaffSuccessDetails } from "@/components/merchant/staff/staff-confirmation-dialog";
+import { StaffConfirmationDialog, StaffSuccessDialog, type StaffSuccessDetails } from "@/components/merchant/staff/staff-confirmation-dialog";
 import { DatePicker, SelectField, type SelectOption } from "@/components/ui";
 import { Modal } from "@/components/ui/modal";
 import { getInitials } from "@/lib/utils";
@@ -123,6 +123,13 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
   }
 
   if (success) return <StaffSuccessDialog {...success} onClose={onClose} />;
+  if (checkInFlow && mode === "details" && error) {
+    return (
+      <StaffConfirmationDialog title="Couldn’t check in" tone="warning" description={error} onClose={() => setError("")}>
+        <Button variant="brand" size="xs" onClick={() => setError("")}>Got it</Button>
+      </StaffConfirmationDialog>
+    );
+  }
 
   return (
     <Modal open unstyled onClose={() => { if (!busy) onClose(); }} labelledBy="appointment-details-title"
@@ -192,7 +199,7 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="flex flex-col gap-2">
                       <label htmlFor="reschedule-date" className="text-sm font-semibold text-ink">New date</label>
-                      <DatePicker id="reschedule-date" value={date >= today ? date : ""} min={today} onChange={setDate} disabled={busy} ariaLabel="Choose new date" floating />
+                      <DatePicker id="reschedule-date" value={date >= today ? date : ""} min={today} onChange={setDate} disabled={busy} ariaLabel="Choose new date" />
                     </div>
                     <div className="flex flex-col gap-2">
                       <label htmlFor="reschedule-time" className="text-sm font-semibold text-ink">New time</label>

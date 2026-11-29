@@ -5,11 +5,12 @@ import type { ReactElement } from "react";
 import { useRouter } from "next/navigation";
 import { verifyCheckInCodeAction } from "@/app/actions/check-in";
 import { Icon } from "@/components/admin/icon";
+import { StaffConfirmationDialog } from "@/components/merchant/staff/staff-confirmation-dialog";
 import { AppointmentDetailsModal } from "@/components/merchant/overview/appointment-details-modal";
 import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
-import { checkInCodeSchema } from "@/features/check-in/schema";
+import { checkInCodeSchema, invalidCheckInCodeMessage } from "@/features/check-in/schema";
 import { useOfflineCheckIn } from "@/lib/pwa/use-offline-check-in";
 import { QrCamera } from "./qr-camera";
 
@@ -31,7 +32,6 @@ export function QrCheckInButton({
   const [step, setStep] = useState<Step>("code");
   const [appointmentId, setAppointmentId] = useState<string | null>(null);
   const titleId = useId();
-  const errorTitleId = useId();
   const codeId = useId();
   const hintId = useId();
   const codeInput = useRef<HTMLInputElement>(null);
@@ -83,7 +83,7 @@ export function QrCheckInButton({
   async function verifyCode() {
     const parsed = checkInCodeSchema.safeParse(code);
     if (!parsed.success) {
-      setError("Enter the full appointment check-in code.");
+      setError(invalidCheckInCodeMessage);
       return;
     }
 
@@ -117,7 +117,7 @@ export function QrCheckInButton({
         setError(
           !result.success
             ? result.error
-            : "No appointment found.",
+            : "Could not load the appointment. Try again.",
         );
       }
     } catch {
@@ -164,18 +164,14 @@ export function QrCheckInButton({
           }}
         />
       ) : open && error ? (
-        <Modal open onClose={() => setError("")} labelledBy={errorTitleId} className="max-w-sm">
-          <div className="space-y-3">
-            <span className="grid size-10 place-items-center rounded-full bg-danger-bg text-danger-dark">
-              <Icon name="alert" className="size-5" />
-            </span>
-            <h2 id={errorTitleId} className="font-display text-2xl text-ink">Couldn't check in</h2>
-            <p className="text-sm text-muted">{error}</p>
-            <div className="flex justify-end pt-1">
-              <Button variant="brand" size="dialog" onClick={() => setError("")}>Back to Check In</Button>
-            </div>
-          </div>
-        </Modal>
+        <StaffConfirmationDialog
+          tone="warning"
+          onClose={() => setError("")}
+          title="Couldn’t check in"
+          description={error}
+        >
+          <Button variant="brand" size="xs" onClick={() => setError("")}>Got it</Button>
+        </StaffConfirmationDialog>
       ) : open && (
         <Modal
           open

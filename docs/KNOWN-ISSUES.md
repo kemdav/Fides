@@ -119,6 +119,8 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 
 ## 9. Fixed recently (for context)
 
+QR check-in uses the staff roster’s deactivation warning dialog for verification and confirmation errors. It distinguishes invalid codes, codes without a matching appointment, and failed lookups.
+
 The Payments dashboard read now runs through a server-only service and queries after the shared tenant guard. Registration, invitation, and storefront entry points use the shared Redis limiter. Production validates Redis configuration at startup.
 
 Local databases initialized from the legacy numbered migrations can also lack the Payments dashboard columns. Applying the existing `20261124192400_payments_module.sql` migration restores payment details, appointment balances, and the VAT setting.
