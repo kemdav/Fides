@@ -158,6 +158,10 @@ async function sendWithEdgeFunction(message: MailMessage): Promise<MailResult> {
 
 let cachedTransporter: { key: string; transporter: Transporter } | null = null;
 
+function isLoopbackHost(host: string | undefined): boolean {
+  return host === "127.0.0.1" || host === "localhost" || host === "::1";
+}
+
 /**
  * The transporter is cached per configuration, so editing .env.local (host, user, app password)
  * takes effect without a stale connection. Timeouts keep a dead connection from hanging a request,
@@ -173,7 +177,8 @@ function getSmtpTransporter(): Transporter {
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,
     secure: env.SMTP_SECURE,
-    requireTLS: !env.SMTP_SECURE,
+    // a mail catcher on this machine (supabase's local inbox) has no tls. everything else must use it.
+    requireTLS: !env.SMTP_SECURE && !isLoopbackHost(env.SMTP_HOST),
     family: 4,
     connectionTimeout: 15_000,
     greetingTimeout: 15_000,
