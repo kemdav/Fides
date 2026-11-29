@@ -7,7 +7,8 @@ How the layers fit together (entry, DTO, guard, service, queries, database) is i
 
 | Layer | Where | Notes |
 | --- | --- | --- |
-| Row Level Security | every table in `public` | Always on. Tables only the server uses (`account_applications`, `application_identities`, `application_businesses`, `admin_activity_log`, `subscription_plans`, `password_reset_codes`, `rejected_accounts`) have no client grants, apart from an applicant looking up their own application id. |
+| Paged list views and reports | `customer_registry`, `appointment_list`, `report_ledger`, `report_summary()` | `security_invoker`, so the signed-in user's row policies apply. Not granted to `anon`. Staff are limited to their own appointments by the service; reports are for owners and admins (`features/reports/access.ts`). |
+| Row Level Security | every table in `public` | Always on. Tables only the server uses (`account_applications`, `application_identities`, `application_businesses`, `admin_activity_log`, the `admin_review_list` and `admin_tenant_list` views, `subscription_plans`, `password_reset_codes`, `rejected_accounts`) have no client grants, apart from an applicant looking up their own application id. |
 | Tenant access checks | `src/lib/merchant/access.ts` (`resolveTenantAccess`) | Server actions must call this instead of trusting a `tenantId` sent by the browser. It only accepts a tenant the signed-in user is an owner/admin/receptionist/staff member of. |
 | Walk-in RPC guard | `public.assert_tenant_operator` (migration `rpc_tenant_guard`) | `create_walkin_appointment_safe` and `convert_waitlist_entry_to_appointment` call it first. It lets in the service role, platform admins and operators of that tenant, and rejects everyone else including requests with no session. |
 | Payment records | `public.payments` | Clients can only read. `app/actions/payments.ts` checks membership and role, then writes with the server key. |

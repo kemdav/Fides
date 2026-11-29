@@ -15,7 +15,7 @@ How to read this:
 | --- | --- |
 | `npm run typecheck` | Clean (with `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride` on) |
 | `npm run lint` | 0 errors, 0 warnings, and now type-aware: no floating or misused promises, no unnecessary assertions, no non-null `!`, no `any`, no `@ts-ignore`, `import type` enforced |
-| `npm test` | 82 passing. `npm run test:db`: 33 passing against the local database |
+| `npm test` | 92 passing. `npm run test:db`: 39 passing against the local database |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run typecheck:strict` (adds `noUncheckedIndexedAccess`) | 130 errors, tracked in issue T1 |
 
@@ -66,7 +66,7 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | S4 | The in-memory rate-limit fallback is per process during a Redis outage. | P2 | S | Production startup requires `REDIS_URL`. Monitor Redis availability so an outage does not extend per-process fallback. |
 | S5 | `GET /api/tenant/website-settings` and the storefront services route use the service-role client for public reads. Intentional, but each should be reviewed for exactly the columns returned. | P3 | S | |
 | S6 | Contact forms (global and storefront) send mail or insert rows with no spam challenge beyond the honeypot and rate limit. | P3 | S | Consider a captcha if abuse appears. |
-| S7 | The Subscription tiers and Activity log screens, and the Overview's chart, user distribution and recent decisions, still show sample data. | P1 | L | AD3, AD6. |
+| S7 | The Subscription tiers screen still shows sample data. | P1 | L | AD3. |
 
 ## 4. Testing
 
@@ -95,13 +95,15 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | F1 | `AdminModal` is a thin wrapper kept for admin dialog widths and the title id. Could become a `size` prop on the shared `Modal`. | `components/admin/admin-modal.tsx` | P3 | S |
 | F2 | `ui/CheckIcon` (two-colour disc and tick) has no single-colour Solar equivalent. | `components/ui/check-icon.tsx` | P3 | S |
 | F3 | Literal colours that are intentional or art: email HTML, `themeColor`, OpenGraph image, tenant brand defaults, colour-picker and preview colours, fox and laptop SVGs. 17 one-off `shadow-[...rgb()]` values. | various | P3 | S |
-| F4 | 9 to 11px text remains in admin charts and the Figma-spec "Go to fides.app" link. | `admin/overview/*`, `auth/admin-auth-shell.tsx` | P3 | S |
 | F5 | The register flow still owns its step layout. The upload and summary steps share document categories. Browser drafts save form details only. The larger step layout is still a candidate for extraction. | `src/app/register/**` | P3 | L |
 | F6 | `book-settings` icon is a Solar notebook plus gear composed by hand (no single Solar icon). `shield` is only partly Solar. | `admin/icon-data.ts` | P3 | S |
 | F7 | `loading.tsx` exists only for the merchant dashboard and admin. Other data pages, including storefront pages, have none. | `src/app/**` | P3 | S |
 | F8 | Accessibility pass not done: keyboard order in dialogs with nested dropdowns, screen reader labels on icon-only buttons, colour contrast on `subtle` text over tinted cards. | whole app | P2 | M |
 | F9 | Add Business Verification under Website / Account Settings. Group deferred documents under Invoicing & BIR Tax Exports (ATP/PTU, service invoices, registered books), Public Storefront & Online Payouts (address proof, barangay clearance, community tax certificate, zoning clearance, fire safety certificate), and Staff Health & Regulated Services (LGU health cards, pathogen and sterilization training). Apply each group's requirements when enabling the associated capability. | `src/lib/registration/document-requirements.ts` | P2 | L |
 | F11 | Pages under a business stream their loading screen, so an unpublished or suspended website now answers 200 (with the not-found page and noindex) instead of 404. An unknown business still answers 404. | `app/(site)/[slug]` | P3 | S |
+| F12 | The BIR books are internal summaries, not an accredited format. References are payment references (no official receipt or invoice numbering), refunded and voided payments are left out rather than shown as reversals, discounts are not itemised, and the Sales Journal splits VAT at the current rate. Have an accountant confirm the layout before relying on it for filing. | `features/reports`, `report_ledger` | P1 | L |
+| F13 | The new booking form's "Required resource" and "Optional add-ons" are fixed lists keyed to demo service names, and neither choice is saved. | `components/merchant/new-appointment-modal.tsx` | P2 | M |
+| F14 | The appointments list shows phone bookings as "Online" (reports count them as phone). | `lib/date-utils.ts` `mapDbSourceToUi` | P3 | S |
 
 ## 7. Documentation and process
 
@@ -118,11 +120,10 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 
 | ID | Still to build | Sev | Effort |
 | --- | --- | --- | --- |
-| AD1 | Verification leftovers: "request changes" covers documents only (applicants cannot correct business details), and the queue lists only the latest 100 decisions. | P3 | M |
+| AD1 | Verification leftovers: "request changes" covers documents only (applicants cannot correct business details). | P3 | M |
 | AD3 | Tiers: create, edit and archive tiers and features; merchant billing accepts more than the three built-in codes; enforce tier limits on the merchant side. Do not add a fourth tier before this. | P2 | L |
 | AD4 | Billing: payment proof review, renewal and overdue invoices, owner-requested plan changes and cancellations (only admin-scheduled downgrades are applied), trial expiry. Nothing advances a billing period yet. | P1 | L |
 | AD5 | Scheduler, admin notification bell, merchant email for every decision with retry. | P2 | M |
-| AD6 | Overview metrics and activity log with filters and CSV export. | P2 | M |
 | AD7 | Admin profile, password reset and MFA, support inbox, global search. | P2 | M |
 
 ## 9. Suggested order of work

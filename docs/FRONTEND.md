@@ -44,6 +44,7 @@ Buttons never move on hover (colour change only) and always show a hand cursor a
 - `Switch` turns a setting on or off, `Checkbox` ticks items.
 - `SearchField` has the one clear button (the browser's own is hidden).
 - `EmptyState` for every empty list, table or panel (dropdown popups and blank field values stay plain text).
+- `Pager` under every paged list, with pages loaded by `components/ui/use-server-page.ts`.
 - `PageLoading` for `loading.tsx`: it shows the business inside its pages and Fides elsewhere. `Spinner` for waiting.
 - `FilterButton` for table filters, `MobileMenu` for small-screen navigation.
 - Busy labels end with a single ellipsis character (Saving…).
