@@ -1,14 +1,15 @@
 "use client";
 
-import { sampleSubmissions } from "@/lib/admin/verification";
+import type { ReviewQueueData } from "@/features/verification/model";
 import { ReviewQueue } from "../review-queue";
 
-export function OverviewQueue() {
+export function OverviewQueue({ data }: { data: ReviewQueueData }) {
   return (
     <ReviewQueue
       title="Verification queue"
-      submissions={sampleSubmissions}
-      hrefFor={(submission) => `/admin/verification?submission=${submission.id}`}
+      items={data.items}
+      now={data.now}
+      hrefFor={(id) => `/admin/verification?submission=${id}`}
     />
   );
 }

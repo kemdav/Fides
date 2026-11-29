@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { DatePicker } from "@/components/ui";
-import { Checkbox } from "@/components/admin/primitives";
 import {
   SUPPLIER_BILLING_INFO,
   type BusinessContactDefaults,
@@ -17,6 +16,7 @@ import {
   formatPhp,
   formatPhpInputValue,
 } from "./formatters";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface BillingDetailsModalProps {
   open: boolean;
@@ -172,7 +172,6 @@ export function BillingDetailsModal({
             <Checkbox
               checked={sameAsBusinessEmail}
               onChange={handleToggleSync}
-              tone="brand"
               label={
                 <span className="font-medium text-ink">
                   Same as Business Email
@@ -347,7 +346,6 @@ export function InvoiceDeliveryPreferencesModal({
           <Checkbox
             checked={remindersEnabled}
             onChange={setRemindersEnabled}
-            tone="brand"
             label={
               <span className="text-sm font-medium text-ink">
                 Automated renewal due-date email reminders

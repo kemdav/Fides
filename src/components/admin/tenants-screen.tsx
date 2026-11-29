@@ -6,10 +6,11 @@ import { pluralize } from "@/lib/admin/tiers";
 import { cn } from "@/lib/utils";
 import { Icon } from "./icon";
 import { MetricCard } from "./metric-card";
-import { Checkbox, PageContent, PageHeading, StatusPill, Surface } from "./primitives";
+import { PageContent, PageHeading, StatusPill, Surface } from "./primitives";
 import { Select } from "./select";
 import { TenantsProvider, useTenants } from "./tenants-provider";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export type StatusFilter = "all" | "active" | "suspended" | "renewing";
 

@@ -1,4 +1,4 @@
-export type SubmissionStatus = "pending" | "approved" | "rejected" | "suspended";
+export type SubmissionStatus = "pending" | "changes_requested" | "approved" | "rejected" | "suspended";
 
 export type SubmissionDocument = {
   /** application_documents.id (null while the document has not been uploaded). */

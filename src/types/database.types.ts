@@ -1482,6 +1482,10 @@ type DatabaseCore = {
           billing_interval: string;
           code: string;
           created_at: string;
+          description: string;
+          eyebrow: string;
+          features: string[];
+          updated_at: string;
           id: string;
           name: string;
           price_cents: number;
@@ -1497,6 +1501,10 @@ type DatabaseCore = {
           name: string;
           price_cents?: number;
           sort_order?: number;
+          description?: string;
+          eyebrow?: string;
+          features?: string[];
+          updated_at?: string;
         };
         Update: {
           active?: boolean;
@@ -1507,6 +1515,10 @@ type DatabaseCore = {
           name?: string;
           price_cents?: number;
           sort_order?: number;
+          description?: string;
+          eyebrow?: string;
+          features?: string[];
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -2072,6 +2084,31 @@ type DatabaseCore = {
       };
       get_my_tenant_id: { Args: Record<PropertyKey, never>; Returns: string };
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      approve_application: {
+        Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_slug_base: string; p_trial_days: number }
+        Returns: string
+      }
+      request_application_changes: {
+        Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_document_types: string[]; p_note: string | null; p_token_hash: string; p_expires_at: string }
+        Returns: undefined
+      }
+      renew_change_link: {
+        Args: { p_application_id: string; p_token_hash: string; p_expires_at: string }
+        Returns: boolean
+      }
+      submit_application_changes: {
+        Args: { p_token_hash: string; p_documents: Json }
+        Returns: string
+      }
+      reject_application: {
+        Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_reason: string }
+        Returns: boolean
+      }
+      set_account_access: {
+        Args: { p_application_ids: string[]; p_suspend: boolean; p_actor_id: string; p_actor_name: string; p_reason: string }
+        Returns: number
+      }
+      tenant_staff_seat_limit: { Args: { p_tenant_id: string }; Returns: number | null };
       match_services: {
         Args: { match_count: number; p_tenant_id: string; query_embedding: string };
         Returns: {
@@ -2116,7 +2153,7 @@ type DatabaseCore = {
 
 export type AppRole = DatabaseCore["public"]["Enums"]["app_role"];
 export type TenantStatus = DatabaseCore["public"]["Enums"]["tenant_status"];
-export type ApplicationStatus = "pending" | "approved" | "rejected" | "suspended";
+export type ApplicationStatus = "pending" | "changes_requested" | "approved" | "rejected" | "suspended";
 export type PlanCode = "starter" | "professional" | "business";
 export type ActivityCategory = "verification" | "account" | "pricing";
 
@@ -2124,21 +2161,6 @@ export type TenantRow = DatabaseCore["public"]["Tables"]["tenants"]["Row"];
 export type ProfileRow = DatabaseCore["public"]["Tables"]["profiles"]["Row"];
 export type TenantMembershipRow = DatabaseCore["public"]["Tables"]["tenant_memberships"]["Row"];
 export type TenantSettingsRow = DatabaseCore["public"]["Tables"]["tenant_settings"]["Row"];
-
-export type SubscriptionPlanRow = {
-  code: string;
-  name: string;
-  eyebrow: string;
-  price_php: number;
-  billing_cycle: string;
-  staff_limit: number | null;
-  location_limit: number | null;
-  features: string[];
-  is_active: boolean;
-  sort_order: number;
-  created_at: string;
-  updated_at: string;
-};
 
 export type AccountApplicationRow = {
   id: string;
@@ -2157,9 +2179,22 @@ export type AccountApplicationRow = {
   review_notes: string | null;
   approved_at: string | null;
   decided_at: string | null;
+  resubmitted_at: string | null;
   tenant_id: string | null;
   created_at: string;
   updated_at: string;
+};
+
+export type ApplicationChangeRequestRow = {
+  id: string;
+  application_id: string;
+  document_types: string[];
+  note: string | null;
+  token_hash: string;
+  expires_at: string;
+  used_at: string | null;
+  requested_by: string;
+  created_at: string;
 };
 
 export type RejectedAccountRow = {
@@ -2244,11 +2279,20 @@ export type ApplicationDocumentRow = {
   updated_at: string;
 };
 
+export type PlatformAdminRow = {
+  user_id: string;
+  display_name: string;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
 export type AdminActivityRow = {
   id: string;
   application_id: string | null;
   business_name: string;
   actor: string;
+  actor_id: string | null;
   action: string;
   category: ActivityCategory;
   before_value: string;
@@ -2277,7 +2321,6 @@ type RegistrationEmailCodeRow = {
 };
 
 type AccountTables = {
-  subscription_plans: AccountTable<SubscriptionPlanRow>;
   account_applications: AccountTable<AccountApplicationRow>;
   rejected_accounts: AccountTable<RejectedAccountRow>;
   application_identities: AccountTable<ApplicationIdentityRow>;
@@ -2286,7 +2329,9 @@ type AccountTables = {
   registration_email_codes: AccountTable<RegistrationEmailCodeRow>;
   document_types: AccountTable<DocumentTypeRow>;
   application_documents: AccountTable<ApplicationDocumentRow>;
+  application_change_requests: AccountTable<ApplicationChangeRequestRow>;
   admin_activity_log: AccountTable<AdminActivityRow>;
+  platform_admins: AccountTable<PlatformAdminRow>;
 };
 
 export type Database = Omit<DatabaseCore, "public"> & {
@@ -2410,7 +2455,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "owner", "receptionist", "staff"],
-      application_status: ["pending", "approved", "rejected", "suspended"],
+      application_status: ["pending", "approved", "rejected", "suspended", "changes_requested"],
       appointment_status: [
         "pending_approval",
         "confirmed",

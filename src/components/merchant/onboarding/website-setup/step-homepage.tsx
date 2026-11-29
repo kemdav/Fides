@@ -1,5 +1,6 @@
 import { WebsiteMediaUploader } from "./logo-uploader";
 import { FIELD_CLASS, TEXTAREA_CLASS, type StepFields } from "./setup-data";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export function StepHomepage({ data, onChange }: StepFields) {
   return (
@@ -14,8 +15,8 @@ export function StepHomepage({ data, onChange }: StepFields) {
       </label>
       <WebsiteMediaUploader label="Cover photo" asset="cover" url={data.coverPhotoUrl} filename={data.coverPhotoName} onUpload={({ url, filename }) => onChange({ coverPhotoUrl: url, coverPhotoName: filename })} onRemove={() => onChange({ coverPhotoUrl: "", coverPhotoName: "" })} />
       <div className="space-y-3 border-t border-hairline pt-4">
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" role="switch" className="size-4 accent-burnt" checked={data.showFeaturedServices} onChange={(event) => onChange({ showFeaturedServices: event.target.checked })} /> Show featured services</label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" role="switch" className="size-4 accent-burnt" checked={data.showContactDetails} onChange={(event) => onChange({ showContactDetails: event.target.checked })} /> Show contact details</label>
+        <Checkbox label="Show featured services" checked={data.showFeaturedServices} onChange={(showFeaturedServices) => onChange({ showFeaturedServices })} />
+        <Checkbox label="Show contact details" checked={data.showContactDetails} onChange={(showContactDetails) => onChange({ showContactDetails })} />
       </div>
     </div>
   );

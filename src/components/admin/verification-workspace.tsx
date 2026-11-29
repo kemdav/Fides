@@ -1,97 +1,108 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 import {
-  changeRequirements,
+  approveApplicationAction,
+  rejectApplicationAction,
+  requestChangesAction,
+  resendApprovalEmailAction,
+  resendChangesLinkAction,
+  type DecisionValue,
+} from "@/app/actions/admin";
+import { Button } from "@/components/ui/button";
+import {
   daysWaiting,
-  decidedTodayBaseline,
-  formatSubmittedOn,
+  formatReviewDate,
+  formatWaiting,
   isOverdue,
+  missingRequired,
+  REVIEW_CHECKS,
   REVIEW_TARGET_DAYS,
-  reviewChecks,
-  sampleSubmissions,
-  sortSubmissions,
-  type Submission,
-  type SubmissionDocument,
-  type SubmissionStatus,
+  sortItems,
   statusLabels,
-} from "@/lib/admin/verification";
+  tabOf,
+  type ReviewItem,
+  type ReviewQueueData,
+  type ReviewTab,
+} from "@/features/verification/model";
+import type { SubmissionDocument } from "@/lib/applications/admin-types";
+import type { ActionResult } from "@/lib/result";
 import { cn } from "@/lib/utils";
 import { AdminModal } from "./admin-modal";
 import { Icon } from "./icon";
 import { MetricCard } from "./metric-card";
-import { Checkbox, PageContent, PageHeading, StatusPill, Surface } from "./primitives";
+import { PageContent, PageHeading, StatusPill, Surface } from "./primitives";
 import { ReviewQueue, statusTones } from "./review-queue";
-import {
-  ApproveDialog,
-  DocumentDialog,
-  RejectDialog,
-  RequestChangesDialog,
-  ResultDialog,
-} from "./verification-dialogs";
-import { Button } from "@/components/ui/button";
+import { ApproveDialog, DocumentDialog, RejectDialog, RequestChangesDialog, ResultDialog } from "./verification-dialogs";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type DialogState =
-  | { type: "approve" }
-  | { type: "request" }
-  | { type: "reject" }
-  | { type: "document"; document: SubmissionDocument }
+  | { type: "approve"; item: ReviewItem }
+  | { type: "reject"; item: ReviewItem }
+  | { type: "request"; item: ReviewItem }
+  | { type: "document"; item: ReviewItem; documentId: string; label: string }
   | { type: "result"; title: string; message: string };
 
-const noChecks = reviewChecks.map(() => false);
-
-function firstPending(items: Submission[]) {
-  return sortSubmissions(
-    items.filter((item) => item.status === "pending"),
-    "oldest"
+function firstOf(items: ReviewItem[], tab: ReviewTab): ReviewItem | undefined {
+  return sortItems(
+    items.filter((item) => tabOf(item.status) === tab),
+    tab === "pending" || tab === "changes_requested" ? "oldest" : "newest"
   )[0];
 }
 
-export function VerificationWorkspace({ initialSelectedId }: { initialSelectedId?: string }) {
-  const [submissions, setSubmissions] = useState(sampleSubmissions);
-  const [selectedId, setSelectedId] = useState<string | null>(() => {
-    const requested = sampleSubmissions.find(
-      (item) => item.id === initialSelectedId && item.status === "pending"
-    );
-    return (requested ?? firstPending(sampleSubmissions))?.id ?? null;
-  });
-  const [checks, setChecks] = useState<boolean[]>(noChecks);
-  const [decidedThisSession, setDecidedThisSession] = useState(0);
+export function VerificationWorkspace({ data, initialSelectedId }: { data: ReviewQueueData; initialSelectedId?: string }) {
+  const router = useRouter();
+  const { items, now } = data;
+  const requested = items.find((item) => item.id === initialSelectedId);
+  const [tab, setTab] = useState<ReviewTab>(requested ? tabOf(requested.status) : "pending");
+  const [selectedId, setSelectedId] = useState<string | null>(requested?.id ?? null);
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const selected = submissions.find((item) => item.id === selectedId) ?? null;
-  const pending = submissions.filter((item) => item.status === "pending");
-  const overdue = pending.filter(isOverdue);
-  const completed = checks.filter(Boolean).length;
-  const allChecked = completed === reviewChecks.length;
+  const selected = items.find((item) => item.id === selectedId && tabOf(item.status) === tab) ?? firstOf(items, tab) ?? null;
+  const pending = items.filter((item) => item.status === "pending");
+  const overdue = pending.filter((item) => isOverdue(item, now));
 
-  const metrics = useMemo(
-    () => ({
-      pending: pending.length,
-      overdue: overdue.length,
-      reviewed: decidedTodayBaseline + decidedThisSession,
-    }),
-    [pending.length, overdue.length, decidedThisSession]
-  );
-
-  function select(submission: Submission) {
-    setSelectedId(submission.id);
-    setChecks(noChecks);
+  function select(id: string) {
+    setSelectedId(id);
+    setError(null);
     if (window.matchMedia("(max-width: 1279px)").matches) {
       requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     }
   }
 
-  function record(status: SubmissionStatus, note: string[], result: { title: string; message: string }) {
-    if (!selected) return;
-    setSubmissions((current) => current.map((item) => (item.id === selected.id ? { ...item, status, note } : item)));
-    setDecidedThisSession((count) => count + 1);
-    setChecks(noChecks);
-    setDialog({ type: "result", ...result });
+  function open(next: DialogState) {
+    setError(null);
+    setDialog(next);
   }
 
-  const close = () => setDialog(null);
+  function close() {
+    if (!busy) setDialog(null);
+  }
+
+  async function run(title: string, action: () => Promise<ActionResult<DecisionValue>>) {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await action();
+      if (!result.ok) {
+        setError(result.error);
+        // someone else may have decided it: show the current state behind the message
+        if (result.code === "CONFLICT" || result.code === "NOT_FOUND") router.refresh();
+        return;
+      }
+      setSelectedId(null);
+      setDialog({ type: "result", title, message: [result.message, result.value.warning].filter(Boolean).join(" ") });
+      router.refresh();
+    } catch {
+      setError("The request did not finish. Check your connection, then reload to see whether it went through.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <PageContent>
@@ -101,218 +112,318 @@ export function VerificationWorkspace({ initialSelectedId }: { initialSelectedId
         description="Review evidence, complete checks, and make a clear decision."
       />
 
+      {data.mailConfigured ? null : (
+        <p role="status" className="rounded-lg bg-warn-bg p-3 text-sm leading-[21px] text-warn-fg">
+          Email is not set up on this server, so applicants will not be told about decisions.
+        </p>
+      )}
+
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-3">
-        <MetricCard
-          featured
-          label="Pending submissions"
-          value={metrics.pending}
-          caption="Ready for review"
-          icon="verified"
-          progress={46}
-        />
+        <MetricCard featured label="Pending submissions" value={pending.length} caption="Ready for review" icon="verified" />
         <MetricCard
           label="Past review target"
-          value={metrics.overdue}
+          value={overdue.length}
           caption={`Waiting longer than ${REVIEW_TARGET_DAYS} days`}
           icon="clock"
-          progress={46}
         />
-        <MetricCard
-          label="Reviewed today"
-          value={metrics.reviewed}
-          caption="Verification completed"
-          icon="verified"
-          progress={46}
-        />
+        <MetricCard label="Reviewed today" value={data.reviewedToday} caption="Approved or rejected" icon="verified" />
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
-        <ReviewQueue title="Review queue" submissions={submissions} selectedId={selectedId} onSelect={select} />
+        <ReviewQueue
+          title="Review queue"
+          items={items}
+          now={now}
+          initialTab={tab}
+          selectedId={selected?.id}
+          onSelect={select}
+          onTabChange={(next) => {
+            setTab(next);
+            setSelectedId(null);
+            setError(null);
+          }}
+        />
 
-        <div ref={panelRef} className="scroll-mt-20">
-        {selected ? (
-          <EvidencePanel
-            submission={selected}
-            checks={checks}
-            onCheck={(index, value) => setChecks((current) => current.map((item, i) => (i === index ? value : item)))}
-            allChecked={allChecked}
-            completed={completed}
-            onOpenDocument={(document) => setDialog({ type: "document", document })}
-            onApprove={() => setDialog({ type: "approve" })}
-            onRequest={() => setDialog({ type: "request" })}
-            onReject={() => setDialog({ type: "reject" })}
-          />
-        ) : (
-          <Surface className="flex flex-col gap-2 py-10 text-center">
-            <h2 className="text-lg font-semibold leading-[27px]">You are all caught up</h2>
-            <p className="text-sm leading-[21px] text-muted">There are no submissions waiting for review.</p>
-          </Surface>
-        )}
+        <div ref={panelRef} className="min-w-0 scroll-mt-20">
+          {selected ? (
+            <EvidencePanel
+              key={selected.id}
+              item={selected}
+              now={now}
+              busy={busy}
+              error={dialog ? null : error}
+              onOpenDocument={(documentId, label) => open({ type: "document", item: selected, documentId, label })}
+              onApprove={() => open({ type: "approve", item: selected })}
+              onReject={() => open({ type: "reject", item: selected })}
+              onRequest={() => open({ type: "request", item: selected })}
+              onResendLink={() => void run("Link sent", () => resendChangesLinkAction({ applicationId: selected.id }))}
+              onResend={() => void run("Email sent", () => resendApprovalEmailAction({ applicationId: selected.id }))}
+              onFinishErase={() =>
+                void run("Rejection finished", () =>
+                  rejectApplicationAction({ applicationId: selected.id, reason: selected.reason ?? "Rejected by the platform administrator." })
+                )
+              }
+            />
+          ) : (
+            <Surface className="flex flex-col gap-2 py-10 text-center">
+              <h2 className="text-lg font-semibold leading-[27px]">{tab === "pending" ? "You are all caught up" : "Nothing here yet"}</h2>
+              <p className="text-sm leading-[21px] text-muted">
+                {tab === "pending" ? "There are no submissions waiting for review." : "Decisions will appear in this list."}
+              </p>
+            </Surface>
+          )}
         </div>
       </div>
 
-      <AdminModal open={dialog !== null} onClose={close}>
-        {dialog && selected ? (
-          <>
-            {dialog.type === "approve" && (
-              <ApproveDialog
-                business={selected.business}
-                onCancel={close}
-                onConfirm={() =>
-                  record("approved", ["All verification checks were completed."], {
-                    title: "Merchant approved",
-                    message: `${selected.business} has been approved.`,
-                  })
-                }
-              />
-            )}
-            {dialog.type === "request" && (
-              <RequestChangesDialog
-                submission={selected}
-                onClose={close}
-                onSend={(ids) =>
-                  record(
-                    "changes_requested",
-                    changeRequirements.filter((item) => ids.includes(item.id)).map((item) => item.message),
-                    {
-                    title: "Update request sent",
-                    message: "The selected requirements have been sent to the tenant for updating.",
-                    }
-                  )
-                }
-              />
-            )}
-            {dialog.type === "reject" && (
-              <RejectDialog
-                business={selected.business}
-                onCancel={close}
-                onConfirm={(reason) =>
-                  record("rejected", [reason], {
-                    title: "Submission rejected",
-                    message: `${selected.business} has been rejected.`,
-                  })
-                }
-              />
-            )}
-            {dialog.type === "document" && (
-              <DocumentDialog submission={selected} document={dialog.document} onClose={close} />
-            )}
-          </>
-        ) : null}
-        {dialog?.type === "result" && (
-          <ResultDialog title={dialog.title} message={dialog.message} onDone={close} />
+      <AdminModal open={dialog !== null} onClose={close} wide={dialog?.type === "document"}>
+        {dialog?.type === "approve" && (
+          <ApproveDialog
+            business={dialog.item.business}
+            busy={busy}
+            error={error}
+            onCancel={close}
+            onConfirm={() => void run("Merchant approved", () => approveApplicationAction({ applicationId: dialog.item.id }))}
+          />
         )}
+        {dialog?.type === "reject" && (
+          <RejectDialog
+            business={dialog.item.business}
+            busy={busy}
+            error={error}
+            onCancel={close}
+            onConfirm={(reason) =>
+              void run("Submission rejected", () => rejectApplicationAction({ applicationId: dialog.item.id, reason }))
+            }
+          />
+        )}
+        {dialog?.type === "request" && (
+          <RequestChangesDialog
+            business={dialog.item.business}
+            documents={dialog.item.documents.map((document) => ({
+              key: document.key,
+              label: document.label,
+              missing: document.required && document.status === "missing",
+            }))}
+            busy={busy}
+            error={error}
+            onClose={close}
+            onSend={(documents, note) =>
+              void run("Update request sent", () => requestChangesAction({ applicationId: dialog.item.id, documents, note }))
+            }
+          />
+        )}
+        {dialog?.type === "document" && (
+          <DocumentDialog documentId={dialog.documentId} label={dialog.label} business={dialog.item.business} onClose={close} />
+        )}
+        {dialog?.type === "result" && <ResultDialog title={dialog.title} message={dialog.message} onDone={close} />}
       </AdminModal>
     </PageContent>
   );
 }
 
+function Detail({ term, children, wide }: { term: string; children: React.ReactNode; wide?: boolean }) {
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-[3px]", wide && "col-span-2")}>
+      <dt className="text-xs leading-[18px] text-muted">{term}</dt>
+      <dd className="break-words text-sm leading-[21px]">{children}</dd>
+    </div>
+  );
+}
+
+function DocumentCard({ document, onOpen }: { document: SubmissionDocument; onOpen: (documentId: string, label: string) => void }) {
+  const { id } = document;
+  const available = document.status === "uploaded" && id !== null;
+  const body = (
+    <>
+      <span className="flex items-start gap-[10px] text-xs font-semibold leading-[18px]">
+        <Icon name={available ? "file" : "alert"} className="size-5 shrink-0" />
+        <span className="min-w-0 break-words">{document.label}</span>
+      </span>
+      <span className="text-xs leading-[18px] text-muted">
+        {available ? `${document.meta} · View` : document.required ? "Required · Not uploaded" : "Not uploaded"}
+      </span>
+    </>
+  );
+  const shape = "flex w-[261px] max-w-full flex-col items-start gap-1.5 rounded-[14px] border p-3 text-left";
+
+  return available ? (
+    <button
+      type="button"
+      onClick={() => onOpen(id, document.label)}
+      className={cn(shape, "border-line bg-white shadow-card-sm transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40")}
+    >
+      {body}
+    </button>
+  ) : (
+    <div className={cn(shape, "border-dashed", document.required ? "border-danger bg-danger-bg" : "border-line bg-mist")}>{body}</div>
+  );
+}
+
 function EvidencePanel({
-  submission,
-  checks,
-  onCheck,
-  allChecked,
-  completed,
+  item,
+  now,
+  busy,
+  error,
   onOpenDocument,
   onApprove,
-  onRequest,
   onReject,
+  onRequest,
+  onResendLink,
+  onResend,
+  onFinishErase,
 }: {
-  submission: Submission;
-  checks: boolean[];
-  onCheck: (index: number, value: boolean) => void;
-  allChecked: boolean;
-  completed: number;
-  onOpenDocument: (document: SubmissionDocument) => void;
+  item: ReviewItem;
+  now: string;
+  busy: boolean;
+  error: string | null;
+  onOpenDocument: (documentId: string, label: string) => void;
   onApprove: () => void;
-  onRequest: () => void;
   onReject: () => void;
+  onRequest: () => void;
+  onResendLink: () => void;
+  onResend: () => void;
+  onFinishErase: () => void;
 }) {
+  // a new selection remounts the panel, so ticks never carry over to another business
+  const [checks, setChecks] = useState<boolean[]>(() => REVIEW_CHECKS.map(() => false));
+  const completed = checks.filter(Boolean).length;
+  const missing = item.status === "pending" ? missingRequired(item.documents) : [];
+  const canApprove = completed === REVIEW_CHECKS.length && missing.length === 0;
+
   return (
     <Surface className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-4">
-        <p className="text-xs leading-[18px] text-muted">
-          {submission.reference} · Submitted {formatSubmittedOn(submission)}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="min-w-0 break-all text-xs leading-[18px] text-muted">
+          {item.reference} · Submitted {formatReviewDate(item.submittedAt)}
         </p>
-        <StatusPill tone={statusTones[submission.status]}>{statusLabels[submission.status]}</StatusPill>
+        <StatusPill tone={statusTones[item.status]}>{statusLabels[item.status]}</StatusPill>
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="rounded-md bg-sky px-2 py-1 text-xs font-semibold leading-[18px]">
-          {submission.initials}
-        </span>
+        <span className="rounded-md bg-sky px-2 py-1 text-xs font-semibold leading-[18px]">{item.initials}</span>
         <div className="flex min-w-0 flex-col gap-[3px]">
-          <h2 className="text-lg font-semibold leading-[27px]">{submission.business}</h2>
-          <p className="text-sm leading-[21px] text-muted">{submission.category}</p>
+          <h2 className="break-words text-lg font-semibold leading-[27px]">{item.business}</h2>
+          <p className="text-sm leading-[21px] text-muted">{item.category}</p>
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:max-w-[533px]">
-        <div className="flex flex-col gap-[3px]">
-          <dt className="text-xs leading-[18px] text-muted">Business owner</dt>
-          <dd className="text-sm leading-[21px]">{submission.owner}</dd>
-        </div>
-        <div className="flex flex-col gap-[3px]">
-          <dt className="text-xs leading-[18px] text-muted">Location</dt>
-          <dd className="text-sm leading-[21px]">{submission.location}</dd>
-        </div>
-        <div className="col-span-2 flex flex-col gap-[3px]">
-          <dt className="text-xs leading-[18px] text-muted">Contact email</dt>
-          <dd className="break-all text-sm font-semibold leading-[21px]">{submission.email}</dd>
-        </div>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
+        <Detail term="Business owner">{item.owner}</Detail>
+        <Detail term="Plan">{item.plan}</Detail>
+        <Detail term="Date of birth">{item.dateOfBirth ? formatReviewDate(item.dateOfBirth) : "—"}</Detail>
+        <Detail term="ID type">{item.idType}</Detail>
+        <Detail term="Phone">{item.phone}</Detail>
+        <Detail term="Established">{item.establishedYear ?? "—"}</Detail>
+        <Detail term="Contact email" wide>
+          <span className="break-all font-semibold">{item.email}</span>
+        </Detail>
+        <Detail term="Business address" wide>
+          {item.address === "—" ? item.location : item.address}
+        </Detail>
+        {item.requestedSlug ? (
+          <Detail term="Requested web address" wide>
+            <span className="break-all">{item.requestedSlug}</span>
+          </Detail>
+        ) : null}
       </dl>
 
-      <DecisionBanner submission={submission} />
+      <DecisionBanner item={item} now={now} />
 
-      <h3 className="text-base font-semibold leading-6">Submitted documents</h3>
-      <div className="flex flex-wrap gap-[10px]">
-        {submission.documents.map((document) => (
-          <button
-            key={document.key}
-            type="button"
-            onClick={() => onOpenDocument(document)}
-            className="flex w-[261px] max-w-full flex-col items-start gap-1.5 rounded-[14px] border border-line bg-white p-3 text-left shadow-[0_8px_12px_rgb(31_46_33/0.04)] transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
-          >
-            <span className="flex items-center gap-[10px] text-xs font-semibold leading-[18px]">
-              <Icon name="file" className="size-5" />
-              {document.label}
-            </span>
-            <span className="text-xs leading-[18px] text-muted">{document.meta}</span>
-          </button>
-        ))}
-      </div>
+      {item.previousRejections.length ? (
+        <div className="flex flex-col gap-1 rounded-lg bg-info-bg p-3 text-xs leading-[18px] text-info">
+          <p className="font-semibold">
+            This email was rejected {item.previousRejections.length === 1 ? "once" : `${item.previousRejections.length} times`} before
+          </p>
+          <ul className="flex flex-col gap-0.5">
+            {item.previousRejections.map((rejection) => (
+              <li key={rejection.rejectedAt} className="break-words">
+                {formatReviewDate(rejection.rejectedAt)}: {rejection.reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
-      {submission.status === "pending" ? (
+      {item.documents.length ? (
         <>
-      <div className="flex items-center gap-3">
-        <h3 className="text-base font-semibold leading-6">Review checklist</h3>
-        <p className="text-xs leading-[18px] text-muted">{completed}/3 complete</p>
-      </div>
-      <div className="flex flex-col gap-3">
-        {reviewChecks.map((label, index) => (
-          <Checkbox
-            key={label}
-            checked={checks[index]}
-            onChange={(value) => onCheck(index, value)}
-            label={label}
-          />
-        ))}
-      </div>
-      <p id="approval-hint" className="text-xs leading-[18px] text-muted">
-        Complete all three checks to approve this merchant.
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="form" variant="brand" disabled={!allChecked} aria-describedby="approval-hint" onClick={onApprove}>
-          Approve merchant
-        </Button>
-        <Button size="form" variant="secondary" onClick={onRequest}>
-          Request changes
-        </Button>
-        <Button size="form" variant="danger" onClick={onReject}>
-          Reject
-        </Button>
-      </div>
+          <h3 className="text-base font-semibold leading-6">Submitted documents</h3>
+          <div className="flex flex-wrap gap-[10px]">
+            {item.documents.map((document) => (
+              <DocumentCard key={document.key} document={document} onOpen={onOpenDocument} />
+            ))}
+          </div>
         </>
+      ) : null}
+
+      {error ? (
+        <p role="alert" className="rounded-lg bg-danger-bg p-3 text-xs leading-[18px] text-danger-dark">
+          {error}
+        </p>
+      ) : null}
+
+      {item.status === "pending" ? (
+        <>
+          <div className="flex items-center gap-3">
+            <h3 className="text-base font-semibold leading-6">Review checklist</h3>
+            <p className="text-xs leading-[18px] text-muted">
+              {completed}/{REVIEW_CHECKS.length} complete
+            </p>
+          </div>
+          <div className="flex flex-col gap-3">
+            {REVIEW_CHECKS.map((label, index) => (
+              <Checkbox
+                key={label}
+                checked={checks[index] ?? false}
+                onChange={(value) => setChecks((current) => current.map((entry, i) => (i === index ? value : entry)))}
+                label={label}
+              />
+            ))}
+          </div>
+          <p id="approval-hint" className="text-xs leading-[18px] text-muted">
+            {missing.length
+              ? `Cannot approve yet. Missing: ${missing.map((document) => document.label).join(", ")}.`
+              : "Complete all three checks to approve this merchant."}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="form" variant="brand" disabled={!canApprove || busy} aria-describedby="approval-hint" onClick={onApprove}>
+              Approve merchant
+            </Button>
+            <Button size="form" variant="secondary" disabled={busy} onClick={onRequest}>
+              Request changes
+            </Button>
+            <Button size="form" variant="danger" disabled={busy} onClick={onReject}>
+              Reject
+            </Button>
+          </div>
+        </>
+      ) : null}
+
+      {item.status === "changes_requested" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="form" variant="secondary" disabled={busy} onClick={onResendLink}>
+            {busy ? "Sending..." : "Send a new link"}
+          </Button>
+          <Button size="form" variant="danger" disabled={busy} onClick={onReject}>
+            Reject
+          </Button>
+        </div>
+      ) : null}
+
+      {item.status === "approved" || item.status === "suspended" ? (
+        <div>
+          <Button size="form" variant="secondary" disabled={busy} onClick={onResend}>
+            {busy ? "Sending..." : "Resend approval email"}
+          </Button>
+        </div>
+      ) : null}
+
+      {item.erasePending ? (
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-xs leading-[18px] text-muted">Some submitted data has not been removed yet.</p>
+          <Button size="form" variant="danger" disabled={busy} onClick={onFinishErase}>
+            {busy ? "Removing..." : "Finish removing data"}
+          </Button>
+        </div>
       ) : null}
     </Surface>
   );
@@ -320,40 +431,57 @@ function EvidencePanel({
 
 const bannerTones = {
   pending: "bg-mist text-muted",
+  changes_requested: "bg-info-bg text-info",
   overdue: "bg-warn-bg text-warn-fg",
   approved: "bg-wash text-success",
-  changes_requested: "bg-info-bg text-info",
+  suspended: "bg-danger-bg text-danger-dark",
   rejected: "bg-danger-bg text-danger-dark",
 } as const;
 
-function DecisionBanner({ submission }: { submission: Submission }) {
-  const { status, note = [] } = submission;
-  const tone = status === "pending" ? (isOverdue(submission) ? "overdue" : "pending") : status;
-  const waiting = daysWaiting(submission);
+function ChangeRequestSummary({ item, now }: { item: ReviewItem; now: string }) {
+  const request = item.changeRequest;
+  if (!request) return <p>Waiting for the applicant to upload documents.</p>;
+  const expired = Date.parse(request.expiresAt) <= Date.parse(now);
+  return (
+    <>
+      <p>Waiting for the applicant to upload: {request.documents.join(", ")}.</p>
+      {request.note ? <p className="break-words">Message: {request.note}</p> : null}
+      <p>
+        {expired ? "The link expired on " : "The link works until "}
+        {formatReviewDate(request.expiresAt)}.
+      </p>
+    </>
+  );
+}
+
+function DecisionBanner({ item, now }: { item: ReviewItem; now: string }) {
+  const late = isOverdue(item, now);
+  const tone = item.status === "pending" && late ? "overdue" : item.status;
+  const decided = [item.decidedAt ? formatReviewDate(item.decidedAt) : null, item.decidedBy ? `by ${item.decidedBy}` : null]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div className={cn("flex items-start gap-[10px] rounded-lg p-3 text-xs leading-[18px]", bannerTones[tone])}>
-      <Icon name="alert" className="mt-px size-[18px]" />
-      {status === "pending" ? (
-        <p>
-          {isOverdue(submission)
-            ? `Waiting ${waiting} days. Past the ${REVIEW_TARGET_DAYS}-day review target.`
-            : `Waiting ${waiting} days. Within the ${REVIEW_TARGET_DAYS}-day review target.`}
-        </p>
-      ) : status === "changes_requested" ? (
-        <div className="flex flex-col gap-0.5">
-          <p>Changes requested</p>
-          <ul className="flex flex-col gap-0.5">
-            {note.map((line) => (
-              <li key={line}>• {line}</li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <p>
-          {statusLabels[status]} — {note.join(" ") || "Decision recorded."}
-        </p>
-      )}
+      <Icon name="alert" className="mt-px size-[18px] shrink-0" />
+      <div className="flex min-w-0 flex-col gap-0.5">
+        {item.status === "changes_requested" ? (
+          <ChangeRequestSummary item={item} now={now} />
+        ) : item.status === "pending" ? (
+          <p>
+            {item.resubmittedAt ? `Resubmitted ${formatReviewDate(item.resubmittedAt)}. ` : ""}Waiting:{" "}
+            {formatWaiting(daysWaiting(item.waitingSince, now))}.{" "}
+            {late ? `Past the ${REVIEW_TARGET_DAYS}-day review target.` : `Within the ${REVIEW_TARGET_DAYS}-day review target.`}
+          </p>
+        ) : (
+          <p>
+            {statusLabels[item.status]}
+            {item.status === "suspended" ? " after approval" : ""} {decided}
+          </p>
+        )}
+        {item.reason ? <p className="break-words">Reason: {item.reason}</p> : null}
+        {item.status === "rejected" && item.emailSent === false ? <p>The applicant has not received the rejection email.</p> : null}
+      </div>
     </div>
   );
 }

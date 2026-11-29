@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Checkbox } from "@/components/admin/primitives";
 import { DatePicker } from "@/components/ui/date-picker";
 import { inputClasses } from "@/components/ui/input";
 import { SelectField } from "@/components/ui/select-field";
@@ -9,6 +8,7 @@ import { allTargets, blockTypes, defaultShift } from "./availability-data";
 import type { Resource, StaffSchedule, TimeBlock } from "./availability-data";
 import { AvailabilityConfirmation, AvailabilityDialog, DialogButtons, FormError, labelClass } from "./availability-ui";
 import { TimeField } from "./time-field";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const everyone = { value: allTargets, label: "All staff and resources" };
 
@@ -95,7 +95,7 @@ export function TimeOffEditor({ block, initialStaffId, staff, resources, onClose
             onChange={(endDate) => setDraft({ ...draft, endDate })} />
         </div>
       </div>
-      <Checkbox label="All day" tone="brand" className="min-h-10" checked={draft.allDay} onChange={(allDay) => setDraft({ ...draft, allDay })} />
+      <Checkbox label="All day" className="min-h-10" checked={draft.allDay} onChange={(allDay) => setDraft({ ...draft, allDay })} />
       {!draft.allDay && <div className="grid grid-cols-2 gap-4">
         {([["startTime", "Start time"], ["endTime", "End time"]] as const).map(([key, label]) => (
           <TimeField key={key} id={`availability-block-${key}`} label={label} value={draft[key]}

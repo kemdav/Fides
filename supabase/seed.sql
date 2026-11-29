@@ -207,6 +207,11 @@ full_name = EXCLUDED.full_name,
 role = EXCLUDED.role,
 tenant_id = EXCLUDED.tenant_id;
 
+-- local platform admin for /admin/login
+INSERT INTO public.platform_admins (user_id, display_name)
+VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'Fides Admin')
+ON CONFLICT (user_id) DO NOTHING;
+
 INSERT INTO public.tenant_memberships (tenant_id, profile_id, role)
 VALUES
 ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'owner'),
@@ -217,9 +222,7 @@ ON CONFLICT (tenant_id, profile_id) DO UPDATE SET
 role = EXCLUDED.role;
 
 -- 5. Approved Account Application
-INSERT INTO public.subscription_plans (code, name, price_php, staff_limit, is_active)
-VALUES ('staff-qa', 'Staff QA', 1299, 10, FALSE)
-ON CONFLICT (code) DO UPDATE SET staff_limit = EXCLUDED.staff_limit, is_active = EXCLUDED.is_active;
+-- the demo business is on the Business tier
 
 INSERT INTO public.account_applications (
 id,
@@ -247,7 +250,7 @@ VALUES (
 'owner@bellavita.com',
 '+63 917 555 0143',
 'approved',
-'staff-qa',
+'business',
 NOW(),
 NOW(),
 NOW(),

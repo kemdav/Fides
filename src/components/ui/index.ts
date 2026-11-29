@@ -3,6 +3,8 @@ export { CheckIcon } from "./check-icon";
 export type { CheckIconTone } from "./check-icon";
 export type { ButtonProps, ButtonSize, ButtonVariant } from "./button";
 
+export { Checkbox } from "./checkbox";
+export type { CheckboxProps } from "./checkbox";
 export { Input, inputClasses } from "./input";
 export type { InputProps } from "./input";
 

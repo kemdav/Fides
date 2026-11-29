@@ -7,7 +7,7 @@ How to read this:
 
 - **Severity:** `P1` fix before launch · `P2` fix soon, risk or friction grows · `P3` cleanup, do when you touch the area.
 - **Effort:** `S` under half a day · `M` one to two days · `L` several days or one per feature.
-- Counts were measured on the `CPG-134-restore-admin-frontend` branch. Re-measure with the commands in [section 12](#12-how-to-re-measure).
+- Counts were measured on the `CPG-134-restore-admin-frontend` branch. Re-measure with the commands in [section 11](#11-how-to-re-measure).
 
 ## Status at a glance
 
@@ -15,7 +15,7 @@ How to read this:
 | --- | --- |
 | `npm run typecheck` | Clean (with `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride` on) |
 | `npm run lint` | 0 errors, 0 warnings, and now type-aware: no floating or misused promises, no unnecessary assertions, no non-null `!`, no `any`, no `@ts-ignore`, `import type` enforced |
-| `npm test` | 21 passing (all in `date-utils`) |
+| `npm test` | 71 passing. `npm run test:db`: 28 passing against the local database |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run typecheck:strict` (adds `noUncheckedIndexedAccess`) | 130 errors, tracked in issue T1 |
 
@@ -42,7 +42,7 @@ Full target in [ARCHITECTURE](ARCHITECTURE.md). Open items:
 | --- | --- | --- | --- | --- |
 | A1 | Actions mix input parsing, tenant checks, rules and Supabase queries. 35 exported actions in 5 large files. | `customers.ts` 1,305 lines, `website-settings.ts` 609, `walk-ins.ts` 498, `appointments.ts` 465, `booking-settings.ts` 331 | P2 | L (per feature) |
 | A2 | The same tenant check exists 4 times: shared `lib/merchant/access.ts` (appointments, walk-ins) plus inline copies in `customers.ts` (`resolveOperationalAccess`), `booking-settings.ts` (`resolveTenantAccess`) and `website-settings.ts` (`authenticateOwner`). | See left | P1 | M |
-| A3 | Three result conventions: `{ success }` (~89 uses), `{ ok }` (password reset), custom state objects (login, contact, admin login). | `actions/*` | P2 | M |
+| A3 | Three result conventions (admin now uses `lib/result.ts`, the target shape): `{ success }` (~89 uses), `{ ok }` (password reset), custom state objects (login, contact, admin login). | `actions/*` | P2 | M |
 | A4 | Validation missing for appointments and walk-ins actions (zod exists for auth, registration, customers, booking settings, website settings). | `actions/appointments.ts`, `actions/walk-ins.ts` | P1 | M |
 | A5 | Pages and one client component talk to Supabase directly: 11 `page.tsx` files, and `walk-ins-view.tsx` creates the browser client. | `(site)/[slug]/dashboard/**`, legacy `/dashboard/**`, `tenant-dashboard` | P2 | M |
 | A6 | Feature code is spread across `lib/merchant`, `lib/storefront`, `lib/admin`, `lib/applications`, `lib/validations` and `components/*`. | `src/lib/**` | P3 | L |
@@ -58,18 +58,22 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | ID | Issue | Sev | Effort | Notes |
 | --- | --- | --- | --- | --- |
 | S1 | The old Gmail app password is still in git history. | P1 | S | Revoke it in the Google account (history rewrite is optional). |
-| S2 | Admin accounts have no password reset and no MFA. "Forgot password" on `/admin/login` is design only, and the Figma MFA and "unauthorized role" states are not wired. | P2 | M | Needs a product decision (email reset for local accounts vs moving admins to Supabase auth). |
-| S3 | RLS and RPC guards are not covered by automated tests. | P1 | M | Add SQL or script tests: tenant A cannot read/write tenant B; `anon` cannot execute the guarded RPCs. |
+| S8 | **The hosted database does not have the admin migrations yet.** The access hotfix (`20261126140000`) was applied by hand and verified on 2026-11-28, but is not recorded in the hosted migration history, and the data has not been checked for earlier misuse. | P1 | S | Release steps in [SECURITY](SECURITY.md). Before that, run `supabase migration repair --status applied 20261126140000` and look for unexpected admin profiles, tenant moves and edited applications. |
+| S9 | An owner can still set any amount on a reactivation invoice they create. | P2 | S | Generate invoices only on the server (AD4). |
+| S10 | A test account script with an email and password was committed under `supabase/snippets/`. It is untracked now but stays in git history. Change that password anywhere the account exists. | P1 | S | |
+| S11 | A suspended owner gets a not-found page for the whole dashboard, so they cannot reach billing to pay or ask for reactivation. | P2 | M | Show a suspended notice and keep the subscription page open. AD2. |
+| S2 | Admin accounts have no password reset screen and no MFA. "Forgot password" on `/admin/login` is design only, and the Figma MFA and "unauthorized role" states are not wired. | P2 | M | Both are available now that admins use Supabase Auth. AD7. |
+| S3 | RLS and grant checks cover admin access and the main client write paths (`npm run test:db`). Tenant A versus tenant B reads and the walk-in RPC guards are still untested. | P2 | M | Extend `scripts/tests/`. |
 | S4 | The in-memory rate-limit fallback is per process during a Redis outage. | P2 | S | Production startup requires `REDIS_URL`. Monitor Redis availability so an outage does not extend per-process fallback. |
 | S5 | `GET /api/tenant/website-settings` and the storefront services route use the service-role client for public reads. Intentional, but each should be reviewed for exactly the columns returned. | P3 | S | |
 | S6 | Contact forms (global and storefront) send mail or insert rows with no spam challenge beyond the honeypot and rate limit. | P3 | S | Consider a captcha if abuse appears. |
-| S7 | `ADMIN_SESSION_SECRET` and `ADMIN_ACCOUNTS` must be set per environment. Missing `ADMIN_ACCOUNTS` silently disables admin login. | P2 | S | Fail loudly on startup in production. |
+| S7 | The Tenants, Subscription tiers and Activity log screens, and most of the Overview, still show sample data. | P1 | L | AD2, AD3, AD6. |
 
 ## 4. Testing
 
 | ID | Issue | Sev | Effort |
 | --- | --- | --- | --- |
-| Q1 | Only `date-utils` has tests (21). No tests for services, schemas, guards or actions. | P1 | L (grows with the migration) |
+| Q1 | Few unit tests: dates, admin action guard and plan catalog. Most services, schemas and merchant actions have none. | P1 | L (grows with the migration) |
 | Q2 | No end-to-end tests. Smoke checks (logins, dialogs, 390px overflow) were run by hand with throwaway scripts that are not in the repo. | P2 | M (Playwright against a preview build, commit the scripts) |
 | Q3 | These flows were not exercised by automation and need a manual or e2e check: admin "Approve" verification dialog, assign-slot modal (needs a waiting-list entry), appointment cancel dialog on a phone, registration steps 3 to 6, password reset end to end. | P2 | M |
 
@@ -97,7 +101,6 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | F6 | `book-settings` icon is a Solar notebook plus gear composed by hand (no single Solar icon). `shield` is only partly Solar. | `admin/icon-data.ts` | P3 | S |
 | F7 | `loading.tsx` exists only for the merchant dashboard and admin. Other data pages, including storefront pages, have none. | `src/app/**` | P3 | S |
 | F8 | Accessibility pass not done: keyboard order in dialogs with nested dropdowns, screen reader labels on icon-only buttons, colour contrast on `subtle` text over tinted cards. | whole app | P2 | M |
-| F10 | Admin approval surfaces missing industry licenses on pending applications. Applicants who submitted while those documents were deferred still need a way to add them to an existing application. | `src/lib/applications/service.ts` | P2 | M |
 | F9 | Add Business Verification under Website / Account Settings. Group deferred documents under Invoicing & BIR Tax Exports (ATP/PTU, service invoices, registered books), Public Storefront & Online Payouts (address proof, barangay clearance, community tax certificate, zoning clearance, fire safety certificate), and Staff Health & Regulated Services (LGU health cards, pathogen and sterilization training). Apply each group's requirements when enabling the associated capability. | `src/lib/registration/document-requirements.ts` | P2 | L |
 
 ## 7. Documentation and process
@@ -109,34 +112,27 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | D3 | No `CONTRIBUTING.md` (branching, commit style, PR checklist). `AGENTS.md` has the rules for agents. | P2 | S |
 | D4 | No architecture decision records (ADRs). Start with "single Next.js app on Supabase, no separate backend". | P3 | S |
 
-## 8. Suggested order of work
+## 8. Admin portal still to build
+
+The foundations are in place (admin sign-in, guard, one plan catalog, transactional decisions). Order of work:
+
+| ID | Still to build | Sev | Effort |
+| --- | --- | --- | --- |
+| AD1 | Verification leftovers: "request changes" covers documents only (applicants cannot correct business details), and the queue lists only the latest 100 decisions. | P3 | M |
+| AD2 | Tenants: real list with filters and pages, detail page (owner, plan, usage, invoices, history), suspend and reactivate single and bulk, change plan. | P1 | L |
+| AD3 | Tiers: create, edit and archive tiers and features; merchant billing accepts more than the three built-in codes; enforce tier limits on the merchant side. Do not add a fourth tier before this. | P2 | L |
+| AD4 | Billing: payment proof review, renewal and overdue invoices, scheduled plan changes, cancellations, trial expiry. | P1 | L |
+| AD5 | Scheduler, admin notification bell, merchant email for every decision with retry. | P2 | M |
+| AD6 | Overview metrics and activity log with filters and CSV export. | P2 | M |
+| AD7 | Admin profile, password reset and MFA, support inbox, global search. | P2 | M |
+
+## 9. Suggested order of work
 
 1. **Safety net first (P1):** O1 CI, Q1/S3 tests around the tenant guard and RLS, S1 revoke the old secret, O3 error tracking.
 2. **Pilot migration:** `appointments` and `walk-ins` into `features/` with T5/A4 schemas, A2 the single guard, A3 one result type ([ARCHITECTURE section 9](ARCHITECTURE.md)).
 3. **Type root cause:** T3 regenerate database types, then T2/T4 remove casts feature by feature.
 4. **Next features:** customers, booking settings, website settings (A1, A5, A9).
 5. **Hardening:** T1 `noUncheckedIndexedAccess`, S2 admin reset/MFA, Q2 e2e, F8 accessibility.
-
-## 9. Fixed recently (for context)
-
-The Payments dashboard read now runs through a server-only service and queries after the shared tenant guard. Registration, invitation, and storefront entry points use the shared Redis limiter. Production validates Redis configuration at startup.
-
-Local databases initialized from the legacy numbered migrations can also lack the Payments dashboard columns. Applying the existing `20261124192400_payments_module.sql` migration restores payment details, appointment balances, and the VAT setting.
-
-Removed bottom-right success toasts from catalog, appointment, and walk-in actions. Existing confirmation dialogs and error messages still provide feedback.
-
-Local databases initialized from the legacy numbered migrations can lack the catalog columns needed by Services. The existing `20261122141500_service_management.sql` migration restores the Services, Packages, and Add-ons columns without a database reset.
-
-Staff invitation screens display the invited email as text and use the tenant’s website palette. Workspace sign-in uses the palette when the workspace is included in the link.
-
-The tenant QR check-in placeholder moved from the sidebar to the booking toolbar on Overview and Appointments. The camera starts automatically and manual entry is available below the preview. QR check-in uses the same Appointment Details dialog as the appointment table, with a Back action to return to code entry.
-
-Accent-filled controls and featured KPI cards on tenant pages use the main website color for foregrounds when configured.
-
-Unauthenticated account-request API removed; tenant checks added to walk-in and appointment-status actions; walk-in RPC guard
-(`assert_tenant_operator`, migration `rpc_tenant_guard`); rate limiting with Redis; admin accounts moved to hashed env config; patched `next`, `zod`,
-`nodemailer`; shared `Modal`, `Button`, field and icon components; token-based colours and shadows; 404, error and loading pages;
-all lint warnings; type-aware lint rules and three extra compiler flags enabled.
 
 ## 10. Rules for working through this list
 
@@ -145,11 +141,7 @@ all lint warnings; type-aware lint rules and three extra compiler flags enabled.
 - Update this file in the same PR (remove the row or change its numbers).
 - Do not add new `any`, casts or direct Supabase calls while you are in there. The linter blocks most of it.
 
-## 11. Owners
-
-Assign an owner per row in the project board, not in this file, so it does not go stale.
-
-## 12. How to re-measure
+## 11. How to re-measure
 
 ```bash
 npm run typecheck          # compiler (strict + the 3 extra flags)
@@ -164,3 +156,7 @@ grep -rn "eslint-disable" src                                            # T8
 grep -rlE "\.from\(" src/app --include=page.tsx                          # A5
 find src -name "*.ts" -o -name "*.tsx" | xargs wc -l | sort -nr | head   # A9
 ```
+
+## 12. Owners
+
+Assign an owner per row in the project board, not in this file, so it does not go stale.

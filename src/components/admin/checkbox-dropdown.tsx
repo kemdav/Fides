@@ -4,6 +4,7 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { fieldOutlineClasses } from "@/components/admin/fields";
 import { Icon } from "@/components/admin/icon";
 import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type CheckboxDropdownOption = { id: string; name: string; description?: string };
 
@@ -111,14 +112,19 @@ export function CheckboxDropdown({
           {options.map((option) => {
             const checked = value.includes(option.id);
             return (
-              <label key={option.id} className="flex cursor-pointer items-start gap-3 rounded-md px-2 py-2 hover:bg-mist">
-                <input type="checkbox" checked={checked} className="mt-1 size-4 shrink-0 accent-burnt"
-                  onChange={() => checked ? remove(option.id) : onChange([...value, option.id])} />
-                <span className="min-w-0">
-                  <span className="block break-words text-sm text-ink">{option.name}</span>
-                  {option.description && <span className="block text-xs text-muted">{option.description}</span>}
-                </span>
-              </label>
+              <Checkbox
+                key={option.id}
+                align="start"
+                checked={checked}
+                onChange={() => (checked ? remove(option.id) : onChange([...value, option.id]))}
+                className="w-full gap-3 rounded-md px-2 py-2 hover:bg-mist"
+                label={
+                  <span className="min-w-0">
+                    <span className="block break-words text-sm text-ink">{option.name}</span>
+                    {option.description && <span className="block text-xs text-muted">{option.description}</span>}
+                  </span>
+                }
+              />
             );
           })}
         </fieldset>

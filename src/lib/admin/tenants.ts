@@ -1,5 +1,8 @@
 import { defaultTiers } from "./tiers";
-import { DAY_MS, SAMPLE_TODAY } from "./verification";
+
+/** the sample screens pretend today is oct 9 so day counts stay stable */
+const SAMPLE_TODAY = new Date("2026-10-09T00:00:00");
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type TenantAccess = "active" | "suspended";
 

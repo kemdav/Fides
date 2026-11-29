@@ -9,21 +9,20 @@ import { OverviewQueue } from "@/components/admin/overview/overview-queue";
 import { RecentDecisions } from "@/components/admin/overview/recent-decisions";
 import { UserDistribution } from "@/components/admin/overview/user-distribution";
 import { PageContent, PageHeading } from "@/components/admin/primitives";
-import { isOverdue, sampleSubmissions } from "@/lib/admin/verification";
+import { isOverdue } from "@/features/verification/model";
+import { loadReviewQueue } from "@/features/verification/service";
+import { requireAdminPortal } from "@/lib/admin/access";
 import { buttonClasses } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Platform overview",
 };
 
-/**
- * Platform Administrator Portal (`/admin`).
- *
- * Gated by middleware / proxy for users with role === 'admin'.
- */
-export default function AdminPage() {
-  const pending = sampleSubmissions.filter((item) => item.status === "pending");
-  const overdue = pending.filter(isOverdue).length;
+export default async function AdminPage() {
+  await requireAdminPortal();
+  const queue = await loadReviewQueue();
+  const pending = queue.items.filter((item) => item.status === "pending");
+  const overdue = pending.filter((item) => isOverdue(item, queue.now)).length;
 
   return (
     <TenantsProvider>
@@ -48,7 +47,6 @@ export default function AdminPage() {
           caption="Open verification"
           captionArrow
           icon="verified"
-          progress={65}
           badge={overdue > 0 ? <OverdueBadge count={overdue} /> : undefined}
         />
         <TenantMetricCards />
@@ -60,7 +58,7 @@ export default function AdminPage() {
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1016fr)_minmax(0,568fr)]">
-        <OverviewQueue />
+        <OverviewQueue data={queue} />
         <div className="flex flex-col gap-5">
           <RecentDecisions />
           <AccountFollowUp />
