@@ -578,3 +578,38 @@
     min-height: 2.75rem;
   }
 }
+
+/* long dialogs: a slim scrollbar without arrows that stays clear of the rounded corners */
+@supports selector(::-webkit-scrollbar) {
+  dialog,
+  dialog * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  dialog::-webkit-scrollbar,
+  dialog ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  dialog::-webkit-scrollbar-button,
+  dialog ::-webkit-scrollbar-button {
+    display: none;
+  }
+  dialog::-webkit-scrollbar-track,
+  dialog ::-webkit-scrollbar-track {
+    background: transparent;
+    margin-block: 10px;
+  }
+  dialog::-webkit-scrollbar-thumb,
+  dialog ::-webkit-scrollbar-thumb {
+    background: var(--color-line);
+    background-clip: padding-box;
+    border: 2px solid transparent;
+    border-radius: 999px;
+  }
+}
+@supports not selector(::-webkit-scrollbar) {
+  dialog * {
+    scrollbar-width: thin;
+  }
+}

@@ -15,7 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 export const DIALOG_TITLE_ID = "admin-dialog-title";
 
 export const dialogSurface =
-  "max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[10px] bg-white shadow-card [scrollbar-width:thin]";
+  "max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[10px] bg-white shadow-card";
 
 export function ConfirmationCard({
   icon,

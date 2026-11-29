@@ -74,6 +74,8 @@ colour could not be read as text. Previews use `brandPalette`.
 
 ## Cards and modals
 
+- Dialog scrollbars are styled once in `globals.css`. Do not add `scrollbar-width` classes inside a dialog: they bring back the system scrollbar.
+
 - `MetricCard` (`src/components/admin/metric-card.tsx`) is used by admin and merchant pages. Labels and captions wrap on small screens.
 - `Modal` (`src/components/ui/modal.tsx`) is the dialog. `AdminModal` wraps it.
 
