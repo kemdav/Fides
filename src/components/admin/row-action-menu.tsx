@@ -4,13 +4,12 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
-export interface RowActionMenuItem {
+export type RowActionMenuItem = {
   label: string;
-  onClick: () => void;
   tone?: "default" | "danger" | "primary" | "warning" | "success";
   dividerBefore?: boolean;
   disabled?: boolean;
-}
+} & ({ onClick: () => void; href?: never } | { href: string; onClick?: never });
 
 const menuTones: Record<NonNullable<RowActionMenuItem["tone"]>, string> = {
   default: "text-ink hover:bg-mist",
@@ -44,7 +43,7 @@ export function RowActionMenu({ label, isOpen, onClose, anchorEl, items }: RowAc
     menu.style.top = Math.max(8, top) + "px";
     menu.style.left = Math.max(8, left) + "px";
     menu.style.visibility = "visible";
-    menu.querySelector("button")?.focus({ preventScroll: true });
+    menu.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true });
   }, [isOpen, anchorEl, visibleItems.length]);
 
   React.useEffect(() => {
@@ -79,9 +78,9 @@ export function RowActionMenu({ label, isOpen, onClose, anchorEl, items }: RowAc
       return;
     }
 
-    const buttons = Array.from(event.currentTarget.querySelectorAll("button"));
-    const current = buttons.indexOf(event.target as HTMLButtonElement);
-    const last = buttons.length - 1;
+    const options = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]"));
+    const current = options.findIndex((option) => option === event.target);
+    const last = options.length - 1;
     let next: number;
     switch (event.key) {
       case "ArrowDown": next = current === last ? 0 : current + 1; break;
@@ -91,7 +90,7 @@ export function RowActionMenu({ label, isOpen, onClose, anchorEl, items }: RowAc
       default: return;
     }
     event.preventDefault();
-    buttons[next]?.focus({ preventScroll: true });
+    options[next]?.focus({ preventScroll: true });
   };
 
   return createPortal(
@@ -102,25 +101,37 @@ export function RowActionMenu({ label, isOpen, onClose, anchorEl, items }: RowAc
       onKeyDown={handleKeyDown}
       className="invisible fixed z-50 w-44 rounded-[10px] border border-hairline bg-white py-1 shadow-lg"
     >
-      {visibleItems.map((item) => (
-        <button
-          key={item.label}
-          type="button"
-          role="menuitem"
-          tabIndex={-1}
-          onClick={() => {
-            closeToAnchor();
-            item.onClick();
-          }}
-          className={cn(
-            "w-full px-4 py-2 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-burnt/40",
-            menuTones[item.tone ?? "default"],
-            item.dividerBefore && "mt-1 border-t border-hairline",
-          )}
-        >
-          {item.label}
-        </button>
-      ))}
+      {visibleItems.map((item) => {
+        const className = cn(
+          "w-full px-4 py-2 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-burnt/40",
+          menuTones[item.tone ?? "default"],
+          item.dividerBefore && "mt-1 border-t border-hairline",
+        );
+
+        if (item.href !== undefined) {
+          return (
+            <a key={item.label} href={item.href} role="menuitem" tabIndex={-1} onClick={closeToAnchor} className={cn("block", className)}>
+              {item.label}
+            </a>
+          );
+        }
+
+        return (
+          <button
+            key={item.label}
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            onClick={() => {
+              closeToAnchor();
+              item.onClick();
+            }}
+            className={className}
+          >
+            {item.label}
+          </button>
+        );
+      })}
     </div>,
     document.body,
   );

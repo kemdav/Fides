@@ -1,5 +1,11 @@
 /* solar icon set (cc by 4.0): https://icon-sets.iconify.design/solar/ */
 export const iconBodies: Record<string, { regular: string; fill?: string }> = {
+  letter: {
+    regular: '<g fill="none" stroke="currentColor" style="stroke-width:var(--icon-stroke,1.5)"><path d="M2 12c0-3.771 0-5.657 1.172-6.828S6.229 4 10 4h4c3.771 0 5.657 0 6.828 1.172S22 8.229 22 12s0 5.657-1.172 6.828S17.771 20 14 20h-4c-3.771 0-5.657 0-6.828-1.172S2 15.771 2 12Z"/><path stroke-linecap="round" d="m6 8l2.159 1.8c1.837 1.53 2.755 2.295 3.841 2.295s2.005-.765 3.841-2.296L18 8"/></g>',
+  },
+  logout: {
+    regular: '<g fill="none" stroke="currentColor" stroke-linecap="round" style="stroke-width:var(--icon-stroke,1.5)"><path d="M9.00195 7C9.01406 4.82497 9.11051 3.64706 9.87889 2.87868C10.7576 2 12.1718 2 15.0002 2L16.0002 2C18.8286 2 20.2429 2 21.1215 2.87868C22.0002 3.75736 22.0002 5.17157 22.0002 8L22.0002 16C22.0002 18.8284 22.0002 20.2426 21.1215 21.1213C20.2429 22 18.8286 22 16.0002 22H15.0002C12.1718 22 10.7576 22 9.87889 21.1213C9.11051 20.3529 9.01406 19.175 9.00195 17"/><path stroke-linejoin="round" d="M15 12L2 12M5.5 15L2 12L5.5 9"/></g>',
+  },
   gallery: {
     regular: '<g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width:var(--icon-stroke,1.5)"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 4-4a2 2 0 0 1 2.8 0l2.2 2.2 3.4-3.4a2 2 0 0 1 2.8 0l3.6 3.6"/></g>',
   },

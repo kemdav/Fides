@@ -1,5 +1,6 @@
 "use client";
 
+import type { JSX } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/admin/icon";
@@ -12,6 +13,10 @@ import {
 } from "@/lib/merchant/workspace-roles";
 import { merchantNameTypography } from "@/lib/brand-colors";
 import { MobileMenu } from "@/components/ui/mobile-menu";
+import { demoWorkspaceSlug } from "./inquiries/inquiry-fixtures";
+import { useInquiries } from "./inquiries/inquiry-state";
+import { MerchantSidebarLogout } from "./merchant-sidebar-logout";
+import { MerchantSidebarNotifications } from "./merchant-sidebar-notifications";
 
 interface MerchantSidebarProps {
   businessName?: string;
@@ -26,6 +31,7 @@ type NavigationItem = {
   icon: IconName;
   suffix?: string;
   access?: "operations" | "management";
+  workspace?: string;
 };
 
 const manageItems: NavigationItem[] = [
@@ -43,6 +49,7 @@ const manageItems: NavigationItem[] = [
     suffix: "/customers",
     access: "operations",
   },
+  { label: "Inquiries", icon: "letter", suffix: "/inquiries", workspace: demoWorkspaceSlug },
   {
     label: "Services",
     icon: "layers",
@@ -81,8 +88,11 @@ export function MerchantSidebar({
   userEmail,
   userRole,
   basePath = "",
-}: MerchantSidebarProps) {
+}: MerchantSidebarProps): JSX.Element {
   const pathname = usePathname();
+  const workspace = basePath.slice(1);
+  const inquiries = useInquiries(workspace);
+  const unreadInquiries = inquiries.filter(({ status }) => status === "Unread").length;
   const dashboardPath = `${basePath}/dashboard`;
   const accountPath = `${dashboardPath}/account`;
   const accountActive = pathname === accountPath;
@@ -90,9 +100,9 @@ export function MerchantSidebar({
   const role = workspaceRoleFromLabel(userRole);
   const managesTeam = role === "owner" || role === "admin";
   const visibleItems = manageItems.filter(
-    ({ access }) =>
-      !access ||
-      (access === "operations" ? canManageBookings(role) : managesTeam),
+    (item) =>
+      (!item.workspace || item.workspace === workspace) &&
+      (!item.access || (item.access === "operations" ? canManageBookings(role) : managesTeam)),
   );
 
   const renderItem = (item: NavigationItem, onNavigate?: () => void) => {
@@ -121,7 +131,7 @@ export function MerchantSidebar({
         aria-current={active ? "page" : undefined}
         onClick={onNavigate}
         className={cn(
-          "flex min-h-[clamp(32px,4.2vh,40px)] items-center gap-3 whitespace-nowrap rounded-[9px] px-3 py-1.5 text-sm font-semibold leading-[21px] transition-colors",
+          "flex min-h-[clamp(32px,4.2vh,40px)] items-center gap-3 whitespace-nowrap rounded-[9px] px-3 py-1.5 text-sm font-semibold leading-[21px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt",
           active ? "bg-sky/45 text-burnt" : "text-body hover:bg-mist",
         )}
       >
@@ -131,6 +141,11 @@ export function MerchantSidebar({
           className="size-5"
         />
         {item.label}
+        {item.suffix === "/inquiries" && unreadInquiries > 0 && (
+          <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-blush px-1.5 py-0.5 text-xs font-semibold text-burnt-dark">
+            {unreadInquiries}<span className="sr-only"> unread</span>
+          </span>
+        )}
       </Link>
     );
   };
@@ -155,26 +170,36 @@ export function MerchantSidebar({
   );
 
   const account = (onNavigate?: () => void) => (
-    <Link
-      href={accountPath}
-      onClick={onNavigate}
-      aria-current={accountActive ? "page" : undefined}
-      className={cn(
-        "flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
-        accountActive && "bg-sky/45",
-      )}
-    >
-      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-burnt text-sm font-semibold text-on-burnt">
-        {getInitials(displayName)}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-ink">{displayName}</span>
-        <span className="block truncate text-xs text-muted">
-          {role === "owner" ? "Business owner" : role ? staffRoleLabels[role] : "My account"}
-        </span>
-      </span>
-      <Icon name="chevron-down" className="size-3.5 -rotate-90 text-muted" />
-    </Link>
+    <div className="flex flex-col gap-1">
+      <MerchantSidebarNotifications
+        dashboardPath={dashboardPath}
+        workspace={workspace}
+        canViewPayments={canManageBookings(role)}
+        onNavigate={() => onNavigate?.()}
+      />
+      <div className="flex items-center gap-1">
+        <Link
+          href={accountPath}
+          onClick={onNavigate}
+          aria-current={accountActive ? "page" : undefined}
+          className={cn(
+            "flex min-w-0 flex-1 items-center gap-2.5 rounded-[9px] px-2 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
+            accountActive ? "bg-sky/45 text-burnt-dark" : "text-ink hover:bg-mist",
+          )}
+        >
+          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-burnt text-sm font-semibold text-on-burnt">
+            {getInitials(displayName)}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold">{displayName}</span>
+            <span className="block truncate text-xs text-muted">
+              {role === "owner" ? "Business owner" : role ? staffRoleLabels[role] : "My account"}
+            </span>
+          </span>
+        </Link>
+        <MerchantSidebarLogout workspace={workspace} />
+      </div>
+    </div>
   );
 
   return (
@@ -188,13 +213,12 @@ export function MerchantSidebar({
         )}
       </MobileMenu>
 
-      <aside className="sticky top-0 z-10 hidden h-dvh w-[248px] shrink-0 flex-col gap-[clamp(4px,1vh,12px)] overflow-y-auto border-r border-hairline bg-white p-4 lg:flex">
+      <aside className="sticky top-0 z-10 hidden h-dvh w-[248px] shrink-0 flex-col gap-[clamp(4px,1vh,12px)] overflow-hidden border-r border-hairline bg-white p-4 lg:flex">
         <div className="shrink-0 border-b border-hairline pb-4">
           <h1 className={cn(merchantNameTypography, "text-burnt")}>{businessName}</h1>
         </div>
-        {navigation()}
-        <div className="flex-1" />
-        <div className="shrink-0 border-t border-hairline pt-3">{account()}</div>
+        <div className="-mx-1 flex min-h-0 flex-col gap-[clamp(4px,1vh,12px)] overflow-y-auto overscroll-contain px-1">{navigation()}</div>
+        <div className="mt-auto shrink-0 border-t border-hairline pt-3">{account()}</div>
       </aside>
     </>
   );

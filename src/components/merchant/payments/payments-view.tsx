@@ -49,9 +49,12 @@ import type {
   RecordPaymentSuccessData,
   UnsettledAppointmentDTO,
 } from "@/types/payments";
+import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import type { WorkspaceRole } from "@/lib/merchant/workspace-roles";
 import { FilterButton } from "@/components/ui/filter-button";
 import { MetricGrid } from "@/components/ui/metric-grid";
+import { getDemoPayment } from "../merchant-notification-records";
+import { useDashboardDetailLink } from "../use-dashboard-detail-link";
 
 const ledgerTabs = [
   { id: "unsettled", label: "Unsettled appointments" },
@@ -143,8 +146,9 @@ export function PaymentsView({
   userRole = "owner",
   tenantId,
   slug,
-}: PaymentsViewProps) {
+}: PaymentsViewProps): React.JSX.Element {
   const router = useRouter();
+  const paymentLink = useDashboardDetailLink("payment");
 
   // Active Ledger Tab
   const [activeTab, setActiveTab] = React.useState<LedgerTab>("history");
@@ -218,6 +222,13 @@ export function PaymentsView({
   const [history, setHistory] = React.useState<PaymentRecordDTO[]>(
     initialData.paymentHistory,
   );
+  const demoPayment = canManageBookings(workspaceRoleFromLabel(userRole))
+    ? getDemoPayment(slug, paymentLink.recordId)
+    : undefined;
+  const linkedReceipt = paymentLink.recordId
+    ? demoPayment ?? history.find(({ id }) => id === paymentLink.recordId)
+    : undefined;
+  const receiptOpen = showReceiptModal || Boolean(linkedReceipt);
   const [unsettled, setUnsettled] = React.useState<UnsettledAppointmentDTO[]>(
     initialData.unsettledAppointments,
   );
@@ -649,7 +660,7 @@ export function PaymentsView({
       <div
         className={cn(
           "flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden",
-          showReceiptModal && "print:hidden",
+          receiptOpen && !demoPayment && "print:hidden",
         )}
       >
         <MerchantSidebar
@@ -980,9 +991,13 @@ export function PaymentsView({
 
       {/* Modal 5: Payment Receipt / Details Modal */}
       <PaymentReceiptModal
-        isOpen={showReceiptModal}
-        onClose={() => setShowReceiptModal(false)}
-        record={receiptRecord}
+        isOpen={receiptOpen}
+        onClose={() => {
+          setShowReceiptModal(false);
+          if (linkedReceipt) paymentLink.close();
+        }}
+        record={linkedReceipt ?? receiptRecord}
+        demo={Boolean(demoPayment)}
         userRole={userRole}
         onTriggerVoid={(rec) => {
           setVoidingRecord(rec);
