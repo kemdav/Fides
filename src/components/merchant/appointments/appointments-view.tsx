@@ -4,6 +4,8 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { MerchantSidebar } from "../merchant-sidebar";
+import { getDemoBooking } from "../merchant-notification-records";
+import { useDashboardDetailLink } from "../use-dashboard-detail-link";
 import { AppointmentDetailsModal } from "@/components/merchant/overview/appointment-details-modal";
 import { Icon } from "@/components/admin/icon";
 import { MetricCard } from "@/components/admin/metric-card";
@@ -198,8 +200,9 @@ export function AppointmentsView({
   basePath = "",
   services,
   staff,
-}: AppointmentsViewProps) {
+}: AppointmentsViewProps): React.JSX.Element {
   const router = useRouter();
+  const bookingLink = useDashboardDetailLink("booking");
   const canManage = canManageBookings(workspaceRoleFromLabel(userRole));
   const [items, setItems] = React.useState<AppointmentItem[]>(initialItems);
   const [prevInitialItems, setPrevInitialItems] =
@@ -219,6 +222,11 @@ export function AppointmentsView({
     () => new Date(),
   );
   const [selectedAppointmentId, setSelectedAppointmentId] = React.useState<string | null>(null);
+  const demoBooking = getDemoBooking(basePath.slice(1), bookingLink.recordId);
+  const linkedBooking = canManage && bookingLink.recordId
+    ? items.find(({ id }) => id === bookingLink.recordId)
+    : undefined;
+  const detailAppointmentId = demoBooking?.id ?? linkedBooking?.id ?? selectedAppointmentId;
   const [cancelTarget, setCancelTarget] =
     React.useState<AppointmentItem | null>(null);
   const [isNewBookingOpen, setIsNewBookingOpen] = React.useState(false);
@@ -1311,10 +1319,18 @@ export function AppointmentsView({
       </div>
 
       {/* ── Appointment detail popover (from calendar click) ───────────────── */}
-      {canManage && tenantId && selectedAppointmentId && (
-        <AppointmentDetailsModal key={selectedAppointmentId} tenantId={tenantId} appointmentId={selectedAppointmentId}
-          onClose={() => setSelectedAppointmentId(null)}
-          onUpdated={() => router.refresh()} />
+      {(canManage || demoBooking) && tenantId && detailAppointmentId && (
+        <AppointmentDetailsModal
+          key={detailAppointmentId}
+          tenantId={tenantId}
+          appointmentId={detailAppointmentId}
+          demoDetails={demoBooking}
+          onClose={() => {
+            setSelectedAppointmentId(null);
+            if (demoBooking || linkedBooking) bookingLink.close();
+          }}
+          onUpdated={() => router.refresh()}
+        />
       )}
 
       {popoverItem && (

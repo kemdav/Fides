@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
+import type { JSX } from "react";
 import { loadAppointmentDetailsAction, rescheduleAppointmentAction, updateAppointmentStatusAction } from "@/app/actions/appointments";
 import { Icon } from "@/components/admin/icon";
 import { AppointmentCheckInCode } from "@/components/merchant/appointments/appointment-check-in-code";
@@ -11,7 +12,7 @@ import { DatePicker, SelectField, type SelectOption } from "@/components/ui";
 import { Modal } from "@/components/ui/modal";
 import { getInitials } from "@/lib/utils";
 
-type AppointmentDetails = NonNullable<Awaited<ReturnType<typeof loadAppointmentDetailsAction>>>;
+export type AppointmentDetails = NonNullable<Awaited<ReturnType<typeof loadAppointmentDetailsAction>>>;
 const pesos = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", minimumFractionDigits: 0 });
 
 function timeLabel(value: string): string {
@@ -29,14 +30,16 @@ function timeOptionsFor(current: string): SelectOption[] {
   return current && !quarterHours.some((option) => option.value === current) ? [...quarterHours, { value: current, label: timeLabel(current) }].sort((a, b) => a.value.localeCompare(b.value)) : quarterHours;
 }
 
-export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUpdated, checkInFlow }: {
+export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUpdated, checkInFlow, demoDetails }: {
   tenantId: string;
   appointmentId: string;
   onClose: () => void;
   onUpdated: () => void;
   checkInFlow?: { onBack: () => void; onCheckedIn: () => void };
-}) {
-  const [details, setDetails] = useState<AppointmentDetails | null>();
+  demoDetails?: AppointmentDetails;
+}): JSX.Element {
+  const [loadedDetails, setDetails] = useState<AppointmentDetails | null>();
+  const details = demoDetails ?? loadedDetails;
   const [mode, setMode] = useState<"details" | "cancel" | "reschedule">("details");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -46,13 +49,14 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
   const [success, setSuccess] = useState<StaffSuccessDetails | null>(null);
 
   useEffect(() => {
+    if (demoDetails) return;
     let current = true;
     loadAppointmentDetailsAction(tenantId, appointmentId).then(
       (result) => { if (current) setDetails(result); },
       () => { if (current) setDetails(null); },
     );
     return () => { current = false; };
-  }, [tenantId, appointmentId, retry]);
+  }, [tenantId, appointmentId, retry, demoDetails]);
 
   const timezone = details?.timezone ?? "Asia/Manila";
   const dateKey = new Intl.DateTimeFormat("sv-SE", { timeZone: timezone, dateStyle: "short" });
@@ -71,7 +75,7 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
     : status === "checked_in" || status === "in_service" ? "info" : status === "cancelled" ? "danger" : "neutral";
 
   async function submit(nextStatus?: "Check In" | "Confirmed" | "Cancelled") {
-    if (busy || !details) return;
+    if (busy || !details || demoDetails) return;
     setBusy(true);
     setError("");
     try {
@@ -138,7 +142,8 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
               {details && <StatusPill tone={statusTone}>{statusText}</StatusPill>}
             </div>
             {mode === "reschedule" && <p className="mt-1 text-sm text-muted">Choose a new date or time for this appointment.</p>}
-            {details && mode !== "reschedule" && <p className="mt-1 text-sm text-muted">
+            {demoDetails && <p className="mt-1 text-sm text-muted">Sample booking</p>}
+            {details && !demoDetails && mode !== "reschedule" && <p className="mt-1 text-sm text-muted">
               {details.id.slice(0, 8).toUpperCase()} · {details.source === "walk_in" ? "Walk-in booking" : details.source === "phone" ? "Phone booking" : "Online booking"}
             </p>}
           </div>
@@ -179,7 +184,7 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
                   </div>
                 ))}
               </dl>}
-              {status === "confirmed" && mode === "details" && !checkInFlow && (
+              {status === "confirmed" && mode === "details" && !checkInFlow && !demoDetails && (
                 <AppointmentCheckInCode code={details.id} />
               )}
               {mode === "cancel" && <p className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">Cancel this appointment for {details.customerName}?</p>}
@@ -208,24 +213,30 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
         </div>
 
         <footer className="mt-2 flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-hairline px-4 py-4 sm:px-6">
-          {checkInFlow && mode === "details" && (
-            <Button variant="secondary" size="xs" disabled={busy} onClick={checkInFlow.onBack}>Back</Button>
-          )}
-          {details && mode === "details" && (
+          {demoDetails ? (
+            <Button variant="secondary" size="md" onClick={onClose}>Close</Button>
+          ) : (
             <>
-              {canCancel && <Button variant="danger" size="xs" className="order-last w-full sm:order-none sm:mr-auto sm:w-auto" disabled={busy} onClick={() => changeMode("cancel")}>Cancel Appointment</Button>}
-              {canReschedule && <Button variant="secondary" size="xs" disabled={busy} onClick={() => changeMode("reschedule")}>Reschedule</Button>}
-              {status === "confirmed" && (
-                <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Check In")}>
-                  {checkInFlow ? "Confirm Check In" : "Check In"}
-                </Button>
+              {checkInFlow && mode === "details" && (
+                <Button variant="secondary" size="xs" disabled={busy} onClick={checkInFlow.onBack}>Back</Button>
               )}
-              {status === "pending_approval" && <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Confirmed")}>Confirm</Button>}
+              {details && mode === "details" && (
+                <>
+                  {canCancel && <Button variant="danger" size="xs" className="order-last w-full sm:order-none sm:mr-auto sm:w-auto" disabled={busy} onClick={() => changeMode("cancel")}>Cancel Appointment</Button>}
+                  {canReschedule && <Button variant="secondary" size="xs" disabled={busy} onClick={() => changeMode("reschedule")}>Reschedule</Button>}
+                  {status === "confirmed" && (
+                    <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Check In")}>
+                      {checkInFlow ? "Confirm Check In" : "Check In"}
+                    </Button>
+                  )}
+                  {status === "pending_approval" && <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Confirmed")}>Confirm</Button>}
+                </>
+              )}
+              {mode !== "details" && <Button variant="secondary" size="xs" disabled={busy} onClick={() => changeMode("details")}>Back</Button>}
+              {mode === "cancel" && <Button variant="danger" size="xs" disabled={busy} onClick={() => void submit("Cancelled")}>Confirm cancellation</Button>}
+              {mode === "reschedule" && <Button variant="brand" size="dialog" type="submit" disabled={busy || !canSaveSchedule}>{busy ? "Saving…" : "Save schedule"}</Button>}
             </>
           )}
-          {mode !== "details" && <Button variant="secondary" size="xs" disabled={busy} onClick={() => changeMode("details")}>Back</Button>}
-          {mode === "cancel" && <Button variant="danger" size="xs" disabled={busy} onClick={() => void submit("Cancelled")}>Confirm cancellation</Button>}
-          {mode === "reschedule" && <Button variant="brand" size="dialog" type="submit" disabled={busy || !canSaveSchedule}>{busy ? "Saving…" : "Save schedule"}</Button>}
         </footer>
       </form>
     </Modal>
