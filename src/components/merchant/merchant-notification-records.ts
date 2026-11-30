@@ -5,7 +5,9 @@ import type { DashboardDetailKind } from "@/lib/merchant/dashboard-detail-links"
 import { calculateVatSplit, formatDateManila } from "@/lib/payments";
 import type { PaymentRecordDTO } from "@/types/payments";
 
-export const demoWorkspaceSlug = "bella-vita";
+import { demoWorkspaceSlug, newStorefrontInquiry } from "./inquiries/inquiry-fixtures";
+
+export { demoWorkspaceSlug };
 
 export type WorkspaceNotification = {
   id: string;
@@ -110,6 +112,16 @@ const recordedPayment: PaymentRecordDTO = {
 };
 
 export const demoNotifications: readonly WorkspaceNotification[] = [
+  {
+    id: "storefront-inquiry",
+    title: "New Storefront Inquiry",
+    description: `${newStorefrontInquiry.sender} asked about ${newStorefrontInquiry.subject.toLowerCase()}`,
+    timestamp: newStorefrontInquiry.receivedAt,
+    kind: "inquiry",
+    recordId: newStorefrontInquiry.id,
+    icon: "letter",
+    unread: true,
+  },
   {
     id: "online-booking",
     title: "New Online Booking",

@@ -102,7 +102,7 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | F7 | `loading.tsx` exists only for the merchant dashboard and admin. Other data pages, including storefront pages, have none. | `src/app/**` | P3 | S |
 | F8 | Accessibility pass not done: keyboard order in dialogs with nested dropdowns, screen reader labels on icon-only buttons, colour contrast on `subtle` text over tinted cards. The merchant sidebar footer has accessible names and focus states for its new controls, and its notification transitions respect reduced motion. | whole app | P2 | M |
 | F9 | Add Business Verification under Website / Account Settings. Group deferred documents under Invoicing & BIR Tax Exports (ATP/PTU, service invoices, registered books), Public Storefront & Online Payouts (address proof, barangay clearance, community tax certificate, zoning clearance, fire safety certificate), and Staff Health & Regulated Services (LGU health cards, pathogen and sterilization training). Apply each group's requirements when enabling the associated capability. | `src/lib/registration/document-requirements.ts` | P2 | L |
-| F10 | Notification detail links currently use sample data in Bella Vita. The shared URL pattern supports `openInquiry` once the Inquiries inbox (CPG-224) is available. | `src/components/merchant/merchant-notification-records.ts` | P3 | S |
+| F10 | Bella Vita notification detail links use sample data. The Inquiries inbox (CPG-224) opens the matching fixture via `openInquiry` and stores status and notes in the browser session. Live storefront inquiries and notifications are pending integration. | `src/components/merchant/merchant-notification-records.ts` | P3 | S |
 
 ## 7. Documentation and process
 

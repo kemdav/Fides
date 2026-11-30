@@ -13,6 +13,8 @@ import {
   type WorkspaceRole,
 } from "@/lib/merchant/workspace-roles";
 import { merchantNameTypography } from "@/lib/brand-colors";
+import { demoWorkspaceSlug } from "./inquiries/inquiry-fixtures";
+import { useInquiries } from "./inquiries/inquiry-state";
 import { MerchantSidebarLogout } from "./merchant-sidebar-logout";
 import { MerchantSidebarNotifications } from "./merchant-sidebar-notifications";
 
@@ -29,6 +31,7 @@ type NavigationItem = {
   icon: IconName;
   suffix?: string;
   access?: "operations" | "management";
+  workspace?: string;
 };
 
 const manageItems: NavigationItem[] = [
@@ -46,6 +49,7 @@ const manageItems: NavigationItem[] = [
     suffix: "/customers",
     access: "operations",
   },
+  { label: "Inquiries", icon: "letter", suffix: "/inquiries", workspace: demoWorkspaceSlug },
   {
     label: "Services",
     icon: "layers",
@@ -88,6 +92,8 @@ export function MerchantSidebar({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const workspace = basePath.slice(1);
+  const inquiries = useInquiries(workspace);
+  const unreadInquiries = inquiries.filter(({ status }) => status === "Unread").length;
   const dashboardPath = `${basePath}/dashboard`;
   const accountPath = `${dashboardPath}/account`;
   const accountActive = pathname === accountPath;
@@ -95,9 +101,9 @@ export function MerchantSidebar({
   const role = workspaceRoleFromLabel(userRole);
   const managesTeam = role === "owner" || role === "admin";
   const visibleItems = manageItems.filter(
-    ({ access }) =>
-      !access ||
-      (access === "operations" ? canManageBookings(role) : managesTeam),
+    (item) =>
+      (!item.workspace || item.workspace === workspace) &&
+      (!item.access || (item.access === "operations" ? canManageBookings(role) : managesTeam)),
   );
 
   const renderItem = (item: NavigationItem) => {
@@ -126,7 +132,7 @@ export function MerchantSidebar({
         aria-current={active ? "page" : undefined}
         onClick={() => setMobileOpen(false)}
         className={cn(
-          "flex min-h-[clamp(32px,4.2vh,40px)] items-center gap-3 whitespace-nowrap rounded-[9px] px-3 py-1.5 text-sm font-semibold leading-[21px] transition-colors",
+          "flex min-h-[clamp(32px,4.2vh,40px)] items-center gap-3 whitespace-nowrap rounded-[9px] px-3 py-1.5 text-sm font-semibold leading-[21px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt",
           active ? "bg-sky/45 text-burnt" : "text-body hover:bg-mist",
         )}
       >
@@ -136,6 +142,11 @@ export function MerchantSidebar({
           className="size-5"
         />
         {item.label}
+        {item.suffix === "/inquiries" && unreadInquiries > 0 && (
+          <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-blush px-1.5 py-0.5 text-xs font-semibold text-burnt-dark">
+            {unreadInquiries}<span className="sr-only"> unread</span>
+          </span>
+        )}
       </Link>
     );
   };

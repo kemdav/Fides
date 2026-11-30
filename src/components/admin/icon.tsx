@@ -33,6 +33,7 @@ export type IconName =
   | "globe"
   | "grid"
   | "layers"
+  | "letter"
   | "list"
   | "lock"
   | "logout"
