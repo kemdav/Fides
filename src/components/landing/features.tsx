@@ -3,7 +3,7 @@ import { SectionHeading } from "./section-heading";
 
 export const features: FeatureItem[] = [
   {
-    title: "Branded Business Website",
+    title: "Branded business website",
     description:
       "Give your business a professional online presence where customers can discover and book your services.",
     icon: {
@@ -13,7 +13,7 @@ export const features: FeatureItem[] = [
     },
   },
   {
-    title: "Online Booking & AI Chatbot",
+    title: "Online booking & AI chatbot",
     description:
       "Let customers book anytime with 24/7 AI assistance to answer questions and guide them through the booking process.",
     icon: {
@@ -23,7 +23,7 @@ export const features: FeatureItem[] = [
     },
   },
   {
-    title: "Appointment Management",
+    title: "Appointment management",
     description: "Manage online bookings, walk-ins, and other appointments from one calendar.",
     icon: {
       src: "/images/landing/feature-appointments.svg",
@@ -32,7 +32,7 @@ export const features: FeatureItem[] = [
     },
   },
   {
-    title: "Staff Management",
+    title: "Staff management",
     description: "Keep track of staff schedules, availability, assignments, and permissions.",
     icon: {
       src: "/images/landing/feature-staff.svg",
@@ -41,7 +41,7 @@ export const features: FeatureItem[] = [
     },
   },
   {
-    title: "Secure Customer Management",
+    title: "Secure customer management",
     description:
       "Protect customer information while keeping profiles and appointment history organized and accessible.",
     icon: {
@@ -51,7 +51,7 @@ export const features: FeatureItem[] = [
     },
   },
   {
-    title: "BIR-Ready Reports",
+    title: "BIR-ready reports",
     description:
       "Generate organized business reports to simplify recordkeeping and support tax preparation.",
     icon: {
@@ -67,7 +67,7 @@ export function Features() {
   return (
     <section id="features" className="scroll-mt-16 bg-powder lg:scroll-mt-[88px]">
       <FeatureStack items={features}>
-        <SectionHeading reveal title="Everything You Need to Run Your Business">
+        <SectionHeading reveal title="Everything you need to run your business">
           From accepting bookings to managing your daily operations, Fides keeps
           your business organized in one place.
         </SectionHeading>

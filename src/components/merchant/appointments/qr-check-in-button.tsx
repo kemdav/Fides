@@ -118,7 +118,7 @@ export function QrCheckInButton({
         }}
       >
         <Icon name="qr-code" className="size-5" />
-        QR Check In
+        QR check in
       </Button>
       {open && step === "confirm" && appointmentId ? (
         <AppointmentDetailsModal
@@ -140,7 +140,7 @@ export function QrCheckInButton({
             <h2 id={errorTitleId} className="font-display text-2xl text-ink">Couldn’t check in</h2>
             <p className="text-sm text-muted">{error}</p>
             <div className="flex justify-end pt-1">
-              <Button variant="brand" size="dialog" onClick={() => setError("")}>Back to Check In</Button>
+              <Button variant="brand" size="dialog" onClick={() => setError("")}>Back to check in</Button>
             </div>
           </div>
         </Modal>
@@ -159,7 +159,7 @@ export function QrCheckInButton({
                 id={titleId}
                 className="font-display text-[26px] leading-[34px] text-ink"
               >
-                QR Check In
+                QR check in
               </h2>
               {step === "code" && (
                 <p className="mt-1 text-xs text-muted">
@@ -195,7 +195,7 @@ export function QrCheckInButton({
                   role="status"
                   className="rounded-lg bg-success/10 p-3 text-sm text-ink"
                 >
-                  QR code scanned. Click Verify Code to continue.
+                  QR code scanned. Click Verify code to continue.
                 </p>
               )}
               {cameraMode === "scanning" && (
@@ -231,7 +231,7 @@ export function QrCheckInButton({
                   disabled={pending}
                 />
                 <p id={hintId} className="text-sm text-muted">
-                  You can find the full code in Appointment Details.
+                  You can find the full code in Appointment details.
                 </p>
               </div>
               <div className="flex justify-end">
@@ -241,7 +241,7 @@ export function QrCheckInButton({
                   size="form"
                   disabled={pending || !code.trim()}
                 >
-                  Verify Code
+                  Verify code
                 </Button>
               </div>
             </form>

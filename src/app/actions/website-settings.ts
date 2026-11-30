@@ -15,6 +15,9 @@ import {
   MAX_FILE_SIZES,
 } from "@/lib/validations/website-settings";
 import type { WebsiteSettingsData } from "@/components/merchant/website-settings/types";
+import { hasPlanFeature } from "@/features/plans/limits";
+
+const CUSTOM_DOMAIN_NOT_IN_PLAN = "A custom domain is not part of your plan. Change plan under Subscription to use one.";
 
 export type ActionResult<T = unknown> =
   | { success: true; message: string; data?: T; isDemo?: boolean }
@@ -377,6 +380,14 @@ export async function publishWebsiteSettingsAction(
     }
   }
 
+  // a domain already connected stays. only a new or different one needs the plan feature
+  if (valid.customDomain) {
+    const { data: current } = await supabase.from("tenant_settings").select("custom_domain").eq("tenant_id", auth.tenantId).maybeSingle();
+    if (current?.custom_domain !== valid.customDomain && !(await hasPlanFeature(auth.tenantId, "custom_domain_qr"))) {
+      return { success: false, error: CUSTOM_DOMAIN_NOT_IN_PLAN };
+    }
+  }
+
   // 1. Commit live identity and branding to public.tenants
   const { error: tenantError } = await supabase
     .from("tenants")
@@ -619,6 +630,9 @@ export async function checkCustomDomainDnsAction(
       };
     }
     return { success: false, error: auth.error };
+  }
+  if (!(await hasPlanFeature(auth.tenantId, "custom_domain_qr"))) {
+    return { success: false, error: CUSTOM_DOMAIN_NOT_IN_PLAN };
   }
 
   const supabase = await createClient();

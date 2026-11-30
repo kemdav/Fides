@@ -268,6 +268,19 @@ approved_at = NOW(),
 decided_at = NOW(),
 tenant_id = '11111111-1111-4111-8111-111111111111';
 
+-- the business and owner details every real registration has, which the admin lists read
+INSERT INTO public.application_businesses (
+application_id, business_name, business_type, established_year, street_address, city, province, zip_code
+)
+SELECT id, 'Bella Vita Studio', 'Salon', 2019, '24 Mango Avenue', 'Cebu City', 'Cebu', '6000'
+FROM public.account_applications WHERE reference_code = 'FID-1001'
+ON CONFLICT (application_id) DO NOTHING;
+
+INSERT INTO public.application_identities (application_id, owner_legal_name, date_of_birth, id_type)
+SELECT id, 'Maria Santos', DATE '1990-03-12', 'passport'
+FROM public.account_applications WHERE reference_code = 'FID-1001'
+ON CONFLICT (application_id) DO NOTHING;
+
 -- 6. Tenant Settings
 INSERT INTO public.tenant_settings (
 tenant_id,

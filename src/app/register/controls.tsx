@@ -206,7 +206,7 @@ export function DocumentCard({
           className="mt-auto flex h-14 w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-outline/50 bg-white text-base font-semibold text-muted transition-colors group-hover:border-burnt group-hover:bg-burnt group-hover:text-white focus-visible:border-burnt focus-visible:bg-burnt focus-visible:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
         >
           <Icon name="upload" className="size-5" />
-          Upload File
+          Upload file
         </button>
       )}
 
@@ -266,7 +266,7 @@ export function IdUpload({
               aria-describedby={message ? errorId : undefined} data-invalid={message ? "true" : undefined}
               className={cn("flex min-h-[220px] w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-white p-4 text-sm text-muted hover:border-burnt hover:bg-burnt/5",
                 message ? "border-danger" : "border-outline", focusClasses)}>
-              <span className="rounded-full bg-burnt px-4 py-2 font-semibold text-white">Choose File</span>
+              <span className="rounded-full bg-burnt px-4 py-2 font-semibold text-on-burnt">Choose file</span>
               <span>PDF, JPG or PNG &middot; max {FILE_LIMITS.identityDocumentBytes / (1024 * 1024)} MB</span>
             </button>
           )}

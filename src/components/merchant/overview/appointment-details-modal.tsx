@@ -137,7 +137,7 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h2 id="appointment-details-title" className="font-display text-2xl leading-tight sm:text-[30px]">
-                {mode === "reschedule" ? "Reschedule appointment" : mode === "cancel" ? "Cancel appointment" : "Appointment Details"}
+                {mode === "reschedule" ? "Reschedule appointment" : mode === "cancel" ? "Cancel appointment" : "Appointment details"}
               </h2>
               {details && <StatusPill tone={statusTone}>{statusText}</StatusPill>}
             </div>
@@ -222,11 +222,11 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
               )}
               {details && mode === "details" && (
                 <>
-                  {canCancel && <Button variant="danger" size="xs" className="order-last w-full sm:order-none sm:mr-auto sm:w-auto" disabled={busy} onClick={() => changeMode("cancel")}>Cancel Appointment</Button>}
+                  {canCancel && <Button variant="danger" size="xs" className="order-last w-full sm:order-none sm:mr-auto sm:w-auto" disabled={busy} onClick={() => changeMode("cancel")}>Cancel appointment</Button>}
                   {canReschedule && <Button variant="secondary" size="xs" disabled={busy} onClick={() => changeMode("reschedule")}>Reschedule</Button>}
                   {status === "confirmed" && (
                     <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Check In")}>
-                      {checkInFlow ? "Confirm Check In" : "Check In"}
+                      {checkInFlow ? "Confirm check in" : "Check in"}
                     </Button>
                   )}
                   {status === "pending_approval" && <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Confirmed")}>Confirm</Button>}

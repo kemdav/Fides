@@ -3,6 +3,13 @@
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { loadInvoicePage, loadLatestUnpaidInvoice } from "@/features/billing/invoices";
+import { logError } from "@/lib/log";
+import { countAppointmentsThisMonth } from "@/features/plans/limits";
+import type { Paged } from "@/lib/paging";
+import { fail, ok, type ActionResult } from "@/lib/result";
+import { z } from "zod";
 import {
   ALLOWED_RECEIPT_MIME_TYPES,
   MAX_RECEIPT_FILE_BYTES,
@@ -15,11 +22,7 @@ import {
   tenantActionSchema,
 } from "@/lib/validations/subscription";
 import type {
-  InvoiceKind,
-  InvoiceStatus,
-  PaymentSubmissionStatus,
   SubscriptionInvoice,
-  SubscriptionPaymentSubmission,
   SubscriptionTierCode,
   SubscriptionTierOption,
   SubscriptionWorkspaceData,
@@ -29,6 +32,8 @@ import type {
 export type SubscriptionActionResult<T = unknown> =
   | { success: true; message: string; data?: T }
   | { success: false; error: string; fieldErrors?: Record<string, string> };
+
+const invoicePageInput = z.strictObject({ tenantId: z.guid(), page: z.number().int().min(1).max(100000) });
 
 interface ResolvedAccess {
   userId: string;
@@ -49,6 +54,7 @@ interface RawTierRow {
   price_cents: number;
   billing_interval: "month" | "year";
   sort_order: number;
+  active: boolean;
 }
 
 interface RawTierFeatureRow {
@@ -56,40 +62,6 @@ interface RawTierFeatureRow {
   feature_key: string;
   enabled: boolean;
   limit_value: number | null;
-}
-
-interface RawInvoiceRow {
-  id: string;
-  invoice_number: string;
-  invoice_kind: InvoiceKind;
-  tier_name: string;
-  billing_period_start: string;
-  billing_period_end: string;
-  issued_at: string;
-  due_at: string;
-  paid_at: string | null;
-  subtotal_cents: number;
-  vat_cents: number;
-  total_cents: number;
-  amount_paid_cents: number;
-  status: InvoiceStatus;
-  billed_to_name: string;
-  billed_to_address: string;
-  billed_to_tin: string | null;
-  billed_to_branch: string | null;
-  billed_to_email: string;
-}
-
-interface RawPaymentSubmissionRow {
-  id: string;
-  invoice_id: string;
-  bank_transfer_reference: string;
-  transfer_date: string;
-  amount_cents: number;
-  receipt_storage_path: string | null;
-  receipt_file_name: string | null;
-  status: PaymentSubmissionStatus;
-  submitted_at: string;
 }
 
 function asUntypedClient(
@@ -154,10 +126,11 @@ function mapTierOptions(
       priceCents: tier.price_cents,
       billingInterval: tier.billing_interval,
       sortOrder: tier.sort_order,
+      active: tier.active,
       limits: {
-        staffAccounts: f?.get("staff_accounts")?.limit_value ?? 15,
-        branches: f?.get("branches")?.limit_value ?? 1,
-        appointmentsPerMonth: f?.get("appointments_per_month")?.limit_value ?? 1000,
+        staffAccounts: f?.get("staff_accounts")?.limit_value ?? null,
+        branches: f?.get("branches")?.limit_value ?? null,
+        appointmentsPerMonth: f?.get("appointments_per_month")?.limit_value ?? null,
       },
       features: {
         bookingWebsite: Boolean(f?.get("booking_website")?.enabled ?? true),
@@ -273,23 +246,16 @@ function revalidateSubscriptionPaths(slug: string) {
 async function computeUsageMetrics(
   client: SupabaseClient,
   tenantId: string,
-  periodStart: string,
-  periodEnd: string,
   addOnBranches: number
 ) {
-  const [staffCountRes, apptCountRes] = await Promise.all([
+  const [staffCountRes, appointmentsThisMonth] = await Promise.all([
     client
       .from("staff_members")
       .select("id", { count: "exact", head: true })
       .eq("tenant_id", tenantId)
       .eq("active", true),
-    client
-      .from("appointments")
-      .select("id", { count: "exact", head: true })
-      .eq("tenant_id", tenantId)
-      .gte("starts_at", periodStart)
-      .lte("starts_at", periodEnd)
-      .neq("status", "cancelled"),
+    // the same count the online booking limit uses
+    countAppointmentsThisMonth(tenantId),
   ]);
 
   let pendingInvitationsCount = 0;
@@ -298,7 +264,9 @@ async function computeUsageMetrics(
       .from("staff_invitations")
       .select("id", { count: "exact", head: true })
       .eq("tenant_id", tenantId)
-      .eq("status", "pending");
+      .is("accepted_at", null)
+      .is("cancelled_at", null)
+      .gt("expires_at", new Date().toISOString());
     if (!inviteRes.error && typeof inviteRes.count === "number") {
       pendingInvitationsCount = inviteRes.count;
     }
@@ -309,7 +277,7 @@ async function computeUsageMetrics(
   const activeStaffCount = staffCountRes.count ?? 0;
   const totalStaffSeatsUsed = activeStaffCount + pendingInvitationsCount;
   const branchesCount = Math.max(1, 1 + addOnBranches);
-  const appointmentsThisPeriod = apptCountRes.count ?? 0;
+  const appointmentsThisPeriod = appointmentsThisMonth;
 
   return {
     activeStaffCount,
@@ -336,14 +304,14 @@ export async function getSubscriptionWorkspaceAction(
     p_tenant_id: access.tenantId,
   });
 
-  const [tiersRes, featuresRes, subRes, billingRes, invoicesRes, submissionsRes] =
+  const plansClient: SupabaseClient = createAdminClient();
+  const [tiersRes, featuresRes, subRes, billingRes, invoicePage, unpaidInvoice] =
     await Promise.all([
-      client
+      plansClient
         .from("subscription_tiers")
-        .select("id, code, name, price_cents, billing_interval, sort_order")
-        .eq("active", true)
-        .order("sort_order", { ascending: true }),
-      client
+        .select("id, code, name, price_cents, billing_interval, sort_order, active")
+        .order("price_cents", { ascending: true }),
+      plansClient
         .from("tier_features")
         .select("tier_id, feature_key, enabled, limit_value"),
       client
@@ -362,20 +330,8 @@ export async function getSubscriptionWorkspaceAction(
         )
         .eq("tenant_id", access.tenantId)
         .maybeSingle(),
-      client
-        .from("subscription_invoices")
-        .select(
-          "id, invoice_number, invoice_kind, tier_name, billing_period_start, billing_period_end, issued_at, due_at, paid_at, subtotal_cents, vat_cents, total_cents, amount_paid_cents, status, billed_to_name, billed_to_address, billed_to_tin, billed_to_branch, billed_to_email"
-        )
-        .eq("tenant_id", access.tenantId)
-        .order("issued_at", { ascending: false }),
-      client
-        .from("subscription_payment_submissions")
-        .select(
-          "id, invoice_id, bank_transfer_reference, transfer_date, amount_cents, receipt_storage_path, receipt_file_name, status, submitted_at"
-        )
-        .eq("tenant_id", access.tenantId)
-        .order("submitted_at", { ascending: false }),
+      loadInvoicePage(supabase, access.tenantId, 1),
+      loadLatestUnpaidInvoice(supabase, access.tenantId),
     ]);
 
   if (tiersRes.error || !tiersRes.data) {
@@ -385,12 +341,15 @@ export async function getSubscriptionWorkspaceAction(
     return { success: false, error: "Could not load your active subscription." };
   }
 
-  const tiers = mapTierOptions(
-    tiersRes.data,
-    (featuresRes.data ?? [])
-  );
   const subRow = subRes.data;
-  const currentTier = tiers.find((t) => t.id === subRow.tier_id) ?? tiers[1] ?? tiers[0];
+  // offered plans, plus the ones this business is on or moving to even if archived
+  const tiers = mapTierOptions(tiersRes.data, featuresRes.data ?? []).filter(
+    (t) => t.active || t.id === subRow.tier_id || t.id === subRow.scheduled_tier_id
+  );
+  const currentTier = tiers.find((t) => t.id === subRow.tier_id);
+  if (!currentTier) {
+    return { success: false, error: "Could not load your plan." };
+  }
   const scheduledTier = subRow.scheduled_tier_id
     ? tiers.find((t) => t.id === subRow.scheduled_tier_id) ?? null
     : null;
@@ -403,13 +362,7 @@ export async function getSubscriptionWorkspaceAction(
     subRow.current_period_end ??
     new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0, 23, 59, 59)).toISOString();
 
-  const usage = await computeUsageMetrics(
-    client,
-    access.tenantId,
-    periodStart,
-    periodEnd,
-    subRow.add_on_branches ?? 0
-  );
+  const usage = await computeUsageMetrics(client, access.tenantId, subRow.add_on_branches ?? 0);
 
   const billingRow = billingRes.data;
   const billingProfile: TenantBillingProfile = {
@@ -426,49 +379,6 @@ export async function getSubscriptionWorkspaceAction(
     branchCode: billingRow?.branch_code ?? "000",
     updatedAt: billingRow?.updated_at ?? null,
   };
-
-  const latestSubmissionByInvoice = new Map<string, SubscriptionPaymentSubmission>();
-  for (const row of (submissionsRes.data ?? []) as RawPaymentSubmissionRow[]) {
-    if (!latestSubmissionByInvoice.has(row.invoice_id)) {
-      latestSubmissionByInvoice.set(row.invoice_id, {
-        id: row.id,
-        invoiceId: row.invoice_id,
-        bankTransferReference: row.bank_transfer_reference,
-        transferDate: row.transfer_date,
-        amountCents: row.amount_cents,
-        receiptStoragePath: row.receipt_storage_path,
-        receiptFileName: row.receipt_file_name,
-        status: row.status,
-        submittedAt: row.submitted_at,
-      });
-    }
-  }
-
-  const invoices: SubscriptionInvoice[] = ((invoicesRes.data ?? []) as RawInvoiceRow[]).map(
-    (inv) => ({
-      id: inv.id,
-      invoiceNumber: inv.invoice_number,
-      invoiceKind: inv.invoice_kind,
-      tierName: inv.tier_name,
-      billingPeriodStart: inv.billing_period_start,
-      billingPeriodEnd: inv.billing_period_end,
-      issuedAt: inv.issued_at,
-      dueAt: inv.due_at,
-      paidAt: inv.paid_at,
-      subtotalCents: inv.subtotal_cents,
-      vatCents: inv.vat_cents,
-      totalCents: inv.total_cents,
-      amountPaidCents: inv.amount_paid_cents,
-      balanceDueCents: Math.max(0, inv.total_cents - inv.amount_paid_cents),
-      status: inv.status,
-      billedToName: inv.billed_to_name,
-      billedToAddress: inv.billed_to_address,
-      billedToTin: inv.billed_to_tin,
-      billedToBranch: inv.billed_to_branch,
-      billedToEmail: inv.billed_to_email,
-      latestPaymentSubmission: latestSubmissionByInvoice.get(inv.id) ?? null,
-    })
-  );
 
   return {
     success: true,
@@ -519,9 +429,24 @@ export async function getSubscriptionWorkspaceAction(
         province: billingProfile.province,
         postalCode: billingProfile.postalCode,
       },
-      invoices,
+      invoicePage,
+      latestInvoice: invoicePage.rows[0] ?? null,
+      latestUnpaidInvoice: unpaidInvoice ?? invoicePage.rows[0] ?? null,
     },
   };
+}
+
+export async function invoicePageAction(input: unknown): Promise<ActionResult<Paged<SubscriptionInvoice>>> {
+  const parsed = invoicePageInput.safeParse(input);
+  if (!parsed.success) return fail("VALIDATION", "Choose a page of invoices.");
+  try {
+    const resolved = await resolveTenantAccess(parsed.data.tenantId);
+    if (!resolved.success) return fail("FORBIDDEN", resolved.error);
+    return ok(await loadInvoicePage(resolved.supabase, resolved.access.tenantId, parsed.data.page));
+  } catch (error) {
+    logError("billing.invoices", error);
+    return fail("INTERNAL", "Invoices could not be loaded.");
+  }
 }
 
 export async function schedulePlanChangeAction(input: {
@@ -546,19 +471,19 @@ export async function schedulePlanChangeAction(input: {
 
   const { subscription, tiers, usage } = workspace.data;
   const targetTier = tiers.find((t) => t.code === parsed.data.targetTierCode);
-  if (!targetTier) {
+  if (!targetTier || !targetTier.active) {
     return { success: false, error: "Selected plan is not available." };
   }
   if (targetTier.id === subscription.tierId) {
     return { success: false, error: "You are already on this plan." };
   }
-  if (usage.totalStaffSeatsUsed > targetTier.limits.staffAccounts) {
+  if (targetTier.limits.staffAccounts !== null && usage.totalStaffSeatsUsed > targetTier.limits.staffAccounts) {
     return {
       success: false,
       error: `Your ${usage.totalStaffSeatsUsed} staff accounts exceed ${targetTier.name}'s ${targetTier.limits.staffAccounts}-seat limit. Reduce usage before downgrading.`,
     };
   }
-  if (usage.branchesCount > targetTier.limits.branches) {
+  if (targetTier.limits.branches !== null && usage.branchesCount > targetTier.limits.branches) {
     return {
       success: false,
       error: `Your ${usage.branchesCount} branches exceed ${targetTier.name}'s ${targetTier.limits.branches}-branch limit.`,

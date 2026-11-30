@@ -14,7 +14,7 @@ export function Pricing({ plans }: { plans: readonly PublicPlan[] }) {
       className="scroll-mt-16 bg-burnt/10 px-4 py-12 text-ink sm:px-8 lg:scroll-mt-[88px] lg:px-[78px] lg:py-[100px]"
     >
       <div className="mx-auto max-w-[1286px]">
-        <SectionHeading reveal title="Find the Right Plan for Your Business">
+        <SectionHeading reveal title="Find the right plan for your business">
           Whether you&apos;re just starting out or growing your business, Fides has a
           plan to support your next step.
         </SectionHeading>

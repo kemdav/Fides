@@ -82,7 +82,7 @@ export function StorefrontAboutPage({
                 className: "mt-6",
               })}
             >
-              Book An Appointment
+              Book an appointment
             </Link>
           </AboutPageSection>
 
@@ -201,14 +201,14 @@ export function StorefrontAboutPage({
               Visit us
             </p>
             <h2 className="mt-3 font-display text-3xl leading-[1.1] text-ink sm:text-[32px]">
-              Location & Hours
+              Location & hours
             </h2>
             <div className="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {address && (
                 <div>
                   <span className="block h-px w-10 bg-burnt" />
                   <h3 className="mt-4 text-base font-semibold text-ink">
-                    Our Location
+                    Our location
                   </h3>
                   <p className="mt-3 text-sm/6 text-muted">{address}</p>
                   {phone && (
@@ -222,7 +222,7 @@ export function StorefrontAboutPage({
                 <div>
                   <span className="block h-px w-10 bg-burnt" />
                   <h3 className="mt-4 text-base font-semibold text-ink">
-                    Business Hours
+                    Business hours
                   </h3>
                   <div className="mt-3 space-y-1 text-sm/6 text-muted">
                     <p>
@@ -268,7 +268,7 @@ export function StorefrontAboutPage({
                 size: "lg",
               })}
             >
-              Contact Us
+              Contact us
             </Link>
             <Link
               href={bookHref}
@@ -277,7 +277,7 @@ export function StorefrontAboutPage({
                 size: "lg",
               })}
             >
-              Book An Appointment
+              Book an appointment
             </Link>
           </div>
         </div>

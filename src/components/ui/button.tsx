@@ -30,11 +30,11 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  xs: "h-9 rounded-md px-3 text-sm/5 font-semibold",
-  sm: "h-8 rounded-md px-3 text-sm font-medium",
-  md: "h-10 rounded-md px-4 text-sm font-medium",
+  xs: "h-9 max-md:h-11 rounded-md px-3 text-sm/5 font-semibold",
+  sm: "h-8 max-md:h-11 rounded-md px-3 text-sm font-medium",
+  md: "h-10 max-md:h-11 rounded-md px-4 text-sm font-medium",
   lg: "h-12 rounded-md px-6 text-base font-medium",
-  dialog: "h-[42px] rounded-md px-4 text-sm/5 font-semibold",
+  dialog: "h-[42px] max-md:h-11 rounded-md px-4 text-sm/5 font-semibold",
   form: "h-12 rounded-lg px-4 text-sm/6 font-semibold",
   formLg: "h-12 rounded-lg px-4 text-base/6 font-semibold",
   cta: "rounded-lg px-5 py-3 text-base/6 font-semibold",

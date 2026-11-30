@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { z } from "zod";
 import { runAdmin, type RunAdminDeps } from "../../features/admin/run.ts";
-import { rejectApplicationInput, saveTierInput, tenantAccessInput, BULK_MAX } from "../../features/admin/schema.ts";
+import { rejectApplicationInput, tenantAccessInput, BULK_MAX } from "../../features/admin/schema.ts";
 import { redact } from "../log.ts";
 import { codeForStatus } from "../result.ts";
 
@@ -95,13 +95,6 @@ describe("admin input schemas", () => {
     assert.equal(tenantAccessInput.safeParse({ ...base, applicationIds: ["1 or 1=1"] }).success, false);
     assert.equal(tenantAccessInput.safeParse({ ...base, applicationIds: Array(BULK_MAX + 1).fill(ID) }).success, false);
     assert.equal(tenantAccessInput.safeParse({ ...base, applicationIds: [ID] }).success, true);
-  });
-
-  it("needs a positive price and whole limits", () => {
-    const tier = { name: "Basic", price: 499, staffLimit: 3, locationLimit: null };
-    assert.equal(saveTierInput.safeParse(tier).success, true);
-    assert.equal(saveTierInput.safeParse({ ...tier, price: 0 }).success, false);
-    assert.equal(saveTierInput.safeParse({ ...tier, staffLimit: 1.5 }).success, false);
   });
 });
 

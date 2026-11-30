@@ -232,9 +232,9 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
           <div className="min-w-0 space-y-1 text-xs text-muted">
             <p role="status" className={saveError ? "font-semibold text-danger" : "flex items-center gap-1 font-semibold text-success"}>
               {!saveError && <Icon name={draft === savedDraft ? "check" : "clock"} className="size-3.5" />}
-              {saveError || (draft === savedDraft ? "Draft saved" : "Saving draft...")}
+              {saveError || (draft === savedDraft ? "Draft saved" : "Saving draft…")}
             </p>
-            <p className="hidden sm:block">You can change these details later in Website Settings.</p>
+            <p className="hidden sm:block">You can change these details later in Website settings.</p>
           </div>
           {step > 0 && (
             <div className="ml-auto flex flex-wrap items-center justify-end gap-2">

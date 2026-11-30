@@ -1,12 +1,36 @@
+"use client";
+
+import { Spinner } from "@/components/ui/spinner";
+import { useOptionalTenant } from "@/providers/tenant-provider";
+import { getInitials } from "@/lib/utils";
+
+/**
+ * Full page loading screen. Inside a business's pages it shows that business: its logo (or
+ * initials) and name, in its own colours. Everywhere else it shows Fides.
+ */
 export function PageLoading() {
+  const tenant = useOptionalTenant();
+
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-powder px-4" aria-busy="true">
-      <p className="font-display text-5xl leading-none text-burnt">Fides</p>
+    <main className="flex min-h-dvh w-full flex-col items-center justify-center gap-5 bg-powder px-4 text-center" aria-busy="true">
+      {tenant ? (
+        <>
+          {tenant.logo_url ? (
+            // logos live in public storage at unknown sizes, and this screen is on show only briefly
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={tenant.logo_url} alt="" className="size-20 rounded-2xl object-cover" />
+          ) : (
+            <span aria-hidden className="grid size-20 place-items-center rounded-2xl bg-burnt font-display text-3xl text-on-burnt">
+              {getInitials(tenant.businessName)}
+            </span>
+          )}
+          <p className="max-w-full break-words font-display text-3xl leading-tight text-burnt">{tenant.businessName}</p>
+        </>
+      ) : (
+        <p className="font-display text-5xl leading-none text-burnt">Fides</p>
+      )}
       <div role="status" className="flex items-center gap-3 text-base/6 font-semibold text-muted">
-        <svg viewBox="0 0 24 24" aria-hidden fill="none" className="size-5 animate-spin text-burnt">
-          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
-          <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-        </svg>
+        <Spinner className="text-burnt" />
         Loading…
       </div>
     </main>

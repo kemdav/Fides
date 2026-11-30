@@ -4,6 +4,7 @@ import { formatPeso } from "@/lib/payments";
 import { cn } from "@/lib/utils";
 import type { PaymentRecordDTO, UnsettledAppointmentDTO } from "@/types/payments";
 import { StatusBadge } from "./payment-modals";
+import { StackTable } from "@/components/ui/stack-table";
 
 const historyColumns = ["Method", "Reference", "Recorded by", "Amount"];
 const unsettledColumns = ["Staff", "Total", "Paid", "Balance"];
@@ -82,8 +83,8 @@ export function PaymentLedgerTable({
 
   return (
     <div className="w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Payment ledger table">
-      <table className="w-full min-w-[760px] text-left text-sm" aria-label={ledger.tab === "history" ? "Payment history" : "Unsettled appointments"}>
-        <thead className="border-b border-hairline bg-mist text-[11px] font-semibold uppercase leading-4 tracking-wide text-subtle">
+      <StackTable className="w-full min-w-[760px] text-left text-sm" aria-label={ledger.tab === "history" ? "Payment history" : "Unsettled appointments"}>
+        <thead className="border-b border-hairline bg-mist text-xs font-semibold uppercase leading-4 tracking-wide text-subtle">
           <tr>
             <th scope="col" className="px-5 py-3">Date</th>
             <th scope="col" className="px-5 py-3">Customer & Service</th>
@@ -134,7 +135,7 @@ export function PaymentLedgerTable({
             </tr>
           ))}
         </tbody>
-      </table>
+      </StackTable>
     </div>
   );
 }

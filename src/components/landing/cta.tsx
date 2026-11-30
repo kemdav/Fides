@@ -14,7 +14,7 @@ export function Cta() {
             align="left"
             title={
               <>
-                Ready to <span className="text-burnt">Make Your Business Easier</span>?
+                Ready to <span className="text-burnt">Make your business easier</span>?
               </>
             }
           >
@@ -24,7 +24,7 @@ export function Cta() {
             href={landingLinks.signup}
             className={buttonClasses({ variant: "brand", size: "cta", className: "mt-8 lg:mt-10" })}
           >
-            Create an Account
+            Create an account
           </Link>
         </Reveal>
 

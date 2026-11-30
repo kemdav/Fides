@@ -46,13 +46,14 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
   }
 
   const access = await getAccountAccess(data.user.id);
-  if (!access.ok) {
+  // a suspended owner may sign in, but only to reach billing
+  const suspended = !access.ok && access.reason === "suspended";
+  if (!access.ok && access.reason !== "suspended") {
     await supabase.auth.signOut();
     const message = {
       none: AUTH_ERROR_MESSAGES.NO_ACCOUNT,
       pending: AUTH_ERROR_MESSAGES.PENDING,
       rejected: AUTH_ERROR_MESSAGES.REJECTED,
-      suspended: AUTH_ERROR_MESSAGES.SUSPENDED,
     }[access.reason];
     return { error: message, email };
   }
@@ -109,6 +110,14 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
     } else {
       target = canonicalOverview;
     }
+  }
+
+  if (suspended) {
+    if (!tenantSlug) {
+      await supabase.auth.signOut();
+      return { error: AUTH_ERROR_MESSAGES.SUSPENDED, email };
+    }
+    target = `/${tenantSlug}/dashboard/settings/subscription`;
   }
 
   revalidatePath("/", "layout");

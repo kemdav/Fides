@@ -92,13 +92,13 @@ export function ColorPalettePicker({ data, onChange }: StepFields) {
           >
             <span className="flex items-center justify-between gap-1 text-xs">
               <span className="font-semibold text-ink">{label}</span>
-              <span className="text-[10px] text-muted">{percent}</span>
+              <span className="text-xs text-muted">{percent}</span>
             </span>
             <span className="flex min-w-0 items-center gap-1.5 rounded-lg border border-hairline bg-mist p-1">
               <span className="size-4 shrink-0 rounded border border-black/10" style={{ backgroundColor: data[key] }} />
-              <span className="truncate font-mono text-[11px] uppercase text-body">{data[key]}</span>
+              <span className="truncate font-mono text-xs uppercase text-body">{data[key]}</span>
             </span>
-            <span className="block text-[11px] text-muted">{use}</span>
+            <span className="block text-xs text-muted">{use}</span>
           </button>
         ))}
       </div>

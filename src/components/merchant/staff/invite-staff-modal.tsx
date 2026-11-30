@@ -8,6 +8,7 @@ import { Icon } from "@/components/admin/icon";
 import { Modal } from "@/components/ui/modal";
 import { Listbox } from "../new-appointment-modal";
 import { ServiceCheckboxDropdown, type StaffServiceOption } from "./service-checkbox-dropdown";
+import { Spinner } from "@/components/ui/spinner";
 
 interface InviteStaffModalProps {
   onClose: () => void;
@@ -94,13 +95,13 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
 
           <h3 className="text-base font-semibold">Profile and access</h3>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Full Name" name="fullName" autoComplete="name" placeholder="Juan Dela Cruz" required value={name} onChange={setName} />
-            <TextField label="Email Address" name="email" type="email" autoComplete="email" placeholder="juan.delacruz@gmail.com" required value={email} onChange={setEmail} />
+            <TextField label="Full name" name="fullName" autoComplete="name" placeholder="Juan Dela Cruz" required value={name} onChange={setName} />
+            <TextField label="Email address" name="email" type="email" autoComplete="email" placeholder="juan.delacruz@gmail.com" required value={email} onChange={setEmail} />
           </div>
 
           <Listbox
             id="invite-staff-role"
-            label="Staff Role"
+            label="Staff role"
             required
             value={role}
             onChange={(value) => {
@@ -112,14 +113,14 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
               }
             }}
             options={[
-              { value: "staff", label: "Service Staff" },
+              { value: "staff", label: "Service staff" },
               { value: "receptionist", label: "Receptionist" },
               ...(canInviteAdmins ? [{ value: "admin", label: "Admin" }] : []),
             ]}
           />
 
           <div className="space-y-1.5">
-            <TextField label="Public Title" name="title" placeholder="Hair Stylist" aria-describedby="invite-title-help" value={title} onChange={setTitle} />
+            <TextField label="Public title" name="title" placeholder="Hair stylist" aria-describedby="invite-title-help" value={title} onChange={setTitle} />
             <p id="invite-title-help" className="text-xs text-muted">Shown on the website.</p>
           </div>
 
@@ -147,7 +148,7 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
 
           <Listbox
             id="invite-staff-commission"
-            label="Commission Arrangement"
+            label="Commission arrangement"
             required
             placement="above"
             value={commission}
@@ -156,9 +157,9 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
               setCommissionValue("");
             }}
             options={[
-              { value: "none", label: "No Commission" },
-              { value: "fixed", label: "Fixed Amount per Service" },
-              { value: "percentage", label: "Percentage of Service Price" },
+              { value: "none", label: "No commission" },
+              { value: "fixed", label: "Fixed amount per service" },
+              { value: "percentage", label: "Percentage of service price" },
             ]}
           />
 
@@ -192,10 +193,7 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
         {sending && (
           <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[14px] bg-white/80 backdrop-blur-xs">
             <div role="status" className="flex items-center gap-3 text-sm font-semibold text-muted">
-              <svg viewBox="0 0 24 24" aria-hidden fill="none" className="size-5 animate-spin text-burnt">
-                <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
-                <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-              </svg>
+              <Spinner className="text-burnt" />
               Sending invitation…
             </div>
           </div>

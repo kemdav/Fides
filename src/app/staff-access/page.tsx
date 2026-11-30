@@ -6,6 +6,7 @@ import { getTenantBySlug } from "@/lib/supabase/queries";
 import { staffRoleLabels } from "@/lib/merchant/staff-profile";
 import { getStaffInvitation } from "@/lib/merchant/staff-invitations";
 import { StaffAccessForm } from "./staff-access-form";
+import { workspaceRole } from "@/lib/merchant/workspace-roles";
 
 export const metadata: Metadata = {
   title: "Staff access",
@@ -75,7 +76,7 @@ export default async function StaffAccessPage({ searchParams }: {
                   </div>
                   <div>
                     <dt className="text-xs font-medium text-muted">Staff role</dt>
-                    <dd className="mt-0.5 font-semibold">{staffRoleLabels[invitation.role]}</dd>
+                    <dd className="mt-0.5 font-semibold">{staffRoleLabels[workspaceRole(invitation.role) ?? "staff"]}</dd>
                   </div>
                   <div>
                     <dt className="text-xs font-medium text-muted">Invitation expires</dt>

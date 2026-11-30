@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { VerificationWorkspace } from "@/components/admin/verification-workspace";
-import { loadReviewQueue } from "@/features/verification/service";
+import { loadReviewWorkspace } from "@/features/verification/service";
 import { requireAdminPortal } from "@/lib/admin/access";
 
 export const metadata: Metadata = {
@@ -14,7 +14,8 @@ export default async function VerificationPage({
 }) {
   // checked here as well as in the layout: this page reads applicant data
   await requireAdminPortal();
-  const [{ submission }, data] = await Promise.all([searchParams, loadReviewQueue()]);
+  const { submission } = await searchParams;
+  const data = await loadReviewWorkspace(submission);
 
-  return <VerificationWorkspace data={data} initialSelectedId={submission} />;
+  return <VerificationWorkspace key={submission ?? "queue"} data={data} />;
 }

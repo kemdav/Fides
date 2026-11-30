@@ -22,6 +22,10 @@ import {
   loadStaffEditorAction,
   deleteStaffMemberAction,
 } from "@/app/actions/staff";
+import { Modal } from "@/components/ui/modal";
+import { FilterButton } from "@/components/ui/filter-button";
+import { MetricGrid } from "@/components/ui/metric-grid";
+import { StackTable } from "@/components/ui/stack-table";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -51,7 +55,8 @@ interface StaffViewProps {
   activeMembers?: number;
   onShiftToday?: number;
   pendingInvitations?: number;
-  commissionThisMonth?: number;
+  /** null when the plan does not include commission figures */
+  commissionThisMonth?: number | null;
   initialItems?: StaffItem[];
   basePath?: string;
   services?: StaffServiceOption[];
@@ -268,22 +273,22 @@ export function StaffView({
         <PageContent>
           {/* ── Page Heading ─────────────────────────────────────────────── */}
           <PageHeading
-            title="Staff & Permissions"
+            title="Staff & permissions"
             description="Manage team access, service eligibility, invitations, and commission rules."
             actions={
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="brand" size="form" onClick={() => setIsInviteOpen(true)}>
-                  + Invite Staff
+                  + Invite staff
                 </Button>
                 <Button variant="brand-outline" size="form" aria-haspopup="dialog" onClick={() => setIsRoleAccessOpen(true)}>
-                  Role &amp; Access
+                  Role &amp; access
                 </Button>
               </div>
             }
           />
 
           {/* ── KPI Metric Cards ─────────────────────────────────────────── */}
-          <div className="grid grid-cols-2 gap-5 xl:grid-cols-4">
+          <MetricGrid>
             <MetricCard
               featured
               label="Active team members"
@@ -308,13 +313,13 @@ export function StaffView({
             />
             <MetricCard
               label="Commission this month"
-              value={commissionThisMonth}
-              valuePrefix="₱"
-              caption="Completed services · This month"
+              value={commissionThisMonth ?? "—"}
+              valuePrefix={commissionThisMonth === null ? undefined : "₱"}
+              caption={commissionThisMonth === null ? "Not part of your plan" : "Completed services · This month"}
               icon="chart"
-              progress={commissionThisMonth > 0 ? 60 : 0}
+              progress={commissionThisMonth ? 60 : 0}
             />
-          </div>
+          </MetricGrid>
 
           {/* ── Main Staff Roster Surface ───────────────────────────────── */}
           <Surface className="!p-0">
@@ -324,7 +329,7 @@ export function StaffView({
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-2">
                   <Icon name="users" className="size-5 text-glyph" />
-                  <h2 className="text-base font-semibold leading-6 text-ink">Staff Roster</h2>
+                  <h2 className="text-base font-semibold leading-6 text-ink">Staff roster</h2>
                 </div>
               </div>
 
@@ -344,21 +349,7 @@ export function StaffView({
                 </div>
                 {/* Filter button + dropdown */}
                 <div className="relative shrink-0">
-                  <button
-                    type="button"
-                    aria-expanded={isFilterOpen}
-                    onClick={() => setIsFilterOpen(!isFilterOpen)}
-                    className={`h-11 rounded-lg border px-3 text-sm font-semibold text-ink hover:bg-mist flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${isFilterOpen ? "border-burnt bg-white" : "border-hairline bg-white"}`}
-                  >
-                    <Icon name="filter" className="size-3.5 text-glyph" />
-                    <span className="relative">
-                      Filter
-                      {(hasActiveFilter || sortBy !== "Public Display order") && (
-                        <span className="absolute -right-1.5 top-0 size-1.5 rounded-full bg-burnt" aria-label="Filter settings applied" />
-                      )}
-                    </span>
-                    <Icon name="chevron-down" className={`size-3.5 text-glyph transition-transform ${isFilterOpen ? "rotate-180" : ""}`} />
-                  </button>
+                  <FilterButton open={isFilterOpen} filtered={hasActiveFilter || sortBy !== "Public Display order"} onClick={() => setIsFilterOpen(!isFilterOpen)} />
 
                   {/* Filter dropdown panel */}
                   {isFilterOpen && (
@@ -412,7 +403,7 @@ export function StaffView({
 
             {/* ── Desktop table headers ────────────────────────────────────── */}
             <div className="hidden md:block">
-              <table className="w-full table-fixed text-left text-sm">
+              <StackTable className="w-full table-fixed text-left text-sm">
                 <colgroup>
                   <col className="w-[26%]" />
                   <col className="w-[17%]" />
@@ -423,12 +414,12 @@ export function StaffView({
                 </colgroup>
                 <thead className="bg-mist border-b border-hairline text-subtle font-semibold">
                   <tr>
-                    <th className="px-5 py-3 text-[11px] leading-4 uppercase tracking-wide">Team Member / Email</th>
-                    <th className="px-5 py-3 text-[11px] leading-4 uppercase tracking-wide">Role / Public Title</th>
-                    <th className="px-5 py-3 text-[11px] leading-4 uppercase tracking-wide">Services</th>
-                    <th className="px-5 py-3 text-[11px] leading-4 uppercase tracking-wide">Commission</th>
-                    <th className="px-5 py-3 text-[11px] leading-4 uppercase tracking-wide">Status / Shift</th>
-                    <th className="py-3 text-center text-[11px] leading-4 uppercase tracking-wide">Action</th>
+                    <th className="px-5 py-3 text-xs leading-4 uppercase tracking-wide">Team member / email</th>
+                    <th className="px-5 py-3 text-xs leading-4 uppercase tracking-wide">Role / public title</th>
+                    <th className="px-5 py-3 text-xs leading-4 uppercase tracking-wide">Services</th>
+                    <th className="px-5 py-3 text-xs leading-4 uppercase tracking-wide">Commission</th>
+                    <th className="px-5 py-3 text-xs leading-4 uppercase tracking-wide">Status / shift</th>
+                    <th className="py-3 text-center text-xs leading-4 uppercase tracking-wide">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-hairline">
@@ -437,7 +428,7 @@ export function StaffView({
                       <td colSpan={6} className="px-5 py-2">
                         <EmptyState
                           compact
-                          title={searchQuery || hasActiveFilter ? "No staff match your search." : "No staff members yet."}
+                          title={searchQuery || hasActiveFilter ? "No staff match your search" : "No staff members yet"}
                           description="Add your first team member to get started."
                         />
                       </td>
@@ -527,7 +518,7 @@ export function StaffView({
                     ))
                   )}
                 </tbody>
-              </table>
+              </StackTable>
             </div>
 
             {/* ── Mobile cards ─────────────────────────────────────────────── */}
@@ -535,7 +526,7 @@ export function StaffView({
               {filtered.length === 0 ? (
                 <EmptyState
                   compact
-                  title={searchQuery || hasActiveFilter ? "No staff match your search." : "No staff members yet."}
+                  title={searchQuery || hasActiveFilter ? "No staff match your search" : "No staff members yet"}
                   description="Add your first team member to get started."
                 />
               ) : (
@@ -693,22 +684,20 @@ export function StaffView({
       )}
 
       {/* ── Delete Confirmation Modal ──────────────────────────────────────── */}
-      {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="relative w-full max-w-sm rounded-[10px] bg-white p-6 shadow-2xl border border-line">
-            <h3 className="font-display text-[22px] leading-tight text-ink">Remove Staff?</h3>
-            <p className="mt-2 text-sm text-muted leading-relaxed">
-              Are you sure you want to remove{" "}
-              <span className="font-semibold text-ink">{deleteTarget.fullName}</span>
+      <Modal open={deleteTarget !== null} onClose={() => setDeleteTarget(null)} title="Remove staff?">
+        {deleteTarget ? (
+          <>
+            <p className="text-sm leading-relaxed text-muted">
+              Are you sure you want to remove <span className="font-semibold text-ink">{deleteTarget.fullName}</span>
               {deleteTarget.title ? ` (${deleteTarget.title})` : ""}? This action cannot be undone.
             </p>
             <div className="mt-5 flex items-center justify-end gap-2.5">
               <Button variant="secondary" size="xs" onClick={() => setDeleteTarget(null)}>Keep</Button>
-              <Button variant="danger" size="xs" onClick={handleConfirmDelete}>Confirm Remove</Button>
+              <Button variant="danger" size="xs" onClick={handleConfirmDelete}>Confirm remove</Button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        ) : null}
+      </Modal>
     </div>
   );
 }

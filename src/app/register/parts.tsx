@@ -12,12 +12,12 @@ import motion from "./sidebar-motion.module.css";
 export { formatBytes };
 
 export const STEPS = [
-  { title: "Account Creation", icon: "user" },
-  { title: "Identity Verification", icon: "shield" },
-  { title: "Business Information", icon: "grid" },
-  { title: "Document Requirements", icon: "document" },
-  { title: "Subscription Package", icon: "card" },
-  { title: "Application Summary", icon: "verified" },
+  { title: "Account creation", icon: "user" },
+  { title: "Identity verification", icon: "shield" },
+  { title: "Business information", icon: "grid" },
+  { title: "Document requirements", icon: "document" },
+  { title: "Subscription package", icon: "card" },
+  { title: "Application summary", icon: "verified" },
 ] as const;
 
 export function Sidebar({

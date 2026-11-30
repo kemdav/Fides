@@ -39,6 +39,30 @@ Buttons never move on hover (colour change only) and always show a hand cursor a
   `AuthCard`, `AuthFootnote`. Use them for any sign-in, reset or contact style form.
 - `AdminAuthShell` (`src/components/auth/admin-auth-shell.tsx`) is the two-panel layout for admin auth screens.
 
+## Other shared pieces
+
+- `Switch` turns a setting on or off, `Checkbox` ticks items.
+- `SearchField` has the one clear button (the browser's own is hidden).
+- `EmptyState` for every empty list, table or panel (dropdown popups and blank field values stay plain text).
+- `Pager` under every paged list, with pages loaded by `components/ui/use-server-page.ts`.
+- `PageLoading` for `loading.tsx`: it shows the business inside its pages and Fides elsewhere. `Spinner` for waiting.
+- `FilterButton` for table filters, `MobileMenu` for small-screen navigation.
+- Busy labels end with a single ellipsis character (Saving…).
+
+## Phones
+
+- Summary cards go in `MetricGrid`: one per row on phones.
+- Tables use `StackTable`, which shows one card per row. Wide comparison grids may keep scrolling.
+- Fold secondary sections with `PhoneCollapse`.
+- Controls are at least 44px tall on phones (global rule; `data-compact` opts out), text at least 12px.
+- Forms use one column on phones (`grid-cols-1 sm:grid-cols-2`). Header buttons are laid out by `PageHeading`.
+
+## Business colours
+
+A business's colours are used as chosen (`lib/brand-colors.ts`). Fills use the exact colour with a readable text
+colour (`text-on-burnt`, never `text-white` on `bg-burnt`). `text-burnt` takes a darker shade only when the exact
+colour could not be read as text. Previews use `brandPalette`.
+
 ## Navigation
 
 - Public headers (`landing/header.tsx`, `landing/provider-header.tsx`, `storefront/storefront-header.tsx`) share the same rules:
@@ -49,6 +73,8 @@ Buttons never move on hover (colour change only) and always show a hand cursor a
   contact goes to `/contact`. There is no Login button on the landing page by design.
 
 ## Cards and modals
+
+- Dialog scrollbars are styled once in `globals.css`. Do not add `scrollbar-width` classes inside a dialog: they bring back the system scrollbar.
 
 - `MetricCard` (`src/components/admin/metric-card.tsx`) is used by admin and merchant pages. Labels and captions wrap on small screens.
 - `Modal` (`src/components/ui/modal.tsx`) is the dialog. `AdminModal` wraps it.

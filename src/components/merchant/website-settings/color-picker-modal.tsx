@@ -5,6 +5,7 @@ import { Modal } from "@/components/ui/modal";
 import { normalizeBrandColor } from "@/lib/brand-colors";
 import { HEX_COLOR_REGEX } from "@/lib/validations/website-settings";
 import type { ColorType, ColorOption } from "./types";
+import { buttonClasses } from "@/components/ui/button";
 
 const COLOR_CONFIG: Record<
   ColorType,
@@ -15,7 +16,7 @@ const COLOR_CONFIG: Record<
   }
 > = {
   main: {
-    title: "Change Main color",
+    title: "Change main color",
     description:
       "Main makes up about 60% of your website. Backgrounds use this color.",
     presets: [
@@ -26,7 +27,7 @@ const COLOR_CONFIG: Record<
     ],
   },
   secondary: {
-    title: "Change Secondary color",
+    title: "Change secondary color",
     description:
       "Secondary makes up about 30% of your website. Sections & cards use this color.",
     presets: [
@@ -37,7 +38,7 @@ const COLOR_CONFIG: Record<
     ],
   },
   accent: {
-    title: "Change Accent color",
+    title: "Change accent color",
     description:
       "Accent makes up about 10% of your website. Buttons & links use this color.",
     presets: [
@@ -170,7 +171,7 @@ function ColorPickerContent({
               placeholder="#000000"
               className="w-full rounded-lg border border-outline px-3 py-2.5 font-mono text-xs uppercase text-ink transition focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/25 aria-invalid:border-danger"
             />
-            <p id={hexHelpId} className="mt-1 text-[11px] text-muted">
+            <p id={hexHelpId} className="mt-1 text-xs text-muted">
               Enter a 6-digit HEX value, such as #0D6E6E.
             </p>
           </div>
@@ -203,14 +204,14 @@ function ColorPickerContent({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center justify-center h-10 px-4 text-sm font-medium text-ink bg-white border border-glyph/80 hover:bg-mist rounded-lg transition cursor-pointer"
+            className={buttonClasses({ variant: "outline", size: "md" })}
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={!validHex}
-            className="inline-flex items-center justify-center h-10 px-5 text-sm font-semibold text-on-burnt bg-burnt hover:opacity-90 rounded-lg transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+            className={buttonClasses({ variant: "brand", size: "md" })}
           >
             Apply color
           </button>

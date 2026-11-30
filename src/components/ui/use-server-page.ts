@@ -1,0 +1,61 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { ActionResult } from "@/lib/result";
+
+type Options = {
+  /** false while the list is not on screen */
+  enabled?: boolean;
+  /** load straight away because the server did not render this list */
+  fetchOnMount?: boolean;
+  /** changes when the server rendered again after an action. defaults to `initial` */
+  revision?: unknown;
+};
+
+/**
+ * one page of a server list. loads again when the query changes, and when the server rendered again after an
+ * action. the query stays out of the url because searches hold names and emails
+ */
+export function useServerPage<D>(
+  initial: D,
+  query: object,
+  load: (input: unknown) => Promise<ActionResult<D>>,
+  { enabled = true, fetchOnMount = false, revision = initial }: Options = {}
+) {
+  const key = JSON.stringify(query);
+  const [data, setData] = useState(initial);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const shown = useRef({ key: fetchOnMount ? "" : key, revision });
+  const request = useRef(0);
+
+  useEffect(() => {
+    if (!enabled) return;
+    // this is already on screen
+    if (shown.current.key === key && shown.current.revision === revision) return;
+    const mine = ++request.current;
+    const failed = "The list could not be loaded. Check your connection and try again.";
+    // typing waits a moment, so one search is one request
+    const timer = window.setTimeout(() => {
+      shown.current = { key, revision };
+      setLoading(true);
+      void load(JSON.parse(key)).then(
+        (result) => {
+          // an older answer must not replace a newer one
+          if (mine !== request.current) return;
+          setLoading(false);
+          setError(result.ok ? null : result.error);
+          if (result.ok) setData(result.value);
+        },
+        () => {
+          if (mine !== request.current) return;
+          setLoading(false);
+          setError(failed);
+        }
+      );
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [key, revision, load, enabled]);
+
+  return { data, loading, error };
+}

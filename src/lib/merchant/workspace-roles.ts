@@ -7,6 +7,11 @@ export const staffRoleLabels = {
 
 export type WorkspaceRole = keyof typeof staffRoleLabels;
 
+/** an account role that works in a business. customers do not */
+export function workspaceRole(role: WorkspaceRole | "customer" | null | undefined): WorkspaceRole | undefined {
+  return role && role !== "customer" ? role : undefined;
+}
+
 export function workspaceRoleFromLabel(label?: string | null): WorkspaceRole | undefined {
   switch (label?.trim().toLowerCase()) {
     case "owner":
@@ -19,6 +24,6 @@ export function workspaceRoleFromLabel(label?: string | null): WorkspaceRole | u
   }
 }
 
-export function canManageBookings(role: WorkspaceRole | undefined) {
+export function canManageBookings(role: WorkspaceRole | "customer" | undefined): role is "owner" | "admin" | "receptionist" {
   return role === "owner" || role === "admin" || role === "receptionist";
 }

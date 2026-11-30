@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEventHandler, type ReactElement } from "react";
-import { Checkbox } from "@/components/admin/primitives";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   AuthBanner,
   AuthCard,
@@ -122,7 +122,6 @@ export function CustomerLoginCard({
           <Checkbox
             checked={remember}
             onChange={setRemember}
-            tone="brand"
             label={<span className="text-xs text-subtle">Remember me</span>}
           />
           {/* the shared checkbox is controlled, so post its value like a native checkbox would */}

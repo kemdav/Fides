@@ -15,6 +15,9 @@ import {
   formatPhp,
   getNextCycleBounds,
 } from "./formatters";
+import { buttonClasses } from "@/components/ui/button";
+
+const limitText = (limit: number | null) => limit?.toLocaleString() ?? "Unlimited";
 
 interface ComparePlansModalProps {
   open: boolean;
@@ -40,11 +43,11 @@ export function ComparePlansModal({
     render: (t: SubscriptionTierOption) => string;
   }[] = [
     { label: "Monthly price", render: (t) => formatPhp(t.priceCents) },
-    { label: "Staff accounts", render: (t) => String(t.limits.staffAccounts) },
-    { label: "Branches", render: (t) => String(t.limits.branches) },
+    { label: "Staff accounts", render: (t) => limitText(t.limits.staffAccounts) },
+    { label: "Branches", render: (t) => limitText(t.limits.branches) },
     {
       label: "Appointments per month",
-      render: (t) => String(t.limits.appointmentsPerMonth),
+      render: (t) => limitText(t.limits.appointmentsPerMonth),
     },
     {
       label: "Booking website",
@@ -91,7 +94,7 @@ export function ComparePlansModal({
               onClose();
               onStartChangePlan();
             }}
-            className="inline-flex h-11 items-center justify-center rounded-lg bg-burnt px-6 text-sm font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+            className={buttonClasses({ variant: "brand", size: "dialog" })}
           >
             Change plan
           </button>
@@ -99,7 +102,7 @@ export function ComparePlansModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-11 min-w-[104px] items-center justify-center rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-mist"
+            className={buttonClasses({ variant: "outline", size: "dialog", className: "min-w-[104px]" })}
           >
             Close
           </button>
@@ -179,10 +182,10 @@ export function ChangePlanModal({
 
   const getBlocker = (tier: SubscriptionTierOption): string | null => {
     if (tier.code === subscription.tierCode) return null;
-    if (usage.totalStaffSeatsUsed > tier.limits.staffAccounts) {
+    if (tier.limits.staffAccounts !== null && usage.totalStaffSeatsUsed > tier.limits.staffAccounts) {
       return `Your ${usage.totalStaffSeatsUsed} staff accounts exceed this plan’s ${tier.limits.staffAccounts}-seat limit. Reduce usage before downgrading.`;
     }
-    if (usage.branchesCount > tier.limits.branches) {
+    if (tier.limits.branches !== null && usage.branchesCount > tier.limits.branches) {
       return `Your ${usage.branchesCount} branches exceed this plan’s ${tier.limits.branches}-branch limit. Reduce usage before downgrading.`;
     }
     return null;
@@ -206,7 +209,7 @@ export function ChangePlanModal({
               type="button"
               onClick={() => setStep(1)}
               disabled={submitting}
-              className="inline-flex h-11 min-w-[96px] items-center justify-center rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-mist disabled:opacity-50"
+              className={buttonClasses({ variant: "outline", size: "dialog", className: "min-w-[96px]" })}
             >
               Back
             </button>
@@ -214,7 +217,7 @@ export function ChangePlanModal({
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="inline-flex h-11 min-w-[96px] items-center justify-center rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-mist disabled:opacity-50"
+              className={buttonClasses({ variant: "outline", size: "dialog", className: "min-w-[96px]" })}
             >
               Cancel
             </button>
@@ -222,9 +225,9 @@ export function ChangePlanModal({
               type="button"
               onClick={() => onConfirmPlanChange(selectedTier.code)}
               disabled={submitting}
-              className="inline-flex h-11 items-center justify-center rounded-lg bg-burnt px-6 text-sm font-semibold text-on-burnt transition-colors hover:bg-burnt-dark disabled:opacity-50"
+              className={buttonClasses({ variant: "brand", size: "dialog" })}
             >
-              {submitting ? "Scheduling..." : "Confirm plan change"}
+              {submitting ? "Scheduling…" : "Confirm plan change"}
             </button>
           </>
         }
@@ -252,11 +255,8 @@ export function ChangePlanModal({
             <div className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-2">
               <dt className="text-muted">New limits</dt>
               <dd className="font-medium text-ink">
-                {selectedTier.limits.staffAccounts} staff ·{" "}
-                {selectedTier.limits.branches}{" "}
-                {selectedTier.limits.branches === 1 ? "branch" : "branches"} ·{" "}
-                {selectedTier.limits.appointmentsPerMonth.toLocaleString()}{" "}
-                appointments
+                {limitText(selectedTier.limits.staffAccounts)} staff · {limitText(selectedTier.limits.branches)}{" "}
+                {selectedTier.limits.branches === 1 ? "branch" : "branches"} · {limitText(selectedTier.limits.appointmentsPerMonth)} appointments
               </dd>
             </div>
             <div className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-2">
@@ -305,7 +305,7 @@ export function ChangePlanModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-11 min-w-[104px] items-center justify-center rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-mist"
+            className={buttonClasses({ variant: "outline", size: "dialog", className: "min-w-[104px]" })}
           >
             Cancel
           </button>
@@ -313,7 +313,7 @@ export function ChangePlanModal({
             type="button"
             onClick={() => setStep(2)}
             disabled={!selectedTier}
-            className="inline-flex h-11 min-w-[128px] items-center justify-center rounded-lg bg-burnt px-6 text-sm font-semibold text-on-burnt transition-colors hover:bg-burnt-dark disabled:bg-sand-400 disabled:text-on-burnt"
+            className={buttonClasses({ variant: "brand", size: "dialog", className: "min-w-[128px]" })}
           >
             Continue
           </button>
@@ -394,11 +394,9 @@ export function ChangePlanModal({
 
                 <div className="mt-3 space-y-0.5 text-xs text-muted">
                   <p>
-                    {tier.limits.branches}{" "}
-                    {tier.limits.branches === 1 ? "branch" : "branches"} ·{" "}
-                    {tier.limits.staffAccounts} staff accounts
+                    {limitText(tier.limits.branches)} {tier.limits.branches === 1 ? "branch" : "branches"} · {limitText(tier.limits.staffAccounts)} staff accounts
                   </p>
-                  <p>{tier.limits.appointmentsPerMonth} appointments / month</p>
+                  <p>{limitText(tier.limits.appointmentsPerMonth)} appointments / month</p>
                 </div>
 
                 <ul className="mt-4 space-y-1.5 text-xs text-body">
@@ -433,8 +431,9 @@ interface WhyCannotAddBranchModalProps {
   open: boolean;
   onClose: () => void;
   currentTierName: string;
-  currentBranchLimit: number;
-  enterpriseBranchLimit: number;
+  currentBranchLimit: number | null;
+  /** the cheapest offered plan with more branches */
+  upgrade: SubscriptionTierOption | undefined;
   canEdit: boolean;
   onUpgradeClick: () => void;
 }
@@ -444,7 +443,7 @@ export function WhyCannotAddBranchModal({
   onClose,
   currentTierName,
   currentBranchLimit,
-  enterpriseBranchLimit,
+  upgrade,
   canEdit,
   onUpgradeClick,
 }: WhyCannotAddBranchModalProps) {
@@ -460,20 +459,20 @@ export function WhyCannotAddBranchModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-11 items-center justify-center rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-mist"
+            className={buttonClasses({ variant: "outline", size: "dialog" })}
           >
             Close
           </button>
-          {canEdit && (
+          {canEdit && upgrade && (
             <button
               type="button"
               onClick={() => {
                 onClose();
                 onUpgradeClick();
               }}
-              className="inline-flex h-11 items-center justify-center rounded-lg bg-burnt px-5 text-sm font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+              className={buttonClasses({ variant: "brand", size: "dialog" })}
             >
-              Upgrade to Enterprise
+              Upgrade to {upgrade.name}
             </button>
           )}
         </>
@@ -485,11 +484,13 @@ export function WhyCannotAddBranchModal({
           {currentBranchLimit === 1 ? "branch slot" : "branch slots"} on the{" "}
           <strong className="text-ink">{currentTierName}</strong> tier.
         </p>
-        <div className="rounded-[10px] bg-mist px-4 py-3.5 text-xs leading-[19px] text-body">
-          Switch to <strong className="text-ink">Enterprise</strong> to
-          unlock up to {enterpriseBranchLimit} branches, 50 staff accounts, and
-          5,000 monthly appointments starting on your next billing cycle.
-        </div>
+        {upgrade && (
+          <div className="rounded-[10px] bg-mist px-4 py-3.5 text-xs leading-[19px] text-body">
+            Switch to <strong className="text-ink">{upgrade.name}</strong> for {limitText(upgrade.limits.branches)} branches,{" "}
+            {limitText(upgrade.limits.staffAccounts)} staff accounts and {limitText(upgrade.limits.appointmentsPerMonth)} monthly appointments,
+            starting on your next billing cycle.
+          </div>
+        )}
       </div>
     </ModalShell>
   );
@@ -499,7 +500,8 @@ interface CancelSubscriptionModalProps {
   open: boolean;
   onClose: () => void;
   subscription: TenantSubscriptionSummary;
-  basicTier: SubscriptionTierOption | undefined;
+  /** the cheapest offered plan below the current one */
+  lowerTier: SubscriptionTierOption | undefined;
   usage: SubscriptionUsageMetrics;
   timezone: string;
   onProceedToFinalConfirm: (reason: string) => void;
@@ -509,7 +511,7 @@ export function CancelSubscriptionModal({
   open,
   onClose,
   subscription,
-  basicTier,
+  lowerTier,
   usage,
   timezone,
   onProceedToFinalConfirm,
@@ -522,8 +524,8 @@ export function CancelSubscriptionModal({
   const { nextStartIso } = getNextCycleBounds(subscription.currentPeriodEnd);
   const effectiveLabel = formatLongDate(nextStartIso, timezone);
 
-  const basicExceedsSeats =
-    basicTier && usage.totalStaffSeatsUsed > basicTier.limits.staffAccounts;
+  const seats = lowerTier?.limits.staffAccounts ?? null;
+  const lowerExceedsSeats = seats !== null && usage.totalStaffSeatsUsed > seats;
 
   return (
     <ModalShell
@@ -537,14 +539,14 @@ export function CancelSubscriptionModal({
           <button
             type="button"
             onClick={() => onProceedToFinalConfirm(reason)}
-            className="inline-flex h-11 min-w-[180px] items-center justify-center rounded-lg bg-danger px-5 text-sm font-semibold text-white transition-colors hover:bg-danger-dark"
+            className={buttonClasses({ variant: "danger", size: "dialog", className: "min-w-[180px]" })}
           >
             Confirm cancellation
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-11 min-w-[144px] items-center justify-center rounded-lg bg-burnt px-5 text-sm font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+            className={buttonClasses({ variant: "brand", size: "dialog", className: "min-w-[144px]" })}
           >
             Keep my plan
           </button>
@@ -589,11 +591,11 @@ export function CancelSubscriptionModal({
           />
         </div>
 
-        {basicTier && subscription.tierCode !== "basic" && (
+        {lowerTier && (
           <div className="rounded-[10px] bg-mist px-4 py-3.5 text-xs leading-[19px] text-body">
-            {basicExceedsSeats
-              ? `Need a lower-cost plan? Basic is ${formatPhp(basicTier.priceCents)} / month, but your ${usage.totalStaffSeatsUsed} staff accounts exceed its ${basicTier.limits.staffAccounts}-seat limit. Reduce usage before downgrading.`
-              : `Need a lower-cost plan? You can downgrade to Basic (${formatPhp(basicTier.priceCents)} / month) instead of cancelling.`}
+            {lowerExceedsSeats
+              ? `Need a lower-cost plan? ${lowerTier.name} is ${formatPhp(lowerTier.priceCents)} / month, but your ${usage.totalStaffSeatsUsed} staff accounts exceed its ${seats}-seat limit. Reduce usage before downgrading.`
+              : `Need a lower-cost plan? You can downgrade to ${lowerTier.name} (${formatPhp(lowerTier.priceCents)} / month) instead of cancelling.`}
           </div>
         )}
       </div>
@@ -632,10 +634,10 @@ export function ConvertTrialModal({
           type="button"
           onClick={onConfirm}
           disabled={submitting}
-          className="inline-flex h-11 items-center justify-center rounded-lg bg-burnt px-6 text-sm font-semibold text-on-burnt transition-colors hover:bg-burnt-dark disabled:opacity-50"
+          className={buttonClasses({ variant: "brand", size: "dialog" })}
         >
           {submitting
-            ? "Confirming..."
+            ? "Confirming…"
             : `Confirm ${subscription.tierName} subscription`}
         </button>
       }
@@ -702,7 +704,7 @@ export function ReactivateSubscriptionModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="inline-flex h-11 min-w-[96px] items-center justify-center rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-mist"
+            className={buttonClasses({ variant: "outline", size: "dialog", className: "min-w-[96px]" })}
           >
             Cancel
           </button>
@@ -710,9 +712,9 @@ export function ReactivateSubscriptionModal({
             type="button"
             onClick={onRequestReactivation}
             disabled={submitting}
-            className="inline-flex h-11 items-center justify-center rounded-lg bg-burnt px-6 text-sm font-semibold text-on-burnt transition-colors hover:bg-burnt-dark disabled:opacity-50"
+            className={buttonClasses({ variant: "brand", size: "dialog" })}
           >
-            {submitting ? "Requesting..." : "Request reactivation"}
+            {submitting ? "Requesting…" : "Request reactivation"}
           </button>
         </>
       }
@@ -763,7 +765,7 @@ export function ReactivationRequestedModal({
         <button
           type="button"
           onClick={onViewPaymentInstructions}
-          className="inline-flex h-11 items-center justify-center rounded-lg bg-burnt px-6 text-sm font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+          className={buttonClasses({ variant: "brand", size: "dialog" })}
         >
           View payment instructions
         </button>

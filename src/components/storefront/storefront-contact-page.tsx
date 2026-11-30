@@ -135,13 +135,13 @@ export function StorefrontContactPage({
                 />
               </label>
               <div className="text-base/6 text-ink">
-                <label htmlFor="storefront-topic">Service/Topic*</label>
+                <label htmlFor="storefront-topic">Service/topic*</label>
                 <SelectField
                   id="storefront-topic"
                   className="mt-2"
                   disabled={isPending}
                   value={topic}
-                  placeholder="Select a Topic"
+                  placeholder="Select a topic"
                   options={topicOptions.map((option) => ({ value: option, label: option }))}
                   onChange={(next) => {
                     setTopic(next);
@@ -178,7 +178,7 @@ export function StorefrontContactPage({
                     className: isPending ? "opacity-75 cursor-not-allowed" : "",
                   })}
                 >
-                  {isPending ? "Sending..." : "Send Message"}
+                  {isPending ? "Sending…" : "Send message"}
                 </button>
 
                 {state.success && (
@@ -200,7 +200,7 @@ export function StorefrontContactPage({
             {(email || phone || address) && (
               <div className="mb-8 rounded-lg border border-hairline bg-powder/70 p-6">
                 <h3 className="font-display text-xl text-ink">
-                  Direct Details
+                  Direct details
                 </h3>
                 <div className="mt-4 space-y-3">
                   {email && (
@@ -297,13 +297,13 @@ export function StorefrontContactPage({
                 size: "lg",
               })}
             >
-              View Services
+              View services
             </a>
             <a
               href={servicesHref}
               className={buttonClasses({ variant: "brand", size: "lg" })}
             >
-              Book An Appointment
+              Book an appointment
             </a>
           </div>
         </div>

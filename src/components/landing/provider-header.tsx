@@ -121,13 +121,13 @@ export function ProviderHeader({
               href={resolvedContactHref}
               className={buttonClasses({ variant: "brand-outline", size: "cta" })}
             >
-              Contact Us
+              Contact us
             </Link>
             <Link
               href={resolvedBookHref}
               className={buttonClasses({ variant: "brand", size: "cta" })}
             >
-              Book Now
+              Book now
             </Link>
           </div>
         </div>
@@ -168,8 +168,8 @@ export function ProviderHeader({
           homeHref={resolveHref("/")}
           links={navLinks.map((link) => ({ label: link.label, href: resolveHref(link.href), active: isLinkActive(link.href) }))}
           actions={[
-            { label: "Contact Us", href: resolvedContactHref, variant: "brand-outline" },
-            { label: "Book Now", href: resolvedBookHref, variant: "brand" },
+            { label: "Contact us", href: resolvedContactHref, variant: "brand-outline" },
+            { label: "Book now", href: resolvedBookHref, variant: "brand" },
           ]}
           onClose={() => setOpen(false)}
         />

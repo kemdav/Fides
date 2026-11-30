@@ -6,6 +6,12 @@ import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import type { CustomerPage } from "@/features/customers/model";
+import { customerPageInput } from "@/features/customers/schema";
+import { loadCustomerPage, loadCustomerStats } from "@/features/customers/service";
+import { logError } from "@/lib/log";
+import { resolveTenantAccess } from "@/lib/merchant/access";
+import { fail, ok, type ActionResult } from "@/lib/result";
 import { isTenantOpen, SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { getAdminClient } from "@/lib/supabase/admin";
 import {
@@ -27,7 +33,6 @@ import type {
   CustomerNoteItem,
   CustomerProfileDetail,
   CustomerProfileWorkspaceData,
-  CustomerRegistryItem,
   CustomerRegistryWorkspaceData,
   CustomerVisitItem,
   MerchantWorkspaceContext,
@@ -323,6 +328,7 @@ async function issueCustomerInviteInternal(params: {
   };
 }
 
+/** the registry's first page and its figures */
 export async function getCustomerRegistryAction(
   tenantIdParam?: string
 ): Promise<CustomerActionResult<CustomerRegistryWorkspaceData>> {
@@ -332,181 +338,30 @@ export async function getCustomerRegistryAction(
   }
 
   const { supabase, meta } = resolved;
-  const db = supabase as unknown as SupabaseClient;
-
-  const [
-    customersRes,
-    appointmentsRes,
-    paymentsRes,
-    notesRes,
-    invitationsRes,
-  ] = await Promise.all([
-    db
-      .from("customers")
-      .select(
-        "id, tenant_id, profile_id, full_name, email, phone, birthday, marketing_opt_in, archived_at, created_at"
-      )
-      .eq("tenant_id", meta.tenantId)
-      .order("created_at", { ascending: false }),
-    db
-      .from("appointments")
-      .select("id, customer_id, staff_id, status, starts_at, total_cents")
-      .eq("tenant_id", meta.tenantId)
-      .not("customer_id", "is", null),
-    db
-      .from("payments")
-      .select("id, appointment_id, customer_id, amount_cents, status")
-      .eq("tenant_id", meta.tenantId)
-      .eq("status", "paid")
-      .not("customer_id", "is", null),
-    db
-      .from("customer_notes")
-      .select("id, customer_id")
-      .eq("tenant_id", meta.tenantId),
-    db
-      .from("customer_invitations")
-      .select(
-        "id, tenant_id, customer_id, email, status, invited_by, sent_at, expires_at, accepted_at, canceled_at"
-      )
-      .eq("tenant_id", meta.tenantId)
-      .order("sent_at", { ascending: false }),
-  ]);
-
-  if (customersRes.error) {
-    return {
-      success: false,
-      error: `Failed to load customers: ${customersRes.error.message}`,
-    };
+  try {
+    const [stats, page] = await Promise.all([
+      loadCustomerStats(supabase, meta.tenantId),
+      loadCustomerPage(supabase, meta.tenantId, { query: "", filter: "all", page: 1 }),
+    ]);
+    return { success: true, message: "Customers loaded.", data: { meta, stats, page } };
+  } catch (error) {
+    logError("customers.registry", error);
+    return { success: false, error: "Failed to load customers." };
   }
+}
 
-  const rawCustomers = (customersRes.data ?? []) as RawCustomerRow[];
-  const rawAppointments = (appointmentsRes.data ?? []) as RawAppointmentRow[];
-  const rawPayments = (paymentsRes.data ?? []) as RawPaymentRow[];
-  const rawNotes = (notesRes.data ?? []) as { id: string; customer_id: string }[];
-  const rawInvitations = (invitationsRes.data ?? []) as RawInvitationRow[];
-
-  const visitsByCustomer = new Map<
-    string,
-    { count: number; lastVisitAt: string | null }
-  >();
-  for (const appt of rawAppointments) {
-    if (!appt.customer_id) continue;
-    const current = visitsByCustomer.get(appt.customer_id) ?? {
-      count: 0,
-      lastVisitAt: null,
-    };
-    current.count += 1;
-    if (
-      !current.lastVisitAt ||
-      new Date(appt.starts_at).getTime() >
-        new Date(current.lastVisitAt).getTime()
-    ) {
-      current.lastVisitAt = appt.starts_at;
-    }
-    visitsByCustomer.set(appt.customer_id, current);
+export async function customerPageAction(input: unknown): Promise<ActionResult<CustomerPage>> {
+  const parsed = customerPageInput.safeParse(input);
+  if (!parsed.success) return fail("VALIDATION", "Check the search and try again.");
+  try {
+    const supabase = await createClient();
+    const access = await resolveTenantAccess(supabase, parsed.data.tenantId);
+    if (!access) return fail("FORBIDDEN", "You do not have access to this workspace.");
+    return ok(await loadCustomerPage(supabase, access.tenantId, parsed.data));
+  } catch (error) {
+    logError("customers.page", error);
+    return fail("INTERNAL", "Customers could not be loaded.");
   }
-
-  const spendByCustomer = new Map<string, number>();
-  for (const payment of rawPayments) {
-    if (!payment.customer_id) continue;
-    spendByCustomer.set(
-      payment.customer_id,
-      (spendByCustomer.get(payment.customer_id) ?? 0) + payment.amount_cents
-    );
-  }
-
-  const notesByCustomer = new Map<string, number>();
-  for (const note of rawNotes) {
-    notesByCustomer.set(
-      note.customer_id,
-      (notesByCustomer.get(note.customer_id) ?? 0) + 1
-    );
-  }
-
-  const invitesByCustomer = new Map<string, RawInvitationRow[]>();
-  for (const inv of rawInvitations) {
-    const existing = invitesByCustomer.get(inv.customer_id) ?? [];
-    existing.push(inv);
-    invitesByCustomer.set(inv.customer_id, existing);
-  }
-
-  const now = new Date();
-  const nowMs = now.getTime();
-  const monthStartMs = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    1
-  ).getTime();
-
-  const items: CustomerRegistryItem[] = rawCustomers.map((row) => {
-    const visitSummary = visitsByCustomer.get(row.id) ?? {
-      count: 0,
-      lastVisitAt: null,
-    };
-    const customerInvites = invitesByCustomer.get(row.id) ?? [];
-    const inviteStatus = computeDisplayInviteStatus(
-      row.profile_id,
-      customerInvites,
-      nowMs
-    );
-
-    return {
-      id: row.id,
-      fullName: row.full_name,
-      email: row.email,
-      phone: row.phone,
-      birthday: row.birthday,
-      marketingOptIn: row.marketing_opt_in,
-      accountType: row.profile_id ? "registered" : "walk_in",
-      inviteStatus,
-      archivedAt: row.archived_at,
-      notesCount: notesByCustomer.get(row.id) ?? 0,
-      lastVisitAt: visitSummary.lastVisitAt,
-      totalVisits: visitSummary.count,
-      lifetimeSpendCents: spendByCustomer.get(row.id) ?? 0,
-      createdAt: row.created_at,
-    };
-  });
-
-  // Sort active customers by most recent visit first, then newest created
-  items.sort((a, b) => {
-    const aTime = a.lastVisitAt
-      ? new Date(a.lastVisitAt).getTime()
-      : new Date(a.createdAt).getTime();
-    const bTime = b.lastVisitAt
-      ? new Date(b.lastVisitAt).getTime()
-      : new Date(b.createdAt).getTime();
-    return bTime - aTime;
-  });
-
-  const activeCustomers = items.filter((c) => !c.archivedAt);
-  const totalCustomers = activeCustomers.length;
-  const newThisMonth = activeCustomers.filter(
-    (c) => new Date(c.createdAt).getTime() >= monthStartMs
-  ).length;
-  const returningCount = activeCustomers.filter((c) => c.totalVisits > 1).length;
-  const returningPercentage =
-    totalCustomers > 0
-      ? Math.round((returningCount / totalCustomers) * 100)
-      : 0;
-  const invitesPending = activeCustomers.filter(
-    (c) => c.inviteStatus === "invite_sent"
-  ).length;
-
-  return {
-    success: true,
-    message: "Customers loaded.",
-    data: {
-      meta,
-      stats: {
-        totalCustomers,
-        newThisMonth,
-        returningPercentage,
-        invitesPending,
-      },
-      customers: items,
-    },
-  };
 }
 
 export async function getCustomerProfileAction(

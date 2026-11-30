@@ -38,7 +38,7 @@ export default function NotFound() {
                 Back to home
               </Link>
               <Link href={landingLinks.contact} className={buttonClasses({ variant: "brand-outline", size: "cta" })}>
-                Contact Us
+                Contact us
               </Link>
             </div>
           </div>
