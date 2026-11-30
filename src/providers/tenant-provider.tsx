@@ -10,8 +10,10 @@ export type TenantContextValue = {
   business_name: string;
   slug: string;
   status: string;
+  isStorefrontPublic: boolean;
   logo_url: string | null;
   brand_color: string | null;
+  accentColor: string | null;
   display_name: string | null;
   about: string | null;
   phone: string | null;
@@ -24,6 +26,7 @@ export type TenantContextValue = {
   hours_sat?: string | null;
   hours_sun?: string | null;
   show_opening_hours?: boolean;
+  show_contact_details?: boolean;
 };
 
 const TenantContext = createContext<TenantContextValue | null>(null);

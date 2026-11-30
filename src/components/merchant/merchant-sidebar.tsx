@@ -1,11 +1,12 @@
 "use client";
 
-import * as React from "react";
 import type { JSX } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/admin/icon";
-import { cn, getInitials } from "@/lib/utils";
+import { DashboardSidebar } from "@/components/ui/dashboard-sidebar";
+import { DashboardSidebarFooter } from "@/components/ui/dashboard-sidebar-footer";
+import { cn } from "@/lib/utils";
 import {
   canManageBookings,
   workspaceRoleFromLabel,
@@ -90,7 +91,6 @@ export function MerchantSidebar({
   basePath = "",
 }: MerchantSidebarProps): JSX.Element {
   const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = React.useState(false);
   const workspace = basePath.slice(1);
   const inquiries = useInquiries(workspace);
   const unreadInquiries = inquiries.filter(({ status }) => status === "Unread").length;
@@ -106,7 +106,7 @@ export function MerchantSidebar({
       (!item.access || (item.access === "operations" ? canManageBookings(role) : managesTeam)),
   );
 
-  const renderItem = (item: NavigationItem) => {
+  const renderItem = (item: NavigationItem, close: () => void): JSX.Element => {
     if (item.suffix === undefined) {
       return (
         <button
@@ -130,7 +130,7 @@ export function MerchantSidebar({
         key={item.label}
         href={href}
         aria-current={active ? "page" : undefined}
-        onClick={() => setMobileOpen(false)}
+        onClick={close}
         className={cn(
           "flex min-h-[clamp(32px,4.2vh,40px)] items-center gap-3 whitespace-nowrap rounded-[9px] px-3 py-1.5 text-sm font-semibold leading-[21px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt",
           active ? "bg-sky/45 text-burnt" : "text-body hover:bg-mist",
@@ -151,131 +151,63 @@ export function MerchantSidebar({
     );
   };
 
+  const profileSubtitle = role === "owner" ? "Business owner" : role ? staffRoleLabels[role] : "My account";
+
   return (
-    <>
-      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-hairline bg-white px-5 py-4 lg:hidden">
-        <button
-          type="button"
-          onClick={() => setMobileOpen(true)}
-          className="rounded-lg p-1 text-body"
-          aria-label="Toggle navigation menu"
-        >
-          <Icon name="grid" className="size-6" />
-        </button>
-        <span className="font-display text-2xl text-burnt">{businessName}</span>
-        <span aria-hidden="true" className="size-8" />
-      </div>
-
-      {mobileOpen && (
-        <button
-          type="button"
-          aria-label="Close navigation menu"
-          onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-40 bg-black/30 lg:hidden"
+    <DashboardSidebar
+      mobileBrand={<span className="font-display text-2xl text-burnt">{businessName}</span>}
+      brand={<h1 className={cn(merchantNameTypography, "text-burnt")}>{businessName}</h1>}
+      footer={(close) => (
+        <DashboardSidebarFooter
+          onNavigate={close}
+          profile={{ href: accountPath, active: accountActive, name: displayName, subtitle: profileSubtitle }}
+          notifications={
+            <MerchantSidebarNotifications dashboardPath={dashboardPath} workspace={workspace}
+              canViewPayments={canManageBookings(role)} onNavigate={close} />
+          }
+          logout={<MerchantSidebarLogout workspace={workspace} />}
         />
-      )}
-
-      <aside
-        className={cn(
-          "fixed bottom-0 left-0 top-0 z-50 flex w-[248px] shrink-0 flex-col gap-[clamp(4px,1vh,12px)] overflow-hidden border-r border-hairline bg-white p-4 transition-transform duration-200 lg:sticky lg:z-10 lg:flex lg:h-dvh",
-          mobileOpen
-            ? "translate-x-0 shadow-2xl"
-            : "invisible -translate-x-full lg:visible lg:translate-x-0",
-        )}
-      >
-        <div className="flex shrink-0 items-start justify-between border-b border-hairline pb-4">
-          <div>
-            <h1 className={cn(merchantNameTypography, "text-burnt")}>
-              {businessName}
-            </h1>
-          </div>
-          <button
-            type="button"
-            onClick={() => setMobileOpen(false)}
-            className="p-1 text-glyph lg:hidden"
-            aria-label="Close navigation menu"
+      )}>
+      {(close) => (
+        <div className="flex flex-col gap-[clamp(4px,1vh,12px)]">
+          <p className="text-xs leading-[18px] tracking-[1.3px] text-glyph">
+            WORKSPACE
+          </p>
+          <nav
+            aria-label="Workspace navigation"
+            className="flex w-full flex-col gap-[clamp(1px,0.4vh,5px)]"
           >
-            <Icon name="close" className="size-5" />
-          </button>
-        </div>
-        <div className="-mx-1 min-h-0 overflow-y-auto overscroll-contain px-1">
-          <div className="flex flex-col gap-[clamp(4px,1vh,12px)]">
-            <p className="text-xs leading-[18px] tracking-[1.3px] text-glyph">
-              WORKSPACE
-            </p>
-            <nav
-              aria-label="Workspace navigation"
-              className="flex w-full flex-col gap-[clamp(1px,0.4vh,5px)]"
-            >
-              {visibleItems.map((item) => renderItem(item))}
-            </nav>
-            {role === "owner" && (
-              <>
-                <p className="mt-2 text-xs leading-[18px] tracking-[1.3px] text-glyph">
-                  CONFIGURATION
-                </p>
-                <nav
-                  aria-label="Merchant configuration"
-                  className="flex w-full flex-col gap-[clamp(1px,0.4vh,5px)]"
-                >
-                  {renderItem({
-                    label: "Website settings",
-                    icon: "settings",
-                    suffix: "/settings/website",
-                  })}
-                  {renderItem({
-                    label: "Booking settings",
-                    icon: "book-settings",
-                    suffix: "/settings/booking",
-                  })}
-                  {renderItem({
-                    label: "Subscription",
-                    icon: "card",
-                    suffix: "/settings/subscription",
-                  })}
-                </nav>
-              </>
-            )}
-          </div>
-        </div>
-        <div className="mt-auto flex shrink-0 flex-col gap-1 border-t border-hairline pt-3">
-          <MerchantSidebarNotifications
-            dashboardPath={dashboardPath}
-            workspace={workspace}
-            canViewPayments={canManageBookings(role)}
-            onNavigate={() => setMobileOpen(false)}
-          />
-          <div className="flex items-center gap-1">
-            <Link
-              href={accountPath}
-              onClick={() => setMobileOpen(false)}
-              aria-current={accountActive ? "page" : undefined}
-              className={cn(
-                "flex min-w-0 flex-1 items-center gap-2.5 rounded-[9px] px-2 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
-                accountActive ? "bg-sky/45 text-burnt-dark" : "text-ink hover:bg-mist",
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-burnt text-sm font-semibold text-on-burnt"
+            {visibleItems.map((item) => renderItem(item, close))}
+          </nav>
+          {role === "owner" && (
+            <>
+              <p className="mt-2 text-xs leading-[18px] tracking-[1.3px] text-glyph">
+                CONFIGURATION
+              </p>
+              <nav
+                aria-label="Merchant configuration"
+                className="flex w-full flex-col gap-[clamp(1px,0.4vh,5px)]"
               >
-                {getInitials(displayName)}
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold">{displayName}</span>
-                <span className="block text-xs text-muted">
-                  {role === "owner"
-                    ? "Business owner"
-                    : role
-                      ? staffRoleLabels[role]
-                      : "My account"}
-                </span>
-              </span>
-            </Link>
-            <MerchantSidebarLogout workspace={workspace} />
-          </div>
+                {renderItem({
+                  label: "Website settings",
+                  icon: "settings",
+                  suffix: "/settings/website",
+                }, close)}
+                {renderItem({
+                  label: "Booking settings",
+                  icon: "book-settings",
+                  suffix: "/settings/booking",
+                }, close)}
+                {renderItem({
+                  label: "Subscription",
+                  icon: "card",
+                  suffix: "/settings/subscription",
+                }, close)}
+              </nav>
+            </>
+          )}
         </div>
-      </aside>
-    </>
+      )}
+    </DashboardSidebar>
   );
 }

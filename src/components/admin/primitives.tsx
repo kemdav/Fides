@@ -1,19 +1,19 @@
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, JSX, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export const interactiveRing =
   "ring-2 ring-transparent transition-shadow hover:ring-burnt/40 focus-visible:outline-none focus-visible:ring-burnt/40";
 
-export function Surface({ className, children }: { className?: string; children: ReactNode }) {
+export function Surface({ className, children, ...props }: ComponentPropsWithoutRef<"section">): JSX.Element {
   return (
-    <section className={cn("rounded-[10px] bg-white p-4 shadow-card sm:p-6", className)}>
+    <section className={cn("rounded-[10px] bg-white p-4 shadow-card sm:p-6", className)} {...props}>
       {children}
     </section>
   );
 }
 
-export function PageContent({ children }: { children: ReactNode }) {
-  return <main className="flex flex-col gap-5 p-4 sm:p-6 lg:p-8">{children}</main>;
+export function PageContent({ children, className, ...props }: ComponentPropsWithoutRef<"main">): JSX.Element {
+  return <main className={cn("flex flex-col gap-5 p-4 sm:p-6 lg:p-8", className)} {...props}>{children}</main>;
 }
 
 export function PageHeading({
@@ -24,15 +24,15 @@ export function PageHeading({
 }: {
   eyebrow?: string;
   title: string;
-  description: string;
+  description?: string;
   actions?: ReactNode;
-}) {
+}): JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
       <div className="flex min-w-0 flex-col gap-1">
         {eyebrow && <p className="text-xs leading-[18px] tracking-[1.2px] text-muted">{eyebrow}</p>}
         <h1 className="font-display text-[28px] leading-[38px] sm:text-[32px] sm:leading-[42px]">{title}</h1>
-        <p className="max-w-[780px] text-sm leading-[21px] text-muted">{description}</p>
+        {description && <p className="max-w-[780px] wrap-anywhere text-sm leading-[21px] text-muted">{description}</p>}
       </div>
       {actions}
     </div>

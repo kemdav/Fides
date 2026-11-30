@@ -1,0 +1,117 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState } from "react";
+import type { JSX, ReactNode } from "react";
+import { notFound, useRouter } from "next/navigation";
+import { Icon } from "@/components/admin/icon";
+import { PageContent } from "@/components/admin/primitives";
+import { Button } from "@/components/ui/button";
+import { tenantColorStyle } from "@/lib/brand-colors";
+import { useTenant } from "@/providers/tenant-provider";
+import { CustomerDialogs } from "./customer-dialogs";
+import { createPreviewData } from "./customer-preview-data";
+import type { PreviewAlert, PreviewBooking, PreviewService, PreviewVisit } from "./customer-preview-data";
+import { CustomerSidebar } from "./customer-sidebar";
+
+export type CustomerDialog =
+  | { kind: "booking" | "reschedule" | "cancel"; booking: PreviewBooking }
+  | { kind: "receipt"; visit: PreviewVisit }
+  | { kind: "book"; service?: PreviewService }
+  | { kind: "logout" };
+
+type CustomerDashboard = {
+  bookings: readonly PreviewBooking[];
+  visits: readonly PreviewVisit[];
+  unreadCount: number;
+  openDialog: (dialog: CustomerDialog) => void;
+};
+
+const DashboardContext = createContext<CustomerDashboard | null>(null);
+
+export function useCustomerDashboard(): CustomerDashboard {
+  const dashboard = useContext(DashboardContext);
+  if (!dashboard) throw new Error("Customer dashboard context is missing");
+  return dashboard;
+}
+
+export function CustomerDashboardShell({ referenceDay, children }: {
+  referenceDay: string;
+  children: ReactNode;
+}): JSX.Element {
+  const tenant = useTenant();
+  if (!tenant.isStorefrontPublic) notFound();
+  return <CustomerDashboardState key={tenant.slug} referenceDay={referenceDay}>{children}</CustomerDashboardState>;
+}
+
+function CustomerDashboardState({ referenceDay, children }: { referenceDay: string; children: ReactNode }): JSX.Element {
+  const tenant = useTenant();
+  const router = useRouter();
+  const [data, setData] = useState(() => createPreviewData(referenceDay));
+  const [dialog, setDialog] = useState<CustomerDialog | null>(null);
+  const [toast, setToast] = useState<{ message: string } | null>(null);
+  const unreadCount = data.alerts.filter((alert) => alert.unread).length;
+  const storefrontHref = `/${tenant.slug}`;
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  function markRead(id?: string): void {
+    setData((current) => ({
+      ...current,
+      alerts: current.alerts.map((alert) => !id || alert.id === id ? { ...alert, unread: false } : alert),
+    }));
+  }
+
+  function openAlert(alert: PreviewAlert): void {
+    markRead(alert.id);
+    if (alert.kind === "booking") {
+      const booking = data.bookings.find((item) => item.id === alert.recordId);
+      if (booking) setDialog({ kind: "booking", booking });
+    } else {
+      const visit = data.visits.find((item) => item.id === alert.recordId);
+      if (visit) setDialog({ kind: "receipt", visit });
+    }
+  }
+
+  function updateBooking(booking: PreviewBooking, message: string): void {
+    setData((current) => ({
+      ...current,
+      bookings: current.bookings.some((item) => item.id === booking.id)
+        ? current.bookings.map((item) => item.id === booking.id ? booking : item)
+        : [...current.bookings, booking],
+    }));
+    setDialog(null);
+    setToast({ message });
+  }
+
+  return (
+    <DashboardContext.Provider value={{ bookings: data.bookings, visits: data.visits, unreadCount, openDialog: setDialog }}>
+      <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row" style={tenantColorStyle(null, null, tenant.accentColor)}>
+        <CustomerSidebar alerts={data.alerts} onMarkAll={() => markRead()} onAlert={openAlert} onLogout={() => setDialog({ kind: "logout" })} />
+        <PageContent id="customer-main" className="min-w-0 flex-1 lg:pt-6">
+          {children}
+        </PageContent>
+        <CustomerDialogs dialog={dialog} referenceDay={referenceDay} bookings={data.bookings} onClose={() => setDialog(null)}
+          onBookingChange={updateBooking} onLogout={() => {
+            setDialog(null);
+            router.replace(storefrontHref);
+          }} />
+      </div>
+      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-end">
+        {toast && (
+          <div className="pointer-events-auto flex max-w-sm items-center gap-3 rounded-xl border border-hairline bg-ink py-1.5 pr-1.5 pl-4 text-sm font-semibold text-white shadow-popover">
+            <Icon name="check-circle" className="size-5" />
+            <p>{toast.message}</p>
+            <Button variant="ghost" aria-label="Dismiss message" onClick={() => setToast(null)}
+              className="size-10 shrink-0 p-0! text-white! hover:bg-white/15!">
+              <Icon name="close" className="size-4" />
+            </Button>
+          </div>
+        )}
+      </div>
+    </DashboardContext.Provider>
+  );
+}

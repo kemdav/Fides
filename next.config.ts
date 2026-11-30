@@ -10,6 +10,9 @@ const allowLocalImages =
 const nextConfig: NextConfig = {
   reactStrictMode: true,
 
+  // keep the dev badge clear of the sidebar footer
+  devIndicators: { position: "bottom-right" },
+
   // Never advertise the framework version.
   poweredByHeader: false,
 
