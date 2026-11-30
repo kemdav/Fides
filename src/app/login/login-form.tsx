@@ -6,7 +6,7 @@ import { useActionState, useRef, useState } from "react";
 import { login, type LoginState } from "@/app/actions/auth";
 import { buttonClasses, inputClasses, PasswordInput } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { ForgotPasswordFlow } from "./forgot-password-flow";
+import { ForgotPasswordFlow } from "@/components/auth/forgot-password-flow";
 import { Icon } from "@/components/admin/icon";
 
 const initialState: LoginState = { error: null, email: "" };

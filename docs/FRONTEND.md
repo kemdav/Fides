@@ -69,5 +69,6 @@ Buttons never move on hover (colour change only) and always show a hand cursor a
 | `/login` | Business owners |
 | `/admin/login` | Fides admins (separate design) |
 | `/admin/...` | Admin portal (needs an admin session) |
+| `/[slug]/login` | Staff, tenant admins, and business owners signing in to a specific workspace |
 | `/[slug]/dashboard/...` | Merchant dashboard |
 | `/[slug]/...` | Tenant storefront |

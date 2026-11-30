@@ -119,6 +119,8 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 
 ## 9. Fixed recently (for context)
 
+Each tenant has a branded sign-in page at `/[slug]/login` for its staff, admins, and owners. The server checks workspace access before saving the session. The platform admin portal and staff invitation acceptance keep their existing entry points.
+
 QR check-in uses the staff roster’s deactivation warning dialog for verification and confirmation errors. It distinguishes invalid codes, codes without a matching appointment, and failed lookups.
 
 The Payments dashboard read now runs through a server-only service and queries after the shared tenant guard. Registration, invitation, and storefront entry points use the shared Redis limiter. Production validates Redis configuration at startup.

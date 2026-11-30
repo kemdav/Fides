@@ -9,6 +9,7 @@ import { publicEnv } from "@/lib/env";
 import { staffInvitationMessage } from "@/lib/mail/emails";
 import { isSmtpMailConfigured, sendSmtpMail } from "@/lib/mail/mailer";
 import { getStaffInvitation, hashStaffInvitation } from "@/lib/merchant/staff-invitations";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -32,8 +33,7 @@ function invitationEmail(tenant: {
 }, name: string, token: string) {
   const invitationUrl = new URL("/staff-access", publicEnv.siteUrl);
   invitationUrl.searchParams.set("invite", token);
-  const signInUrl = new URL("/staff-access", publicEnv.siteUrl);
-  signInUrl.searchParams.set("workspace", tenant.slug);
+  const signInUrl = new URL(tenantLoginPath(tenant.slug), publicEnv.siteUrl);
   return staffInvitationMessage({
     name, merchant: tenant.name, invitationUrl, signInUrl,
     typography: tenant.tenant_settings?.typography,

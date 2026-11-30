@@ -1,0 +1,24 @@
+const workspaceSlugPattern = /^[a-z0-9-]{1,80}$/;
+
+export function isWorkspaceSlug(value: unknown): value is string {
+  return typeof value === "string" && workspaceSlugPattern.test(value);
+}
+
+export function tenantLoginPath(slug: string, returnTo?: string): string {
+  return `/${slug}/login${returnTo ? `?${new URLSearchParams({ redirect: returnTo })}` : ""}`;
+}
+
+export function workspaceSlugFromDashboardPath(path: string): string | undefined {
+  return /^\/([a-z0-9-]{1,80})\/dashboard(?:\/|\?|$)/.exec(path)?.[1];
+}
+
+export function workspaceDashboardRedirect(value: unknown, slug: string): string {
+  const dashboard = `/${slug}/dashboard`;
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || /[\\\r\n\t]/.test(value)) {
+    return dashboard;
+  }
+  const destination = new URL(value, "https://workspace.invalid");
+  return destination.pathname === dashboard || destination.pathname.startsWith(`${dashboard}/`)
+    ? `${destination.pathname}${destination.search}`
+    : dashboard;
+}
