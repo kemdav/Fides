@@ -5,53 +5,16 @@ import { Icon } from "@/components/admin/icon";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
+import { dashboardDetailHref } from "@/lib/merchant/dashboard-detail-links";
 import { cn } from "@/lib/utils";
+import { demoNotifications, demoWorkspaceSlug } from "./merchant-notification-records";
+import type { WorkspaceNotification } from "./merchant-notification-records";
 import styles from "./merchant-sidebar-notifications.module.css";
 
-const demoWorkspace = "bella-vita";
 const readKey = "fides:bella-vita:mock-notifications:read";
 const readEvent = "fides:mock-notifications:read";
 const desktopQuery = "(min-width: 64rem)";
 const filters = ["All", "Unread"] as const;
-
-const demoNotifications = [
-  {
-    id: "online-booking",
-    title: "New Online Booking",
-    description: "Bea Flores requested Wellness massage for 10:30 AM",
-    timestamp: "2026-11-30T01:15:00Z",
-    destination: "appointments",
-    icon: "calendar",
-    unread: true,
-  },
-  {
-    id: "checked-in",
-    title: "Customer Checked In",
-    description: "Ana Reyes checked in via QR code for Signature haircut",
-    timestamp: "2026-11-30T01:05:00Z",
-    destination: "appointments",
-    icon: "qr-code",
-    unread: true,
-  },
-  {
-    id: "payment",
-    title: "Payment Recorded",
-    description: "₱1,450 received via GCash for Carlo Dela Cruz",
-    timestamp: "2026-11-30T00:48:00Z",
-    destination: "payments",
-    icon: "card",
-    unread: true,
-  },
-  {
-    id: "rescheduled",
-    title: "Booking Rescheduled",
-    description: "Sofia Cruz moved Hair color to tomorrow, 2:00 PM",
-    timestamp: "2026-11-29T08:20:00Z",
-    destination: "appointments",
-    icon: "clock",
-    unread: false,
-  },
-] as const;
 
 const manilaTimestamp = new Intl.DateTimeFormat("en-US", {
   timeZone: MANILA_TIMEZONE,
@@ -89,7 +52,6 @@ function markRead(ids: readonly string[]): void {
   window.dispatchEvent(new Event(readEvent));
 }
 
-type Notification = Omit<(typeof demoNotifications)[number], "unread"> & { unread: boolean };
 type NotificationFilter = (typeof filters)[number];
 
 function NotificationsContent({
@@ -105,8 +67,8 @@ function NotificationsContent({
   titleId: string;
   close: () => void;
   dashboardPath: string;
-  unread: readonly Notification[];
-  visibleAlerts: readonly Notification[];
+  unread: readonly WorkspaceNotification[];
+  visibleAlerts: readonly WorkspaceNotification[];
   filter: NotificationFilter;
   setFilter: (filter: NotificationFilter) => void;
   onNavigate: () => void;
@@ -137,7 +99,7 @@ function NotificationsContent({
         <ul className="divide-y divide-hairline">
           {visibleAlerts.map((alert) => (
             <li key={alert.id}>
-              <Link href={`${dashboardPath}/${alert.destination}`} prefetch={false}
+              <Link href={dashboardDetailHref(dashboardPath, alert.kind, alert.recordId)} prefetch={false}
                 onClick={() => {
                   if (alert.unread) markRead([alert.id]);
                   close();
@@ -196,9 +158,9 @@ export function MerchantSidebarNotifications({
   const [filter, setFilter] = useState<NotificationFilter>("All");
   const readStatus = useSyncExternalStore(subscribeToReadStatus, readSnapshot, () => null);
   const readIds = readStatus?.split(",") ?? [];
-  const alerts = workspace === demoWorkspace
+  const alerts = workspace === demoWorkspaceSlug
     ? demoNotifications
-      .filter((alert) => alert.destination !== "payments" || canViewPayments)
+      .filter((alert) => alert.kind !== "payment" || canViewPayments)
       .map((alert) => ({ ...alert, unread: alert.unread && !readIds.includes(alert.id) }))
     : [];
   const unread = alerts.filter((alert) => alert.unread);
