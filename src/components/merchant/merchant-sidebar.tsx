@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { JSX } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/admin/icon";
@@ -12,6 +13,8 @@ import {
   type WorkspaceRole,
 } from "@/lib/merchant/workspace-roles";
 import { merchantNameTypography } from "@/lib/brand-colors";
+import { MerchantSidebarLogout } from "./merchant-sidebar-logout";
+import { MerchantSidebarNotifications } from "./merchant-sidebar-notifications";
 
 interface MerchantSidebarProps {
   businessName?: string;
@@ -81,9 +84,10 @@ export function MerchantSidebar({
   userEmail,
   userRole,
   basePath = "",
-}: MerchantSidebarProps) {
+}: MerchantSidebarProps): JSX.Element {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const workspace = basePath.slice(1);
   const dashboardPath = `${basePath}/dashboard`;
   const accountPath = `${dashboardPath}/account`;
   const accountActive = pathname === accountPath;
@@ -162,10 +166,10 @@ export function MerchantSidebar({
 
       <aside
         className={cn(
-          "fixed bottom-0 left-0 top-0 z-50 flex w-[248px] shrink-0 flex-col gap-[clamp(4px,1vh,12px)] overflow-y-auto border-r border-hairline bg-white p-4 transition-transform duration-200 lg:sticky lg:z-10 lg:flex lg:h-dvh",
+          "fixed bottom-0 left-0 top-0 z-50 flex w-[248px] shrink-0 flex-col gap-[clamp(4px,1vh,12px)] overflow-hidden border-r border-hairline bg-white p-4 transition-transform duration-200 lg:sticky lg:z-10 lg:flex lg:h-dvh",
           mobileOpen
             ? "translate-x-0 shadow-2xl"
-            : "-translate-x-full lg:translate-x-0",
+            : "invisible -translate-x-full lg:visible lg:translate-x-0",
         )}
       >
         <div className="flex shrink-0 items-start justify-between border-b border-hairline pb-4">
@@ -183,76 +187,82 @@ export function MerchantSidebar({
             <Icon name="close" className="size-5" />
           </button>
         </div>
-        <p className="text-xs leading-[18px] tracking-[1.3px] text-glyph">
-          WORKSPACE
-        </p>
-        <nav
-          aria-label="Workspace navigation"
-          className="flex w-full flex-col gap-[clamp(1px,0.4vh,5px)]"
-        >
-          {visibleItems.map((item) => renderItem(item))}
-        </nav>
-        {role === "owner" && (
-          <>
-            <p className="mt-2 text-xs leading-[18px] tracking-[1.3px] text-glyph">
-              CONFIGURATION
+        <div className="-mx-1 min-h-0 overflow-y-auto overscroll-contain px-1">
+          <div className="flex flex-col gap-[clamp(4px,1vh,12px)]">
+            <p className="text-xs leading-[18px] tracking-[1.3px] text-glyph">
+              WORKSPACE
             </p>
             <nav
-              aria-label="Merchant configuration"
+              aria-label="Workspace navigation"
               className="flex w-full flex-col gap-[clamp(1px,0.4vh,5px)]"
             >
-              {renderItem({
-                label: "Website settings",
-                icon: "settings",
-                suffix: "/settings/website",
-              })}
-              {renderItem({
-                label: "Booking settings",
-                icon: "book-settings",
-                suffix: "/settings/booking",
-              })}
-              {renderItem({
-                label: "Subscription",
-                icon: "card",
-                suffix: "/settings/subscription",
-              })}
+              {visibleItems.map((item) => renderItem(item))}
             </nav>
-          </>
-        )}
-        <div className="flex-1" />
-        <div className="shrink-0 border-t border-hairline pt-3">
-          <Link
-            href={accountPath}
-            onClick={() => setMobileOpen(false)}
-            aria-current={accountActive ? "page" : undefined}
-            className={cn(
-              "flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
-              accountActive && "bg-sky/45",
+            {role === "owner" && (
+              <>
+                <p className="mt-2 text-xs leading-[18px] tracking-[1.3px] text-glyph">
+                  CONFIGURATION
+                </p>
+                <nav
+                  aria-label="Merchant configuration"
+                  className="flex w-full flex-col gap-[clamp(1px,0.4vh,5px)]"
+                >
+                  {renderItem({
+                    label: "Website settings",
+                    icon: "settings",
+                    suffix: "/settings/website",
+                  })}
+                  {renderItem({
+                    label: "Booking settings",
+                    icon: "book-settings",
+                    suffix: "/settings/booking",
+                  })}
+                  {renderItem({
+                    label: "Subscription",
+                    icon: "card",
+                    suffix: "/settings/subscription",
+                  })}
+                </nav>
+              </>
             )}
-          >
-            <span
-              aria-hidden="true"
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-burnt text-sm font-semibold text-on-burnt"
+          </div>
+        </div>
+        <div className="mt-auto flex shrink-0 flex-col gap-1 border-t border-hairline pt-3">
+          <MerchantSidebarNotifications
+            dashboardPath={dashboardPath}
+            workspace={workspace}
+            canViewPayments={canManageBookings(role)}
+            onNavigate={() => setMobileOpen(false)}
+          />
+          <div className="flex items-center gap-1">
+            <Link
+              href={accountPath}
+              onClick={() => setMobileOpen(false)}
+              aria-current={accountActive ? "page" : undefined}
+              className={cn(
+                "flex min-w-0 flex-1 items-center gap-2.5 rounded-[9px] px-2 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
+                accountActive ? "bg-sky/45 text-burnt-dark" : "text-ink hover:bg-mist",
+              )}
             >
-              {getInitials(displayName)}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-ink">
-                {displayName}
+              <span
+                aria-hidden="true"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-burnt text-sm font-semibold text-on-burnt"
+              >
+                {getInitials(displayName)}
               </span>
-              <span className="block truncate text-xs text-muted">
-                {role === "owner"
-                  ? "Business owner"
-                  : role
-                    ? staffRoleLabels[role]
-                    : "My account"}
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold">{displayName}</span>
+                <span className="block text-xs text-muted">
+                  {role === "owner"
+                    ? "Business owner"
+                    : role
+                      ? staffRoleLabels[role]
+                      : "My account"}
+                </span>
               </span>
-            </span>
-            <Icon
-              name="chevron-down"
-              className="size-3.5 -rotate-90 text-muted"
-            />
-          </Link>
+            </Link>
+            <MerchantSidebarLogout workspace={workspace} />
+          </div>
         </div>
       </aside>
     </>

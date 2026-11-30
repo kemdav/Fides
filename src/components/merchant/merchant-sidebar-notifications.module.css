@@ -1,0 +1,70 @@
+.panel {
+  --notification-offset: -6px 0;
+  --notification-origin: left bottom;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.modal {
+  --notification-offset: 0 6px;
+  --notification-origin: center;
+}
+
+.panel:popover-open:not([data-positioned]) {
+  visibility: hidden;
+}
+
+.panel:popover-open[data-positioned],
+.modal[open] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel {
+    --notification-motion-duration: 150ms;
+    transform-origin: var(--notification-origin);
+    translate: var(--notification-offset);
+    scale: 0.985;
+    /* keep the panel above sidebar clipping until its exit finishes */
+    transition:
+      opacity var(--notification-motion-duration) ease-out,
+      translate var(--notification-motion-duration) ease-out,
+      scale var(--notification-motion-duration) ease-out,
+      display var(--notification-motion-duration) allow-discrete,
+      overlay var(--notification-motion-duration) allow-discrete;
+  }
+
+  .panel:popover-open[data-positioned],
+  .modal[open] {
+    translate: 0 0;
+    scale: 1;
+  }
+
+  .modal::backdrop {
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--notification-motion-duration) ease-out,
+      display var(--notification-motion-duration) allow-discrete,
+      overlay var(--notification-motion-duration) allow-discrete;
+  }
+
+  .modal[open]::backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  @starting-style {
+    .panel:popover-open[data-positioned],
+    .modal[open] {
+      opacity: 0;
+      translate: var(--notification-offset);
+      scale: 0.985;
+    }
+
+    .modal[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}

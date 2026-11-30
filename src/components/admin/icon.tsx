@@ -35,6 +35,7 @@ export type IconName =
   | "layers"
   | "list"
   | "lock"
+  | "logout"
   | "monitor"
   | "more"
   | "qr-code"
