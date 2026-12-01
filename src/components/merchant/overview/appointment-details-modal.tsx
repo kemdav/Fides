@@ -4,12 +4,11 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import type { JSX } from "react";
 import { loadAppointmentDetailsAction, rescheduleAppointmentAction, updateAppointmentStatusAction } from "@/app/actions/appointments";
-import { Icon } from "@/components/admin/icon";
 import { AppointmentCheckInCode } from "@/components/merchant/appointments/appointment-check-in-code";
 import { StatusPill } from "@/components/admin/primitives";
 import { StaffSuccessDialog, type StaffSuccessDetails } from "@/components/merchant/staff/staff-confirmation-dialog";
 import { DatePicker, SelectField, type SelectOption } from "@/components/ui";
-import { Modal } from "@/components/ui/modal";
+import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
 import { getInitials } from "@/lib/utils";
 
 export type AppointmentDetails = NonNullable<Awaited<ReturnType<typeof loadAppointmentDetailsAction>>>;
@@ -129,116 +128,102 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
   if (success) return <StaffSuccessDialog {...success} onClose={onClose} />;
 
   return (
-    <Modal open unstyled onClose={() => { if (!busy) onClose(); }} labelledBy="appointment-details-title"
-      className="m-auto w-[calc(100%-1rem)] max-w-2xl overflow-hidden rounded-xl border border-hairline bg-white text-ink shadow-2xl sm:w-[calc(100%-2rem)]">
-      <form onSubmit={(event) => { event.preventDefault(); if (mode === "reschedule" && canSaveSchedule) void submit(); }}
-        className="flex max-h-[92dvh] flex-col" aria-busy={busy}>
-        <header className="flex shrink-0 items-start justify-between gap-3 px-4 pb-3 pt-5 sm:px-6">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h2 id="appointment-details-title" className="font-display text-2xl leading-tight sm:text-[30px]">
-                {mode === "reschedule" ? "Reschedule appointment" : mode === "cancel" ? "Cancel appointment" : "Appointment Details"}
-              </h2>
-              {details && <StatusPill tone={statusTone}>{statusText}</StatusPill>}
-            </div>
-            {mode === "reschedule" && <p className="mt-1 text-sm text-muted">Choose a new date or time for this appointment.</p>}
-            {demoDetails && <p className="mt-1 text-sm text-muted">Sample booking</p>}
-            {details && !demoDetails && mode !== "reschedule" && <p className="mt-1 text-sm text-muted">
-              {details.id.slice(0, 8).toUpperCase()} · {details.source === "walk_in" ? "Walk-in booking" : details.source === "phone" ? "Phone booking" : "Online booking"}
-            </p>}
+    <DashboardModal open onClose={() => { if (!busy) onClose(); }} labelledBy="appointment-details-title" busy={busy}
+      onSubmit={(event) => { event.preventDefault(); if (mode === "reschedule" && canSaveSchedule) void submit(); }}>
+      <DashboardModalHeader titleId="appointment-details-title" onClose={onClose} closeLabel="Close appointment details" busy={busy}
+        title={mode === "reschedule" ? "Reschedule appointment" : mode === "cancel" ? "Cancel appointment" : "Appointment Details"}
+        badge={details && <StatusPill tone={statusTone}>{statusText}</StatusPill>}
+        description={mode === "reschedule" ? "Choose a new date or time for this appointment."
+          : demoDetails ? "Sample booking"
+            : details && `${details.id.slice(0, 8).toUpperCase()} · ${details.source === "walk_in" ? "Walk-in booking" : details.source === "phone" ? "Phone booking" : "Online booking"}`}
+      />
+
+      <DashboardModalBody>
+        {details === undefined && <p role="status" className="text-sm text-muted">Loading appointment…</p>}
+        {details === null && (
+          <div className="rounded-lg bg-mist p-4">
+            <p role="alert" className="text-sm text-danger-dark">This appointment could not be loaded.</p>
+            <Button variant="secondary" size="xs" className="mt-3" onClick={() => { setDetails(undefined); setRetry(retry + 1); }}>Try again</Button>
           </div>
-          <button type="button" onClick={onClose} disabled={busy} aria-label="Close appointment details" className="shrink-0 rounded-md p-1.5 text-muted hover:bg-mist">
-            <Icon name="close" className="size-4" />
-          </button>
-        </header>
-
-        <div className="min-h-0 space-y-5 overflow-y-auto px-4 pb-3 pt-2 sm:px-6">
-          {details === undefined && <p role="status" className="text-sm text-muted">Loading appointment…</p>}
-          {details === null && (
-            <div className="rounded-lg bg-mist p-4">
-              <p role="alert" className="text-sm text-danger-dark">This appointment could not be loaded.</p>
-              <Button variant="secondary" size="xs" className="mt-3" onClick={() => { setDetails(undefined); setRetry(retry + 1); }}>Try again</Button>
-            </div>
-          )}
-          {details && (
-            <>
-              <div className="flex items-start gap-3">
-                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-burnt/10 text-sm font-semibold text-burnt-dark">
-                  {getInitials(details.customerName)}
-                </span>
-                <div className="min-w-0">
-                  <h3 className="break-words text-base font-semibold">{details.customerName}</h3>
-                  {mode !== "reschedule" && (details.customers?.phone || details.customers?.email) && (
-                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
-                      {details.customers.phone && <a className="break-all underline-offset-2 hover:underline" href={`tel:${details.customers.phone}`}>{details.customers.phone}</a>}
-                      {details.customers.email && <a className="break-all underline-offset-2 hover:underline" href={`mailto:${details.customers.email}`}>{details.customers.email}</a>}
-                    </div>
-                  )}
-                </div>
+        )}
+        {details && (
+          <>
+            <div className="flex items-start gap-3">
+              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-burnt/10 text-sm font-semibold text-burnt-dark">
+                {getInitials(details.customerName)}
+              </span>
+              <div className="min-w-0">
+                <h3 className="break-words text-base font-semibold">{details.customerName}</h3>
+                {mode !== "reschedule" && (details.customers?.phone || details.customers?.email) && (
+                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
+                    {details.customers.phone && <a className="break-all underline-offset-2 hover:underline" href={`tel:${details.customers.phone}`}>{details.customers.phone}</a>}
+                    {details.customers.email && <a className="break-all underline-offset-2 hover:underline" href={`mailto:${details.customers.email}`}>{details.customers.email}</a>}
+                  </div>
+                )}
               </div>
-              {mode !== "reschedule" && <dl className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl bg-mist p-4 sm:grid-cols-3 sm:gap-x-5">
-                {fields.map(([label, value]) => (
-                  <div key={label} className="min-w-0">
-                    <dt className="text-xs text-muted">{label}</dt>
-                    <dd className="mt-1 break-words text-sm font-semibold">{value}</dd>
-                  </div>
-                ))}
-              </dl>}
-              {status === "confirmed" && mode === "details" && !checkInFlow && !demoDetails && (
-                <AppointmentCheckInCode code={details.id} />
-              )}
-              {mode === "cancel" && <p className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">Cancel this appointment for {details.customerName}?</p>}
-              {mode === "reschedule" && start && (
-                <div className="space-y-4">
-                  <dl className="rounded-lg bg-mist px-4 py-3">
-                    <dt className="text-xs text-muted">Current schedule</dt>
-                    <dd className="mt-1 text-sm font-semibold">{dateLabel.format(start)} at {timeLabel.format(start)}</dd>
-                  </dl>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="flex flex-col gap-2">
-                      <label htmlFor="reschedule-date" className="text-sm font-semibold text-ink">New date</label>
-                      <DatePicker id="reschedule-date" value={date >= today ? date : ""} min={today} onChange={setDate} disabled={busy} ariaLabel="Choose new date" floating />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      <label htmlFor="reschedule-time" className="text-sm font-semibold text-ink">New time</label>
-                      <SelectField id="reschedule-time" value={time} options={timeOptionsFor(time)} onChange={setTime} disabled={busy} placeholder="Select a time" floating />
-                    </div>
-                  </div>
-                  <p className="text-xs text-muted">Times are shown in {timezone}.</p>
+            </div>
+            {mode !== "reschedule" && <dl className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl bg-mist p-4 sm:grid-cols-3 sm:gap-x-5">
+              {fields.map(([label, value]) => (
+                <div key={label} className="min-w-0">
+                  <dt className="text-xs text-muted">{label}</dt>
+                  <dd className="mt-1 break-words text-sm font-semibold">{value}</dd>
                 </div>
-              )}
-              {error && <p role="alert" className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">{error}</p>}
-            </>
-          )}
-        </div>
+              ))}
+            </dl>}
+            {status === "confirmed" && mode === "details" && !checkInFlow && !demoDetails && (
+              <AppointmentCheckInCode code={details.id} />
+            )}
+            {mode === "cancel" && <p className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">Cancel this appointment for {details.customerName}?</p>}
+            {mode === "reschedule" && start && (
+              <div className="space-y-4">
+                <dl className="rounded-lg bg-mist px-4 py-3">
+                  <dt className="text-xs text-muted">Current schedule</dt>
+                  <dd className="mt-1 text-sm font-semibold">{dateLabel.format(start)} at {timeLabel.format(start)}</dd>
+                </dl>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-2">
+                    <label htmlFor="reschedule-date" className="text-sm font-semibold text-ink">New date</label>
+                    <DatePicker id="reschedule-date" value={date >= today ? date : ""} min={today} onChange={setDate} disabled={busy} ariaLabel="Choose new date" floating />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <label htmlFor="reschedule-time" className="text-sm font-semibold text-ink">New time</label>
+                    <SelectField id="reschedule-time" value={time} options={timeOptionsFor(time)} onChange={setTime} disabled={busy} placeholder="Select a time" floating />
+                  </div>
+                </div>
+                <p className="text-xs text-muted">Times are shown in {timezone}.</p>
+              </div>
+            )}
+            {error && <p role="alert" className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">{error}</p>}
+          </>
+        )}
+      </DashboardModalBody>
 
-        <footer className="mt-2 flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-hairline px-4 py-4 sm:px-6">
-          {demoDetails ? (
-            <Button variant="secondary" size="md" onClick={onClose}>Close</Button>
-          ) : (
-            <>
-              {checkInFlow && mode === "details" && (
-                <Button variant="secondary" size="xs" disabled={busy} onClick={checkInFlow.onBack}>Back</Button>
-              )}
-              {details && mode === "details" && (
-                <>
-                  {canCancel && <Button variant="danger" size="xs" className="order-last w-full sm:order-none sm:mr-auto sm:w-auto" disabled={busy} onClick={() => changeMode("cancel")}>Cancel Appointment</Button>}
-                  {canReschedule && <Button variant="secondary" size="xs" disabled={busy} onClick={() => changeMode("reschedule")}>Reschedule</Button>}
-                  {status === "confirmed" && (
-                    <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Check In")}>
-                      {checkInFlow ? "Confirm Check In" : "Check In"}
-                    </Button>
-                  )}
-                  {status === "pending_approval" && <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Confirmed")}>Confirm</Button>}
-                </>
-              )}
-              {mode !== "details" && <Button variant="secondary" size="xs" disabled={busy} onClick={() => changeMode("details")}>Back</Button>}
-              {mode === "cancel" && <Button variant="danger" size="xs" disabled={busy} onClick={() => void submit("Cancelled")}>Confirm cancellation</Button>}
-              {mode === "reschedule" && <Button variant="brand" size="dialog" type="submit" disabled={busy || !canSaveSchedule}>{busy ? "Saving…" : "Save schedule"}</Button>}
-            </>
-          )}
-        </footer>
-      </form>
-    </Modal>
+      <DashboardModalFooter>
+        {demoDetails ? (
+          <Button variant="secondary" size="md" onClick={onClose}>Close</Button>
+        ) : (
+          <>
+            {checkInFlow && mode === "details" && (
+              <Button variant="secondary" size="xs" disabled={busy} onClick={checkInFlow.onBack}>Back</Button>
+            )}
+            {details && mode === "details" && (
+              <>
+                {canCancel && <Button variant="danger" size="xs" className="order-last w-full sm:order-none sm:mr-auto sm:w-auto" disabled={busy} onClick={() => changeMode("cancel")}>Cancel Appointment</Button>}
+                {canReschedule && <Button variant="secondary" size="xs" disabled={busy} onClick={() => changeMode("reschedule")}>Reschedule</Button>}
+                {status === "confirmed" && (
+                  <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Check In")}>
+                    {checkInFlow ? "Confirm Check In" : "Check In"}
+                  </Button>
+                )}
+                {status === "pending_approval" && <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Confirmed")}>Confirm</Button>}
+              </>
+            )}
+            {mode !== "details" && <Button variant="secondary" size="xs" disabled={busy} onClick={() => changeMode("details")}>Back</Button>}
+            {mode === "cancel" && <Button variant="danger" size="xs" disabled={busy} onClick={() => void submit("Cancelled")}>Confirm cancellation</Button>}
+            {mode === "reschedule" && <Button variant="brand" size="dialog" type="submit" disabled={busy || !canSaveSchedule}>{busy ? "Saving…" : "Save schedule"}</Button>}
+          </>
+        )}
+      </DashboardModalFooter>
+    </DashboardModal>
   );
 }

@@ -1,106 +1,165 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId } from "react";
 import type { JSX } from "react";
-import { Icon } from "@/components/admin/icon";
 import { AppointmentCheckInCode } from "@/components/merchant/appointments/appointment-check-in-code";
 import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
 import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
-import { SelectField } from "@/components/ui/select-field";
+import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
 import { useTenant } from "@/providers/tenant-provider";
+import { CustomerBookingTimeForm } from "./customer-booking-time-form";
 import type { CustomerDialog } from "./customer-dashboard-shell";
-import {
-  formatPreviewAppointment, formatPreviewPrice, manilaTimeLabel, previewServices, previewTimeOptions,
-} from "./customer-preview-data";
-import type { PreviewBooking, PreviewService, PreviewVisit } from "./customer-preview-data";
+import { formatPreviewAppointment, formatPreviewPrice, manilaTimeLabel } from "./customer-preview-data";
+import type { PreviewBooking } from "./customer-preview-data";
+import { CustomerReceiptDetails } from "./customer-receipt-details";
+import styles from "./customer-receipt.module.css";
 
-const titles = {
+const titles: Record<CustomerDialog["kind"], string> = {
   booking: "Appointment details",
   reschedule: "Reschedule appointment",
-  cancel: "Cancel appointment?",
+  cancel: "Cancel booking?",
   receipt: "Receipt details",
   book: "Book appointment",
   logout: "Log out of the customer preview?",
 };
 
-export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onBookingChange, onLogout }: {
+const descriptions: Partial<Record<CustomerDialog["kind"], string>> = {
+  reschedule: "Choose a new time for this appointment.",
+  receipt: "Payment details",
+};
+
+export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpen, onBookingChange, onLogout }: {
   dialog: CustomerDialog | null;
   referenceDay: string;
   bookings: readonly PreviewBooking[];
   onClose: () => void;
+  onOpen: (dialog: CustomerDialog) => void;
   onBookingChange: (booking: PreviewBooking, message: string) => void;
   onLogout: () => void;
 }): JSX.Element {
   const id = useId();
   const { businessName } = useTenant();
+  const alert = dialog?.kind === "booking" || dialog?.kind === "receipt" ? dialog.alert : undefined;
+  const previous = dialog?.kind === "cancel" || dialog?.kind === "reschedule" ? dialog.returnTo : undefined;
+
+  function back(): void {
+    if (previous) onOpen(previous);
+    else onClose();
+  }
 
   return (
-    <Modal open={Boolean(dialog)} onClose={onClose} labelledBy={id} closeOnBackdrop
-      className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-5 sm:p-6">
+    <DashboardModal open={Boolean(dialog)} onClose={onClose} labelledBy={id} closeOnBackdrop
+      className={dialog?.kind === "receipt" ? styles.receiptDialog : undefined}>
       {dialog && (
         <>
-          <header className="mb-4 flex items-center justify-between gap-2">
-            <h2 id={id} className="break-words font-display text-2xl leading-tight">{titles[dialog.kind]}</h2>
-            <Button autoFocus variant="ghost" onClick={onClose} aria-label="Close dialog"
-              className="size-10 shrink-0 p-0! text-muted">
-              <Icon name="close" className="size-5" />
-            </Button>
-          </header>
-          {dialog.kind === "booking" && <BookingDetails booking={dialog.booking} />}
-          {dialog.kind === "receipt" && <ReceiptDetails visit={dialog.visit} />}
-          {(dialog.kind === "book" || dialog.kind === "reschedule") && (
-            <BookingTimeForm key={dialog.kind} referenceDay={referenceDay} bookings={bookings}
-              booking={dialog.kind === "reschedule" ? dialog.booking : undefined}
-              initialService={dialog.kind === "book" ? dialog.service : undefined}
-              onClose={onClose} onSave={onBookingChange} />
-          )}
-          {dialog.kind === "cancel" && (
+          <DashboardModalHeader key={"header-" + dialog.kind} titleId={id} title={alert?.title ?? titles[dialog.kind]} onClose={onClose}
+            badge={dialog.kind === "booking" && <AppointmentStatusPill status={dialog.booking.status} />}
+            description={alert ? (
+              <>
+                <p>{alert.description}</p>
+                <time dateTime={alert.timestamp} className="mt-0.5 block text-xs">
+                  {formatPreviewAppointment(alert.timestamp)} · {manilaTimeLabel}
+                </time>
+              </>
+            ) : descriptions[dialog.kind]}
+          />
+
+          {dialog.kind === "booking" && (
             <>
-              <p className="text-sm leading-6 text-body">
-                Cancel your {dialog.booking.service.name.toLowerCase()} on {formatPreviewAppointment(dialog.booking.startsAt)}?
-              </p>
-              <div className="mt-5 flex flex-wrap justify-end gap-2">
-                <Button variant="outline" onClick={onClose}>Keep appointment</Button>
-                <Button variant="danger" onClick={() => onBookingChange({ ...dialog.booking, status: "Cancelled" }, "Appointment cancelled.")}>
-                  Cancel appointment
-                </Button>
-              </div>
+              <DashboardModalBody><BookingSummary booking={dialog.booking} /></DashboardModalBody>
+              <DashboardModalFooter>
+                {dialog.booking.status !== "Cancelled" && (
+                  <Button variant="danger" className="order-last w-full sm:order-none sm:mr-auto sm:w-auto"
+                    onClick={() => onOpen({ kind: "cancel", booking: dialog.booking, returnTo: dialog })}>
+                    Cancel Booking
+                  </Button>
+                )}
+                <Button variant="secondary" onClick={onClose}>Close</Button>
+                {dialog.booking.status !== "Cancelled" && (
+                  <Button variant="secondary" onClick={() => onOpen({ kind: "reschedule", booking: dialog.booking, returnTo: dialog })}>
+                    Reschedule
+                  </Button>
+                )}
+              </DashboardModalFooter>
             </>
           )}
+
+          {dialog.kind === "receipt" && (
+            <>
+              <DashboardModalBody className="print:overflow-visible print:p-0">
+                <CustomerReceiptDetails visit={dialog.visit} />
+              </DashboardModalBody>
+              <DashboardModalFooter>
+                <Button variant="secondary" onClick={onClose}>Close</Button>
+                <Button variant="brand" onClick={() => window.print()}>Download / Print Receipt</Button>
+              </DashboardModalFooter>
+            </>
+          )}
+
+          {(dialog.kind === "book" || dialog.kind === "reschedule") && (
+            <CustomerBookingTimeForm key={dialog.kind} referenceDay={referenceDay} bookings={bookings}
+              booking={dialog.kind === "reschedule" ? dialog.booking : undefined}
+              initialService={dialog.kind === "book" ? dialog.service : undefined}
+              dismissLabel={previous ? "Back" : "Close"} onDismiss={back} onSave={onBookingChange} />
+          )}
+
+          {dialog.kind === "cancel" && (
+            <>
+              <DashboardModalBody>
+                <p className="rounded-lg bg-danger-bg p-3 text-sm leading-6 text-danger-dark">
+                  Cancel your {dialog.booking.service.name.toLowerCase()} booked for {formatPreviewAppointment(dialog.booking.startsAt)}
+                  {" "}in {manilaTimeLabel}?
+                </p>
+              </DashboardModalBody>
+              <DashboardModalFooter>
+                <Button variant="secondary" onClick={back}>Keep booking</Button>
+                <Button variant="danger" onClick={() => onBookingChange({ ...dialog.booking, status: "Cancelled" }, "Appointment cancelled.")}>
+                  Confirm cancellation
+                </Button>
+              </DashboardModalFooter>
+            </>
+          )}
+
           {dialog.kind === "logout" && (
             <>
-              <p className="text-sm leading-6 text-body">
-                You’ll return to {businessName} and clear your changes to this preview.
-              </p>
-              <div className="mt-5 flex justify-end gap-2">
-                <Button variant="outline" onClick={onClose}>Stay here</Button>
+              <DashboardModalBody>
+                <p className="text-sm leading-6 text-body">You’ll return to {businessName} and clear your changes to this preview.</p>
+              </DashboardModalBody>
+              <DashboardModalFooter>
+                <Button variant="secondary" onClick={onClose}>Stay here</Button>
                 <Button variant="brand" onClick={onLogout}>Log out</Button>
-              </div>
+              </DashboardModalFooter>
             </>
           )}
         </>
       )}
-    </Modal>
+    </DashboardModal>
   );
 }
 
-function BookingDetails({ booking }: { booking: PreviewBooking }): JSX.Element {
+function BookingSummary({ booking }: { booking: PreviewBooking }): JSX.Element {
+  const fields = [
+    { label: "Service", value: booking.service.name },
+    { label: "Specialist", value: booking.service.specialist },
+    { label: "Schedule", value: <time dateTime={booking.startsAt}>{formatPreviewAppointment(booking.startsAt)}</time>, detail: manilaTimeLabel },
+    { label: "Duration", value: booking.service.duration + " minutes" },
+    { label: "Total", value: formatPreviewPrice(booking.service.price) },
+  ];
+
   return (
-    <div className="space-y-4">
-      <div className="rounded-xl border border-hairline p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-semibold">{booking.service.name}</h3>
-          <AppointmentStatusPill status={booking.status} className="rounded-full!" />
-        </div>
-        <p className="mt-1 text-sm text-muted">With {booking.service.specialist}</p>
-        <p className="mt-3 text-sm font-semibold">{formatPreviewAppointment(booking.startsAt)}</p>
-        <p className="text-xs text-muted">{manilaTimeLabel}</p>
-        <p className="mt-2 text-sm text-body">{booking.service.duration} min · {formatPreviewPrice(booking.service.price)}</p>
-      </div>
+    <>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl bg-mist p-4 sm:grid-cols-3 sm:gap-x-5">
+        {fields.map(({ label, value, detail }) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-xs text-muted">{label}</dt>
+            <dd className="mt-1 wrap-anywhere text-sm font-semibold">{value}</dd>
+            {detail && <dd className="mt-0.5 text-xs text-muted">{detail}</dd>}
+          </div>
+        ))}
+      </dl>
       {booking.status !== "Cancelled" && (
         <div className="space-y-2">
-          <AppointmentCheckInCode code={`FIDES-PREVIEW-${booking.id}`} />
+          <AppointmentCheckInCode code={"FIDES-PREVIEW-" + booking.id} />
           <p className="text-xs text-muted">
             {booking.status === "Pending approval"
               ? "Sample pass. Check-in opens after approval."
@@ -108,80 +167,6 @@ function BookingDetails({ booking }: { booking: PreviewBooking }): JSX.Element {
           </p>
         </div>
       )}
-    </div>
-  );
-}
-
-function ReceiptDetails({ visit }: { visit: PreviewVisit }): JSX.Element {
-  const { businessName } = useTenant();
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="font-semibold">{businessName}</p>
-          <p className="text-sm text-muted">{formatPreviewAppointment(visit.startsAt)} Manila</p>
-        </div>
-        <p className="rounded-full bg-mist px-3 py-1 text-xs font-semibold">{visit.receiptNumber}</p>
-      </div>
-      <dl className="divide-y divide-hairline rounded-xl border border-hairline px-4 text-sm">
-        <div className="flex justify-between gap-4 py-3"><dt>{visit.service.name}</dt><dd>{formatPreviewPrice(visit.service.price)}</dd></div>
-        <div className="flex justify-between gap-4 py-3 font-semibold"><dt>Total paid</dt><dd>{formatPreviewPrice(visit.service.price)}</dd></div>
-        <div className="flex justify-between gap-4 py-3"><dt>Payment method</dt><dd>{visit.method}</dd></div>
-        <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-3"><dt>Reference number</dt><dd className="wrap-anywhere font-mono">{visit.reference}</dd></div>
-      </dl>
-    </div>
-  );
-}
-
-function BookingTimeForm({ bookings, referenceDay, booking, initialService, onClose, onSave }: {
-  bookings: readonly PreviewBooking[];
-  referenceDay: string;
-  booking?: PreviewBooking;
-  initialService?: PreviewService;
-  onClose: () => void;
-  onSave: (booking: PreviewBooking, message: string) => void;
-}): JSX.Element {
-  const id = useId();
-  const [serviceName, setServiceName] = useState<string>(initialService?.name ?? "");
-  const [startsAt, setStartsAt] = useState("");
-  const service = booking?.service ?? previewServices.find((item) => item.name === serviceName);
-  const timeOptions = previewTimeOptions(referenceDay, booking)
-    .filter((time) => !bookings.some((item) => item.status !== "Cancelled" && item.startsAt === time));
-
-  function save(): void {
-    if (!service || !timeOptions.includes(startsAt)) return;
-    onSave({
-      id: booking?.id ?? crypto.randomUUID(),
-      service,
-      startsAt,
-      status: booking?.status ?? "Pending approval",
-    }, booking ? "Appointment rescheduled." : "Appointment request added to your preview.");
-  }
-
-  return (
-    <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); save(); }}>
-      {booking ? (
-        <p className="text-sm text-muted">{booking.service.name} · {formatPreviewAppointment(booking.startsAt)}</p>
-      ) : (
-        <div className="space-y-1.5">
-          <label htmlFor={`${id}-service`} className="text-sm font-semibold">Service</label>
-          <SelectField id={`${id}-service`} value={serviceName} onChange={setServiceName} placeholder="Choose a service"
-            options={previewServices.map((item) => ({ value: item.name, label: item.name, detail: formatPreviewPrice(item.price) }))} />
-        </div>
-      )}
-      <div className="space-y-1.5">
-        <label htmlFor={`${id}-time`} className="text-sm font-semibold">{booking ? "New appointment time" : "Appointment time"}</label>
-        <SelectField id={`${id}-time`} value={startsAt} onChange={setStartsAt} describedBy={`${id}-zone`}
-          disabled={timeOptions.length === 0} placeholder={timeOptions.length ? "Choose a sample time" : "No sample times available"}
-          options={timeOptions.map((time) => ({ value: time, label: formatPreviewAppointment(time) }))} />
-        <p id={`${id}-zone`} className="text-xs text-muted">{manilaTimeLabel}</p>
-      </div>
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="outline" onClick={onClose}>Close</Button>
-        <Button type="submit" variant="brand" disabled={!startsAt || !service}>
-          {booking ? "Save new time" : "Request appointment"}
-        </Button>
-      </div>
-    </form>
+    </>
   );
 }

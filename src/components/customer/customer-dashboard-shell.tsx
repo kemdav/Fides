@@ -13,9 +13,12 @@ import { createPreviewData } from "./customer-preview-data";
 import type { PreviewAlert, PreviewBooking, PreviewService, PreviewVisit } from "./customer-preview-data";
 import { CustomerSidebar } from "./customer-sidebar";
 
+type BookingDetailsDialog = { kind: "booking"; booking: PreviewBooking; alert?: PreviewAlert };
+
 export type CustomerDialog =
-  | { kind: "booking" | "reschedule" | "cancel"; booking: PreviewBooking }
-  | { kind: "receipt"; visit: PreviewVisit }
+  | BookingDetailsDialog
+  | { kind: "reschedule" | "cancel"; booking: PreviewBooking; returnTo?: BookingDetailsDialog }
+  | { kind: "receipt"; visit: PreviewVisit; alert?: PreviewAlert }
   | { kind: "book"; service?: PreviewService }
   | { kind: "logout" };
 
@@ -69,10 +72,10 @@ function CustomerDashboardState({ referenceDay, children }: { referenceDay: stri
     markRead(alert.id);
     if (alert.kind === "booking") {
       const booking = data.bookings.find((item) => item.id === alert.recordId);
-      if (booking) setDialog({ kind: "booking", booking });
+      if (booking) setDialog({ kind: "booking", booking, alert });
     } else {
       const visit = data.visits.find((item) => item.id === alert.recordId);
-      if (visit) setDialog({ kind: "receipt", visit });
+      if (visit) setDialog({ kind: "receipt", visit, alert });
     }
   }
 
@@ -94,7 +97,7 @@ function CustomerDashboardState({ referenceDay, children }: { referenceDay: stri
         <PageContent id="customer-main" className="min-w-0 flex-1 lg:pt-6">
           {children}
         </PageContent>
-        <CustomerDialogs dialog={dialog} referenceDay={referenceDay} bookings={data.bookings} onClose={() => setDialog(null)}
+        <CustomerDialogs dialog={dialog} referenceDay={referenceDay} bookings={data.bookings} onClose={() => setDialog(null)} onOpen={setDialog}
           onBookingChange={updateBooking} onLogout={() => {
             setDialog(null);
             router.replace(storefrontHref);
