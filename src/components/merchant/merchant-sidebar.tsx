@@ -4,7 +4,7 @@ import type { JSX } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/admin/icon";
-import { DashboardSidebar } from "@/components/ui/dashboard-sidebar";
+import { DashboardSidebar, dashboardMobileBrandClasses, dashboardNavLinkClasses, dashboardNavListClasses } from "@/components/ui/dashboard-sidebar";
 import { DashboardSidebarFooter } from "@/components/ui/dashboard-sidebar-footer";
 import { cn } from "@/lib/utils";
 import {
@@ -131,10 +131,7 @@ export function MerchantSidebar({
         href={href}
         aria-current={active ? "page" : undefined}
         onClick={close}
-        className={cn(
-          "flex min-h-[clamp(32px,4.2vh,40px)] items-center gap-3 whitespace-nowrap rounded-[9px] px-3 py-1.5 text-sm font-semibold leading-[21px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt",
-          active ? "bg-sky/45 text-burnt" : "text-body hover:bg-mist",
-        )}
+        className={dashboardNavLinkClasses(active)}
       >
         <Icon
           name={item.icon}
@@ -155,8 +152,7 @@ export function MerchantSidebar({
 
   return (
     <DashboardSidebar
-      mobileVariant="full-screen"
-      mobileBrand={<p className="truncate font-display text-2xl leading-[1.6] text-burnt">{businessName}</p>}
+      mobileBrand={<p className={dashboardMobileBrandClasses}>{businessName}</p>}
       brand={<h1 className={cn(merchantNameTypography, "text-burnt")}>{businessName}</h1>}
       footer={(close) => (
         <DashboardSidebarFooter
@@ -177,7 +173,7 @@ export function MerchantSidebar({
           </p>
           <nav
             aria-label="Workspace navigation"
-            className="flex w-full flex-col gap-[clamp(1px,0.4vh,5px)]"
+            className={dashboardNavListClasses}
           >
             {visibleItems.map((item) => renderItem(item, close))}
           </nav>
@@ -188,7 +184,7 @@ export function MerchantSidebar({
               </p>
               <nav
                 aria-label="Merchant configuration"
-                className="flex w-full flex-col gap-[clamp(1px,0.4vh,5px)]"
+                className={dashboardNavListClasses}
               >
                 {renderItem({
                   label: "Website settings",

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
 import type { IconName } from "@/components/admin/icon";
-import { DashboardSidebar } from "@/components/ui/dashboard-sidebar";
+import { DashboardSidebar, dashboardMobileBrandClasses, dashboardNavLinkClasses, dashboardNavListClasses } from "@/components/ui/dashboard-sidebar";
 import { DashboardSidebarFooter, DashboardSidebarLogoutButton } from "@/components/ui/dashboard-sidebar-footer";
 import { SidebarNotifications } from "@/components/ui/sidebar-notifications";
 import { merchantNameTypography } from "@/lib/brand-colors";
@@ -35,10 +35,11 @@ export function CustomerSidebar({ alerts, onMarkAll, onAlert, onLogout }: {
 
   return (
     <DashboardSidebar
-      mobileBrand={<TenantBrand mobileBar />}
+      mobileBrand={<TenantBrand mobile />}
       brand={<TenantBrand />}
-      footer={(close) => (
+      footer={(close, mobile) => (
         <DashboardSidebarFooter
+          variant={mobile ? "merchant" : "customer"}
           profile={{ href: accountHref, active: pathname === accountHref, name: previewCustomer.name, subtitle: previewCustomer.role }}
           onNavigate={close}
           notifications={
@@ -53,14 +54,14 @@ export function CustomerSidebar({ alerts, onMarkAll, onAlert, onLogout }: {
           logout={<DashboardSidebarLogoutButton onClick={onLogout} />}
         />
       )}>
-      {(close) => (
-        <nav aria-label="Customer navigation" className="flex flex-col gap-1 py-1">
+      {(close, mobile) => (
+        <nav aria-label="Customer navigation" className={mobile ? dashboardNavListClasses : "flex flex-col gap-1 py-1"}>
           {navigation.map((item) => {
             const href = `${basePath}${item.href}`;
             const active = pathname === href;
             return (
               <Link key={href} href={href} aria-current={active ? "page" : undefined} onClick={close}
-                className={cn(
+                className={mobile ? dashboardNavLinkClasses(active) : cn(
                   "flex min-h-10 items-center gap-3 rounded-[9px] px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-glyph",
                   active ? "bg-blush text-ink" : "text-body hover:bg-mist",
                 )}>
@@ -75,14 +76,14 @@ export function CustomerSidebar({ alerts, onMarkAll, onAlert, onLogout }: {
   );
 }
 
-function TenantBrand({ mobileBar = false }: { mobileBar?: boolean }): JSX.Element {
+function TenantBrand({ mobile = false }: { mobile?: boolean }): JSX.Element {
   const { businessName, slug } = useTenant();
 
   return (
     <Link href={`/${slug}`} aria-label={`${businessName} storefront`}
       className={cn(
         "block rounded-sm text-burnt decoration-1 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph",
-        mobileBar ? "grid min-h-10 content-center wrap-anywhere font-display text-2xl leading-tight" : merchantNameTypography,
+        mobile ? dashboardMobileBrandClasses : merchantNameTypography,
       )}>
       {businessName}
     </Link>

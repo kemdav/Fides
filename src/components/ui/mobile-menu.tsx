@@ -44,7 +44,7 @@ export function MobileMenu({
       return;
     }
     wasOpen.current = true;
-    closeRef.current?.focus();
+    closeRef.current?.focus({ preventScroll: true });
 
     // dialogs opened from the menu manage the document element's scroll lock
     const body = document.body;
@@ -101,9 +101,9 @@ export function MobileMenu({
         aria-label="Menu"
         inert={!open}
         className={cn(
-          "fixed inset-0 z-50 flex flex-col bg-white transition-[transform,visibility] duration-300 ease-out motion-reduce:transition-none",
+          "fixed inset-0 z-50 flex flex-col bg-white duration-300 ease-out motion-reduce:transition-none",
           size.panel,
-          open ? "visible translate-x-0" : "invisible translate-x-full"
+          open ? "visible translate-x-0 transition-transform" : "invisible translate-x-full transition-[transform,visibility]"
         )}
       >
         <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2 sm:px-6">
