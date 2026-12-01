@@ -1,6 +1,7 @@
 "use client";
 
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
+import Link from "next/link";
 import { Icon } from "@/components/admin/icon";
 import { MetricCard } from "@/components/admin/metric-card";
 import { PageHeading, Surface } from "@/components/admin/primitives";
@@ -18,7 +19,7 @@ import {
 } from "./customer-preview-data";
 
 export function CustomerOverview(): JSX.Element {
-  const { businessName } = useTenant();
+  const { businessName, slug } = useTenant();
   const { bookings, visits, unreadCount, openDialog } = useCustomerDashboard();
   const upcoming = bookings.filter((booking) => booking.status !== "Cancelled")
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
@@ -39,27 +40,23 @@ export function CustomerOverview(): JSX.Element {
 
       <section aria-label="Your visit summary" className="grid min-w-0 grid-cols-2 gap-5 md:grid-cols-3">
         <div className="col-span-2 grid min-w-0 md:col-span-1">
-          <MetricCard featured label="Next Appointment" icon="calendar"
+          <MetricCard compact featured label="Next Appointment" icon="calendar"
             value={nextAppointment ? formatPreviewAppointment(nextAppointment.startsAt) : "None scheduled"}
             caption={nextAppointment?.service.name ?? "Book an appointment to plan your next visit."} />
         </div>
-        <MetricCard label="Completed Visits" icon="check-circle" value={visits.length}
+        <MetricCard compact label="Completed Visits" icon="check-circle" value={visits.length}
           valueSuffix=" visits" caption="Total visits with this business" />
         <div aria-live="polite" aria-atomic="true" className="grid min-w-0">
-          <MetricCard label="Unread Updates" icon="bell" value={unreadCount}
+          <MetricCard compact label="Unread Updates" icon="bell" value={unreadCount}
             caption={unreadCount ? "In your notifications" : "You’re all caught up"} />
         </div>
       </section>
 
       <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <Surface aria-labelledby="customer-upcoming" className="min-w-0 rounded-xl border border-hairline p-0!">
-          <div className="border-b border-hairline px-4 py-4 sm:px-6">
-            <h2 id="customer-upcoming" className="font-display text-2xl leading-tight">Upcoming Appointments</h2>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-              <Icon name="clock" className="size-4" />
-              {manilaTimeLabel}
-            </p>
-          </div>
+          <OverviewSectionHeader id="customer-upcoming" title="Upcoming Appointments"
+            description={<><Icon name="clock" className="size-4" />{manilaTimeLabel}</>}
+            href={`/${slug}/customer/bookings`} linkLabel="View all bookings" />
           {upcoming.length ? (
             <ul className="divide-y divide-hairline">
               {upcoming.map((booking) => (
@@ -72,10 +69,9 @@ export function CustomerOverview(): JSX.Element {
         </Surface>
 
         <Surface aria-labelledby="customer-recent" className="min-w-0 rounded-xl border border-hairline p-0!">
-          <div className="border-b border-hairline px-4 py-4 sm:px-6">
-            <h2 id="customer-recent" className="font-display text-2xl leading-tight">Recent Visits &amp; Quick Rebook</h2>
-            <p className="mt-1 text-xs leading-4 text-muted">Revisit a service or pull up a receipt.</p>
-          </div>
+          <OverviewSectionHeader id="customer-recent" title="Recent Visits & Quick Rebook"
+            description="Revisit a service or pull up a receipt."
+            href={`/${slug}/customer/receipts`} linkLabel="View visit history" />
           <ul className="divide-y divide-hairline">
             {visits.slice(0, 2).map((visit) => (
               <li key={visit.id} className="@container px-4 py-5 sm:px-6">
@@ -110,5 +106,26 @@ export function CustomerOverview(): JSX.Element {
 
       <CustomerBusinessCard />
     </>
+  );
+}
+
+function OverviewSectionHeader({ id, title, description, href, linkLabel }: {
+  id: string;
+  title: string;
+  description: ReactNode;
+  href: string;
+  linkLabel: string;
+}): JSX.Element {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-hairline px-4 py-4 sm:px-6">
+      <div className="min-w-0">
+        <h2 id={id} className="font-display text-2xl leading-tight">{title}</h2>
+        <p className="mt-1 flex items-center gap-1.5 text-xs leading-4 text-muted">{description}</p>
+      </div>
+      <Link href={href} className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-sm text-xs font-semibold text-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph">
+        {linkLabel}
+        <Icon name="arrow-right" className="size-4" />
+      </Link>
+    </div>
   );
 }

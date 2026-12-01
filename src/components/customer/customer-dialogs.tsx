@@ -157,15 +157,16 @@ function BookingSummary({ booking }: { booking: PreviewBooking }): JSX.Element {
           </div>
         ))}
       </dl>
-      {booking.status !== "Cancelled" && (
+      {booking.status === "Confirmed" && (
         <div className="space-y-2">
           <AppointmentCheckInCode code={"FIDES-PREVIEW-" + booking.id} />
-          <p className="text-xs text-muted">
-            {booking.status === "Pending approval"
-              ? "Sample pass. Check-in opens after approval."
-              : "Sample QR pass for this preview."}
-          </p>
+          <p className="text-xs text-muted">Sample QR pass for this preview.</p>
         </div>
+      )}
+      {booking.status === "Pending approval" && (
+        <p className="rounded-lg bg-warn-bg px-4 py-3 text-sm text-warn-fg">
+          Your booking is awaiting approval. Your check-in pass will be available once the business confirms it.
+        </p>
       )}
     </>
   );

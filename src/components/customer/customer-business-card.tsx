@@ -7,6 +7,8 @@ import { useTenant } from "@/providers/tenant-provider";
 import { manilaTimeLabel } from "./customer-preview-data";
 import { CustomerTenantLogo } from "./customer-tenant-logo";
 
+const contactLinkClasses = "inline-flex items-center rounded-sm underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph max-sm:min-h-10";
+
 export function CustomerBusinessCard(): JSX.Element {
   const tenant = useTenant();
   const hours = [
@@ -41,9 +43,12 @@ export function CustomerBusinessCard(): JSX.Element {
               <h3 className="font-semibold text-ink">Contact</h3>
               {phone || email || address ? (
                 <address className="mt-1 flex flex-wrap gap-x-3 gap-y-1 wrap-anywhere not-italic">
-                  {phone && <span>{phone}</span>}
-                  {email && <span>{email}</span>}
-                  {address && <span>{address}</span>}
+                  {phone && <a href={`tel:${phone.replace(/\s/g, "")}`} className={contactLinkClasses}>{phone}</a>}
+                  {email && <a href={`mailto:${email}`} className={contactLinkClasses}>{email}</a>}
+                  {address && (
+                    <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
+                      target="_blank" rel="noreferrer" className={contactLinkClasses}>{address}</a>
+                  )}
                 </address>
               ) : <p className="mt-1 text-muted">No contact details listed yet.</p>}
             </div>

@@ -22,6 +22,7 @@ type MetricCardProps = {
   iconWeight?: "regular" | "bold" | "fill";
   valuePrefix?: string;
   valueSuffix?: string;
+  compact?: boolean;
 };
 
 export function MetricCard({
@@ -40,9 +41,11 @@ export function MetricCard({
   iconWeight,
   valuePrefix,
   valueSuffix,
+  compact = false,
 }: MetricCardProps) {
   const className = cn(
-    "flex min-h-[184px] min-w-0 flex-col gap-3 overflow-hidden rounded-[10px] p-6 text-left shadow-card-sm",
+    "flex min-w-0 flex-col gap-3 overflow-hidden rounded-[10px] px-6 text-left shadow-card-sm",
+    compact ? "min-h-40 py-5" : "min-h-[184px] py-6",
     featured ? "bg-burnt text-on-burnt" : "bg-white text-ink",
     (href || onClick) && interactiveRing,
   );

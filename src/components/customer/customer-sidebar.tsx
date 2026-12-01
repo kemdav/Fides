@@ -8,11 +8,11 @@ import type { IconName } from "@/components/admin/icon";
 import { DashboardSidebar } from "@/components/ui/dashboard-sidebar";
 import { DashboardSidebarFooter, DashboardSidebarLogoutButton } from "@/components/ui/dashboard-sidebar-footer";
 import { SidebarNotifications } from "@/components/ui/sidebar-notifications";
+import { merchantNameTypography } from "@/lib/brand-colors";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
 import { previewCustomer } from "./customer-preview-data";
 import type { PreviewAlert } from "./customer-preview-data";
-import { CustomerTenantLogo } from "./customer-tenant-logo";
 
 const navigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/dashboard", label: "Overview", icon: "grid" },
@@ -35,8 +35,8 @@ export function CustomerSidebar({ alerts, onMarkAll, onAlert, onLogout }: {
 
   return (
     <DashboardSidebar
-      mobileBrand={<TenantBrand />}
-      brand={<TenantBrand subtitle />}
+      mobileBrand={<TenantBrand mobileBar />}
+      brand={<TenantBrand />}
       footer={(close) => (
         <DashboardSidebarFooter
           profile={{ href: accountHref, active: pathname === accountHref, name: previewCustomer.name, subtitle: previewCustomer.role }}
@@ -75,21 +75,16 @@ export function CustomerSidebar({ alerts, onMarkAll, onAlert, onLogout }: {
   );
 }
 
-function TenantBrand({ subtitle = false }: { subtitle?: boolean }): JSX.Element {
+function TenantBrand({ mobileBar = false }: { mobileBar?: boolean }): JSX.Element {
   const { businessName, slug } = useTenant();
-  const indicator = (
-    <Icon name="external-link" className="size-3.5 text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none" />
-  );
 
   return (
-    <Link href={`/${slug}`} aria-label={`${businessName} storefront`} title={businessName}
-      className="group flex min-h-10 min-w-0 items-center gap-1.5 rounded-lg px-0.5 py-1 text-left transition-colors hover:bg-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph">
-      <CustomerTenantLogo compact />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-base leading-5 font-semibold whitespace-nowrap text-ink">{businessName}</p>
-        {subtitle && <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">Customer Portal{indicator}</p>}
-      </div>
-      {!subtitle && indicator}
+    <Link href={`/${slug}`} aria-label={`${businessName} storefront`}
+      className={cn(
+        "block rounded-sm text-burnt decoration-1 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph",
+        mobileBar ? "grid min-h-10 content-center wrap-anywhere font-display text-2xl leading-tight" : merchantNameTypography,
+      )}>
+      {businessName}
     </Link>
   );
 }

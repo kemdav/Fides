@@ -10,6 +10,7 @@ import { CustomerRowActions } from "./customer-row-actions";
 
 export function CustomerAppointmentRow({ booking }: { booking: PreviewBooking }): JSX.Element {
   const { openDialog } = useCustomerDashboard();
+  const confirmed = booking.status === "Confirmed";
 
   return (
     <li className="@container px-4 py-5 sm:px-6">
@@ -27,11 +28,21 @@ export function CustomerAppointmentRow({ booking }: { booking: PreviewBooking })
               <Icon name="calendar" className="mt-0.5 size-4 text-glyph" />
               <span>{formatPreviewAppointment(booking.startsAt)}</span>
             </time>
-            <span>{booking.service.duration} min · {formatPreviewPrice(booking.service.price)}</span>
+            <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
+              <span>{booking.service.duration} min</span>
+              <span className="border-l border-line pl-2 font-semibold text-ink tabular-nums">
+                {formatPreviewPrice(booking.service.price)}
+              </span>
+            </span>
           </div>
         </div>
         <CustomerRowActions
-          primary={{ label: "View Pass", variant: "brand", icon: "qr-code", onClick: () => openDialog({ kind: "booking", booking }) }}
+          primary={{
+            label: confirmed ? "View Pass" : "View Details",
+            variant: confirmed ? "brand" : "outline",
+            icon: confirmed ? "qr-code" : undefined,
+            onClick: () => openDialog({ kind: "booking", booking }),
+          }}
           menuLabel={`More actions for ${booking.service.name}`}
           items={[
             { label: "Reschedule", onClick: () => openDialog({ kind: "reschedule", booking }) },
