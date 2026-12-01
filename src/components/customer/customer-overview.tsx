@@ -44,10 +44,10 @@ export function CustomerOverview(): JSX.Element {
             value={nextAppointment ? formatPreviewAppointment(nextAppointment.startsAt) : "None scheduled"}
             caption={nextAppointment?.service.name ?? "Book an appointment to plan your next visit."} />
         </div>
-        <MetricCard compact label="Completed Visits" icon="check-circle" value={visits.length}
+        <MetricCard compact stackOnMobile label="Completed Visits" icon="check-circle" value={visits.length}
           valueSuffix=" visits" caption="Total visits with this business" />
         <div aria-live="polite" aria-atomic="true" className="grid min-w-0">
-          <MetricCard compact label="Unread Updates" icon="bell" value={unreadCount}
+          <MetricCard compact stackOnMobile label="Unread Updates" icon="bell" value={unreadCount}
             caption={unreadCount ? "In your notifications" : "You’re all caught up"} />
         </div>
       </section>
@@ -117,12 +117,12 @@ function OverviewSectionHeader({ id, title, description, href, linkLabel }: {
   linkLabel: string;
 }): JSX.Element {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-hairline px-4 py-4 sm:px-6">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-hairline px-4 py-4 sm:gap-x-4 sm:px-6">
       <div className="min-w-0">
-        <h2 id={id} className="font-display text-2xl leading-tight">{title}</h2>
+        <h2 id={id} className="wrap-anywhere font-display text-2xl leading-tight">{title}</h2>
         <p className="mt-1 flex items-center gap-1.5 text-xs leading-4 text-muted">{description}</p>
       </div>
-      <Link href={href} className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-sm text-xs font-semibold text-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph">
+      <Link href={href} className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm text-xs font-semibold text-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph">
         {linkLabel}
         <Icon name="arrow-right" className="size-4" />
       </Link>

@@ -23,6 +23,7 @@ type MetricCardProps = {
   valuePrefix?: string;
   valueSuffix?: string;
   compact?: boolean;
+  stackOnMobile?: boolean;
 };
 
 export function MetricCard({
@@ -42,18 +43,20 @@ export function MetricCard({
   valuePrefix,
   valueSuffix,
   compact = false,
+  stackOnMobile = false,
 }: MetricCardProps) {
   const className = cn(
     "flex min-w-0 flex-col overflow-hidden rounded-[10px] p-4 text-left shadow-card-sm sm:gap-3 sm:px-6",
     compact ? "sm:min-h-40 sm:py-5" : "sm:min-h-[184px] sm:py-6",
     "max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1",
+    stackOnMobile && "max-sm:px-3",
     featured ? "bg-burnt text-on-burnt" : "bg-white text-ink",
     (href || onClick) && interactiveRing,
   );
 
   const content = (
     <>
-      <div className="flex min-h-5 items-start gap-2">
+      <div className={cn("flex min-h-5 items-start gap-2", stackOnMobile && "max-sm:col-span-2")}>
         {icon ? (
           <Icon
             name={icon}
@@ -72,6 +75,7 @@ export function MetricCard({
         className={cn(
           "flex items-center gap-2",
           typeof value === "number" ? "h-9" : "min-h-9",
+          stackOnMobile && "max-sm:col-span-2",
         )}
       >
         <p
