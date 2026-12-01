@@ -22,7 +22,6 @@ type MetricCardProps = {
   iconWeight?: "regular" | "bold" | "fill";
   valuePrefix?: string;
   valueSuffix?: string;
-  compact?: boolean;
 };
 
 export function MetricCard({
@@ -41,11 +40,9 @@ export function MetricCard({
   iconWeight,
   valuePrefix,
   valueSuffix,
-  compact = false,
 }: MetricCardProps) {
   const className = cn(
-    "flex min-w-0 flex-col overflow-hidden rounded-[10px] text-left shadow-card-sm",
-    compact ? "gap-2 border border-hairline p-4 sm:p-5" : "min-h-[184px] gap-3 p-6",
+    "flex min-h-[184px] min-w-0 flex-col gap-3 overflow-hidden rounded-[10px] p-6 text-left shadow-card-sm",
     featured ? "bg-burnt text-on-burnt" : "bg-white text-ink",
     (href || onClick) && interactiveRing,
   );
@@ -76,11 +73,9 @@ export function MetricCard({
         <p
           className={cn(
             "font-semibold",
-            compact
-              ? "text-xl leading-7"
-              : typeof value === "number"
+            typeof value === "number"
               ? "text-[32px] leading-9"
-              : "break-all text-xl leading-7 sm:text-2xl 2xl:text-[28px]",
+              : "wrap-anywhere text-xl leading-7 sm:text-2xl 2xl:text-[28px]",
           )}
         >
           {valuePrefix}

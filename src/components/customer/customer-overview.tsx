@@ -8,8 +8,10 @@ import { AppointmentStatusPill } from "@/components/merchant/appointment-status-
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useTenant } from "@/providers/tenant-provider";
+import { CustomerAppointmentRow } from "./customer-appointment-row";
 import { CustomerBusinessCard } from "./customer-business-card";
 import { useCustomerDashboard } from "./customer-dashboard-shell";
+import { CustomerRowActions } from "./customer-row-actions";
 import {
   formatPreviewAppointment, formatPreviewDay, formatPreviewPrice,
   manilaTimeLabel, previewCustomer,
@@ -35,16 +37,16 @@ export function CustomerOverview(): JSX.Element {
         }
       />
 
-      <section aria-label="Your visit summary" className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <div className="col-span-2 grid min-w-0 sm:col-span-1">
-          <MetricCard compact label="Next Appointment" icon="calendar"
+      <section aria-label="Your visit summary" className="grid min-w-0 grid-cols-2 gap-5 md:grid-cols-3">
+        <div className="col-span-2 grid min-w-0 md:col-span-1">
+          <MetricCard featured label="Next Appointment" icon="calendar"
             value={nextAppointment ? formatPreviewAppointment(nextAppointment.startsAt) : "None scheduled"}
             caption={nextAppointment?.service.name ?? "Book an appointment to plan your next visit."} />
         </div>
-        <MetricCard compact label="Completed Visits" icon="check-circle" value={visits.length}
+        <MetricCard label="Completed Visits" icon="check-circle" value={visits.length}
           valueSuffix=" visits" caption="Total visits with this business" />
         <div aria-live="polite" aria-atomic="true" className="grid min-w-0">
-          <MetricCard compact label="Unread Updates" icon="bell" value={unreadCount}
+          <MetricCard label="Unread Updates" icon="bell" value={unreadCount}
             caption={unreadCount ? "In your notifications" : "You’re all caught up"} />
         </div>
       </section>
@@ -61,30 +63,7 @@ export function CustomerOverview(): JSX.Element {
           {upcoming.length ? (
             <ul className="divide-y divide-hairline">
               {upcoming.map((booking) => (
-                <li key={booking.id} className="space-y-3 px-4 py-4 sm:px-6">
-                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-                    <div className="min-w-0">
-                      <h3 className="font-semibold text-ink">{booking.service.name}</h3>
-                      <p className="mt-0.5 text-sm text-muted">With {booking.service.specialist}</p>
-                    </div>
-                    <AppointmentStatusPill status={booking.status} className="rounded-full!" />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-body">
-                    <time dateTime={booking.startsAt} className="inline-flex items-center gap-1.5 font-semibold">
-                      <Icon name="calendar" className="size-4 text-glyph" />
-                      {formatPreviewAppointment(booking.startsAt)}
-                    </time>
-                    <span>{booking.service.duration} min · {formatPreviewPrice(booking.service.price)}</span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Button variant="outline" className="px-2.5 sm:px-3" aria-haspopup="dialog" onClick={() => openDialog({ kind: "booking", booking })}>
-                      <Icon name="qr-code" className="size-4" />
-                      View Details / QR Pass
-                    </Button>
-                    <Button variant="ghost" className="px-2.5 sm:px-3" aria-haspopup="dialog" onClick={() => openDialog({ kind: "reschedule", booking })}>Reschedule</Button>
-                    <Button variant="ghost" className="px-2.5 text-muted sm:px-3" aria-haspopup="dialog" onClick={() => openDialog({ kind: "cancel", booking })}>Cancel</Button>
-                  </div>
-                </li>
+                <CustomerAppointmentRow key={booking.id} booking={booking} />
               ))}
             </ul>
           ) : (
@@ -99,29 +78,29 @@ export function CustomerOverview(): JSX.Element {
           </div>
           <ul className="divide-y divide-hairline">
             {visits.slice(0, 2).map((visit) => (
-              <li key={visit.id} className="space-y-3 px-4 py-4 sm:px-6">
-                <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-                  <div className="min-w-0">
-                    <h3 className="font-semibold text-ink">{visit.service.name}</h3>
-                    <p className="mt-0.5 text-sm text-muted">With {visit.service.specialist}</p>
+              <li key={visit.id} className="@container px-4 py-5 sm:px-6">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+                  <div className="min-w-0 space-y-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 @min-[25rem]:flex-nowrap">
+                        <h3 className="min-w-0 wrap-anywhere font-semibold text-ink">{visit.service.name}</h3>
+                        <AppointmentStatusPill status="Completed" className="shrink-0 rounded-full!" />
+                      </div>
+                      <p className="mt-0.5 wrap-anywhere text-sm text-muted">With {visit.service.specialist}</p>
+                    </div>
+                    <div className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm text-body">
+                      <time dateTime={visit.startsAt} className="flex items-start gap-1.5 font-semibold">
+                        <Icon name="calendar" className="mt-0.5 size-4 text-glyph" />
+                        <span>{formatPreviewDay(visit.startsAt)}</span>
+                      </time>
+                      <span>{formatPreviewPrice(visit.service.price)}</span>
+                    </div>
                   </div>
-                  <AppointmentStatusPill status="Completed" className="rounded-full!" />
-                </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-body">
-                  <time dateTime={visit.startsAt} className="inline-flex items-center gap-1.5 font-semibold">
-                    <Icon name="calendar" className="size-4 text-glyph" />
-                    {formatPreviewDay(visit.startsAt)}
-                  </time>
-                  <span>{formatPreviewPrice(visit.service.price)}</span>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Button variant="outline" className="px-3" aria-haspopup="dialog" onClick={() => openDialog({ kind: "book", service: visit.service })}>
-                    Book Again
-                  </Button>
-                  <Button variant="ghost" className="px-3" aria-haspopup="dialog" onClick={() => openDialog({ kind: "receipt", visit })}>
-                    <Icon name="document" className="size-4" />
-                    View Receipt
-                  </Button>
+                  <CustomerRowActions
+                    primary={{ label: "Book Again", variant: "outline", onClick: () => openDialog({ kind: "book", service: visit.service }) }}
+                    menuLabel={`More actions for ${visit.service.name} visit`}
+                    items={[{ label: "View Receipt", onClick: () => openDialog({ kind: "receipt", visit }) }]}
+                  />
                 </div>
               </li>
             ))}

@@ -8,7 +8,6 @@ import type { IconName } from "@/components/admin/icon";
 import { DashboardSidebar } from "@/components/ui/dashboard-sidebar";
 import { DashboardSidebarFooter, DashboardSidebarLogoutButton } from "@/components/ui/dashboard-sidebar-footer";
 import { SidebarNotifications } from "@/components/ui/sidebar-notifications";
-import { merchantNameTypography } from "@/lib/brand-colors";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
 import { previewCustomer } from "./customer-preview-data";
@@ -37,16 +36,7 @@ export function CustomerSidebar({ alerts, onMarkAll, onAlert, onLogout }: {
   return (
     <DashboardSidebar
       mobileBrand={<TenantBrand />}
-      brand={
-        <>
-          <TenantBrand subtitle />
-          <Link href={storefront} aria-label={`Back to storefront for ${tenant.businessName}`}
-            className="mt-1 inline-flex min-h-10 items-center gap-1.5 rounded-md text-xs font-semibold text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph">
-            <Icon name="arrow-left" className="size-4" />
-            Back to storefront
-          </Link>
-        </>
-      }
+      brand={<TenantBrand subtitle />}
       footer={(close) => (
         <DashboardSidebarFooter
           profile={{ href: accountHref, active: pathname === accountHref, name: previewCustomer.name, subtitle: previewCustomer.role }}
@@ -86,15 +76,20 @@ export function CustomerSidebar({ alerts, onMarkAll, onAlert, onLogout }: {
 }
 
 function TenantBrand({ subtitle = false }: { subtitle?: boolean }): JSX.Element {
-  const { businessName } = useTenant();
+  const { businessName, slug } = useTenant();
+  const indicator = (
+    <Icon name="external-link" className="size-3.5 text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none" />
+  );
 
   return (
-    <div className="flex min-w-0 items-center gap-2.5 text-left">
+    <Link href={`/${slug}`} aria-label={`${businessName} storefront`} title={businessName}
+      className="group flex min-h-10 min-w-0 items-center gap-1.5 rounded-lg px-0.5 py-1 text-left transition-colors hover:bg-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph">
       <CustomerTenantLogo compact />
-      <div className="min-w-0">
-        <p className={cn("text-burnt", subtitle ? merchantNameTypography : "wrap-anywhere font-display text-2xl leading-tight")}>{businessName}</p>
-        {subtitle && <p className="mt-0.5 text-xs text-muted">Customer Portal</p>}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-base leading-5 font-semibold whitespace-nowrap text-ink">{businessName}</p>
+        {subtitle && <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">Customer Portal{indicator}</p>}
       </div>
-    </div>
+      {!subtitle && indicator}
+    </Link>
   );
 }
