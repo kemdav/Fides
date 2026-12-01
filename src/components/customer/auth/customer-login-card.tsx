@@ -110,6 +110,7 @@ export function CustomerLoginCard({
         ) : null}
 
         <AuthField
+          suppressHydrationWarning
           id="customer-login-email"
           name="email"
           type="email"
@@ -122,6 +123,7 @@ export function CustomerLoginCard({
           error={errors?.email}
         />
         <AuthPasswordField
+          suppressHydrationWarning
           id="customer-login-password"
           name="password"
           autoComplete="current-password"
@@ -140,16 +142,16 @@ export function CustomerLoginCard({
           {/* the shared checkbox is controlled, so post its value like a native checkbox would */}
           {remember ? <input type="hidden" name="remember" value="on" /> : null}
           {onForgotPassword ? (
-            <button type="button" onClick={onForgotPassword} className="rounded text-xs font-semibold text-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
+            <button suppressHydrationWarning type="button" onClick={onForgotPassword} className="rounded text-xs font-semibold text-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
               Forgot password?
             </button>
           ) : <AuthTextLink href={forgotPasswordHref}>Forgot password?</AuthTextLink>}
         </div>
 
         {locked ? (
-          <AuthSubmit disabled>Try again later</AuthSubmit>
+          <AuthSubmit suppressHydrationWarning disabled>Try again later</AuthSubmit>
         ) : (
-          <AuthSubmit loading={submitting}>{invalid ? "Try again" : "Sign in"}</AuthSubmit>
+          <AuthSubmit suppressHydrationWarning loading={submitting}>{invalid ? "Try again" : "Sign in"}</AuthSubmit>
         )}
 
         {unverified && onResendVerification ? (

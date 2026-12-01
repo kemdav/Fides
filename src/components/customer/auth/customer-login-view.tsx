@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useState } from "react";
 import type { ReactElement } from "react";
 import { workspaceLogin } from "@/app/actions/workspace-login";
@@ -38,7 +37,7 @@ export function CustomerLoginView({
           key={email}
           plain
           businessName={tenant.businessName}
-          description={`Sign in to ${tenant.businessName}.`}
+          description=""
           status={status}
           email={email}
           fieldErrors={state.status === "field-error" ? state.fieldErrors : undefined}
@@ -53,12 +52,6 @@ export function CustomerLoginView({
           showCustomerSignup={preferCustomer}
           showRemember={false}
         />
-        <div className="mt-4 text-center">
-          <Link href={preferCustomer ? tenantLoginPath(slug) : `${tenantLoginPath(slug)}?audience=customer`}
-            className="rounded text-sm font-semibold text-burnt underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
-            {preferCustomer ? "Staff and owner sign-in" : "Customer sign-in"}
-          </Link>
-        </div>
       </div>
       <ForgotPasswordFlow open={resetEmail !== null} initialEmail={resetEmail ?? ""} signInPath={tenantLoginPath(slug)}
         onClose={() => setResetEmail(null)} />

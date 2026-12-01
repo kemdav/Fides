@@ -22,6 +22,7 @@ export function PasswordInput({ id, inputClassName, fieldLabel = "password", cla
     <div className={cn("relative", className)}>
       <input id={id} type={visible ? "text" : "password"} className={cn(inputClassName, "pr-12")} {...props} />
       <button
+        suppressHydrationWarning={props.suppressHydrationWarning}
         type="button"
         onClick={() => setVisible((value) => !value)}
         aria-pressed={visible}
