@@ -2096,6 +2096,17 @@ type DatabaseCore = {
       };
     };
     Functions: {
+      save_shared_resource: {
+        Args: {
+          p_capacity: number;
+          p_name: string;
+          p_resource_id?: string;
+          p_service_ids: string[];
+          p_tenant_id: string;
+          p_type: Database["public"]["Enums"]["resource_type"];
+        };
+        Returns: string;
+      };
       missing_required_documents: {
         Args: { _application_id: string }
         Returns: { code: string; label: string }[]

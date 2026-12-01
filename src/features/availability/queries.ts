@@ -1,8 +1,64 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/types/database.types";
+import type { ManagementMutation } from "./schema";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
+type MutationResult = { id: string | null; code: string | null };
+type ManagementRows = {
+  resources: (Pick<Tables<"resources">, "id" | "name" | "type" | "capacity" | "active"> & {
+    service_resources: Pick<Tables<"service_resources">, "service_id">[];
+  })[];
+  services: Pick<Tables<"services">, "id" | "name">[];
+  closures: Pick<Tables<"business_closures">, "id" | "starts_at" | "ends_at" | "reason">[];
+};
+
+export async function readManagement(supabase: Supabase, tenantId: string): Promise<ManagementRows | null> {
+  const [resources, services, closures] = await Promise.all([
+    supabase.from("resources").select("id, name, type, capacity, active, service_resources(service_id)")
+      .eq("tenant_id", tenantId).order("active", { ascending: false }).order("name").order("id"),
+    supabase.from("services").select("id, name").eq("tenant_id", tenantId).order("name").order("id"),
+    supabase.from("business_closures").select("id, starts_at, ends_at, reason")
+      .eq("tenant_id", tenantId).order("starts_at").order("id"),
+  ]);
+  if (resources.error || services.error || closures.error) return null;
+  return { resources: resources.data, services: services.data, closures: closures.data };
+}
+
+export async function writeResource(
+  supabase: Supabase,
+  tenantId: string,
+  input: Extract<ManagementMutation, { operation: "saveResource" | "archiveResource" }>,
+): Promise<MutationResult> {
+  if (input.operation === "saveResource") {
+    const { data, error } = await supabase.rpc("save_shared_resource", {
+      p_tenant_id: tenantId,
+      p_name: input.name,
+      p_type: input.type,
+      p_capacity: input.capacity,
+      p_service_ids: input.serviceIds,
+      p_resource_id: input.id,
+    });
+    return { id: data, code: error?.code ?? null };
+  }
+  const { data, error } = await supabase.from("resources").update({ active: false })
+    .eq("tenant_id", tenantId).eq("id", input.id).select("id").maybeSingle();
+  return { id: data?.id ?? null, code: error?.code ?? null };
+}
+
+export async function writeClosure(
+  supabase: Supabase,
+  tenantId: string,
+  id: string | undefined,
+  row?: Pick<Tables<"business_closures">, "starts_at" | "ends_at" | "reason">,
+): Promise<MutationResult> {
+  const table = supabase.from("business_closures");
+  const operation = row
+    ? id ? table.update(row).eq("tenant_id", tenantId).eq("id", id) : table.insert({ ...row, tenant_id: tenantId })
+    : table.delete().eq("tenant_id", tenantId).eq("id", id ?? "");
+  const { data, error } = await operation.select("id").maybeSingle();
+  return { id: data?.id ?? null, code: error?.code ?? null };
+}
 type BusinessHours = Pick<Tables<"business_hours">, "day_of_week" | "opens_at" | "closes_at" | "is_closed">[];
 type AvailabilityRows = {
   staffCount: number;

@@ -1,6 +1,6 @@
 import "server-only";
 import { buildWeeklyHoursArray } from "@/lib/booking/availability";
-import { getManilaWeekDays, MANILA_TIMEZONE } from "@/lib/date-utils";
+import { getManilaDateKey, getManilaWeekDays, MANILA_TIMEZONE } from "@/lib/date-utils";
 import type { ManilaWeekDay } from "@/lib/date-utils";
 import { manilaMidnight } from "@/lib/manila";
 import type { TenantAccess } from "@/lib/merchant/access";
@@ -8,12 +8,14 @@ import { fail, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import type { createClient } from "@/lib/supabase/server";
 import type { TenantData } from "@/lib/supabase/queries";
-import { readAvailabilityMetrics, readSchedule } from "./queries";
+import { readAvailabilityMetrics, readManagement, readSchedule, writeClosure, writeResource } from "./queries";
 import type { ScheduleRows } from "./queries";
 import type { ScheduleCellView, ScheduleView } from "./schedule-model";
-import type { ScheduleFilter } from "./schema";
+import type { ManagementMutation, ScheduleFilter } from "./schema";
+import type { AvailabilityManagementView, BusinessClosure } from "./management-model";
 
 type HoursFallback = Pick<TenantData, "hours_mon_fri" | "hours_sat" | "hours_sun">;
+type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 export type AvailabilityMetrics = {
   staffCount: number;
@@ -87,6 +89,78 @@ const clock = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
   hourCycle: "h23",
 });
+
+export async function loadManagement(supabase: Supabase, access: TenantAccess): Promise<ActionResult<AvailabilityManagementView>> {
+  const rows = await readManagement(supabase, access.tenantId);
+  if (!rows) return fail("INTERNAL", "Resources and closures could not be loaded.");
+  const now = Date.now();
+  const closures = rows.closures.map((row): BusinessClosure => {
+    const startTime = clock.format(new Date(row.starts_at));
+    const endTime = clock.format(new Date(row.ends_at));
+    const allDay = [row.starts_at, row.ends_at].every(
+      (value) => new Date(value).toISOString() === manilaMidnight(value),
+    );
+    return {
+      id: row.id,
+      startDate: getManilaDateKey(row.starts_at),
+      endDate: getManilaDateKey(allDay ? new Date(Date.parse(row.ends_at) - 1) : row.ends_at),
+      startTime: allDay ? "09:00" : startTime,
+      endTime: allDay ? "18:00" : endTime,
+      allDay,
+      reason: row.reason ?? "",
+    };
+  });
+  const upcomingIds = new Set(rows.closures.filter((row) => Date.parse(row.ends_at) > now).map(({ id }) => id));
+  return ok({
+    services: rows.services,
+    resources: rows.resources.map(({ id, name, type, capacity, active, service_resources }) => ({
+      id, name, type, capacity, archived: !active, serviceIds: service_resources.map((link) => link.service_id),
+    })),
+    closures,
+    upcoming: closures.filter(({ id }) => upcomingIds.has(id)),
+  });
+}
+
+export function canEditAvailability(access: TenantAccess): boolean {
+  return access.role === "owner" || access.role === "admin";
+}
+
+export async function mutateManagement(
+  supabase: Supabase, access: TenantAccess, input: ManagementMutation,
+): Promise<ActionResult<void>> {
+  if (!canEditAvailability(access)) return fail("FORBIDDEN", "Only owners and admins can edit availability.");
+
+  let result: Awaited<ReturnType<typeof writeClosure>>;
+  switch (input.operation) {
+    case "saveResource":
+    case "archiveResource":
+      result = await writeResource(supabase, access.tenantId, input);
+      break;
+    case "removeClosure":
+      result = await writeClosure(supabase, access.tenantId, input.id);
+      break;
+    case "saveClosure": {
+      const start = `${input.startDate}T${input.allDay ? "00:00" : input.startTime}:00+08:00`;
+      const end = input.allDay
+        ? manilaMidnight(midnight(input.endDate), -1)
+        : `${input.endDate}T${input.endTime}:00+08:00`;
+      if (input.endDate < input.startDate || Date.parse(end) <= Date.parse(start)) {
+        return fail("VALIDATION", "The closure must end after it starts.");
+      }
+      result = await writeClosure(supabase, access.tenantId, input.id, {
+        starts_at: start, ends_at: end, reason: input.reason || null,
+      });
+      break;
+    }
+  }
+
+  if (result.code === "23505") return fail("CONFLICT", "An active resource already uses this name.");
+  if (result.code === "23503") return fail("VALIDATION", "One or more linked services are unavailable.");
+  if (result.code === "42501") return fail("FORBIDDEN", "You do not have permission to make this change.");
+  if (result.code === "P0002" || (!result.code && !result.id)) return fail("NOT_FOUND", "This record is no longer available.");
+  if (result.code) return fail("INTERNAL", "The change could not be saved. Please try again.");
+  return ok(undefined);
+}
 
 type Range = { start: number; end: number };
 type StoredRange = ScheduleRows["closures"][number];

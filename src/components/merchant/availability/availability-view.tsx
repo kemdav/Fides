@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type { AvailabilityMetrics, ScheduleView } from "@/features/availability";
+import { updateAvailabilityAction } from "@/app/actions/availability";
+import type { AvailabilityManagementView, AvailabilityMetrics, BusinessClosure, ManagementMutation, ScheduleView, SharedResource } from "@/features/availability";
 import { Icon } from "@/components/admin/icon";
 import { MetricCard } from "@/components/admin/metric-card";
 import {
@@ -13,6 +14,7 @@ import {
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { SuccessFeedbackModal } from "@/components/merchant/services/confirmation-modals";
 import { Button } from "@/components/ui/button";
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { SelectField } from "@/components/ui/select-field";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
 import type { ManilaWeekDay } from "@/lib/date-utils";
@@ -20,18 +22,16 @@ import type { ActionResult } from "@/lib/result";
 import type { WorkspaceRole } from "@/lib/merchant/workspace-roles";
 import {
   getWeek,
-  isBusinessClosure,
   moveWeek,
   weekLabel,
 } from "./availability-calendar";
 import {
   defaultWeek,
-  initialBlocks,
-  initialResources,
+  allTargets,
   initialStaff,
   lunch,
 } from "./availability-data";
-import type { Resource, StaffSchedule, TimeBlock } from "./availability-data";
+import type { StaffSchedule, TimeBlock } from "./availability-data";
 import {
   AvailabilityManagement,
   ClosureList,
@@ -41,7 +41,7 @@ import { surfaceClass } from "./availability-ui";
 import { ResourceEditor } from "./resource-editor";
 import { ScheduleTable } from "./schedule-table";
 import { ShiftEditor } from "./shift-editor";
-import { TimeOffEditor } from "./time-off-editor";
+import { ClosureEditor } from "./closure-editor";
 import { WeeklyCalendar } from "./weekly-calendar";
 import { MetricGrid } from "@/components/ui/metric-grid";
 
@@ -50,11 +50,10 @@ type ReturnTo = "resources" | "closures";
 type Dialog =
   | { type: ReturnTo }
   | { type: "shift"; staffId?: string }
-  | { type: "resource"; resource?: Resource; returnTo?: "resources" }
+  | { type: "resource"; resource?: SharedResource; returnTo?: "resources" }
   | {
-      type: "time-off";
-      block?: TimeBlock;
-      staffId?: string;
+      type: "closure";
+      block?: BusinessClosure;
       returnTo?: "closures";
     }
   | {
@@ -69,6 +68,13 @@ const modes = [
   { value: "calendar", label: "Weekly calendar", icon: "calendar" },
 ] as const;
 
+const savedMessages = {
+  saveResource: ["Resource saved", "Capacity and linked services are updated."],
+  archiveResource: ["Resource archived", "The resource is now marked as archived."],
+  saveClosure: ["Closure saved", "The closure is reflected in the schedule."],
+  removeClosure: ["Closure removed", "The blocked dates are available subject to the remaining booking rules."],
+} as const;
+
 function replaceById<T extends { id: string }>(items: T[], updated: T): T[] {
   return items.some(({ id }) => id === updated.id)
     ? items.map((item) => (item.id === updated.id ? updated : item))
@@ -77,45 +83,48 @@ function replaceById<T extends { id: string }>(items: T[], updated: T): T[] {
 
 export function AvailabilityView({
   basePath,
+  slug,
   businessName,
   userName,
   userRole,
   metrics,
   scheduleWeek,
   schedule,
+  management,
+  canEdit,
 }: {
   basePath: string;
+  slug: string;
   businessName: string;
   userName?: string;
   userRole: WorkspaceRole;
   metrics: AvailabilityMetrics | null;
   scheduleWeek: ManilaWeekDay[];
   schedule: ActionResult<ScheduleView>;
+  management: ActionResult<AvailabilityManagementView>;
+  canEdit: boolean;
 }): React.JSX.Element {
   const router = useRouter();
   const [weekPending, startWeekTransition] = useTransition();
+  const [saving, startSaveTransition] = useTransition();
+  const [mutationError, setMutationError] = useState("");
   const [mode, setMode] = useState<Mode>("table");
-  const [monday, setMonday] = useState(defaultWeek);
+  const [monday, setMonday] = useState(scheduleWeek.at(0)?.dateKey ?? defaultWeek);
   const [staff, setStaff] = useState(initialStaff);
-  const [resources, setResources] = useState(initialResources);
-  const [blocks, setBlocks] = useState(initialBlocks);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const week = getWeek(monday);
   const tableMonday = scheduleWeek.at(0)?.dateKey ?? defaultWeek;
-  const activeResources = resources.filter(({ archived }) => !archived);
-  const sortedBlocks = blocks.toSorted(
-    (a, b) =>
-      a.startDate.localeCompare(b.startDate) ||
-      Number(b.allDay) - Number(a.allDay) ||
-      a.startTime.localeCompare(b.startTime),
-  );
-  const upcoming = sortedBlocks.filter(
-    (block) => isBusinessClosure(block) && block.endDate >= monday,
-  );
+  const data = management.ok ? management.value : null;
+  const activeResources = data?.resources.filter(({ archived }) => !archived) ?? [];
+  const blocks = data?.closures.map((closure): TimeBlock => ({
+    ...closure, kind: "closure", target: allTargets, reason: closure.reason || "Business closure",
+  })) ?? [];
   const closingDays = metrics?.closingDays ?? [];
   const unavailable = "Availability data unavailable";
 
   function closeDialog() {
+    if (saving) return;
+    setMutationError("");
     const returnTo =
       dialog && "returnTo" in dialog ? dialog.returnTo : undefined;
     setDialog(returnTo ? { type: returnTo } : null);
@@ -123,6 +132,22 @@ export function AvailabilityView({
 
   function finish(title: string, description: string, returnTo?: ReturnTo) {
     setDialog({ type: "success", title, description, returnTo });
+  }
+
+  function mutate(input: ManagementMutation) {
+    if (saving) return;
+    const returnTo = dialog && "returnTo" in dialog ? dialog.returnTo : undefined;
+    setMutationError("");
+    startSaveTransition(async () => {
+      try {
+        const result = await updateAvailabilityAction(slug, input);
+        if (!result.ok) return setMutationError(result.error);
+        const [title, description] = savedMessages[input.operation];
+        finish(title, description, returnTo);
+      } catch {
+        setMutationError("The change could not be saved. Please try again.");
+      }
+    });
   }
 
   return (
@@ -138,7 +163,7 @@ export function AvailabilityView({
           <PageHeading
             title="Availability & resources"
             description="Manage recurring shifts, temporary closures, and the resources services need."
-            actions={
+            actions={canEdit && data ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant="brand"
@@ -150,12 +175,12 @@ export function AvailabilityView({
                 <Button
                   variant="secondary"
                   size="form"
-                  onClick={() => setDialog({ type: "time-off" })}
+                  onClick={() => setDialog({ type: "closure" })}
                 >
-                  <span aria-hidden="true">+</span> Add time off
+                  <span aria-hidden="true">+</span> Add closure
                 </Button>
               </div>
-            }
+            ) : undefined}
           />
 
           <MetricGrid>
@@ -223,7 +248,7 @@ export function AvailabilityView({
               )}
               <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
                 {mode === "table" ? (
-                  <div className="flex w-full items-center gap-2 sm:w-auto">
+                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                     <label
                       htmlFor="availability-week"
                       className="text-sm font-semibold text-muted"
@@ -233,7 +258,7 @@ export function AvailabilityView({
                     <SelectField
                       id="availability-week"
                       compact
-                      className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+                      className="w-60 flex-none"
                       value={tableMonday}
                       disabled={weekPending}
                       onChange={(value) => {
@@ -302,12 +327,13 @@ export function AvailabilityView({
             </p>
           </Surface>
 
-          <AvailabilityManagement
+          {management.ok ? <AvailabilityManagement
             resources={activeResources}
-            upcoming={upcoming}
+            services={management.value.services}
+            upcoming={management.value.upcoming}
             onManageResources={() => setDialog({ type: "resources" })}
             onManageClosures={() => setDialog({ type: "closures" })}
-          />
+          /> : <p role="alert" className="text-sm text-danger">{management.error}</p>}
         </PageContent>
       </div>
 
@@ -325,78 +351,41 @@ export function AvailabilityView({
           }}
         />
       )}
-      {dialog?.type === "resources" && (
+      {dialog?.type === "resources" && data && (
         <ResourceList
-          resources={resources}
+          resources={data.resources}
+          services={data.services}
           onClose={closeDialog}
-          onAdd={() => setDialog({ type: "resource", returnTo: "resources" })}
-          onEdit={(resource) =>
-            setDialog({ type: "resource", resource, returnTo: "resources" })
-          }
+          onAdd={canEdit ? () => setDialog({ type: "resource", returnTo: "resources" }) : undefined}
+          onEdit={canEdit ? (resource) => setDialog({ type: "resource", resource, returnTo: "resources" }) : undefined}
         />
       )}
-      {dialog?.type === "resource" && (
+      {dialog?.type === "resource" && data && (
         <ResourceEditor
           resource={dialog.resource}
-          resources={resources}
+          services={data.services}
+          mutationError={mutationError}
           onClose={closeDialog}
-          onSave={(resource) => {
-            setResources((current) => replaceById(current, resource));
-            finish(
-              "Resource saved",
-              "Capacity and linked services are updated.",
-              dialog.returnTo,
-            );
-          }}
-          onArchive={(resource) => {
-            setResources((current) =>
-              replaceById(current, { ...resource, archived: true }),
-            );
-            finish(
-              "Resource archived",
-              "This pool is no longer available for new bookings.",
-              dialog.returnTo,
-            );
-          }}
+          onMutate={mutate}
         />
       )}
-      {dialog?.type === "closures" && (
+      {dialog?.type === "closures" && data && (
         <ClosureList
-          blocks={sortedBlocks}
-          staff={staff}
-          resources={resources}
+          blocks={data.closures}
           onClose={closeDialog}
-          onAdd={() => setDialog({ type: "time-off", returnTo: "closures" })}
-          onEdit={(block) =>
-            setDialog({ type: "time-off", block, returnTo: "closures" })
-          }
+          onAdd={canEdit ? () => setDialog({ type: "closure", returnTo: "closures" }) : undefined}
+          onEdit={canEdit ? (block) => setDialog({ type: "closure", block, returnTo: "closures" }) : undefined}
         />
       )}
-      {dialog?.type === "time-off" && (
-        <TimeOffEditor
+      {dialog?.type === "closure" && (
+        <ClosureEditor
           block={dialog.block}
-          initialStaffId={dialog.staffId}
-          staff={staff}
-          resources={resources}
+          mutationError={mutationError}
           onClose={closeDialog}
-          onSave={(block) => {
-            setBlocks((current) => replaceById(current, block));
-            finish(
-              "Unavailable time saved",
-              "The block is reflected in the schedule.",
-              dialog.returnTo,
-            );
-          }}
-          onRemove={(block) => {
-            setBlocks((current) => current.filter(({ id }) => id !== block.id));
-            finish(
-              "Block removed",
-              "The time is available according to the remaining booking rules.",
-              dialog.returnTo,
-            );
-          }}
+          onMutate={mutate}
         />
       )}
+      {saving && <MascotLoadingDialog label="Saving availability…" />}
       {dialog?.type === "success" && (
         <SuccessFeedbackModal
           isOpen

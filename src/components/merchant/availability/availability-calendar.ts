@@ -38,7 +38,7 @@ export function formatBlockDate(date: string, short = false): string {
   return short ? `${monthShort.format(value)} ${value.getUTCDate()}` : dateLabel.format(value);
 }
 
-export function blockDateLabel(block: TimeBlock): string {
+export function blockDateLabel(block: Pick<TimeBlock, "startDate" | "endDate">): string {
   const start = formatBlockDate(block.startDate);
   const end = formatBlockDate(block.endDate);
   const endYear = block.endDate.slice(0, 4);

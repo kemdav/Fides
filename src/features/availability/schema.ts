@@ -10,3 +10,30 @@ export const scheduleFilterSchema = z.object({
 });
 
 export type ScheduleFilter = z.infer<typeof scheduleFilterSchema>;
+
+const id = z.uuid();
+const date = z.iso.date().refine((value) => value >= "1900-01-01" && value <= "9998-12-31");
+export const managementMutationSchema = z.discriminatedUnion("operation", [
+  z.object({
+    operation: z.literal("saveResource"),
+    id: id.optional(),
+    name: z.string().trim().min(1).max(80),
+    type: z.enum(["room", "chair", "equipment", "vehicle", "other"]),
+    capacity: z.number().int().min(1).max(2147483647),
+    serviceIds: z.array(id).min(1).max(1000),
+  }),
+  z.object({ operation: z.literal("archiveResource"), id }),
+  z.object({
+    operation: z.literal("saveClosure"),
+    id: id.optional(),
+    startDate: date,
+    endDate: date,
+    startTime: z.iso.time({ precision: -1 }),
+    endTime: z.iso.time({ precision: -1 }),
+    allDay: z.boolean(),
+    reason: z.string().trim().max(200),
+  }),
+  z.object({ operation: z.literal("removeClosure"), id }),
+]);
+
+export type ManagementMutation = z.infer<typeof managementMutationSchema>;

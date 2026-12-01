@@ -89,11 +89,12 @@ export function FormError({ message }: { message: string }): React.JSX.Element |
   return message ? <p role="alert" className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">{message}</p> : null;
 }
 
-export function AvailabilityConfirmation({ title, description, action, warning, onClose }: {
+export function AvailabilityConfirmation({ title, description, action, warning, onClose, error }: {
   title: string;
   description: string;
   action: RowAction;
   warning?: boolean;
+  error?: string;
   onClose: () => void;
 }): React.JSX.Element {
   const titleId = useId();
@@ -103,6 +104,7 @@ export function AvailabilityConfirmation({ title, description, action, warning, 
       <Icon name="alert" className={cn("mx-auto mb-4 size-12", warning ? "text-warn-fg" : "text-danger")} />
       <h2 id={titleId} className="text-xl font-semibold">{title}</h2>
       <p className="mt-2.5 text-sm leading-relaxed text-muted">{description}</p>
+      {error && <FormError message={error} />}
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <Button variant="secondary" onClick={onClose}>Cancel</Button>
         <Button variant="danger" onClick={action.onSelect}>{action.label}</Button>
