@@ -9,6 +9,9 @@ import { Listbox } from "@/components/ui/listbox";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { createAppointmentBookingAction } from "@/app/actions/appointments";
+import { customerPageAction } from "@/app/actions/customers";
+import type { CustomerPage } from "@/features/customers/model";
+import { useServerPage } from "@/components/ui/use-server-page";
 import { getEligibleBookingStaff } from "@/lib/merchant/booking-staff-eligibility";
 import { getManilaDateKey } from "@/lib/date-utils";
 import type {
@@ -40,6 +43,8 @@ const TIME_SLOTS = [
 
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
+
+const NO_MATCHES = { rows: [], total: 0, page: 1, pages: 1 };
 
 function addMinutes(timeStr: string, mins: number): string {
   const match = timeStr.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
@@ -90,7 +95,7 @@ function StepperIndicator({ step }: { step: 1 | 2 }) {
             <Icon name="check" weight="bold" className="size-3.5" />
           ) : "1"}
         </span>
-        <span className={`text-center text-[11px] font-semibold transition-colors ${step === 1 ? "text-ink" : "text-muted"}`}>
+        <span className={`text-center text-xs font-semibold transition-colors ${step === 1 ? "text-ink" : "text-muted"}`}>
           Customer details
         </span>
       </div>
@@ -107,7 +112,7 @@ function StepperIndicator({ step }: { step: 1 | 2 }) {
         }`}>
           2
         </span>
-        <span className={`text-center text-[11px] font-semibold transition-colors ${step === 2 ? "text-ink" : "text-muted"}`}>
+        <span className={`text-center text-xs font-semibold transition-colors ${step === 2 ? "text-ink" : "text-muted"}`}>
           Service &amp; schedule
         </span>
       </div>
@@ -158,11 +163,7 @@ interface Props {
   bookingMode?: "appointment" | "walk-in";
 }
 
-interface SelectedCustomer {
-  name: string;
-  email: string;
-  phone: string;
-}
+type SelectedCustomer = { id: string; name: string; email: string; phone: string };
 
 // ─── Main modal ───────────────────────────────────────────────────────────────
 
@@ -200,6 +201,14 @@ export function NewAppointmentModal({
   const [step2Error, setStep2Error]         = React.useState<string | null>(null);
   const [conflictWarning, setConflictWarning] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting]     = React.useState(false);
+
+  const term = customerSearch.trim();
+  const search = useServerPage<CustomerPage>(
+    NO_MATCHES,
+    { tenantId: tenantId ?? "", query: term, filter: "all", page: 1 },
+    customerPageAction,
+    { enabled: Boolean(isOpen && tenantId && customerType === "existing" && !selectedCustomer && term.length >= 2) }
+  );
 
   const selectedService = services.find((service) => service.id === serviceId);
   const servicePrice    = selectedService ? Math.round(selectedService.priceCents / 100) : 0;
@@ -280,16 +289,9 @@ export function NewAppointmentModal({
     setStep(2);
   };
 
-  const handleSelectCustomer = () => {
-    const customer = {
-      name: customerSearch.trim(),
-      email: "ana.reyes@email.com",
-      phone: "+63 995 122 3548",
-    };
-    setSelectedCustomer(customer);
-    setCustomerSearch(customer.name);
-    setCustomerEmail(customer.email);
-    setCustomerPhone(customer.phone);
+  const handleSelectCustomer = (customer: CustomerPage["rows"][number]) => {
+    setSelectedCustomer({ id: customer.id, name: customer.fullName, email: customer.email ?? "", phone: customer.phone ?? "" });
+    setCustomerSearch(customer.fullName);
     setStep1Error(null);
   };
 
@@ -302,12 +304,13 @@ export function NewAppointmentModal({
     if (!time)        { setStep2Error("Please select an available start time."); return; }
 
     const resolvedName  = customerType === "existing" ? customerSearch.trim() : customerName.trim();
-    const sourceValue   = bookingSource === "Walk-in" ? "walk_in" as const : "online" as const;
+    const sourceValue   = bookingSource === "Walk-in" ? "walk_in" as const : "phone" as const;
 
     setIsSubmitting(true);
     try {
       const res = await createAppointmentBookingAction({
         customerName:  resolvedName,
+        customerId:    customerType === "existing" ? selectedCustomer?.id : undefined,
         customerEmail: customerEmail.trim() || undefined,
         customerPhone: customerPhone.trim() || undefined,
         serviceName:   selectedService.name,
@@ -358,7 +361,7 @@ export function NewAppointmentModal({
                 {bookingMode === "walk-in" ? "Add walk-in" : "New appointment"}
               </h2>
               <p className="text-xs text-muted mt-1">
-                Step {step} of 2: {step === 1 ? "Customer Details" : "Service & Schedule"}
+                Step {step} of 2: {step === 1 ? "Customer details" : "Service & schedule"}
               </p>
             </div>
             <button type="button" onClick={onClose} aria-label="Close"
@@ -389,7 +392,7 @@ export function NewAppointmentModal({
                       onClick={() => { setCustomerType(type); setStep1Error(null); }}
                       className={`py-2.5 text-sm font-semibold transition-colors ${customerType === type ? "bg-burnt text-on-burnt" : "bg-white text-body hover:bg-mist"}`}
                     >
-                      {type === "existing" ? "Existing Customer" : "New Customer"}
+                      {type === "existing" ? "Existing customer" : "New customer"}
                     </button>
                   ))}
                 </div>
@@ -413,32 +416,37 @@ export function NewAppointmentModal({
                       className={`${fieldCls} pl-10`}
                     />
                   </div>
-                  {customerSearch.trim() && (
-                    <div className={`flex items-center justify-between gap-4 rounded-lg px-3 py-3 ${
-                      selectedCustomer ? "border border-success/30 bg-success/10" : "bg-mist"
-                    }`}>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-ink">
-                          {customerSearch.trim()} · Registered · 8 visits
+                  {!selectedCustomer && term.length >= 2 && (
+                    <div className="rounded-lg bg-mist p-2">
+                      {search.error ? (
+                        <p role="alert" className="px-1 py-2 text-xs text-danger">{search.error}</p>
+                      ) : search.data.rows.length > 0 ? (
+                        <ul className="flex flex-col gap-1">
+                          {search.data.rows.slice(0, 5).map((match) => (
+                            <li key={match.id}>
+                              <button
+                                type="button"
+                                onClick={() => handleSelectCustomer(match)}
+                                className="flex min-h-11 w-full flex-col items-start rounded-md bg-white px-3 py-2 text-left hover:bg-burnt/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+                              >
+                                <span className="break-words text-sm font-semibold text-ink">
+                                  {match.fullName} · {match.totalVisits} {match.totalVisits === 1 ? "visit" : "visits"}
+                                </span>
+                                <span className="break-all text-xs text-muted">
+                                  {[match.email, match.phone].filter(Boolean).join(" · ") || "No contact details"}
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p role="status" className="px-1 py-2 text-xs text-muted">
+                          {search.loading || search.data === NO_MATCHES ? "Searching…" : "No customer found. Choose New customer instead."}
                         </p>
-                        <p className="mt-1 truncate text-xs text-muted">
-                          ana.reyes@email.com · +63 995 122 3548
-                        </p>
-                        <p className="mt-2 text-[11px] text-muted">No match? Create a new customer instead.</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleSelectCustomer}
-                        aria-pressed={Boolean(selectedCustomer)}
-                        className={`flex shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold ${
-                          selectedCustomer
-                            ? "bg-success text-white"
-                            : "bg-burnt text-on-burnt hover:bg-burnt/90"
-                        }`}
-                      >
-                        {selectedCustomer && <Icon name="verified" className="size-3.5" />}
-                        {selectedCustomer ? "Customer selected" : "Use this customer"}
-                      </button>
+                      )}
+                      {search.data.total > 5 ? (
+                        <p className="px-1 pt-2 text-xs text-muted">Showing 5 of {search.data.total}. Type more to narrow it.</p>
+                      ) : null}
                     </div>
                   )}
                   {selectedCustomer && (
@@ -698,7 +706,7 @@ export function NewAppointmentModal({
                 disabled={isSubmitting || !selectedService || !staffId || !date || !time}
                 onClick={handleSubmit}
               >
-                {isSubmitting ? "Creating..." : "Create Appointment"}
+                {isSubmitting ? "Creating…" : "Create appointment"}
               </Button>
             )}
           </div>

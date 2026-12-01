@@ -1,24 +1,21 @@
 "use client";
 
-import { useId, useState, type FormEvent, type ReactNode } from "react";
-import {
-  changeRequirements,
-  formatSubmittedOn,
-  REASON_MAX,
-  REASON_MIN,
-  type Submission,
-  type SubmissionDocument,
-} from "@/lib/admin/verification";
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
+import { documentLinkAction } from "@/app/actions/admin";
+import { REASON_MAX, REASON_MIN } from "@/features/admin/schema";
+import { LINK_DAYS } from "@/features/application-updates/constants";
+import type { DocumentLink } from "@/lib/applications/service";
 import { cn } from "@/lib/utils";
 import { Icon } from "./icon";
 import { AssetImage } from "./asset-icon";
-import { Checkbox } from "./primitives";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { inputClasses } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export const DIALOG_TITLE_ID = "admin-dialog-title";
 
 export const dialogSurface =
-  "max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[10px] bg-white shadow-card [scrollbar-width:thin]";
+  "max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[10px] bg-white shadow-card";
 
 export function ConfirmationCard({
   icon,
@@ -71,26 +68,40 @@ export function FormCard({
   );
 }
 
+function DialogError({ message }: { message: string | null }) {
+  return message ? (
+    <p role="alert" className="rounded-lg bg-danger-bg p-3 text-center text-xs leading-[18px] text-danger-dark">
+      {message}
+    </p>
+  ) : null;
+}
+
 export function ApproveDialog({
   business,
+  busy,
+  error,
   onCancel,
   onConfirm,
 }: {
   business: string;
+  busy: boolean;
+  error: string | null;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
   return (
-    <ConfirmationCard icon="status-info" title="Approve merchant?">
+    <ConfirmationCard icon="status-info" title="Approve business?">
       <p className="text-center text-sm leading-[21px] text-muted">
-        Approving {business} activates their Business account. This decision will be recorded.
+        Approving {business} creates their account with a free trial and emails them. Their website stays unpublished
+        until they publish it.
       </p>
+      <DialogError message={error} />
       <div className="flex flex-wrap items-center justify-center gap-3">
-        <Button size="form" variant="secondary" className="min-w-[100px]" onClick={onCancel}>
+        <Button size="form" variant="secondary" className="min-w-[100px]" onClick={onCancel} disabled={busy}>
           Cancel
         </Button>
-        <Button size="form" variant="brand" onClick={onConfirm} className="min-w-[147px]" autoFocus>
-          Confirm approval
+        <Button size="form" variant="brand" onClick={onConfirm} className="min-w-[147px]" disabled={busy} autoFocus>
+          {busy ? "Approving…" : "Confirm approval"}
         </Button>
       </div>
     </ConfirmationCard>
@@ -99,10 +110,14 @@ export function ApproveDialog({
 
 export function RejectDialog({
   business,
+  busy,
+  error,
   onCancel,
   onConfirm,
 }: {
   business: string;
+  busy: boolean;
+  error: string | null;
   onCancel: () => void;
   onConfirm: (reason: string) => void;
 }) {
@@ -126,10 +141,11 @@ export function RejectDialog({
     <form onSubmit={submit} noValidate>
       <ConfirmationCard icon="status-danger" title="Reject submission">
         <p className="text-center text-sm leading-[21px] text-muted">
-          Record why {business} cannot be approved. This closes the current submission.
+          {business} is emailed this reason, then their documents and login are permanently deleted so they can apply
+          again. A short record of the rejection is kept.
         </p>
         <label htmlFor={fieldId} className="text-sm leading-5">
-          Rejection Reason<span className="text-danger">*</span>
+          Rejection reason<span className="text-danger">*</span>
         </label>
         <textarea
           id={fieldId}
@@ -138,14 +154,11 @@ export function RejectDialog({
           maxLength={REASON_MAX}
           rows={3}
           autoFocus
+          disabled={busy}
           aria-invalid={showError && !valid}
           aria-describedby={errorId}
           placeholder="Explain why this submission is rejected"
-          className={cn(
-            "w-full resize-y rounded-lg border bg-white px-4 py-3 text-base font-semibold leading-6 placeholder:font-semibold placeholder:text-ink/50",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 focus-visible:border-burnt",
-            showError && !valid ? "border-danger" : "border-glyph"
-          )}
+          className={inputClasses(showError && !valid, true)}
         />
         <p
           id={errorId}
@@ -154,14 +167,15 @@ export function RejectDialog({
         >
           {showError && !valid
             ? `Enter a clear reason between ${REASON_MIN} and ${REASON_MAX} characters before recording the decision.`
-            : "Reason required · Stored with the decision"}
+            : "Reason required · Sent to the applicant"}
         </p>
+        <DialogError message={error} />
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <Button size="form" variant="secondary" className="min-w-[100px]" onClick={onCancel}>
+          <Button size="form" variant="secondary" className="min-w-[100px]" onClick={onCancel} disabled={busy}>
             Cancel
           </Button>
-          <Button size="form" variant="danger" type="submit" className="min-w-[147px]">
-            Confirm Rejection
+          <Button size="form" variant="danger" type="submit" className="min-w-[147px]" disabled={busy}>
+            {busy ? "Rejecting…" : "Confirm rejection"}
           </Button>
         </div>
       </ConfirmationCard>
@@ -170,32 +184,25 @@ export function RejectDialog({
 }
 
 export function RequestChangesDialog({
-  submission,
+  business,
+  documents,
+  busy,
+  error,
   onClose,
   onSend,
 }: {
-  submission: Submission;
+  business: string;
+  documents: { key: string; label: string; missing: boolean }[];
+  busy: boolean;
+  error: string | null;
   onClose: () => void;
-  onSend: (requirementIds: string[]) => void;
+  onSend: (documentKeys: string[], note: string) => void;
 }) {
+  const noteId = useId();
   const errorId = useId();
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>(() => documents.filter((item) => item.missing).map((item) => item.key));
+  const [note, setNote] = useState("");
   const [showError, setShowError] = useState(false);
-
-  const chosen = changeRequirements.filter((item) => selected.includes(item.id));
-  const message = chosen.length
-    ? [
-        `Hello ${submission.owner},`,
-        `We reviewed the verification submission for ${submission.business} and need the following updates:`,
-        chosen.map((item) => `• ${item.message}`).join("\n"),
-        "Your account remains pending until the updated documents are received.",
-      ].join("\n\n")
-    : "Select the requirements that need updating.";
-
-  function toggle(id: string, checked: boolean) {
-    setSelected((current) => (checked ? [...current, id] : current.filter((item) => item !== id)));
-    setShowError(false);
-  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -203,50 +210,57 @@ export function RequestChangesDialog({
       setShowError(true);
       return;
     }
-    onSend(selected);
+    onSend(selected, note.trim());
   }
 
   return (
     <form onSubmit={submit} noValidate>
       <FormCard title="Request updated documents" onClose={onClose}>
         <p className="text-sm leading-[21px] text-muted">
-          Tell {submission.business} exactly what they need to update. Their account remains pending.
+          {business} is emailed a private link to upload these again. The link works once and expires in {LINK_DAYS} days.
         </p>
-        <fieldset aria-describedby={showError ? errorId : undefined} className="flex flex-col gap-3">
-          <legend className="mb-3 text-sm leading-[1.5] text-muted">
-            Missing or incomplete requirements · Select all that apply
-          </legend>
-          {changeRequirements.map((item) => (
+        <fieldset aria-describedby={showError ? errorId : undefined} className="flex flex-col gap-1">
+          <legend className="mb-2 text-sm leading-[1.5] text-muted">Documents to upload again</legend>
+          {documents.map((item) => (
             <Checkbox
-              key={item.id}
-              tone="brand"
-              checked={selected.includes(item.id)}
-              onChange={(checked) => toggle(item.id, checked)}
-              label={<span className="text-muted">{item.label}</span>}
-              className="w-full py-1 gap-3"
+              key={item.key}
+              checked={selected.includes(item.key)}
+              onChange={(checked) => {
+                setSelected((current) => (checked ? [...current, item.key] : current.filter((key) => key !== item.key)));
+                setShowError(false);
+              }}
+              label={<span className="text-muted">{item.missing ? `${item.label} (not uploaded)` : item.label}</span>}
+              className="w-full gap-3 py-1"
             />
           ))}
           {showError ? (
             <p id={errorId} role="alert" className="text-xs leading-[18px] text-danger">
-              Select at least one requirement before sending the request.
+              Select at least one document before sending the request.
             </p>
           ) : null}
         </fieldset>
         <div className="flex flex-col gap-2">
-          <p className="text-sm leading-[1.5] text-muted">Message to tenant</p>
-          <div
-            aria-live="polite"
-            className="max-h-[220px] overflow-y-auto whitespace-pre-line rounded-[10px] border border-hairline bg-mist/50 p-4 text-sm leading-[22px] text-muted [scrollbar-width:thin]"
-          >
-            {message}
-          </div>
+          <label htmlFor={noteId} className="text-sm leading-[1.5] text-muted">
+            Message to the applicant (optional)
+          </label>
+          <textarea
+            id={noteId}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            maxLength={REASON_MAX}
+            rows={3}
+            disabled={busy}
+            placeholder="For example: the permit is expired"
+            className={inputClasses(false, true)}
+          />
         </div>
+        <DialogError message={error} />
         <div className="flex flex-wrap items-center justify-end gap-[10px]">
-          <Button size="form" variant="secondary" className="min-w-[100px]" onClick={onClose}>
+          <Button size="form" variant="secondary" className="min-w-[100px]" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button size="form" variant="brand" type="submit" className="min-w-[119px]">
-            Send request
+          <Button size="form" variant="brand" type="submit" className="min-w-[119px]" disabled={busy}>
+            {busy ? "Sending…" : "Send request"}
           </Button>
         </div>
       </FormCard>
@@ -255,28 +269,80 @@ export function RequestChangesDialog({
 }
 
 export function DocumentDialog({
-  submission,
-  document,
+  documentId,
+  label,
+  business,
   onClose,
 }: {
-  submission: Submission;
-  document: SubmissionDocument;
+  documentId: string;
+  label: string;
+  business: string;
   onClose: () => void;
 }) {
+  const [link, setLink] = useState<DocumentLink | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void documentLinkAction({ documentId, download: false }).then(
+      (result) => {
+        if (!active) return;
+        if (result.ok) setLink(result.value);
+        else setError(result.error);
+      },
+      () => {
+        if (active) setError("The document could not be opened. Check your connection and try again.");
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [documentId]);
+
+  async function download() {
+    setDownloading(true);
+    setError(null);
+    const result = await documentLinkAction({ documentId, download: true });
+    setDownloading(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    window.location.assign(result.value.url);
+  }
+
   return (
-    <FormCard title={document.label} onClose={onClose}>
-      <p className="text-sm leading-[21px] text-muted">
-        {submission.business} · {submission.reference} · Submitted {formatSubmittedOn(submission)}
+    <FormCard title={label} onClose={onClose}>
+      <p className="break-words text-sm leading-[21px] text-muted">
+        {business}
+        {link ? ` · ${link.fileName}` : ""}
       </p>
-      <div className="flex h-[180px] items-center justify-center rounded-[10px] border border-dashed border-line bg-mist p-5 text-sm">
-        Sample {document.label}
+      <DialogError message={error} />
+      <div className="flex h-[min(60dvh,520px)] items-center justify-center overflow-hidden rounded-[10px] border border-line bg-mist text-sm">
+        {!link ? (
+          <p role="status">{error ? "No preview available." : "Opening document…"}</p>
+        ) : link.mimeType.startsWith("image/") ? (
+          // a short-lived private link: the image optimiser must not fetch or cache it
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={link.url} alt={`${label} for ${business}`} className="max-h-full max-w-full object-contain" />
+        ) : (
+          <iframe src={link.url} title={`${label} for ${business}`} className="size-full bg-white" />
+        )}
       </div>
       <div className="flex flex-wrap items-center justify-end gap-[10px]">
-        <Button size="form" variant="secondary" className="min-w-[100px]" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button size="form" variant="brand" className="min-w-[135px]" onClick={onClose} autoFocus>
-          Done Reviewing
+        {link ? (
+          <>
+            <a href={link.url} target="_blank" rel="noopener noreferrer" className={buttonClasses({ variant: "secondary", size: "form" })}>
+              Open in new tab
+            </a>
+            <Button size="form" variant="secondary" onClick={() => void download()} disabled={downloading}>
+              {downloading ? "Preparing…" : "Download"}
+            </Button>
+          </>
+        ) : null}
+        <Button size="form" variant="brand" className="min-w-[135px]" onClick={onClose}>
+          Done reviewing
         </Button>
       </div>
     </FormCard>

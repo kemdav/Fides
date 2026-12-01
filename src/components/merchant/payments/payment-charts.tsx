@@ -212,9 +212,9 @@ export function DailyCollectionsBarChart({
             style={{ left: "clamp(5.5rem, " + ((hoveredIndex + 0.5) / data.length) * 100 + "%, calc(100% - 5.5rem))" }}
           >
             <p className="font-semibold">{hovered.label}</p>
-            <p className="text-emerald-400">Gross: {formatPeso(hovered.grossCents)}</p>
+            <p className="text-mint">Gross: {formatPeso(hovered.grossCents)}</p>
             <p className="text-neutral-300">Net: {formatPeso(hovered.netCents)}</p>
-            <p className="text-[10px] text-neutral-400">
+            <p className="text-xs text-neutral-400">
               {hovered.count} transaction{hovered.count === 1 ? "" : "s"}
             </p>
           </div>
@@ -240,7 +240,7 @@ export function DailyCollectionsBarChart({
                   style={{ height: point.grossCents > 0 ? Math.max((point.grossCents / maxGross) * 100, 3) + "%" : "4px" }}
                 />
               </div>
-              <span aria-hidden className="mt-2 block h-4 text-center text-[10px] font-medium text-muted sm:text-[11px]">
+              <span aria-hidden className="mt-2 block h-4 text-center text-xs font-medium text-muted sm:text-xs">
                 {point.tickLabel}
               </span>
             </div>
@@ -248,7 +248,7 @@ export function DailyCollectionsBarChart({
         </div>
       </div>
 
-      <p className="border-t border-hairline pt-3 text-[11px] text-subtle">
+      <p className="border-t border-hairline pt-3 text-xs text-subtle">
         Collections are shown in Philippine pesos using Asia/Manila time.
       </p>
     </Surface>

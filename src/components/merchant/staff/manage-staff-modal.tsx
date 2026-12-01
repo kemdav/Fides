@@ -119,10 +119,10 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
             </div>
             <h3 className="text-base font-semibold">Profile and access</h3>
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextField label="Full Name" name="fullName" required maxLength={150} value={name} onChange={setName} />
+              <TextField label="Full name" name="fullName" required maxLength={150} value={name} onChange={setName} />
               <TextField label="Title" name="title" maxLength={150} value={title} onChange={setTitle} />
               <div className="space-y-1.5">
-                <TextField label="Phone Number" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national"
+                <TextField label="Phone number" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national"
                   maxLength={11} pattern="[0-9]{6,11}" aria-describedby="manage-staff-phone-help" value={phone}
                   onChange={(entry) => {
                     setPhone(entry.replace(/[^0-9]/g, "").slice(0, 11));
@@ -142,21 +142,21 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
                 />
                 <p id="manage-staff-phone-help" className="text-xs text-muted">Use 6–11 digits, without spaces or a country code.</p>
               </div>
-              <Listbox id="manage-staff-role" label="Dashboard Role" required value={role}
+              <Listbox id="manage-staff-role" label="Dashboard role" required value={role}
                 onChange={(entry) => setRole(entry === "receptionist" ? "receptionist" : "staff")}
                 options={staff.canChangeRole
-                  ? [{ value: "staff", label: "Service Staff" }, { value: "receptionist", label: "Receptionist" }]
+                  ? [{ value: "staff", label: "Service staff" }, { value: "receptionist", label: "Receptionist" }]
                   : [{ value: staff.role, label: staff.roleLabel, disabled: true }]} />
             </div>
             <div className="space-y-2">
               <div className="flex flex-wrap items-end gap-3">
                 <div className="min-w-0 grow space-y-2">
-                  <p className="text-sm font-semibold">Email Address</p>
+                  <p className="text-sm font-semibold">Email address</p>
                   <p className="pointer-events-none flex min-h-11 items-center break-all rounded-lg border border-outline bg-mist px-3 text-sm text-muted">
                     {staff.email || "Not provided"}
                   </p>
                 </div>
-                <Button variant="brand-outline" size="xs" className="h-11" aria-haspopup="dialog" onClick={() => setDialog("email")} disabled={saving}>Request Email Change</Button>
+                <Button variant="brand-outline" size="xs" className="h-11" aria-haspopup="dialog" onClick={() => setDialog("email")} disabled={saving}>Request email change</Button>
               </div>
               <p className="text-xs text-muted">Email changes require identity confirmation and verification.</p>
             </div>
@@ -218,18 +218,18 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
                 </p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Listbox id="manage-staff-commission" label="Commission Arrangement" required placement="above"
+                <Listbox id="manage-staff-commission" label="Commission arrangement" required placement="above"
                   value={commission} onChange={(entry) => {
                     setCommission(entry === "percentage" || entry === "fixed" ? entry : "none");
                     setValue("");
                   }}
                   options={[
-                    { value: "none", label: "No Commission" },
-                    { value: "fixed", label: "Fixed Amount per Service" },
-                    { value: "percentage", label: "Percentage of Service Price" },
+                    { value: "none", label: "No commission" },
+                    { value: "fixed", label: "Fixed amount per service" },
+                    { value: "percentage", label: "Percentage of service price" },
                   ]} />
                 {commission === "none" ? (
-                  <TextField label="Commission Value" value="No Commission" onChange={() => {}} readOnly />
+                  <TextField label="Commission value" value="No Commission" onChange={() => {}} readOnly />
                 ) : (
                   <TextField label={commission === "fixed" ? "Commission Value (₱)" : "Commission Value (%)"}
                     required type="number" min="0.01" max={commission === "percentage" ? 100 : 9999999999.99}
@@ -243,7 +243,7 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
               {isServiceStaff && <p className="mt-1 text-xs text-muted">Commission this month {staff.earnings}</p>}
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link className={buttonClasses({ variant: "brand-outline", size: "xs" })} href={`${basePath}/dashboard/appointments?staff=${staff.id}`}>View Schedule</Link>
+              <Link className={buttonClasses({ variant: "brand-outline", size: "xs" })} href={`${basePath}/dashboard/appointments?staff=${staff.id}`}>View schedule</Link>
               <Button variant="secondary" size="xs" aria-haspopup="dialog" onClick={() => setDialog("availability")} disabled={saving}>View shifts</Button>
             </div>
           </div>

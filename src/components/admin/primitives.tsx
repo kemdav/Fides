@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { Icon } from "./icon";
 
 export const interactiveRing =
   "ring-2 ring-transparent transition-shadow hover:ring-burnt/40 focus-visible:outline-none focus-visible:ring-burnt/40";
@@ -35,7 +34,7 @@ export function PageHeading({
         <h1 className="font-display text-[28px] leading-[38px] sm:text-[32px] sm:leading-[42px]">{title}</h1>
         <p className="max-w-[780px] text-sm leading-[21px] text-muted">{description}</p>
       </div>
-      {actions}
+      {actions ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto max-sm:[&>*]:flex-1 max-sm:[&>div]:grid max-sm:[&>div]:w-full max-sm:[&>div]:grid-cols-2 max-sm:[&>div>*]:w-full max-sm:[&>div>*:last-child:nth-child(odd)]:col-span-2">{actions}</div> : null}
     </div>
   );
 }
@@ -69,42 +68,5 @@ export function StatusPill({
     >
       {children}
     </span>
-  );
-}
-
-export function Checkbox({
-  checked,
-  onChange,
-  label,
-  tone = "neutral",
-  className,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  label: ReactNode;
-  tone?: "neutral" | "brand";
-  className?: string;
-}) {
-  return (
-    <label className={cn("flex w-fit items-center gap-[10px] text-sm leading-[21px]", className)}>
-      <span className="relative flex size-4 shrink-0">
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={(event) => onChange(event.target.checked)}
-          className={cn(
-            "peer size-4 appearance-none rounded-[2px] border bg-white checked:border-burnt checked:bg-burnt",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
-            tone === "brand" ? "border-burnt" : "border-subtle"
-          )}
-        />
-        <Icon
-          name="check"
-          weight="bold"
-          className="pointer-events-none absolute inset-0 m-auto hidden size-3 text-white peer-checked:block"
-        />
-      </span>
-      {label}
-    </label>
   );
 }

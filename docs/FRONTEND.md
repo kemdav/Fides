@@ -33,9 +33,35 @@ Buttons never move on hover (colour change only) and always show a hand cursor a
 - `inputClasses(invalid?)` (`src/components/ui/input.tsx`) is the one text-field style (48px, rounded, semibold text).
   Use it on any `<input>`, `<textarea>` or select-like control instead of writing border and focus classes.
 - `PasswordInput` (`src/components/ui`) has the show/hide toggle.
+- `Checkbox` (`src/components/ui/checkbox.tsx`) is the only checkbox. Do not write `<input type="checkbox">`; use
+  `align="start"` for labels that wrap. On/off switches and selectable cards are separate controls.
 - `src/components/auth/auth-ui.tsx` has the labelled field set: `AuthField`, `AuthPasswordField`, `AuthSubmit`, `AuthBanner`,
   `AuthCard`, `AuthFootnote`. Use them for any sign-in, reset or contact style form.
 - `AdminAuthShell` (`src/components/auth/admin-auth-shell.tsx`) is the two-panel layout for admin auth screens.
+
+## Other shared pieces
+
+- `Switch` turns a setting on or off, `Checkbox` ticks items.
+- `SearchField` has the one clear button (the browser's own is hidden).
+- `EmptyState` for every empty list, table or panel (dropdown popups and blank field values stay plain text).
+- `Pager` under every paged list, with pages loaded by `components/ui/use-server-page.ts`.
+- `PageLoading` for `loading.tsx`: it shows the business inside its pages and Fides elsewhere. `Spinner` for waiting.
+- `FilterButton` for table filters, `MobileMenu` for small-screen navigation.
+- Busy labels end with a single ellipsis character (Saving…).
+
+## Phones
+
+- Summary cards go in `MetricGrid`: one per row on phones.
+- Tables use `StackTable`, which shows one card per row. Wide comparison grids may keep scrolling.
+- Fold secondary sections with `PhoneCollapse`.
+- Controls are at least 44px tall on phones (global rule; `data-compact` opts out), text at least 12px.
+- Forms use one column on phones (`grid-cols-1 sm:grid-cols-2`). Header buttons are laid out by `PageHeading`.
+
+## Business colours
+
+A business's colours are used as chosen (`lib/brand-colors.ts`). Fills use the exact colour with a readable text
+colour (`text-on-burnt`, never `text-white` on `bg-burnt`). `text-burnt` takes a darker shade only when the exact
+colour could not be read as text. Previews use `brandPalette`.
 
 ## Navigation
 
@@ -47,6 +73,8 @@ Buttons never move on hover (colour change only) and always show a hand cursor a
   contact goes to `/contact`. There is no Login button on the landing page by design.
 
 ## Cards and modals
+
+- Dialog scrollbars are styled once in `globals.css`. Do not add `scrollbar-width` classes inside a dialog: they bring back the system scrollbar.
 
 - `MetricCard` (`src/components/admin/metric-card.tsx`) is used by admin and merchant pages. Labels and captions wrap on small screens.
 - `Modal` (`src/components/ui/modal.tsx`) is the dialog. `AdminModal` wraps it.
@@ -68,7 +96,7 @@ Buttons never move on hover (colour change only) and always show a hand cursor a
 | `/` , `/contact`, `/register` | Public |
 | `/login` | Business owners |
 | `/admin/login` | Fides admins (separate design) |
-| `/admin/...` | Admin portal (needs an admin session) |
-| `/[slug]/login` | Staff, tenant admins, and business owners signing in to a specific workspace |
+| `/admin/...` | Admin portal (needs a platform admin) |
+| `/[slug]/login` | Tenant staff sign-in; add `?audience=customer` for the customer sign-in view |
 | `/[slug]/dashboard/...` | Merchant dashboard |
 | `/[slug]/...` | Tenant storefront |

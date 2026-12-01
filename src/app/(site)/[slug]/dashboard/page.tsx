@@ -8,7 +8,7 @@ import type { OverviewPeriod } from "@/lib/merchant/overview";
 import { getAppointmentBookingOptions } from "@/lib/merchant/appointment-booking-options";
 import { getActiveStaffForProfile, getMonthlyStaffCommission } from "@/lib/merchant/staff-profile";
 import { getWebsitePublished } from "@/lib/merchant/website-workspace";
-import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
+import { canManageBookings, workspaceRoleFromLabel, workspaceRole } from "@/lib/merchant/workspace-roles";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -64,7 +64,7 @@ export default async function MerchantDashboardPage({
     .eq("tenant_id", tenant.id).eq("profile_id", user.id).maybeSingle();
   const { data: profile } = await supabase.from("profiles").select("full_name, role, tenant_id")
     .eq("id", user.id).maybeSingle();
-  const userRole = membership?.role ?? (profile?.tenant_id === tenant.id ? workspaceRoleFromLabel(profile.role) : undefined);
+  const userRole = workspaceRole(membership?.role) ?? (profile?.tenant_id === tenant.id ? workspaceRoleFromLabel(profile.role) : undefined);
   if (!userRole) notFound();
   const userName = membership?.profiles?.full_name?.trim() || profile?.full_name?.trim() || user.email?.split("@")[0] || "My account";
   const canViewBusinessMetrics = userRole === "owner" || userRole === "admin";
@@ -107,7 +107,7 @@ export default async function MerchantDashboardPage({
       bookingCount={overview.metrics.bookingCount}
       {...(userRole === "staff" && {
         activeCustomerCount: overview.metrics.activeCustomerCount,
-        commissionThisMonth: commission.reduce((sum, total) => sum + Number(total.commission_cents), 0) / 100,
+        commissionThisMonth: commission && commission.reduce((sum, total) => sum + Number(total.commission_cents), 0) / 100,
       })}
       {...(canViewBusinessMetrics && {
         revenueTotal: Math.round(overview.metrics.revenueCents / 100),

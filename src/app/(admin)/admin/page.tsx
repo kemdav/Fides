@@ -4,33 +4,36 @@ import { MetricCard, OverdueBadge } from "@/components/admin/metric-card";
 import { AccountFollowUp } from "@/components/admin/overview/account-follow-up";
 import { ActivityChart } from "@/components/admin/overview/activity-chart";
 import { TenantMetricCards } from "@/components/admin/overview/tenant-metric-cards";
-import { TenantsProvider } from "@/components/admin/tenants-provider";
 import { OverviewQueue } from "@/components/admin/overview/overview-queue";
 import { RecentDecisions } from "@/components/admin/overview/recent-decisions";
 import { UserDistribution } from "@/components/admin/overview/user-distribution";
 import { PageContent, PageHeading } from "@/components/admin/primitives";
-import { isOverdue, sampleSubmissions } from "@/lib/admin/verification";
+import { loadReviewPage, loadReviewStats } from "@/features/verification/service";
+import { loadOverviewActivity } from "@/features/activity/service";
+import { loadTenantSummary } from "@/features/tenants/service";
+import { requireAdminPortal } from "@/lib/admin/access";
 import { buttonClasses } from "@/components/ui/button";
+import { MetricGrid } from "@/components/ui/metric-grid";
+import { PhoneCollapse } from "@/components/ui/phone-collapse";
 
 export const metadata: Metadata = {
   title: "Platform overview",
 };
 
-/**
- * Platform Administrator Portal (`/admin`).
- *
- * Gated by middleware / proxy for users with role === 'admin'.
- */
-export default function AdminPage() {
-  const pending = sampleSubmissions.filter((item) => item.status === "pending");
-  const overdue = pending.filter(isOverdue).length;
+export default async function AdminPage() {
+  await requireAdminPortal();
+  const [queue, stats, tenants, activity] = await Promise.all([
+    loadReviewPage({ tab: "pending", query: "", sort: "oldest", page: 1 }),
+    loadReviewStats(),
+    loadTenantSummary(),
+    loadOverviewActivity(),
+  ]);
 
   return (
-    <TenantsProvider>
     <PageContent>
       <PageHeading
         eyebrow="ADMINISTRATION"
-        title="Platform Overview"
+        title="Platform overview"
         description="Review merchant submissions and keep provider account on track."
         actions={
           <Link href="/admin/subscription-tiers" className={buttonClasses({ variant: "secondary", size: "formLg" })}>
@@ -39,34 +42,32 @@ export default function AdminPage() {
         }
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <MetricGrid>
         <MetricCard
           featured
           href="/admin/verification"
           label="Awaiting verification"
-          value={pending.length}
+          value={stats.pending}
           caption="Open verification"
           captionArrow
           icon="verified"
-          progress={65}
-          badge={overdue > 0 ? <OverdueBadge count={overdue} /> : undefined}
+          badge={stats.overdue > 0 ? <OverdueBadge count={stats.overdue} /> : undefined}
         />
-        <TenantMetricCards />
-      </div>
+        <TenantMetricCards data={tenants} />
+      </MetricGrid>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1010fr)_minmax(0,578fr)]">
-        <ActivityChart />
-        <UserDistribution />
+        <PhoneCollapse title="Verification activity · last 7 days"><ActivityChart week={activity.week} /></PhoneCollapse>
+        <PhoneCollapse title="User distribution"><UserDistribution users={activity.users} /></PhoneCollapse>
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1016fr)_minmax(0,568fr)]">
-        <OverviewQueue />
+        <OverviewQueue initial={queue} />
         <div className="flex flex-col gap-5">
-          <RecentDecisions />
-          <AccountFollowUp />
+          <PhoneCollapse title="Recent decisions"><RecentDecisions events={activity.recent} now={activity.now} /></PhoneCollapse>
+          <AccountFollowUp data={tenants} />
         </div>
       </div>
     </PageContent>
-    </TenantsProvider>
   );
 }

@@ -13,6 +13,7 @@ import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { Listbox, TimeListbox } from "./new-appointment-modal";
 import { Icon } from "@/components/admin/icon";
 import { Modal } from "@/components/ui/modal";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export interface WalkInResult {
   id: string;
@@ -169,7 +170,7 @@ export function WalkInModal({
           <button
             type="button"
             onClick={onClose}
-            className="mt-6 h-10 w-32 rounded-md bg-burnt text-sm font-semibold text-on-burnt hover:bg-burnt/90"
+            className={buttonClasses({ variant: "brand", size: "md", className: "mt-6 w-32" })}
           >
             Done
           </button>
@@ -290,7 +291,7 @@ export function WalkInModal({
               id="walk-in-title"
               className="font-display text-[28px] leading-9 text-body"
             >
-              Add Walk-in
+              Add walk-in
             </h2>
             <p className="mt-1 text-xs tracking-wide text-muted">
               Create an immediate appointment or add the customer to the waiting
@@ -327,10 +328,10 @@ export function WalkInModal({
         <form onSubmit={handleCreateWalkIn} className="mt-5 space-y-4">
           <fieldset className="space-y-2.5">
             <legend className="text-xs font-semibold text-muted">
-              Customer Information
+              Customer information
             </legend>
             <label className="block text-sm font-medium text-body">
-              Customer Name<span className="text-burnt">*</span>
+              Customer name<span className="text-burnt">*</span>
               <input
                 value={customer}
                 onChange={(e) => setCustomer(e.target.value)}
@@ -350,7 +351,7 @@ export function WalkInModal({
                 />
               </label>
               <label className="block text-sm font-medium text-body">
-                Contact Number<span className="text-burnt">*</span>
+                Contact number<span className="text-burnt">*</span>
                 <input
                   type="tel"
                   value={phone}
@@ -377,12 +378,12 @@ export function WalkInModal({
                   options={
                     serviceOptions.length > 0
                       ? serviceOptions
-                      : [{ value: "", label: "Loading services..." }]
+                      : [{ value: "", label: "Loading services…" }]
                   }
                 />
               </div>
               <div className="block text-sm font-medium text-body">
-                Service Staff<span className="text-burnt">*</span>
+                Service staff<span className="text-burnt">*</span>
                 <Listbox
                   id="walk-in-staff"
                   label=""
@@ -410,7 +411,7 @@ export function WalkInModal({
                 onChange={setDate}
               />
               <div className="block text-sm font-medium text-body">
-                Appointment Time<span className="text-burnt">*</span>
+                Appointment time<span className="text-burnt">*</span>
                 <TimeListbox
                   id="walk-in-time"
                   label=""
@@ -426,20 +427,17 @@ export function WalkInModal({
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Add customer requests or service notes..."
+              placeholder="Add customer requests or service notes…"
               className={`${inputClasses(false, true)} mt-1.5`}
             />
           </label>
 
-          <label className="flex items-center gap-2 text-xs text-muted">
-            <input
-              type="checkbox"
-              checked={sendInvitation}
-              onChange={(e) => setSendInvitation(e.target.checked)}
-              className="size-3.5 accent-burnt"
-            />
-            Send account invitation after this visit
-          </label>
+          <Checkbox
+            checked={sendInvitation}
+            onChange={setSendInvitation}
+            className="text-xs text-muted"
+            label="Send account invitation after this visit"
+          />
           <p className="text-xs tracking-wide text-muted">
             Existing scheduled bookings are protected. If a slot becomes
             unavailable, use the waiting list.
@@ -452,14 +450,14 @@ export function WalkInModal({
               disabled={isAddingWaitlist || isSubmitting}
               className={buttonClasses({ variant: "brand-outline", size: "dialog" })}
             >
-              {isAddingWaitlist ? "Adding..." : "Add to waiting list"}
+              {isAddingWaitlist ? "Adding…" : "Add to waiting list"}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || isAddingWaitlist}
               className={buttonClasses({ variant: "brand", size: "dialog", className: "px-6" })}
             >
-              {isSubmitting ? "Creating..." : "Create walk-in appointment"}
+              {isSubmitting ? "Creating…" : "Create walk-in appointment"}
             </button>
           </div>
         </form>

@@ -10,7 +10,7 @@ import { Surface } from "@/components/admin/primitives";
 import {
   cancelCustomerInviteAction,
   createCustomerAction,
-  getCustomerRegistryAction,
+  customerPageAction,
   sendCustomerInviteAction,
   setCustomerArchivedAction,
   updateCustomerAction,
@@ -32,7 +32,12 @@ import { formatPesoCents, formatShortDate } from "./customer-formatters";
 import { Icon } from "@/components/admin/icon";
 import { SearchField, SelectField, type SelectOption } from "@/components/ui";
 
-const PAGE_SIZE = 10;
+import { EmptyState } from "@/components/ui/empty-state";
+import { MetricGrid } from "@/components/ui/metric-grid";
+import { StackTable } from "@/components/ui/stack-table";
+import { Pager } from "@/components/ui/pager";
+import { Spinner } from "@/components/ui/spinner";
+import { useServerPage } from "@/components/ui/use-server-page";
 
 const customerFilterOptions: SelectOption<CustomerFilterOption>[] = [
   { value: "all", label: "Filter: All active" },
@@ -93,8 +98,7 @@ export function CustomersRegistryView({
   basePath = "",
 }: CustomersRegistryViewProps) {
   const router = useRouter();
-  const [data, setData] =
-    React.useState<CustomerRegistryWorkspaceData>(initialData);
+  const data = initialData;
   const [search, setSearch] = React.useState("");
   const [filter, setFilter] = React.useState<CustomerFilterOption>("all");
   const [page, setPage] = React.useState(1);
@@ -119,12 +123,15 @@ export function CustomersRegistryView({
     deliveryWarning?: string | null;
   } | null>(null);
 
-  const refreshRegistry = React.useCallback(async () => {
-    const res = await getCustomerRegistryAction(data.meta.tenantId);
-    if (res.success && res.data) {
-      setData(res.data);
-    }
-  }, [data.meta.tenantId]);
+  const {
+    data: listed,
+    loading,
+    error: listError,
+  } = useServerPage(initialData.page, { tenantId: data.meta.tenantId, query: search, filter, page }, customerPageAction, {
+    revision: initialData,
+  });
+  // the server renders the figures again, which also reloads the list
+  const refreshRegistry = React.useCallback(() => router.refresh(), [router]);
 
   React.useEffect(() => {
     if (!openMenuId) return;
@@ -133,52 +140,7 @@ export function CustomersRegistryView({
     return () => window.removeEventListener("click", handleOutsideClick);
   }, [openMenuId]);
 
-  const filteredCustomers = React.useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return data.customers.filter((item) => {
-      if (filter === "archived") {
-        if (!item.archivedAt) return false;
-      } else {
-        if (item.archivedAt) return false;
-        if (filter === "registered" && item.accountType !== "registered") {
-          return false;
-        }
-        if (filter === "walk_in" && item.accountType !== "walk_in") {
-          return false;
-        }
-        if (filter === "invite_sent" && item.inviteStatus !== "invite_sent") {
-          return false;
-        }
-        if (
-          filter === "invite_not_sent" &&
-          item.inviteStatus !== "invite_not_sent"
-        ) {
-          return false;
-        }
-        if (
-          filter === "invite_expired" &&
-          item.inviteStatus !== "invite_expired"
-        ) {
-          return false;
-        }
-      }
-
-      if (!q) return true;
-      return (
-        item.fullName.toLowerCase().includes(q) ||
-        (item.email?.toLowerCase().includes(q) ?? false) ||
-        (item.phone?.toLowerCase().includes(q) ?? false)
-      );
-    });
-  }, [data.customers, search, filter]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredCustomers.length / PAGE_SIZE),
-  );
-  const safePage = Math.min(page, totalPages);
-  const startIndex = (safePage - 1) * PAGE_SIZE;
-  const pageItems = filteredCustomers.slice(startIndex, startIndex + PAGE_SIZE);
+  const pageItems = listed.rows;
 
   const handleAddCustomer = async (input: CreateCustomerInput) => {
     const res = await createCustomerAction(data.meta.tenantId, input);
@@ -186,9 +148,9 @@ export function CustomersRegistryView({
       return { ok: false, error: res.error, fieldErrors: res.fieldErrors };
     }
     setShowAddModal(false);
-    await refreshRegistry();
+    refreshRegistry();
     setStatusModal({
-      title: "Customer Added",
+      title: "Customer added",
       description: res.data?.inviteSent
         ? `${res.data.fullName} was added as a walk-in record and an account invite link was generated.`
         : `${res.data?.fullName ?? input.fullName} was added as a walk-in record. You can book an appointment or send an account invite later.`,
@@ -209,9 +171,9 @@ export function CustomersRegistryView({
       return { ok: false, error: res.error, fieldErrors: res.fieldErrors };
     }
     setEditingCustomer(null);
-    await refreshRegistry();
+    refreshRegistry();
     setStatusModal({
-      title: "Customer Changes Saved",
+      title: "Customer changes saved",
       description: "Contact details and account preferences were saved.",
     });
     return { ok: true };
@@ -230,9 +192,9 @@ export function CustomersRegistryView({
         return;
       }
       setResendingCustomer(null);
-      await refreshRegistry();
+      refreshRegistry();
       setStatusModal({
-        title: "Invitation Sent",
+        title: "Invitation sent",
         description: "The invite link has been sent successfully.",
         inviteUrl: res.data?.inviteUrl ?? null,
         deliveryWarning: res.data?.deliveryWarning ?? null,
@@ -256,9 +218,9 @@ export function CustomersRegistryView({
         return;
       }
       setCancelingCustomer(null);
-      await refreshRegistry();
+      refreshRegistry();
       setStatusModal({
-        title: "Invitation Canceled",
+        title: "Invitation canceled",
         description: "The invite link has been canceled successfully.",
       });
     } finally {
@@ -283,9 +245,9 @@ export function CustomersRegistryView({
         return;
       }
       setArchivingCustomer(null);
-      await refreshRegistry();
+      refreshRegistry();
       setStatusModal({
-        title: archive ? "Customer Archived" : "Customer Restored",
+        title: archive ? "Customer archived" : "Customer restored",
         description: archive
           ? "The customer record is now hidden from the active registry. Visit history and notes remain preserved."
           : "The customer record is active in your registry again.",
@@ -298,7 +260,7 @@ export function CustomersRegistryView({
   const { meta, stats } = data;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
+    <div className="flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden">
       <MerchantSidebar
         businessName={meta.businessName}
         userName={meta.userName}
@@ -307,7 +269,8 @@ export function CustomersRegistryView({
         basePath={basePath}
       />
 
-      <main className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 lg:p-8">
+      <div className="min-w-0 flex-1 lg:h-dvh lg:overflow-y-auto">
+      <main className="flex w-full min-w-0 flex-col gap-5 p-4 sm:p-6 lg:p-8">
         {/* Header */}
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -323,9 +286,15 @@ export function CustomersRegistryView({
             className="gap-2 shadow-xs"
           >
             <span className="text-base leading-none">+</span>
-            <span>Add Customer</span>
+            <span>Add customer</span>
           </Button>
         </header>
+
+        {listError && (
+          <p role="alert" className="rounded-xl border border-danger/30 bg-danger-bg px-4 py-3 text-sm font-medium text-danger-dark">
+            {listError}
+          </p>
+        )}
 
         {errorBanner && (
           <div
@@ -336,7 +305,7 @@ export function CustomersRegistryView({
           </div>
         )}
 
-        <section aria-label="Customer metrics" className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricGrid aria-label="Customer metrics">
           <MetricCard
             label="Total customers"
             value={stats.totalCustomers}
@@ -367,19 +336,20 @@ export function CustomersRegistryView({
             icon="bell"
             progress={100}
           />
-        </section>
+        </MetricGrid>
 
         {/* Registry Table Card */}
         <Surface className="rounded-xl border border-hairline bg-white p-0">
           {/* Toolbar */}
           <div className="flex flex-col justify-between gap-3 border-b border-mist px-5 py-4 sm:flex-row sm:items-center sm:px-6">
             <h2 className="text-sm font-semibold text-ink">
-              Customer Registry
+              Customer registry
             </h2>
 
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
               <SearchField
                 value={search}
+                maxLength={80}
                 onChange={(e) => {
                   setSearch(e.target.value);
                   setPage(1);
@@ -404,28 +374,23 @@ export function CustomersRegistryView({
           </div>
 
           {/* Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] border-collapse text-left">
+          <div aria-busy={loading} className={loading ? "overflow-x-auto opacity-60" : "overflow-x-auto"}>
+            <StackTable className="w-full min-w-[780px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-mist text-xs font-semibold uppercase tracking-wide text-subtle">
                   <th className="px-6 py-3.5">Customer</th>
                   <th className="px-4 py-3.5">Contact</th>
                   <th className="px-4 py-3.5">Account</th>
-                  <th className="px-4 py-3.5">Last Visit</th>
-                  <th className="px-4 py-3.5 text-right">Total Visit</th>
-                  <th className="px-4 py-3.5 text-right">Lifetime Spend</th>
+                  <th className="px-4 py-3.5">Last visit</th>
+                  <th className="px-4 py-3.5 text-right">Total visit</th>
+                  <th className="px-4 py-3.5 text-right">Lifetime spend</th>
                   <th className="px-6 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-mist text-xs">
                 {pageItems.length === 0 ? (
                   <tr>
-                    <td
-                      colSpan={7}
-                      className="px-6 py-12 text-center text-sm text-subtle"
-                    >
-                      No customer records match your current search or filter.
-                    </td>
+                    <td colSpan={7} className="px-6 py-2"><div className="sticky left-0 w-[calc(100vw-5rem)] max-w-full"><EmptyState compact title="No matches" description="No customers match your search or filter." /></div></td>
                   </tr>
                 ) : (
                   pageItems.map((item, idx) => {
@@ -594,44 +559,26 @@ export function CustomersRegistryView({
                   })
                 )}
               </tbody>
-            </table>
+            </StackTable>
           </div>
 
           {/* Pagination Footer */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-mist px-6 py-3.5 text-xs text-subtle">
-            <span>
-              {filteredCustomers.length === 0
-                ? "Showing 0 of 0"
-                : `Showing ${startIndex + 1}–${Math.min(
-                    startIndex + PAGE_SIZE,
-                    filteredCustomers.length,
-                  )} of ${filteredCustomers.length}`}
+            <span className="flex items-center gap-2">
+              Showing {pageItems.length} of {listed.total.toLocaleString()}
+              {loading ? (
+                <span role="status" className="flex items-center">
+                  <Spinner className="size-4 text-burnt" />
+                  <span className="sr-only">Loading…</span>
+                </span>
+              ) : null}
             </span>
 
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                disabled={safePage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="h-8 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-body hover:bg-mist disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <span>
-                Page {safePage} of {totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={safePage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="h-8 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-body hover:bg-mist disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
+            <Pager page={listed.page} pages={listed.pages} disabled={loading} onPage={setPage} />
           </div>
         </Surface>
       </main>
+      </div>
 
       {/* Modals */}
       <AddCustomerModal
@@ -659,10 +606,10 @@ export function CustomersRegistryView({
       <ConfirmActionModal
         isOpen={Boolean(resendingCustomer)}
         tone="warning"
-        title="Resend Invite Link?"
+        title="Resend invite link?"
         description="Send a new account setup link to the saved email. The previous link will stop working. The customer record is retained."
         cancelLabel="Cancel"
-        confirmLabel="Resend Invite"
+        confirmLabel="Resend invite"
         confirmTone="brand"
         isLoading={actionBusy}
         onCancel={() => setResendingCustomer(null)}
@@ -675,11 +622,11 @@ export function CustomersRegistryView({
       <ConfirmActionModal
         isOpen={Boolean(cancelingCustomer)}
         tone="warning"
-        title="Cancel this Invitation?"
+        title="Cancel this invitation?"
         description="The account setup link will stop working. This walk-in record, visit history, and internal notes will be kept."
-        cancelLabel="Keep Invite"
+        cancelLabel="Keep invite"
         cancelTone="brand"
-        confirmLabel="Cancel Invite"
+        confirmLabel="Cancel invite"
         confirmTone="outline"
         isLoading={actionBusy}
         onCancel={() => setCancelingCustomer(null)}
@@ -689,10 +636,10 @@ export function CustomersRegistryView({
       <ConfirmActionModal
         isOpen={Boolean(archivingCustomer)}
         tone="danger"
-        title="Archive Customer Record?"
+        title="Archive customer record?"
         description="Hide this record from the active registry. Existing appointments, payments, and notes are kept. You can restore the record later."
         cancelLabel="Keep active"
-        confirmLabel="Confirm Archive"
+        confirmLabel="Confirm archive"
         confirmTone="danger"
         isLoading={actionBusy}
         onCancel={() => setArchivingCustomer(null)}

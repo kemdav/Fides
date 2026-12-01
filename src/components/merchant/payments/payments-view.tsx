@@ -49,11 +49,16 @@ import type {
   RecordPaymentSuccessData,
   UnsettledAppointmentDTO,
 } from "@/types/payments";
+import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import type { WorkspaceRole } from "@/lib/merchant/workspace-roles";
+import { FilterButton } from "@/components/ui/filter-button";
+import { MetricGrid } from "@/components/ui/metric-grid";
+import { getDemoPayment } from "../merchant-notification-records";
+import { useDashboardDetailLink } from "../use-dashboard-detail-link";
 
 const ledgerTabs = [
-  { id: "unsettled", label: "Unsettled Appointments" },
-  { id: "history", label: "Payment History" },
+  { id: "unsettled", label: "Unsettled appointments" },
+  { id: "history", label: "Payment history" },
 ] as const;
 
 type LedgerTab = (typeof ledgerTabs)[number]["id"];
@@ -141,8 +146,9 @@ export function PaymentsView({
   userRole = "owner",
   tenantId,
   slug,
-}: PaymentsViewProps) {
+}: PaymentsViewProps): React.JSX.Element {
   const router = useRouter();
+  const paymentLink = useDashboardDetailLink("payment");
 
   // Active Ledger Tab
   const [activeTab, setActiveTab] = React.useState<LedgerTab>("history");
@@ -216,6 +222,13 @@ export function PaymentsView({
   const [history, setHistory] = React.useState<PaymentRecordDTO[]>(
     initialData.paymentHistory,
   );
+  const demoPayment = canManageBookings(workspaceRoleFromLabel(userRole))
+    ? getDemoPayment(slug, paymentLink.recordId)
+    : undefined;
+  const linkedReceipt = paymentLink.recordId
+    ? demoPayment ?? history.find(({ id }) => id === paymentLink.recordId)
+    : undefined;
+  const receiptOpen = showReceiptModal || Boolean(linkedReceipt);
   const [unsettled, setUnsettled] = React.useState<UnsettledAppointmentDTO[]>(
     initialData.unsettledAppointments,
   );
@@ -329,7 +342,7 @@ export function PaymentsView({
       if (!res.ok) {
         setShowConfirmPartialModal(false);
         setErrorModal({
-          title: "Payment Recording Failed",
+          title: "Payment recording failed",
           message: res.error,
         });
         return;
@@ -387,7 +400,7 @@ export function PaymentsView({
       router.refresh();
     } catch {
       setErrorModal({
-        title: "Network or System Error",
+        title: "Network or system error",
         message:
           "Unable to reach server to record payment. Please check connection.",
       });
@@ -408,7 +421,7 @@ export function PaymentsView({
 
       if (!res.ok) {
         setErrorModal({
-          title: "Unable to Void Payment",
+          title: "Unable to void payment",
           message: res.error,
         });
         return;
@@ -425,14 +438,14 @@ export function PaymentsView({
 
       setShowVoidModal(false);
       setActionSuccessModal({
-        title: "Payment Voided",
+        title: "Payment voided",
         description:
           "The payment has been marked as voided. The appointment balance has been reopened.",
       });
       router.refresh();
     } catch {
       setErrorModal({
-        title: "Action Error",
+        title: "Action error",
         message: "Failed to process void transaction. Please try again.",
       });
     } finally {
@@ -457,7 +470,7 @@ export function PaymentsView({
 
       if (!res.ok) {
         setErrorModal({
-          title: "Refund Failed",
+          title: "Refund failed",
           message: res.error,
         });
         return;
@@ -474,13 +487,13 @@ export function PaymentsView({
 
       setShowRefundModal(false);
       setActionSuccessModal({
-        title: "Refund Recorded",
+        title: "Refund recorded",
         description: `Successfully processed refund of ${formatPeso(amountCents)}. The audit log has been updated.`,
       });
       router.refresh();
     } catch {
       setErrorModal({
-        title: "Action Error",
+        title: "Action error",
         message: "Failed to record refund. Please try again.",
       });
     } finally {
@@ -529,12 +542,12 @@ export function PaymentsView({
       const apt = dropdownTargetItem.item as UnsettledAppointmentDTO;
       return [
         {
-          label: "Record Payment",
+          label: "Record payment",
           tone: "primary",
           onClick: () => handleStartRecordPayment(apt),
         },
         {
-          label: "View Appointment",
+          label: "View appointment",
           onClick: () => router.push(`/${slug}/dashboard/appointments`),
         },
       ];
@@ -542,14 +555,14 @@ export function PaymentsView({
       const rec = dropdownTargetItem.item as PaymentRecordDTO;
       const items: DropdownMenuItem[] = [
         {
-          label: "View Receipt",
+          label: "View receipt",
           onClick: () => showReceipt(rec),
         },
       ];
 
       if (rec.status === "partial") {
         items.push({
-          label: "Settle Balance",
+          label: "Settle balance",
           tone: "primary",
           onClick: () => {
             // Find unsettled appointment matching this record
@@ -570,7 +583,7 @@ export function PaymentsView({
         (rec.status === "paid" || rec.status === "partial")
       ) {
         items.push({
-          label: "Void Payment",
+          label: "Void payment",
           tone: "danger",
           onClick: () => {
             setVoidingRecord(rec);
@@ -581,7 +594,7 @@ export function PaymentsView({
 
       if (isOwnerOrAdmin && rec.status === "paid") {
         items.push({
-          label: "Issue Refund",
+          label: "Issue refund",
           tone: "danger",
           onClick: () => {
             setRefundingRecord(rec);
@@ -647,7 +660,7 @@ export function PaymentsView({
       <div
         className={cn(
           "flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden",
-          showReceiptModal && "print:hidden",
+          receiptOpen && !demoPayment && "print:hidden",
         )}
       >
         <MerchantSidebar
@@ -671,7 +684,7 @@ export function PaymentsView({
                     aria-haspopup="dialog"
                     onClick={() => handleStartRecordPayment()}
                   >
-                    + Record Payment
+                    + Record payment
                   </Button>
                   <Button
                     size="form"
@@ -684,7 +697,7 @@ export function PaymentsView({
               }
             />
 
-            <div className="grid grid-cols-1 gap-5 min-[440px]:grid-cols-2 xl:grid-cols-4">
+            <MetricGrid>
               <MetricCard
                 featured={isHistory}
                 pressed={isHistory}
@@ -723,7 +736,7 @@ export function PaymentsView({
                 caption="Per settled transaction"
                 icon="chart"
               />
-            </div>
+            </MetricGrid>
 
             <Surface className="!p-0">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline p-4 sm:p-6">
@@ -749,8 +762,8 @@ export function PaymentsView({
                       }
                       placeholder={
                         isHistory
-                          ? "Search payments..."
-                          : "Search appointments..."
+                          ? "Search payments…"
+                          : "Search appointments…"
                       }
                       value={searchQuery}
                       onChange={(event) => setSearchQuery(event.target.value)}
@@ -769,45 +782,7 @@ export function PaymentsView({
                   </div>
 
                   <div ref={filterRef} className="relative shrink-0">
-                    <button
-                      ref={filterButtonRef}
-                      type="button"
-                      aria-expanded={filterMenuOpen}
-                      aria-controls={filterPanelId}
-                      onClick={() => setFilterMenuOpen((open) => !open)}
-                      className={cn(
-                        "inline-flex h-11 items-center gap-2 rounded-lg border bg-white px-3 text-sm font-semibold text-ink transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
-                        filterMenuOpen || hasFilters
-                          ? "border-burnt"
-                          : "border-hairline",
-                      )}
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                        className="size-3.5 text-glyph"
-                        aria-hidden
-                      >
-                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                      </svg>
-                      <span>Filter</span>
-                      {hasFilters && (
-                        <span
-                          className="size-1.5 rounded-full bg-burnt"
-                          role="img"
-                          aria-label="Filters applied"
-                        />
-                      )}
-                      <Icon
-                        name="chevron-down"
-                        className={cn(
-                          "size-3.5 text-glyph transition-transform",
-                          filterMenuOpen && "rotate-180",
-                        )}
-                      />
-                    </button>
+                    <FilterButton open={filterMenuOpen} filtered={hasFilters} ref={filterButtonRef} onClick={() => setFilterMenuOpen((open) => !open)} aria-controls={filterPanelId} />
 
                     {filterMenuOpen && (
                       <div
@@ -936,7 +911,7 @@ export function PaymentsView({
                       aria-haspopup="dialog"
                       onClick={() => handleStartRecordPayment()}
                     >
-                      + Record Payment
+                      + Record payment
                     </Button>
                   ) : undefined
                 }
@@ -1016,9 +991,13 @@ export function PaymentsView({
 
       {/* Modal 5: Payment Receipt / Details Modal */}
       <PaymentReceiptModal
-        isOpen={showReceiptModal}
-        onClose={() => setShowReceiptModal(false)}
-        record={receiptRecord}
+        isOpen={receiptOpen}
+        onClose={() => {
+          setShowReceiptModal(false);
+          if (linkedReceipt) paymentLink.close();
+        }}
+        record={linkedReceipt ?? receiptRecord}
+        demo={Boolean(demoPayment)}
         userRole={userRole}
         onTriggerVoid={(rec) => {
           setVoidingRecord(rec);

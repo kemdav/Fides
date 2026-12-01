@@ -1,66 +1,46 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Button,
-  CheckIcon,
-} from "@/components/ui";
+  getAvailableSlots,
+  previewAppointmentConflict,
+} from "@/app/(site)/[slug]/book/actions";
+import { Icon } from "@/components/admin/icon";
 import {
   StorefrontFooter,
   StorefrontHeader,
 } from "@/components/storefront";
+import { getStorefrontNav } from "@/components/storefront/storefront-data";
+import { Button, CheckIcon } from "@/components/ui";
 import {
-  BOOKING_ADDONS,
-  getStorefrontNav,
-} from "@/components/storefront/storefront-data";
-import { Icon } from "@/components/admin/icon";
-import { formatTimeManila, getManilaDateKey } from "@/lib/date-utils";
+  addDaysToDateKey,
+  resolveEligibleStaffForServices,
+} from "@/lib/booking/availability";
+import type {
+  AvailableDayDto,
+  BookableStaffDto,
+  BookingAddonDto,
+  BookingBootstrapDto,
+  BookingServiceDto,
+  OpeningHoursWindowDto,
+  TimeSlotDto,
+} from "@/lib/booking/dtos";
 import { useTenant } from "@/providers/tenant-provider";
 
-export type BookingServiceOption = {
-  id: string;
-  name: string;
-  category: string;
-  description?: string | null;
-  duration: string;
-  price: string;
-};
+const BOOKING_STEPS = ["Service", "Staff", "Date & time", "Review"] as const;
+const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
-type BookingAddonOption = (typeof BOOKING_ADDONS)[number];
-
-function parseNumber(value: string) {
-  const parsed = Number(value.replace(/[^0-9.]/g, ""));
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function toBookedItem(service: BookingServiceOption) {
-  return {
-    durationMinutes: parseNumber(service.duration),
-    priceCents: Math.round(parseNumber(service.price) * 100),
-  };
-}
-
-export type BookingStaffOption = {
-  id: string;
-  fullName: string;
-  title: string | null;
-};
-
-const BOOKING_STEPS = ["Service", "Staff", "Date & time", "Review"];
-const TIME_OPTIONS = ["9:00 AM", "10:30 AM", "1:00 PM", "2:30 PM", "4:00 PM"];
-const BELLA_VITA_PREVIEW_BREAK = { start: 12 * 60, end: 13 * 60 };
-
-function formatPrice(priceCents: number) {
+function formatPrice(priceCents: number): string {
   return `₱${Math.round(priceCents / 100).toLocaleString("en-PH")}`;
 }
 
-function formatDuration(minutes: number) {
+function formatDuration(minutes: number): string {
   return `${minutes} min`;
 }
 
-function toggleId(ids: string[], id: string) {
+function toggleId(ids: string[], id: string): string[] {
   return ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id];
 }
 
@@ -117,15 +97,6 @@ function SelectableOption({
   );
 }
 
-// Roles that don't perform services (front desk, management, admin) are hidden
-// from the staff picker.
-const NON_SERVICE_ROLE_PATTERN =
-  /\b(admin|administrat\w*|manage\w*|owner|front desk|reception\w*|coordinator|cashier|accountant|secretary|assistant manager)\b/i;
-
-function isServiceProvider(member: BookingStaffOption) {
-  return !member.title || !NON_SERVICE_ROLE_PATTERN.test(member.title);
-}
-
 function StaffRadioOption({
   value,
   label,
@@ -135,7 +106,7 @@ function StaffRadioOption({
 }: {
   value: string;
   label: string;
-  description?: string;
+  description?: string | null;
   checked: boolean;
   onSelect: (value: string) => void;
 }) {
@@ -195,50 +166,59 @@ function ReviewRow({
   );
 }
 
-const WEEKDAY_LABELS =["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-/** Local-time YYYY-MM-DD key for a calendar day. */
-function getDateKey(date: Date) {
+function getDateKey(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
 
-type OpeningHours = { opens: number; closes: number } | "closed" | null;
-
-/** Minutes since midnight for a display time such as "2:30 PM" or "14:30". */
-function parseTimeLabel(label: string) {
-  const match = /^(\d{1,2}):([0-5]\d)\s*(AM|PM)?$/i.exec(label.trim());
-  if (!match) return null;
-  const [, hours, minutes, period] = match;
-  const hour = Number(hours);
-  if (period ? hour < 1 || hour > 12 : hour > 23) return null;
-  const hour24 = period ? (hour % 12) + (/pm/i.test(period) ? 12 : 0) : hour;
-  return hour24 * 60 + Number(minutes);
+function formatSelectedDate(value: string): string {
+  if (!value) return "Not selected";
+  const date = new Date(`${value}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("en", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
 }
 
-function parseOpeningHours(hours: string | null | undefined): OpeningHours {
-  if (!hours) return null;
-  if (/\bclosed\b/i.test(hours)) return "closed";
-  const parts = hours.split(/\s*[-–—]\s*|\s+to\s+/i);
-  if (parts.length !== 2) return null;
-  const [opens, closes] = parts.map(parseTimeLabel);
-  return opens !== null && closes !== null && opens < closes
-    ? { opens, closes }
-    : null;
+function getMonthRangeForDate(
+  year: number,
+  monthZeroBased: number,
+  today: string,
+  maxDateKey: string
+): { fromDate: string; toDate: string } | null {
+  const monthStart = `${year}-${String(monthZeroBased + 1).padStart(2, "0")}-01`;
+  const daysInMonth = new Date(Date.UTC(year, monthZeroBased + 1, 0)).getUTCDate();
+  const monthEnd = `${year}-${String(monthZeroBased + 1).padStart(2, "0")}-${String(daysInMonth).padStart(2, "0")}`;
+
+  const fromDate = monthStart < today ? today : monthStart;
+  const toDate = monthEnd > maxDateKey ? maxDateKey : monthEnd;
+
+  if (fromDate > toDate) return null;
+  return { fromDate, toDate };
 }
 
 function BookingCalendar({
   today,
+  maxDateKey,
   selectedDate,
   weeklyHours,
+  daysByDate,
   onSelect,
+  onMonthRangeChange,
 }: {
   today: string;
+  maxDateKey: string;
   selectedDate: string;
-  weeklyHours: readonly OpeningHours[];
+  weeklyHours: readonly OpeningHoursWindowDto[];
+  daysByDate: Readonly<Record<string, AvailableDayDto>>;
   onSelect: (value: string) => void;
+  onMonthRangeChange: (year: number, monthZeroBased: number) => void;
 }) {
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const [year, month] = (selectedDate || today).split("-").map(Number);
@@ -246,20 +226,30 @@ function BookingCalendar({
   });
 
   const [currentYear, currentMonth] = today.split("-").map(Number);
+  const [maxYear, maxMonth] = maxDateKey.split("-").map(Number);
   const firstMonth = new Date(currentYear, currentMonth - 1, 1);
-  const monthToShow = visibleMonth < firstMonth ? firstMonth : visibleMonth;
+  const lastMonth = new Date(maxYear, maxMonth - 1, 1);
+  const monthToShow =
+    visibleMonth < firstMonth
+      ? firstMonth
+      : visibleMonth > lastMonth
+        ? lastMonth
+        : visibleMonth;
   const year = monthToShow.getFullYear();
   const month = monthToShow.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const leadingBlanks = new Date(year, month, 1).getDay();
   const isCurrentMonth = year === currentYear && month === currentMonth - 1;
+  const isLastMonth = year === maxYear && month === maxMonth - 1;
   const monthLabel = new Intl.DateTimeFormat("en", {
     month: "long",
     year: "numeric",
   }).format(monthToShow);
 
   function shiftMonth(offset: number) {
-    setVisibleMonth(new Date(year, month + offset, 1));
+    const target = new Date(year, month + offset, 1);
+    setVisibleMonth(target);
+    onMonthRangeChange(target.getFullYear(), target.getMonth());
   }
 
   return (
@@ -280,8 +270,9 @@ function BookingCalendar({
         <button
           type="button"
           aria-label="Next month"
+          disabled={isLastMonth}
           onClick={() => shiftMonth(1)}
-          className="grid size-9 place-items-center rounded-lg border border-line text-ink transition-colors hover:border-burnt/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+          className="grid size-9 place-items-center rounded-lg border border-line text-ink transition-colors hover:border-burnt/50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
         >
           <Icon name="chevron-down" weight="bold" className="size-4 -rotate-90" />
         </button>
@@ -300,10 +291,21 @@ function BookingCalendar({
           const date = new Date(year, month, index + 1);
           const value = getDateKey(date);
           const isPast = value < today;
-          const isClosed = weeklyHours[date.getDay()] === "closed";
-          const isDisabled = isPast || isClosed;
+          const isBeyondWindow = value > maxDateKey;
+          const dayInfo = daysByDate[value];
+          const isClosedByRule = weeklyHours[date.getDay()] === "closed";
+          const isClosed = dayInfo ? dayInfo.isClosed : isClosedByRule;
+          const hasNoSlots = dayInfo ? !dayInfo.hasAvailability : false;
+          const isDisabled = isPast || isBeyondWindow || isClosed || hasNoSlots;
           const isSelected = !isDisabled && selectedDate === value;
           const isToday = value === today;
+          const statusSuffix = isClosed
+            ? " (closed)"
+            : isBeyondWindow
+              ? " (outside booking window)"
+              : hasNoSlots
+                ? " (no times available)"
+                : "";
           return (
             <button
               key={value}
@@ -311,9 +313,7 @@ function BookingCalendar({
               disabled={isDisabled}
               aria-pressed={isSelected}
               aria-current={isToday ? "date" : undefined}
-              aria-label={`${formatSelectedDate(value)}${
-                isClosed ? " (closed)" : ""
-              }`}
+              aria-label={`${formatSelectedDate(value)}${statusSuffix}`}
               onClick={() => onSelect(value)}
               className={`aspect-square rounded-lg border text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 disabled:cursor-not-allowed ${
                 isDisabled
@@ -332,23 +332,10 @@ function BookingCalendar({
       </div>
 
       <p className="mt-3 text-xs text-muted">
-        Unavailable dates are past days or days the business is closed.
+        Unavailable dates are past days, closed days, or dates with no open times.
       </p>
     </div>
   );
-}
-
-function formatSelectedDate(value: string) {
-  if (!value) return "Not selected";
-  const date = new Date(`${value}T12:00:00Z`);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("en", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
 }
 
 function StorefrontShell({
@@ -382,52 +369,42 @@ function StorefrontShell({
 }
 
 export function StorefrontServicePage({
-  slug,
-  services,
-  staff,
-  initialServiceId,
+  bootstrap,
 }: {
-  slug: string;
-  services: BookingServiceOption[];
-  staff: BookingStaffOption[];
-  initialServiceId: string;
-}) {
+  bootstrap: BookingBootstrapDto;
+}): React.JSX.Element {
   const router = useRouter();
+  const { slug, services, addons, staff, rules, weeklyHours, todayDateKey } =
+    bootstrap;
+
   const [step, setStep] = useState(0);
-  // Furthest step reached, so users can jump back and forth between
-  // steps they've already completed.
   const [furthestStep, setFurthestStep] = useState(0);
-  const [selectedServiceId] = useState(() =>
-    services.some((service) => service.id === initialServiceId)
-      ? initialServiceId
-      : ""
+  const [selectedServiceId] = useState<string>(
+    () => bootstrap.preselectedServiceId ?? ""
   );
   const [extraServiceIds, setExtraServiceIds] = useState<string[]>([]);
   const [addonIds, setAddonIds] = useState<string[]>([]);
-  const [selectedStaffId, setSelectedStaffId] = useState("any");
+  const [selectedStaffId, setSelectedStaffId] = useState<string>(() =>
+    rules.staffAssignmentMode === "specific_staff" ? "" : "any"
+  );
   const [selectedDate, setSelectedDate] = useState("");
-  const [selectedTime, setSelectedTime] = useState("");
+  const [selectedStartsAt, setSelectedStartsAt] = useState("");
+  const [daysByDate, setDaysByDate] = useState<Record<string, AvailableDayDto>>(
+    {}
+  );
+  const [isLoadingSlots, setIsLoadingSlots] = useState(false);
+  const [isCheckingConflict, setIsCheckingConflict] = useState(false);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const tenant = useTenant();
-  const isBellaVita = tenant.slug === "bella-vita";
-  const weekdayHours =
-    parseOpeningHours(tenant.hours_mon_fri) ??
-    (isBellaVita ? { opens: 9 * 60, closes: 18 * 60 } : null);
-  const saturdayHours =
-    parseOpeningHours(tenant.hours_sat) ??
-    (isBellaVita ? { opens: 10 * 60, closes: 17 * 60 } : null);
-  const sundayHours =
-    parseOpeningHours(tenant.hours_sun) ??
-    (isBellaVita ? "closed" : null);
-  const weeklyHours = [
-    sundayHours,
-    ...Array<OpeningHours>(5).fill(weekdayHours),
-    saturdayHours,
-  ];
-  const now = new Date();
-  const today = getManilaDateKey(now);
 
-  const selectedService = services.find(
+  const slotRequestSeq = useRef(0);
+
+  const maxDateKey = addDaysToDateKey(
+    todayDateKey,
+    Math.max(0, rules.maxAdvanceDays)
+  );
+
+  const selectedService: BookingServiceDto | undefined = services.find(
     (service) => service.id === selectedServiceId
   );
   const otherServices = services.filter(
@@ -436,12 +413,12 @@ export function StorefrontServicePage({
   const extraServices = otherServices.filter((service) =>
     extraServiceIds.includes(service.id)
   );
-  const bookedServiceIds = selectedService
-    ? [selectedService.id, ...extraServices.map((service) => service.id)]
+  const selectedServicesList = selectedService
+    ? [selectedService, ...extraServices]
     : [];
-  // Add-ons are offered for any booked service; an add-on with no links
-  // applies to every service.
-  const availableAddons: BookingAddonOption[] = BOOKING_ADDONS.filter(
+  const bookedServiceIds = selectedServicesList.map((service) => service.id);
+
+  const availableAddons: BookingAddonDto[] = addons.filter(
     (addon) =>
       addon.linkedServiceIds.length === 0 ||
       addon.linkedServiceIds.some((id) => bookedServiceIds.includes(id))
@@ -449,56 +426,164 @@ export function StorefrontServicePage({
   const selectedAddons = availableAddons.filter((addon) =>
     addonIds.includes(addon.id)
   );
-  const bookedItems = [
-    ...(selectedService ? [toBookedItem(selectedService)] : []),
-    ...extraServices.map(toBookedItem),
-    ...selectedAddons,
-  ];
-  const totalMinutes = bookedItems.reduce(
-    (sum, item) => sum + item.durationMinutes,
-    0
-  );
-  const totalCents = bookedItems.reduce(
-    (sum, item) => sum + item.priceCents,
-    0
-  );
+
+  const totalMinutes =
+    selectedServicesList.reduce((sum, item) => sum + item.durationMinutes, 0) +
+    selectedAddons.reduce((sum, item) => sum + item.durationMinutes, 0);
+  const totalCents =
+    selectedServicesList.reduce((sum, item) => sum + item.priceCents, 0) +
+    selectedAddons.reduce((sum, item) => sum + item.priceCents, 0);
   const hasExtras = extraServices.length > 0 || selectedAddons.length > 0;
-  const serviceStaff = staff.filter((member) => isServiceProvider(member));
+
+  const serviceStaff: BookableStaffDto[] = resolveEligibleStaffForServices(
+    staff,
+    selectedServicesList
+  );
+
+  const allowAnyStaff =
+    rules.staffAssignmentMode === "any_available" || serviceStaff.length === 0;
+  const effectiveStaffId =
+    selectedStaffId === "any" && allowAnyStaff
+      ? "any"
+      : serviceStaff.some((member) => member.id === selectedStaffId)
+        ? selectedStaffId
+        : allowAnyStaff
+          ? "any"
+          : (serviceStaff[0]?.id ?? "any");
+
   const selectedStaff =
-    selectedStaffId === "any"
+    effectiveStaffId === "any"
       ? null
-      : serviceStaff.find((member) => member.id === selectedStaffId) ?? null;
-  const availableTimes = getAvailableTimes(selectedDate, now, today);
-  const hasDateAndTime = availableTimes.includes(selectedTime);
+      : (serviceStaff.find((member) => member.id === effectiveStaffId) ?? null);
 
-  function getAvailableTimes(
-    date: string,
-    currentTime: Date,
-    currentDay = getManilaDateKey(currentTime),
+  const currentDaySlots: TimeSlotDto[] = selectedDate
+    ? (daysByDate[selectedDate]?.slots ?? [])
+    : [];
+  const selectedSlot =
+    currentDaySlots.find(
+      (slot) => slot.startsAt === selectedStartsAt && slot.available
+    ) ?? null;
+  const hasDateAndTime = selectedSlot !== null;
+
+  function invalidateAvailabilityCache() {
+    slotRequestSeq.current += 1;
+    setDaysByDate({});
+    setSelectedDate("");
+    setSelectedStartsAt("");
+    setSlotsError(null);
+  }
+
+  async function fetchSlotsForWindow(
+    fromDate: string,
+    toDate: string,
+    autoSelectFirstAvailable: boolean
   ) {
-    if (!date || date < currentDay) return [];
+    if (!selectedService) return;
+    const requestId = ++slotRequestSeq.current;
+    setIsLoadingSlots(true);
+    setSlotsError(null);
 
-    const hours = weeklyHours[new Date(`${date}T00:00:00Z`).getUTCDay()];
-    if (hours === "closed") return [];
-
-    const elapsedMinutes =
-      date === currentDay ? parseTimeLabel(formatTimeManila(currentTime)) ?? -1 : -1;
-
-    return TIME_OPTIONS.filter((time) => {
-      const start = parseTimeLabel(time);
-      if (start === null || start <= elapsedMinutes) return false;
-
-      const end = start + totalMinutes;
-      if (
-        hours &&
-        (start < hours.opens || start >= hours.closes || end > hours.closes)
-      ) {
-        return false;
-      }
-
-      const pause = BELLA_VITA_PREVIEW_BREAK;
-      return !isBellaVita || start >= pause.end || end <= pause.start;
+    const response = await getAvailableSlots({
+      slug,
+      serviceId: selectedService.id,
+      extraServiceIds: extraServices.map((item) => item.id),
+      addonIds: selectedAddons.map((item) => item.id),
+      staffId: effectiveStaffId,
+      fromDate,
+      toDate,
     });
+
+    if (requestId !== slotRequestSeq.current) return;
+    setIsLoadingSlots(false);
+
+    if (!response.ok) {
+      setSlotsError(response.error.message);
+      return;
+    }
+
+    setDaysByDate((prev) => {
+      const next = { ...prev };
+      for (const day of response.data.days) {
+        next[day.date] = day;
+      }
+      return next;
+    });
+
+    if (autoSelectFirstAvailable) {
+      const firstOpenDay = response.data.days.find((day) => day.hasAvailability);
+      setSelectedDate((current) => {
+        if (
+          current &&
+          response.data.days.some(
+            (day) => day.date === current && day.hasAvailability
+          )
+        ) {
+          return current;
+        }
+        return firstOpenDay?.date ?? response.data.days[0]?.date ?? "";
+      });
+    }
+  }
+
+  function loadInitialAvailabilityWindow() {
+    const endWindow = addDaysToDateKey(todayDateKey, 30);
+    const toDate = endWindow > maxDateKey ? maxDateKey : endWindow;
+    void fetchSlotsForWindow(todayDateKey, toDate, true);
+  }
+
+  function handleMonthRangeChange(year: number, monthZeroBased: number) {
+    const range = getMonthRangeForDate(
+      year,
+      monthZeroBased,
+      todayDateKey,
+      maxDateKey
+    );
+    if (!range) return;
+    const missingAnyDay = !daysByDate[range.fromDate] || !daysByDate[range.toDate];
+    if (missingAnyDay) {
+      void fetchSlotsForWindow(range.fromDate, range.toDate, false);
+    }
+  }
+
+  async function verifyAndAdvanceToReview() {
+    if (!selectedService || !selectedSlot) {
+      setError("Choose an available date and time to continue.");
+      return;
+    }
+
+    setIsCheckingConflict(true);
+    setError(null);
+
+    const check = await previewAppointmentConflict({
+      slug,
+      serviceId: selectedService.id,
+      extraServiceIds: extraServices.map((item) => item.id),
+      addonIds: selectedAddons.map((item) => item.id),
+      staffId: effectiveStaffId,
+      startsAt: selectedSlot.startsAt,
+    });
+
+    setIsCheckingConflict(false);
+
+    if (!check.ok) {
+      setError(check.error.message);
+      return;
+    }
+
+    if (check.data.hasConflict) {
+      setError(
+        check.data.message ??
+          "That time slot is no longer available. Please choose another time."
+      );
+      setSelectedStartsAt("");
+      if (selectedDate) {
+        void fetchSlotsForWindow(selectedDate, selectedDate, false);
+      }
+      return;
+    }
+
+    setStep(3);
+    setFurthestStep((current) => Math.max(current, 3));
   }
 
   function continueToNextStep() {
@@ -506,30 +591,24 @@ export function StorefrontServicePage({
       setError("Choose a service to continue.");
       return;
     }
+    if (step === 2) {
+      void verifyAndAdvanceToReview();
+      return;
+    }
     const next = Math.min(step + 1, BOOKING_STEPS.length - 1);
     goToStep(next);
   }
 
   function goToStep(index: number) {
-    const currentTime = new Date();
-    if (
-      index === 3 &&
-      !getAvailableTimes(selectedDate, currentTime).includes(selectedTime)
-    ) {
-      setError("Choose an available date and time to continue.");
+    if (index === 3) {
+      void verifyAndAdvanceToReview();
       return;
     }
 
-    if (index === 2 && !selectedDate) {
-      const currentDay = getManilaDateKey(currentTime);
-      const date = new Date(`${currentDay}T00:00:00Z`);
-      for (let offset = 0; offset < 7; offset += 1) {
-        const candidate = date.toISOString().slice(0, 10);
-        if (getAvailableTimes(candidate, currentTime, currentDay).length > 0) {
-          setSelectedDate(candidate);
-          break;
-        }
-        date.setUTCDate(date.getUTCDate() + 1);
+    if (index === 2) {
+      const hasCachedWindow = Object.keys(daysByDate).length > 0;
+      if (!hasCachedWindow) {
+        loadInitialAvailabilityWindow();
       }
     }
 
@@ -538,8 +617,37 @@ export function StorefrontServicePage({
     setFurthestStep((current) => Math.max(current, index));
   }
 
-  function continueToAccount() {
-    if (!selectedService || !hasDateAndTime) return;
+  async function continueToAccount() {
+    if (!selectedService || !selectedSlot) return;
+
+    setIsCheckingConflict(true);
+    setError(null);
+
+    const check = await previewAppointmentConflict({
+      slug,
+      serviceId: selectedService.id,
+      extraServiceIds: extraServices.map((item) => item.id),
+      addonIds: selectedAddons.map((item) => item.id),
+      staffId: effectiveStaffId,
+      startsAt: selectedSlot.startsAt,
+    });
+
+    setIsCheckingConflict(false);
+
+    if (!check.ok) {
+      setError(check.error.message);
+      return;
+    }
+
+    if (check.data.hasConflict) {
+      setError(
+        check.data.message ??
+          "That time slot was just taken. Please pick another time."
+      );
+      setSelectedStartsAt("");
+      return;
+    }
+
     router.push("/login");
   }
 
@@ -551,7 +659,7 @@ export function StorefrontServicePage({
             href={`/${slug}/services`}
             className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-burnt hover:underline"
           >
-            <span aria-hidden>←</span> All services
+            <Icon name="arrow-left" className="size-4" /> All services
           </Link>
 
           <div className="mb-8">
@@ -562,7 +670,7 @@ export function StorefrontServicePage({
               Book an appointment
             </h1>
             <p className="mt-2 max-w-2xl text-sm/6 text-muted">
-              Choose a service, a team member, and a preferred time. You can
+              Choose a service, a team member, and an available time. You can
               review everything before continuing to your account.
             </p>
           </div>
@@ -583,7 +691,7 @@ export function StorefrontServicePage({
                   <button
                     type="button"
                     aria-current={isCurrent ? "step" : undefined}
-                    disabled={!isReachable}
+                    disabled={!isReachable || isCheckingConflict}
                     onClick={() => goToStep(index)}
                     className={`flex w-full items-center gap-2 rounded-lg border px-3 py-3 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
                       isCurrent
@@ -605,7 +713,7 @@ export function StorefrontServicePage({
                       <span
                         className={`grid size-5 shrink-0 place-items-center rounded-full text-xs ${
                           isCurrent
-                            ? "bg-burnt text-white"
+                            ? "bg-burnt text-on-burnt"
                             : "bg-mist text-muted"
                         }`}
                       >
@@ -654,7 +762,7 @@ export function StorefrontServicePage({
                           Duration
                         </dt>
                         <dd className="mt-1 text-sm font-semibold text-ink">
-                          {selectedService.duration}
+                          {formatDuration(selectedService.durationMinutes)}
                         </dd>
                       </div>
                       <div>
@@ -662,7 +770,7 @@ export function StorefrontServicePage({
                           Price
                         </dt>
                         <dd className="mt-1 text-sm font-semibold text-ink">
-                          {selectedService.price}
+                          {formatPrice(selectedService.priceCents)}
                         </dd>
                       </div>
                     </dl>
@@ -697,9 +805,10 @@ export function StorefrontServicePage({
                         <SelectableOption
                           key={addon.id}
                           selected={addonIds.includes(addon.id)}
-                          onToggle={() =>
-                            setAddonIds((ids) => toggleId(ids, addon.id))
-                          }
+                          onToggle={() => {
+                            setAddonIds((ids) => toggleId(ids, addon.id));
+                            invalidateAvailabilityCache();
+                          }}
                           title={addon.name}
                           description={addon.description}
                           meta={`+${formatDuration(addon.durationMinutes)} · +${formatPrice(addon.priceCents)}`}
@@ -725,15 +834,14 @@ export function StorefrontServicePage({
                         <SelectableOption
                           key={service.id}
                           selected={extraServiceIds.includes(service.id)}
-                          onToggle={() =>
-                            setExtraServiceIds((ids) =>
-                              toggleId(ids, service.id)
-                            )
-                          }
+                          onToggle={() => {
+                            setExtraServiceIds((ids) => toggleId(ids, service.id));
+                            invalidateAvailabilityCache();
+                          }}
                           eyebrow={service.category}
                           title={service.name}
                           description={service.description}
-                          meta={`${service.duration} · ${service.price}`}
+                          meta={`${formatDuration(service.durationMinutes)} · ${formatPrice(service.priceCents)}`}
                         />
                       ))}
                     </div>
@@ -743,7 +851,7 @@ export function StorefrontServicePage({
                 {selectedService && hasExtras ? (
                   <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-wash px-4 py-3 text-sm">
                     <span className="text-muted">
-                      {bookedItems.length} items selected
+                      {selectedServicesList.length + selectedAddons.length} items selected
                     </span>
                     <span className="font-semibold text-ink">
                       Estimated total: {formatDuration(totalMinutes)} ·{" "}
@@ -760,35 +868,45 @@ export function StorefrontServicePage({
                   Choose your staff member
                 </h2>
                 <p className="mt-1 text-sm text-muted">
-                  Select someone specific or let the team choose who is
-                  available.
+                  {allowAnyStaff
+                    ? "Select someone specific or let the team choose who is available."
+                    : "Select an eligible team member for this service."}
                 </p>
                 <div
                   role="radiogroup"
                   aria-label="Staff member"
                   className="mt-6 grid gap-3 sm:grid-cols-2"
                 >
-                  <StaffRadioOption
-                    value="any"
-                    label="Any available staff member"
-                    description="Let the team match you with someone."
-                    checked={selectedStaffId === "any"}
-                    onSelect={setSelectedStaffId}
-                  />
+                  {allowAnyStaff ? (
+                    <StaffRadioOption
+                      value="any"
+                      label="Any available staff member"
+                      description="Let the team match you with someone."
+                      checked={effectiveStaffId === "any"}
+                      onSelect={(value) => {
+                        setSelectedStaffId(value);
+                        invalidateAvailabilityCache();
+                      }}
+                    />
+                  ) : null}
                   {serviceStaff.map((member) => (
                     <StaffRadioOption
                       key={member.id}
                       value={member.id}
                       label={member.fullName}
-                      checked={selectedStaffId === member.id}
-                      onSelect={setSelectedStaffId}
+                      description={member.title}
+                      checked={effectiveStaffId === member.id}
+                      onSelect={(value) => {
+                        setSelectedStaffId(value);
+                        invalidateAvailabilityCache();
+                      }}
                     />
                   ))}
                 </div>
                 {serviceStaff.length === 0 ? (
                   <p className="mt-4 text-sm text-muted">
-                    No individual staff profiles are listed. You can continue
-                    with any available team member.
+                    No individual staff profiles are listed for this selection.
+                    You can continue with any available team member.
                   </p>
                 ) : null}
               </div>
@@ -797,26 +915,28 @@ export function StorefrontServicePage({
             {step === 2 ? (
               <div>
                 <h2 className="text-xl font-semibold text-ink">
-                  Choose a preferred date and time
+                  Choose a date and time
                 </h2>
                 <p className="mt-1 text-sm text-muted">
-                  These are preferences for the front-end booking preview;
-                  availability is not confirmed.
+                  Select an open date and time based on live staff availability.
                 </p>
                 <div className="mt-6 grid grid-cols-1 items-start gap-8 md:grid-cols-[auto_minmax(0,1fr)]">
                   <div className="w-full max-w-md md:w-sm lg:w-md">
                     <h3 className="text-sm font-semibold text-ink">Date</h3>
                     <BookingCalendar
-                      today={today}
+                      today={todayDateKey}
+                      maxDateKey={maxDateKey}
                       selectedDate={selectedDate}
                       weeklyHours={weeklyHours}
+                      daysByDate={daysByDate}
                       onSelect={(value) => {
                         if (selectedDate !== value) {
                           setSelectedDate(value);
-                          setSelectedTime("");
+                          setSelectedStartsAt("");
                         }
                         setError(null);
                       }}
+                      onMonthRangeChange={handleMonthRangeChange}
                     />
                   </div>
 
@@ -825,47 +945,73 @@ export function StorefrontServicePage({
                       id="booking-preferred-time"
                       className="text-sm font-semibold text-ink"
                     >
-                      Preferred time
+                      Available times
                     </h3>
-                    <div
-                      role="group"
-                      aria-labelledby="booking-preferred-time"
-                      aria-describedby="booking-preferred-time-zone"
-                      className="mt-3 flex flex-wrap gap-3"
-                    >
-                      {TIME_OPTIONS.map((time) => {
-                        const isDisabled = !availableTimes.includes(time);
-                        const isSelected = !isDisabled && selectedTime === time;
-                        return (
-                          <button
-                            key={time}
-                            type="button"
-                            aria-pressed={isSelected}
-                            disabled={isDisabled}
-                            onClick={() => {
-                              setSelectedTime((current) => (current === time ? "" : time));
-                              setError(null);
-                            }}
-                            className={`rounded-lg border px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
-                              isDisabled
-                                ? "border-line bg-mist text-muted/60"
-                                : isSelected
-                                  ? "border-burnt bg-burnt/15 text-ink"
-                                  : "border-outline bg-white text-ink hover:border-burnt hover:bg-burnt/5"
-                            }`}
-                          >
-                            {time}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {selectedDate && availableTimes.length === 0 ? (
+                    {isLoadingSlots && currentDaySlots.length === 0 ? (
+                      <p
+                        aria-live="polite"
+                        className="mt-3 rounded-lg bg-wash px-4 py-3 text-sm text-muted"
+                      >
+                        Checking available times…
+                      </p>
+                    ) : slotsError ? (
+                      <p
+                        role="alert"
+                        className="mt-3 rounded-lg bg-wash px-4 py-3 text-sm font-medium text-danger"
+                      >
+                        {slotsError}
+                      </p>
+                    ) : (
+                      <div
+                        role="group"
+                        aria-labelledby="booking-preferred-time"
+                        aria-describedby="booking-preferred-time-zone"
+                        className="mt-3 flex flex-wrap gap-3"
+                      >
+                        {currentDaySlots.map((slot) => {
+                          const isDisabled = !slot.available;
+                          const isSelected =
+                            !isDisabled && selectedStartsAt === slot.startsAt;
+                          return (
+                            <button
+                              key={slot.startsAt}
+                              type="button"
+                              aria-pressed={isSelected}
+                              disabled={isDisabled}
+                              onClick={() => {
+                                setSelectedStartsAt((current) =>
+                                  current === slot.startsAt ? "" : slot.startsAt
+                                );
+                                setError(null);
+                              }}
+                              className={`rounded-lg border px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
+                                isDisabled
+                                  ? "border-line bg-mist text-muted/60"
+                                  : isSelected
+                                    ? "border-burnt bg-burnt/15 text-ink"
+                                    : "border-outline bg-white text-ink hover:border-burnt hover:bg-burnt/5"
+                              }`}
+                            >
+                              {slot.startTimeLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {!isLoadingSlots &&
+                    !slotsError &&
+                    selectedDate &&
+                    currentDaySlots.length === 0 ? (
                       <p className="mt-3 text-sm text-muted">
-                        Choose another date to see more times.
+                        No open time slots on this date. Choose another date to
+                        see more times.
                       </p>
                     ) : null}
-                    <p id="booking-preferred-time-zone" className="mt-3 text-xs text-muted">
-                      Times shown in Asia/Manila (UTC+8).
+                    <p
+                      id="booking-preferred-time-zone"
+                      className="mt-3 text-xs text-muted"
+                    >
+                      Times shown in {rules.timezone}.
                     </p>
                   </div>
                 </div>
@@ -884,14 +1030,15 @@ export function StorefrontServicePage({
                   <ReviewRow label="Services" onEdit={() => goToStep(0)}>
                     {selectedService ? (
                       <ul className="space-y-1.5">
-                        {[selectedService, ...extraServices].map((service) => (
+                        {selectedServicesList.map((service) => (
                           <li
                             key={service.id}
                             className="flex flex-wrap justify-end gap-x-2"
                           >
                             <span>{service.name}</span>
                             <span className="font-normal text-muted">
-                              {service.duration} · {service.price}
+                              {formatDuration(service.durationMinutes)} ·{" "}
+                              {formatPrice(service.priceCents)}
                             </span>
                           </li>
                         ))}
@@ -924,7 +1071,7 @@ export function StorefrontServicePage({
                     {formatSelectedDate(selectedDate)}
                   </ReviewRow>
                   <ReviewRow label="Preferred time" onEdit={() => goToStep(2)}>
-                    {selectedTime || "Not selected"}
+                    {selectedSlot?.startTimeLabel ?? "Not selected"}
                   </ReviewRow>
                 </dl>
                 {selectedService ? (
@@ -946,9 +1093,8 @@ export function StorefrontServicePage({
                   </div>
                 ) : null}
                 <p className="mt-4 rounded-lg bg-wash px-4 py-3 text-sm/6 text-muted">
-                  This storefront preview does not submit or confirm
-                  appointments. Continue to the customer account screen to
-                  proceed.
+                  Continue to the customer account screen to sign in and finish
+                  your booking.
                 </p>
               </div>
             ) : null}
@@ -968,6 +1114,7 @@ export function StorefrontServicePage({
                 <Button
                   variant="brand-outline"
                   size="md"
+                  disabled={isCheckingConflict}
                   onClick={() => goToStep(step - 1)}
                 >
                   Back
@@ -980,20 +1127,28 @@ export function StorefrontServicePage({
                   variant="brand"
                   size="lg"
                   onClick={continueToNextStep}
-                  disabled={step === 0 && services.length === 0}
+                  disabled={
+                    (step === 0 && services.length === 0) ||
+                    isCheckingConflict ||
+                    (step === 2 && (isLoadingSlots || !hasDateAndTime))
+                  }
                 >
-                  {step === 2 ? "Review appointment" : "Continue"}
-                  <span aria-hidden>→</span>
+                  {isCheckingConflict
+                    ? "Checking availability…"
+                    : step === 2
+                      ? "Review appointment"
+                      : "Continue"}
+                  <Icon name="arrow-right" className="size-4" />
                 </Button>
               ) : (
                 <Button
                   variant="brand"
                   size="lg"
-                  onClick={continueToAccount}
-                  disabled={!selectedService || !hasDateAndTime}
+                  onClick={() => void continueToAccount()}
+                  disabled={!selectedService || !hasDateAndTime || isCheckingConflict}
                 >
-                  Continue to account
-                  <span aria-hidden>→</span>
+                  {isCheckingConflict ? "Verifying slot…" : "Continue to account"}
+                  <Icon name="arrow-right" className="size-4" />
                 </Button>
               )}
             </div>

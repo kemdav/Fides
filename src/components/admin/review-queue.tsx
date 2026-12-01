@@ -1,85 +1,113 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
+import { reviewPageAction } from "@/app/actions/admin";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pager } from "@/components/ui/pager";
+import { SearchField } from "@/components/ui/search-field";
+import { Spinner } from "@/components/ui/spinner";
 import {
   daysWaiting,
+  defaultSort,
+  formatReviewDate,
   formatWaiting,
-  matchesQuery,
-  sortSubmissions,
-  type Submission,
-  type SubmissionSort,
-  type SubmissionStatus,
+  isOverdue,
   statusLabels,
-} from "@/lib/admin/verification";
+  type ReviewItem,
+  type ReviewPage,
+  type ReviewQuery,
+  type ReviewStatus,
+  type ReviewTab,
+} from "@/features/verification/model";
 import { cn } from "@/lib/utils";
-import { Icon } from "./icon";
 import { StatusPill, Surface, type PillTone } from "./primitives";
 import { Select } from "./select";
+import { useServerPage } from "@/components/ui/use-server-page";
 
-export const statusTones: Record<SubmissionStatus, PillTone> = {
+export const statusTones: Record<ReviewStatus, PillTone> = {
   pending: "warning",
-  approved: "success",
   changes_requested: "info",
+  approved: "success",
+  suspended: "danger",
   rejected: "danger",
 };
 
-const tabs: { status: SubmissionStatus; label: string }[] = [
-  { status: "pending", label: "Pending" },
-  { status: "approved", label: "Approved" },
-  { status: "changes_requested", label: "Changes requested" },
-  { status: "rejected", label: "Rejected" },
+const tabs: { tab: ReviewTab; label: string }[] = [
+  { tab: "pending", label: "Pending" },
+  { tab: "changes_requested", label: "Changes requested" },
+  { tab: "approved", label: "Approved" },
+  { tab: "rejected", label: "Rejected" },
 ];
+
+export type QueueEntry = Pick<
+  ReviewItem,
+  "id" | "status" | "reference" | "initials" | "business" | "category" | "owner" | "email" | "waitingSince" | "decidedAt"
+>;
+
+/** which tab, search, order and page the queue shows, and that page from the server */
+export function useReviewQueue(initial: ReviewPage) {
+  const [query, setQuery] = useState<ReviewQuery>({ tab: initial.tab, query: "", sort: defaultSort(initial.tab), page: 1 });
+  const server = useServerPage(initial, query, reviewPageAction);
+  // anything but turning the page starts from the first one again
+  const change = (next: Partial<ReviewQuery>) => setQuery((current) => ({ ...current, page: 1, ...next }));
+  // until the new tab arrives there is nothing of it to show
+  const switching = server.data.tab !== query.tab;
+  return { query, change, switching, items: switching ? [] : server.data.items, ...server };
+}
 
 type ReviewQueueProps = {
   title: string;
-  submissions: Submission[];
+  queue: ReturnType<typeof useReviewQueue>;
   selectedId?: string | null;
-  onSelect?: (submission: Submission) => void;
-  hrefFor?: (submission: Submission) => string;
+  onSelect?: (id: string) => void;
+  onTabChange?: (tab: ReviewTab) => void;
+  hrefFor?: (id: string) => string;
   className?: string;
 };
 
 function QueueRow({
-  submission,
+  entry,
+  now,
   selected,
   onSelect,
   href,
 }: {
-  submission: Submission;
+  entry: QueueEntry;
+  now: string;
   selected: boolean;
-  onSelect?: (submission: Submission) => void;
+  onSelect?: (id: string) => void;
   href?: string;
 }) {
   const className = cn(
-    "flex h-16 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left",
+    "flex min-h-16 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left",
     "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
     selected ? "bg-selected" : "hover:bg-mist"
   );
   const content = (
     <>
-      <span className="flex w-[43px] shrink-0 items-center rounded-[10px] bg-wash p-[10px] text-base font-semibold leading-6">
-        {submission.initials}
+      <span className="flex w-[43px] shrink-0 items-center justify-center rounded-[10px] bg-wash p-[10px] text-base font-semibold leading-6">
+        {entry.initials}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate text-sm font-semibold leading-[21px]">{submission.business}</span>
-        <span className="truncate text-xs leading-[18px] text-muted">{submission.category}</span>
+        <span className="truncate text-sm font-semibold leading-[21px]">{entry.business}</span>
+        <span className="truncate text-xs leading-[18px] text-muted">{entry.category}</span>
       </span>
       <span className="flex shrink-0 flex-col items-center gap-1 sm:min-w-[100px]">
-        {submission.status === "pending" ? (
+        {entry.status === "pending" ? (
           <>
-            <StatusPill tone="warning">
-              {formatWaiting(daysWaiting(submission))}
+            <StatusPill tone={isOverdue(entry, now) ? "danger" : "warning"}>
+              {formatWaiting(daysWaiting(entry.waitingSince, now))}
             </StatusPill>
-            <span className="text-xs leading-[18px] text-muted">Pending</span>
+            <span className="text-xs leading-[18px] text-muted">{isOverdue(entry, now) ? "Overdue" : "Pending"}</span>
           </>
         ) : (
-          <StatusPill
-            tone={statusTones[submission.status]}
-            className="max-w-[100px] whitespace-normal text-center sm:max-w-[130px]"
-          >
-            {statusLabels[submission.status]}
-          </StatusPill>
+          <>
+            <StatusPill tone={statusTones[entry.status]} className="max-w-[110px] whitespace-normal text-center">
+              {statusLabels[entry.status]}
+            </StatusPill>
+            {entry.decidedAt ? <span className="text-xs leading-[18px] text-muted">{formatReviewDate(entry.decidedAt)}</span> : null}
+          </>
         )}
       </span>
     </>
@@ -90,47 +118,38 @@ function QueueRow({
       {content}
     </Link>
   ) : (
-    <button type="button" onClick={() => onSelect?.(submission)} aria-pressed={selected} className={className}>
+    <button type="button" onClick={() => onSelect?.(entry.id)} aria-pressed={selected} className={className}>
       {content}
     </button>
   );
 }
 
-export function ReviewQueue({ title, submissions, selectedId, onSelect, hrefFor, className }: ReviewQueueProps) {
-  const [tab, setTab] = useState<SubmissionStatus>("pending");
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SubmissionSort>("oldest");
+export function ReviewQueue({ title, queue, selectedId, onSelect, onTabChange, hrefFor, className }: ReviewQueueProps) {
+  const { query, change, data, items, loading, switching, error } = queue;
   const searchId = useId();
   const panelId = useId();
-
-  const pendingCount = submissions.filter((item) => item.status === "pending").length;
-  const rows = useMemo(
-    () =>
-      sortSubmissions(
-        submissions.filter((item) => item.status === tab && matchesQuery(item, query)),
-        sort
-      ),
-    [submissions, tab, query, sort]
-  );
 
   return (
     <Surface className={cn("flex flex-col gap-2", className)}>
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold leading-[27px]">{title}</h2>
-        <StatusPill>{pendingCount} pending</StatusPill>
+        <StatusPill>{data.pending} pending</StatusPill>
       </div>
 
       <div role="tablist" aria-label="Submission status" className="flex flex-wrap items-center gap-x-5 gap-y-1 py-1 text-xs">
         {tabs.map((item) => {
-          const active = item.status === tab;
+          const active = item.tab === query.tab;
           return (
             <button
-              key={item.status}
+              key={item.tab}
               type="button"
               role="tab"
               aria-selected={active}
               aria-controls={panelId}
-              onClick={() => setTab(item.status)}
+              onClick={() => {
+                change({ tab: item.tab, sort: defaultSort(item.tab) });
+                onTabChange?.(item.tab);
+              }}
               className={cn(
                 "py-1.5 leading-[18px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
                 active ? "font-semibold text-burnt" : "text-muted hover:text-ink"
@@ -147,25 +166,19 @@ export function ReviewQueue({ title, submissions, selectedId, onSelect, hrefFor,
           <label htmlFor={searchId} className="text-sm font-semibold leading-6 opacity-80">
             Search submissions
           </label>
-          <div className="relative">
-            <Icon
-              name="search"
-              className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-glyph"
-            />
-            <input
-              id={searchId}
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Business name or merchant ID"
-              className="h-11 w-full rounded-lg border border-hairline bg-white pl-11 pr-4 text-sm text-body transition-colors placeholder:text-subtle hover:border-outline focus-visible:border-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
-            />
-          </div>
+          <SearchField
+            id={searchId}
+            value={query.query}
+            maxLength={80}
+            onChange={(event) => change({ query: event.target.value })}
+            placeholder="Name, email or reference"
+            className="sm:w-full"
+          />
         </div>
         <Select
           label="Sort by"
-          value={sort}
-          onChange={setSort}
+          value={query.sort}
+          onChange={(sort) => change({ sort })}
           options={[
             { value: "oldest", label: "Oldest first" },
             { value: "newest", label: "Newest first" },
@@ -174,23 +187,50 @@ export function ReviewQueue({ title, submissions, selectedId, onSelect, hrefFor,
         />
       </div>
 
-      <div id={panelId} role="tabpanel" className="flex flex-col gap-2">
-        {rows.length === 0 ? (
-          <p role="status" className="px-3 py-6 text-sm text-muted">
-            {query.trim() ? "No submissions match your search." : "No submissions in this view."}
-          </p>
-        ) : (
-          rows.map((submission) => (
-            <QueueRow
-              key={submission.id}
-              submission={submission}
-              selected={submission.id === selectedId}
-              onSelect={onSelect}
-              href={hrefFor?.(submission)}
+      {error ? (
+        <p role="alert" className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">
+          {error}
+        </p>
+      ) : null}
+
+      <div id={panelId} role="tabpanel" aria-busy={loading} className="flex flex-col gap-2">
+        {switching ? (
+          <div role="status" className="flex justify-center py-8">
+            <Spinner className="size-6 text-burnt" />
+            <span className="sr-only">Loading…</span>
+          </div>
+        ) : items.length === 0 ? (
+          <div role="status">
+            <EmptyState
+              compact
+              title={query.query.trim() ? "No matches" : "Nothing here yet"}
+              description={query.query.trim() ? "No submissions match your search." : "No submissions in this view."}
             />
-          ))
+          </div>
+        ) : (
+          <div className={cn("flex flex-col gap-2", loading && "opacity-60")}>
+            {items.map((entry) => (
+              <QueueRow
+                key={entry.id}
+                entry={entry}
+                now={data.now}
+                selected={entry.id === selectedId}
+                onSelect={onSelect}
+                href={hrefFor?.(entry.id)}
+              />
+            ))}
+          </div>
         )}
       </div>
+
+      {switching ? null : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs leading-4 text-subtle">
+            Showing {items.length} of {data.total.toLocaleString()}
+          </p>
+          <Pager page={data.page} pages={data.pages} disabled={loading} onPage={(page) => change({ page })} />
+        </div>
+      )}
     </Surface>
   );
 }

@@ -58,7 +58,7 @@ export interface MerchantWorkspaceContext {
 export interface CustomerRegistryWorkspaceData {
   meta: MerchantWorkspaceContext;
   stats: CustomerRegistryStats;
-  customers: CustomerRegistryItem[];
+  page: { rows: CustomerRegistryItem[]; total: number; page: number; pages: number };
 }
 
 export interface CustomerInvitationItem {

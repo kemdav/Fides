@@ -45,11 +45,11 @@ export function StaffAvailabilityDialog({ name, availability, href, onClose }: {
       </p>
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         {href ? (
-          <Link className={buttonClasses({ variant: "brand", size: "xs" })} href={href}>Open Availability</Link>
+          <Link className={buttonClasses({ variant: "brand", size: "xs" })} href={href}>Open availability</Link>
         ) : (
           <>
             <p className="mr-auto text-xs text-muted">Availability is currently unavailable.</p>
-            <Button variant="brand" size="xs" disabled>Open Availability</Button>
+            <Button variant="brand" size="xs" disabled>Open availability</Button>
           </>
         )}
       </div>

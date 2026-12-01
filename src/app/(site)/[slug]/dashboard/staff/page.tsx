@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { zonedDateToUtc } from "@/lib/merchant/overview";
 import { formatStaffCommission, getMonthlyStaffCommission, staffDateKey, staffRoleLabels } from "@/lib/merchant/staff-profile";
+import { workspaceRole } from "@/lib/merchant/workspace-roles";
 
 interface StaffPageProps {
   params: Promise<{ slug: string }>;
@@ -23,7 +24,7 @@ export async function generateMetadata({
   return {
     title: tenant?.name?.trim()
       ? `${tenant.name.trim()} Staff & Permissions`
-      : "Staff & Permissions",
+      : "Staff & permissions",
     description:
       "Manage team access, service eligibility, invitations, and commission rules.",
   };
@@ -50,7 +51,7 @@ export default async function StaffPage({ params }: StaffPageProps) {
   const today = staffDateKey(now, timezone);
   const todayStart = zonedDateToUtc(today, timezone).toISOString();
   const todayEnd = zonedDateToUtc(today, timezone, true).toISOString();
-  const [rows, memberships, skills, services, shifts, leaves, invitations, application, commission] = await Promise.all([
+  const [rows, memberships, skills, services, shifts, leaves, invitations, seatLimit, commission] = await Promise.all([
     db.from("staff_members").select("id, full_name, title, active, image_url, profile_id, commission_type, commission_value")
       .eq("tenant_id", tenant.id).order("sort_order").order("full_name"),
     db.from("tenant_memberships").select("profile_id, role, profiles(full_name, email)").eq("tenant_id", tenant.id),
@@ -62,22 +63,15 @@ export default async function StaffPage({ params }: StaffPageProps) {
       .lte("starts_on", today).gte("ends_on", today),
     db.from("staff_invitations").select("id, full_name, email, role, title, expires_at, cancelled_at")
       .eq("tenant_id", tenant.id).is("accepted_at", null).order("created_at", { ascending: false }),
-    db.from("account_applications").select("plan_code").eq("tenant_id", tenant.id).eq("status", "approved")
-      .order("approved_at", { ascending: false }).limit(1).maybeSingle(),
+    db.rpc("tenant_staff_seat_limit", { p_tenant_id: tenant.id }),
     getMonthlyStaffCommission(db, tenant.id, timezone, now),
   ]);
-  for (const { error } of [rows, memberships, skills, services, shifts, leaves, application]) {
+  for (const { error } of [rows, memberships, skills, services, shifts, leaves, seatLimit]) {
     if (error) throw error;
   }
   if (invitations.error && !["PGRST205", "42P01"].includes(invitations.error.code)) throw invitations.error;
 
-  let staffLimit: number | null | undefined;
-  if (application.data) {
-    const { data: plan, error } = await db.from("subscription_plans").select("staff_limit")
-      .eq("code", application.data.plan_code).maybeSingle();
-    if (error) throw error;
-    staffLimit = plan?.staff_limit;
-  }
+  const staffLimit = seatLimit.data;
 
   const membershipByProfile = new Map(memberships.data?.map((entry) => [entry.profile_id, entry]));
   const viewerName = membershipByProfile.get(user.id)?.profiles?.full_name;
@@ -97,7 +91,7 @@ export default async function StaffPage({ params }: StaffPageProps) {
   const onLeave = new Set(leaves.data?.map((leave) => leave.staff_id));
   const staffItems: StaffItem[] = (rows.data ?? []).map((row) => {
     const member = row.profile_id ? membershipByProfile.get(row.profile_id) : undefined;
-    const role = member?.role ?? "staff";
+    const role = workspaceRole(member?.role) ?? "staff";
     const names = (serviceNamesByStaff.get(row.id) ?? []).toSorted((a, b) => a.localeCompare(b));
     const shiftRanges = shiftsByStaff.get(row.id);
     const shiftDisplay = !row.active ? "Deactivated"
@@ -129,8 +123,8 @@ export default async function StaffPage({ params }: StaffPageProps) {
       fullName: invite.full_name,
       email: invite.email,
       title: invite.title ?? "",
-      role: invite.role,
-      roleLabel: staffRoleLabels[invite.role],
+      role: workspaceRole(invite.role) ?? "staff",
+      roleLabel: staffRoleLabels[workspaceRole(invite.role) ?? "staff"],
       servicesDisplay: "Assigned after acceptance",
       serviceNames: "",
       commissionDisplay: "—",
@@ -154,7 +148,7 @@ export default async function StaffPage({ params }: StaffPageProps) {
       pendingInvitations={invitationItems.filter((invite) => invite.invitationStatus === "pending").length}
       staffLimit={staffLimit}
       services={services.data ?? []}
-      commissionThisMonth={commission.reduce((sum, entry) => sum + Number(entry.commission_cents), 0) / 100}
+      commissionThisMonth={commission && commission.reduce((sum, entry) => sum + Number(entry.commission_cents), 0) / 100}
       initialItems={[...staffItems.filter(({ role }) => role !== "owner"), ...invitationItems]}
     />
   );

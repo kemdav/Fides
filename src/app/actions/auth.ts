@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { clearAdminSession } from "@/lib/admin/session";
 import { getAccountAccess } from "@/lib/applications/service";
 import { AUTH_ERROR_MESSAGES, mapAuthError } from "@/lib/auth/error-handler";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
@@ -48,13 +47,14 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
   }
 
   const access = await getAccountAccess(data.user.id);
-  if (!access.ok) {
+  // a suspended owner may sign in, but only to reach billing
+  const suspended = !access.ok && access.reason === "suspended";
+  if (!access.ok && access.reason !== "suspended") {
     await supabase.auth.signOut();
     const message = {
       none: AUTH_ERROR_MESSAGES.NO_ACCOUNT,
       pending: AUTH_ERROR_MESSAGES.PENDING,
       rejected: AUTH_ERROR_MESSAGES.REJECTED,
-      suspended: AUTH_ERROR_MESSAGES.SUSPENDED,
     }[access.reason];
     return { error: message, email };
   }
@@ -113,6 +113,14 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
     }
   }
 
+  if (suspended) {
+    if (!tenantSlug) {
+      await supabase.auth.signOut();
+      return { error: AUTH_ERROR_MESSAGES.SUSPENDED, email };
+    }
+    target = `/${tenantSlug}/dashboard/settings/subscription`;
+  }
+
   revalidatePath("/", "layout");
   redirect(target);
 }
@@ -127,7 +135,6 @@ export async function logout(formData?: FormData): Promise<void> {
   } catch {
     console.warn("Could not contact Supabase during logout.");
   } finally {
-    await clearAdminSession();
     for (const { name } of store.getAll()) {
       if (/^sb-[\w-]+-auth-token(?:-code-verifier)?(?:\.\d+)?$/.test(name)) store.delete(name);
     }

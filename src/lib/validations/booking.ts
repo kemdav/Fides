@@ -1,0 +1,163 @@
+import { z } from "zod";
+
+const TENANT_SLUG_REGEX = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const DATE_KEY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidCalendarDate(dateKey: string): boolean {
+  if (!DATE_KEY_REGEX.test(dateKey)) return false;
+  const [year, month, day] = dateKey.split("-").map(Number);
+  if (!year || !month || !day) return false;
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+}
+
+function dateKeyDiffDays(fromDate: string, toDate: string): number {
+  const fromMs = Date.parse(`${fromDate}T00:00:00Z`);
+  const toMs = Date.parse(`${toDate}T00:00:00Z`);
+  return Math.round((toMs - fromMs) / (24 * 60 * 60 * 1000));
+}
+
+export const tenantSlugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(1, "Business slug is required.")
+  .max(63, "Business slug is too long.")
+  .regex(TENANT_SLUG_REGEX, "Invalid business slug.");
+
+export const dateKeySchema = z
+  .string()
+  .trim()
+  .refine(isValidCalendarDate, "Enter a valid calendar date (YYYY-MM-DD).");
+
+export const staffSelectionSchema = z
+  .union([z.literal("any"), z.uuid("Invalid staff member identifier.")])
+  .nullable()
+  .optional()
+  .transform((value) => (value === "any" || value === undefined ? null : value));
+
+/**
+ * Safe validation for `?service=` URL query parameter on `/[slug]/book`.
+ * Malformed or non-UUID values fail validation cleanly so callers fall back to `null`.
+ */
+export const bookingQueryParamsSchema = z.object({
+  service: z.uuid("Invalid service identifier.").optional(),
+});
+
+export type BookingQueryParamsInput = z.infer<typeof bookingQueryParamsSchema>;
+
+/**
+ * Safely extracts and validates a `?service=` query parameter without throwing.
+ */
+export function parseBookingServiceQueryParam(
+  rawService: string | string[] | undefined
+): string | null {
+  if (typeof rawService !== "string") return null;
+  const trimmed = rawService.trim();
+  if (!trimmed) return null;
+  const parsed = bookingQueryParamsSchema.safeParse({ service: trimmed });
+  return parsed.success && parsed.data.service ? parsed.data.service : null;
+}
+
+export const getAvailableSlotsInputSchema = z
+  .object({
+    slug: tenantSlugSchema,
+    serviceId: z.uuid("Choose a valid service."),
+    extraServiceIds: z
+      .array(z.uuid("Invalid additional service identifier."))
+      .max(10, "You can select up to 10 additional services.")
+      .default([]),
+    addonIds: z
+      .array(z.uuid("Invalid add-on identifier."))
+      .max(20, "You can select up to 20 add-ons.")
+      .default([]),
+    staffId: staffSelectionSchema,
+    fromDate: dateKeySchema,
+    toDate: dateKeySchema,
+  })
+  .superRefine((value, ctx) => {
+    const span = dateKeyDiffDays(value.fromDate, value.toDate);
+    if (span < 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["toDate"],
+        message: "End date must be on or after start date.",
+      });
+    } else if (span > 30) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["toDate"],
+        message: "Availability range cannot exceed 31 days.",
+      });
+    }
+  });
+
+export type GetAvailableSlotsInput = z.infer<typeof getAvailableSlotsInputSchema>;
+
+export const previewAppointmentConflictInputSchema = z.object({
+  slug: tenantSlugSchema,
+  serviceId: z.uuid("Choose a valid service."),
+  extraServiceIds: z
+    .array(z.uuid("Invalid additional service identifier."))
+    .max(10, "You can select up to 10 additional services.")
+    .default([]),
+  addonIds: z
+    .array(z.uuid("Invalid add-on identifier."))
+    .max(20, "You can select up to 20 add-ons.")
+    .default([]),
+  staffId: staffSelectionSchema,
+  startsAt: z.iso.datetime({ offset: true, message: "Choose a valid ISO-8601 appointment time." }),
+});
+
+export type PreviewAppointmentConflictInput = z.infer<
+  typeof previewAppointmentConflictInputSchema
+>;
+
+export const createPublicBookingInputSchema = z.object({
+  slug: tenantSlugSchema,
+  serviceId: z.uuid("Choose a valid service."),
+  extraServiceIds: z
+    .array(z.uuid("Invalid additional service identifier."))
+    .max(10, "You can select up to 10 additional services.")
+    .default([]),
+  addonIds: z
+    .array(z.uuid("Invalid add-on identifier."))
+    .max(20, "You can select up to 20 add-ons.")
+    .default([]),
+  staffId: staffSelectionSchema,
+  startsAt: z.iso.datetime({ offset: true, message: "Choose a valid ISO-8601 appointment time." }),
+  customerName: z.string().trim().min(1, "Full name is required.").max(120),
+  customerEmail: z.email("Enter a valid email address.").max(200),
+  customerPhone: z.string().trim().min(7, "Enter a valid phone number.").max(40),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export type CreatePublicBookingInput = z.infer<typeof createPublicBookingInputSchema>;
+
+/**
+ * Boundary parser for `tenant_settings` rows (reads both generated columns
+ * and newer booking_settings migration columns without unsafe casts).
+ */
+export const tenantBookingSettingsRowSchema = z.object({
+  booking_lead_time_minutes: z.number().int().min(0).optional().default(0),
+  max_advance_days: z.number().int().min(0).optional().default(60),
+  slot_interval_minutes: z.number().int().min(5).optional().default(30),
+  default_buffer_minutes: z.number().int().min(0).optional().default(0),
+  staff_assignment_mode: z
+    .enum(["specific_staff", "any_available"])
+    .optional()
+    .default("any_available"),
+  auto_confirm: z.boolean().optional().default(false),
+  time_zone: z.string().nullable().optional().default(null),
+  hours_mon_fri: z.string().nullable().optional().default(null),
+  hours_sat: z.string().nullable().optional().default(null),
+  hours_sun: z.string().nullable().optional().default(null),
+});
+
+export type TenantBookingSettingsRecord = z.infer<
+  typeof tenantBookingSettingsRowSchema
+>;

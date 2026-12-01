@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const schedulePlanChangeSchema = z.object({
   tenantId: z.string().uuid("Invalid workspace identifier."),
-  targetTierCode: z.enum(["basic", "business", "enterprise"]),
+  targetTierCode: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,40}[a-z0-9])?$/, "Invalid plan selection."),
 });
 
 export const cancelSubscriptionSchema = z.object({

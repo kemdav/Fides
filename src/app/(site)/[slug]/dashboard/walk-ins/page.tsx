@@ -27,10 +27,10 @@ export default async function TenantWalkInsPage({
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-powder lg:flex-row">
+    <div className="flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden">
       <MerchantSidebar basePath={`/${slug}`} businessName={tenant.name} userName={membership?.profiles?.full_name ?? undefined}
         userEmail={user.email} userRole={membership?.role} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 lg:h-dvh lg:overflow-y-auto">
         <WalkInsView initialData={initialData} />
       </div>
     </div>

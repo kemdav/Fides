@@ -27,8 +27,8 @@ export function StorefrontFooter({
   bookHref = "#book",
 }: StorefrontFooterProps) {
   const contactLinks = [
-    { label: "Contact Us", href: contactHref },
-    { label: "Book Now", href: bookHref },
+    { label: "Contact us", href: contactHref },
+    { label: "Book now", href: bookHref },
   ];
 
   return (

@@ -4,7 +4,8 @@ import { getAdminClient, type AdminClient } from "@/lib/supabase/admin";
 import { zonedDateToUtc } from "@/lib/merchant/overview";
 import { addScheduleDays, scheduleWeekStart, type StaffWorkDay } from "./staff-schedule";
 
-import { staffRoleLabels } from "./workspace-roles";
+import { hasPlanFeature } from "@/features/plans/limits";
+import { staffRoleLabels, workspaceRole } from "./workspace-roles";
 export { staffRoleLabels };
 const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
 const staffProfileColumns = "id, full_name, title, bio, image_url, profile_id, active, commission_type, commission_value";
@@ -27,7 +28,9 @@ export function formatStaffCommission(type: string, value: number) {
   return type === "percentage" ? `${value}% of service price` : `${peso.format(value)} per service`;
 }
 
+/** earned totals for the month, or null when the plan does not include commission figures */
 export async function getMonthlyStaffCommission(db: AdminClient, tenantId: string, timezone: string, now: Date, staffId?: string) {
+  if (!(await hasPlanFeature(tenantId, "reports_commissions"))) return null;
   const month = staffDateKey(now, timezone).slice(0, 7);
   const periodStart = zonedDateToUtc(`${month}-01`, timezone).toISOString();
   const periodEnd = now.toISOString();
@@ -166,11 +169,11 @@ export async function getStaffProfile(tenantId: string, staffId: string, tenantT
       : null,
     commission > 0 ? getMonthlyStaffCommission(db, tenantId, timezone, now, staff.id) : [],
   ]);
-  const role = staffMembership.data?.role ?? "staff";
+  const role = workspaceRole(staffMembership.data?.role) ?? "staff";
   const staffPhone = "phone" in staff && typeof staff.phone === "string" ? staff.phone : null;
   const phone = staffPhone ?? (account?.phone ? `+${account.phone.replace(/^\+/, "")}` : "");
   const commissionRule = formatStaffCommission(staff.commission_type, commission);
-  const accrued = Number(totals[0]?.commission_cents ?? 0);
+  const accrued = Number(totals?.[0]?.commission_cents ?? 0);
   const shiftsThisWeek = (shifts.data ?? []).map((shift) => {
     const startDay = staffDateKey(new Date(shift.starts_at), timezone);
     const endDay = staffDateKey(new Date(Date.parse(shift.ends_at) - 1), timezone);
@@ -213,7 +216,7 @@ export async function getStaffProfile(tenantId: string, staffId: string, tenantT
     serviceIds: (skills.data ?? []).map((skill) => skill.service_id),
     commissionType: staff.commission_type,
     commissionValue: commission,
-    earnings: peso.format(accrued / 100),
+    earnings: totals === null ? "Not in your plan" : peso.format(accrued / 100),
     availability,
     upcomingCount: upcoming.count ?? 0,
   };

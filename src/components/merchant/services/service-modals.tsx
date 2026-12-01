@@ -15,6 +15,9 @@ import type {
   ServiceDTO,
   StaffOptionDTO,
 } from "@/types/services";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const fieldLabelClass = "mb-1.5 block text-sm font-semibold text-ink";
 const fieldClass = `${fieldOutlineClasses} h-11 w-full text-sm text-ink placeholder:text-glyph`;
@@ -77,7 +80,7 @@ function CatalogFormDialog({
               Cancel
             </Button>
             <Button variant="brand" size="form" type="submit" disabled={isLoading}>
-              {isLoading ? "Saving..." : submitLabel}
+              {isLoading ? "Saving…" : submitLabel}
             </Button>
           </footer>
         </form>
@@ -191,13 +194,13 @@ export function ServiceFormModal({
 
   return (
     <CatalogFormDialog
-      title={isEdit ? "Edit Service" : "Add Service"}
+      title={isEdit ? "Edit service" : "Add service"}
       description={
         isEdit
           ? "Update pricing, duration, and staff assignments."
           : "Create a new bookable service for your catalog."
       }
-      submitLabel={isEdit ? "Save changes" : "Add Service"}
+      submitLabel={isEdit ? "Save changes" : "Add service"}
       error={error}
       isLoading={isLoading}
       onClose={onClose}
@@ -207,7 +210,7 @@ export function ServiceFormModal({
       <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
         <div className={categories.length === 0 ? "sm:col-span-2" : undefined}>
           <label htmlFor="service-name" className={fieldLabelClass}>
-            Service Title <span className="text-burnt">*</span>
+            Service title <span className="text-burnt">*</span>
           </label>
           <input
             id="service-name"
@@ -215,7 +218,7 @@ export function ServiceFormModal({
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Signature Haircut, Balayage, Manicure"
+            placeholder="e.g. signature haircut, balayage, manicure"
             className={`${fieldClass} px-3`}
           />
         </div>
@@ -243,7 +246,7 @@ export function ServiceFormModal({
           rows={3}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Describe what is included in this service..."
+          placeholder="Describe what is included in this service…"
           className={textareaClass}
         />
       </div>
@@ -266,7 +269,7 @@ export function ServiceFormModal({
         </div>
         <div>
           <label htmlFor="service-price" className={fieldLabelClass}>
-            Base Price (₱ PHP) <span className="text-burnt">*</span>
+            Base price (₱ PHP) <span className="text-burnt">*</span>
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-glyph">
@@ -286,7 +289,7 @@ export function ServiceFormModal({
         </div>
         <div>
           <label htmlFor="service-buffer" className={fieldLabelClass}>
-            Buffer Time (minutes)
+            Buffer time (minutes)
           </label>
           <input
             id="service-buffer"
@@ -302,7 +305,7 @@ export function ServiceFormModal({
       </div>
 
       <CheckboxDropdown
-        label="Eligible Staff Members"
+        label="Eligible staff members"
         description="Choose staff who can provide this service."
         options={staff.map((member) => ({ id: member.id, name: member.fullName, description: member.title ?? undefined }))}
         value={selectedStaffIds}
@@ -327,22 +330,7 @@ export function ServiceFormModal({
             When enabled, clients can browse and book this service online.
           </span>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-label="Active on booking menu"
-          aria-checked={active}
-          onClick={() => setActive(!active)}
-          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
-            active ? "bg-burnt" : "bg-line"
-          }`}
-        >
-          <span
-            className={`pointer-events-none inline-block size-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-              active ? "translate-x-5" : "translate-x-0"
-            }`}
-          />
-        </button>
+        <Switch label="Active on booking menu" checked={active} onChange={() => setActive(!active)} />
       </div>
     </CatalogFormDialog>
   );
@@ -465,7 +453,7 @@ export function PackageFormModal({
 
   return (
     <CatalogFormDialog
-      title={isEdit ? "Edit Package" : "Add Package"}
+      title={isEdit ? "Edit package" : "Add package"}
       description="Bundle multiple services together at a special bundle price."
       submitLabel={isEdit ? "Save changes" : "Create Package"}
       error={error}
@@ -476,7 +464,7 @@ export function PackageFormModal({
     >
       <div>
         <label htmlFor="package-name" className={fieldLabelClass}>
-          Package Title <span className="text-burnt">*</span>
+          Package title <span className="text-burnt">*</span>
         </label>
         <input
           id="package-name"
@@ -484,7 +472,7 @@ export function PackageFormModal({
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Total Glow Makeover, Bridal Package"
+          placeholder="e.g. total glow makeover, bridal package"
           className={`${fieldClass} px-3`}
         />
       </div>
@@ -498,7 +486,7 @@ export function PackageFormModal({
           rows={2}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Describe the benefits or inclusions of this package..."
+          placeholder="Describe the benefits or inclusions of this package…"
           className={textareaClass}
         />
       </div>
@@ -507,45 +495,36 @@ export function PackageFormModal({
       <div className="rounded-lg border border-hairline bg-mist p-4">
         <div className="flex items-center justify-between mb-2">
           <span className="text-sm font-semibold text-ink">
-            Bundled Services <span className="text-burnt">*</span>
+            Bundled services <span className="text-burnt">*</span>
           </span>
-          <span className="text-[11px] font-medium text-muted">
+          <span className="text-xs font-medium text-muted">
             {selectedServiceIds.length} selected
             {regularTotalPrice > 0 && ` (Regular: ₱${regularTotalPrice.toLocaleString("en-PH")})`}
           </span>
         </div>
 
         {availableServices.length === 0 ? (
-          <p className="text-xs text-glyph italic py-2">
-            No active services available to bundle. Create services first.
-          </p>
+          <EmptyState compact title="No services to bundle" description="Create an active service first." />
         ) : (
           <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
             {availableServices.map((srv) => {
               const checked = selectedServiceIds.includes(srv.id);
               return (
-                <label
+                <Checkbox
                   key={srv.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-hairline bg-white px-3 py-2 text-xs transition cursor-pointer hover:bg-mist"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleService(srv.id)}
-                      className="size-4 rounded accent-burnt focus-visible:ring-2 focus-visible:ring-burnt/40"
-                    />
-                    <span className="font-medium text-ink truncate">
-                      {srv.name}
+                  checked={checked}
+                  onChange={() => toggleService(srv.id)}
+                  className="w-full rounded-lg border border-hairline bg-white px-3 py-2 text-xs transition hover:bg-mist"
+                  label={
+                    <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
+                      <span className="truncate font-medium text-ink">{srv.name}</span>
+                      <span className="shrink-0 text-right text-muted">
+                        <span>{srv.durationMinutes} min</span> •{" "}
+                        <span className="font-semibold text-body">{srv.priceFormatted}</span>
+                      </span>
                     </span>
-                  </div>
-                  <div className="text-right shrink-0 text-muted text-[11px]">
-                    <span>{srv.durationMinutes} min</span> •{" "}
-                    <span className="font-semibold text-body">
-                      {srv.priceFormatted}
-                    </span>
-                  </div>
-                </label>
+                  }
+                />
               );
             })}
           </div>
@@ -555,7 +534,7 @@ export function PackageFormModal({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="package-duration" className={fieldLabelClass}>
-            Package Duration (mins) <span className="text-burnt">*</span>
+            Package duration (mins) <span className="text-burnt">*</span>
           </label>
           <input
             id="package-duration"
@@ -570,7 +549,7 @@ export function PackageFormModal({
         </div>
         <div>
           <label htmlFor="package-price" className={fieldLabelClass}>
-            Bundle Price (₱ PHP) <span className="text-burnt">*</span>
+            Bundle price (₱ PHP) <span className="text-burnt">*</span>
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-glyph">
@@ -599,22 +578,7 @@ export function PackageFormModal({
             Make this package available for clients to book online.
           </span>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-label="Active on booking menu"
-          aria-checked={active}
-          onClick={() => setActive(!active)}
-          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
-            active ? "bg-burnt" : "bg-line"
-          }`}
-        >
-          <span
-            className={`pointer-events-none inline-block size-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-              active ? "translate-x-5" : "translate-x-0"
-            }`}
-          />
-        </button>
+        <Switch label="Active on booking menu" checked={active} onChange={() => setActive(!active)} />
       </div>
     </CatalogFormDialog>
   );
@@ -724,7 +688,7 @@ export function AddonFormModal({
 
   return (
     <CatalogFormDialog
-      title={isEdit ? "Edit Add-on" : "Add Add-on"}
+      title={isEdit ? "Edit add-on" : "Add add-on"}
       description="Optional upgrades or extras clients can attach to their appointment."
       submitLabel={isEdit ? "Save changes" : "Add Add-on"}
       error={error}
@@ -735,7 +699,7 @@ export function AddonFormModal({
     >
       <div>
         <label htmlFor="addon-name" className={fieldLabelClass}>
-          Add-on Name <span className="text-burnt">*</span>
+          Add-on name <span className="text-burnt">*</span>
         </label>
         <input
           id="addon-name"
@@ -743,7 +707,7 @@ export function AddonFormModal({
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Scalp Massage, Deep Conditioning, Beard Oil"
+          placeholder="e.g. scalp massage, deep conditioning, beard oil"
           className={`${fieldClass} px-3`}
         />
       </div>
@@ -757,7 +721,7 @@ export function AddonFormModal({
           rows={2}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Explain the add-on treatment or extra..."
+          placeholder="Explain the add-on treatment or extra…"
           className={textareaClass}
         />
       </div>
@@ -765,7 +729,7 @@ export function AddonFormModal({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="addon-duration" className={fieldLabelClass}>
-            Extra Duration (mins)
+            Extra duration (mins)
           </label>
           <input
             id="addon-duration"
@@ -779,7 +743,7 @@ export function AddonFormModal({
         </div>
         <div>
           <label htmlFor="addon-price" className={fieldLabelClass}>
-            Extra Price (₱ PHP) <span className="text-burnt">*</span>
+            Extra price (₱ PHP) <span className="text-burnt">*</span>
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-glyph">
@@ -802,7 +766,7 @@ export function AddonFormModal({
       {/* Applicable Services */}
       <div className="rounded-lg border border-hairline bg-mist p-4">
         <span className="text-sm font-semibold text-ink block mb-2">
-          Service Applicability
+          Service applicability
         </span>
         <div className="mb-2.5 flex flex-wrap items-center gap-4 text-sm">
           <label className="flex items-center gap-2 cursor-pointer">
@@ -830,18 +794,13 @@ export function AddonFormModal({
         {!applyToAll && (
           <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1 pt-1 border-t border-hairline">
             {availableServices.map((srv) => (
-              <label
+              <Checkbox
                 key={srv.id}
-                className="flex items-center gap-2 rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-xs transition cursor-pointer hover:bg-mist"
-              >
-                <input
-                  type="checkbox"
-                  checked={applicableServiceIds.includes(srv.id)}
-                  onChange={() => toggleService(srv.id)}
-                  className="size-3.5 rounded accent-burnt focus-visible:ring-2 focus-visible:ring-burnt/40"
-                />
-                <span className="font-medium text-ink truncate">{srv.name}</span>
-              </label>
+                checked={applicableServiceIds.includes(srv.id)}
+                onChange={() => toggleService(srv.id)}
+                className="w-full rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-xs transition hover:bg-mist"
+                label={<span className="truncate font-medium text-ink">{srv.name}</span>}
+              />
             ))}
           </div>
         )}
@@ -856,22 +815,7 @@ export function AddonFormModal({
             Enable clients to select this add-on during booking.
           </span>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-label="Active on booking menu"
-          aria-checked={active}
-          onClick={() => setActive(!active)}
-          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
-            active ? "bg-burnt" : "bg-line"
-          }`}
-        >
-          <span
-            className={`pointer-events-none inline-block size-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-              active ? "translate-x-5" : "translate-x-0"
-            }`}
-          />
-        </button>
+        <Switch label="Active on booking menu" checked={active} onChange={() => setActive(!active)} />
       </div>
     </CatalogFormDialog>
   );

@@ -73,7 +73,7 @@ function Screen() {
           <span>Services</span>
           <span>About</span>
           <span>Contact</span>
-          <span className="rounded-full bg-burnt px-4 py-1.5 text-white">Book Now</span>
+          <span className="rounded-full bg-burnt px-4 py-1.5 text-white">Book now</span>
         </div>
       </div>
 
@@ -93,7 +93,7 @@ function Screen() {
           </p>
           <div className="mt-4 flex items-center gap-4 text-[12.5px] font-semibold">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-burnt px-5 py-2.5 text-white">
-              Book an Appointment
+              Book an appointment
               <SolarIcon name="arrow-right" weight="medium" className="size-3.5" />
             </span>
             <span className="text-burnt-dark">View services</span>
@@ -132,7 +132,7 @@ function Screen() {
       </div>
 
       <div className="flex-1 px-8 pt-5">
-        <p className="font-display text-[20px]">Our Services</p>
+        <p className="font-display text-[20px]">Our services</p>
         <div className="mt-3 grid grid-cols-4 gap-4">
           {services.map((service) => (
             <div key={service.name} className="rounded-2xl bg-burnt/10 p-4">

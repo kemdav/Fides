@@ -30,9 +30,9 @@ export function Hero() {
             style={{ animationDelay: "100ms" }}
             className="rise-in font-display text-3xl leading-[normal] text-black sm:text-5xl lg:text-[56px]"
           >
-            A Smarter Way to <span className="text-burnt">Manage</span> and{" "}
-            <span className="text-burnt">Grow</span>{" "}
-            <span className="text-ink">Your Business</span>
+            A smarter way to <span className="text-burnt">manage</span> and{" "}
+            <span className="text-burnt">grow</span>{" "}
+            <span className="text-ink">your business</span>
           </h1>
           <p
             style={{ animationDelay: "240ms" }}
@@ -48,13 +48,13 @@ export function Hero() {
               href={landingLinks.getStarted}
               className={buttonClasses({ variant: "brand", size: "cta" })}
             >
-              Get Started
+              Get started
             </Link>
             <Link
               href={landingLinks.bookDemo}
               className={buttonClasses({ variant: "brand-outline", size: "cta" })}
             >
-              Book a Demo
+              Book a demo
             </Link>
           </div>
         </div>

@@ -207,6 +207,11 @@ full_name = EXCLUDED.full_name,
 role = EXCLUDED.role,
 tenant_id = EXCLUDED.tenant_id;
 
+-- local platform admin for /admin/login
+INSERT INTO public.platform_admins (user_id, display_name)
+VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'Fides Admin')
+ON CONFLICT (user_id) DO NOTHING;
+
 INSERT INTO public.tenant_memberships (tenant_id, profile_id, role)
 VALUES
 ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'owner'),
@@ -217,9 +222,7 @@ ON CONFLICT (tenant_id, profile_id) DO UPDATE SET
 role = EXCLUDED.role;
 
 -- 5. Approved Account Application
-INSERT INTO public.subscription_plans (code, name, price_php, staff_limit, is_active)
-VALUES ('staff-qa', 'Staff QA', 1299, 10, FALSE)
-ON CONFLICT (code) DO UPDATE SET staff_limit = EXCLUDED.staff_limit, is_active = EXCLUDED.is_active;
+-- the demo business is on the Business tier
 
 INSERT INTO public.account_applications (
 id,
@@ -247,7 +250,7 @@ VALUES (
 'owner@bellavita.com',
 '+63 917 555 0143',
 'approved',
-'staff-qa',
+'business',
 NOW(),
 NOW(),
 NOW(),
@@ -264,6 +267,19 @@ reviewed_at = NOW(),
 approved_at = NOW(),
 decided_at = NOW(),
 tenant_id = '11111111-1111-4111-8111-111111111111';
+
+-- the business and owner details every real registration has, which the admin lists read
+INSERT INTO public.application_businesses (
+application_id, business_name, business_type, established_year, street_address, city, province, zip_code
+)
+SELECT id, 'Bella Vita Studio', 'Salon', 2019, '24 Mango Avenue', 'Cebu City', 'Cebu', '6000'
+FROM public.account_applications WHERE reference_code = 'FID-1001'
+ON CONFLICT (application_id) DO NOTHING;
+
+INSERT INTO public.application_identities (application_id, owner_legal_name, date_of_birth, id_type)
+SELECT id, 'Maria Santos', DATE '1990-03-12', 'passport'
+FROM public.account_applications WHERE reference_code = 'FID-1001'
+ON CONFLICT (application_id) DO NOTHING;
 
 -- 6. Tenant Settings
 INSERT INTO public.tenant_settings (

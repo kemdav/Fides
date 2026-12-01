@@ -22,7 +22,7 @@ export async function generateMetadata({
   return {
     title: tenant?.name?.trim()
       ? `${tenant.name.trim()} · Booking Settings`
-      : "Booking Settings · Merchant Workspace",
+      : "Booking settings · Merchant workspace",
     description:
       "Configure booking approval mode, buffer times, booking windows, staff assignment, and cancellation policies.",
   };

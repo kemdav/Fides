@@ -32,6 +32,9 @@ import { WebsiteSetupPrompt } from "@/components/merchant/onboarding/website-set
 import type { AppointmentServiceOption, AppointmentStaffOption } from "@/types/appointments";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectField, type SelectOption } from "@/components/ui/select-field";
+import { buttonClasses } from "@/components/ui/button";
+import { MetricGrid } from "@/components/ui/metric-grid";
+import { StackTable } from "@/components/ui/stack-table";
 
 export interface AppointmentRow {
   id: string;
@@ -76,7 +79,8 @@ export interface OverviewViewProps {
   revenueChangePercent?: number;
   bookingCount?: number;
   activeCustomerCount?: number;
-  commissionThisMonth?: number;
+  /** null when the plan does not include commission figures */
+  commissionThisMonth?: number | null;
   calendarMonthKey?: string;
   todayKey?: string;
   customerGrowthPercent?: number;
@@ -102,7 +106,7 @@ function AppointmentStatusPill({
   > = {
     Confirmed: { tone: "success", label: "Confirmed" },
     "Pending approval": { tone: "warning", label: "Pending approval" },
-    "Check In": { tone: "info", label: "Check In" },
+    "Check In": { tone: "info", label: "Checked in" },
     "In service": { tone: "info", label: "In service" },
     Completed: { tone: "neutral", label: "Completed" },
     Cancelled: { tone: "danger", label: "Cancelled" },
@@ -113,8 +117,8 @@ function AppointmentStatusPill({
 
 const periodOptions: SelectOption<"Today" | "This Week" | "This Month">[] = [
   { value: "Today", label: "Today" },
-  { value: "This Week", label: "This Week" },
-  { value: "This Month", label: "This Month" },
+  { value: "This Week", label: "This week" },
+  { value: "This Month", label: "This month" },
 ];
 
 export function OverviewView({
@@ -375,7 +379,7 @@ export function OverviewView({
         <PageContent>
           {/* Page Heading */}
           <PageHeading
-            title={`Welcome Back, ${displayName.split(" ")[0] || "Maria"}`}
+            title={`Welcome back, ${displayName.split(" ")[0] || "Maria"}`}
             description="Here's the latest update on your business. Let's make today a great one."
             actions={
               <div className="flex flex-wrap items-center gap-2">
@@ -395,12 +399,12 @@ export function OverviewView({
                 <Button variant="brand" size="form"
                   onClick={() => setIsNewBookingOpen(true)}
                 >
-                  + New Booking
+                  + New booking
                 </Button>
                 <Button variant="brand-outline" size="form"
                   onClick={() => setIsWalkInOpen(true)}
                 >
-                  + Add Walk-in
+                  + Add walk-in
                 </Button>
                 </>}
               </div>
@@ -410,7 +414,7 @@ export function OverviewView({
           {tenantId && websiteSetupUserId && <WebsiteSetupPrompt tenantId={tenantId} userId={websiteSetupUserId} basePath={basePath} />}
 
           {/* KPI Metric Cards (QA #1: Real loaded counts and amounts) */}
-          <div className="grid grid-cols-2 gap-5 xl:grid-cols-4">
+          <MetricGrid>
             <MetricCard
               featured
               label={
@@ -422,15 +426,17 @@ export function OverviewView({
               }
               value={
                 isServiceStaff
-                  ? commissionThisMonth
+                  ? (commissionThisMonth ?? "—")
                   : canViewBusinessMetrics
                     ? revenueTotal
                     : todayCount
               }
-              valuePrefix={isServiceStaff ? "₱" : undefined}
+              valuePrefix={isServiceStaff && commissionThisMonth !== null ? "₱" : undefined}
               caption={
                 isServiceStaff
-                  ? "Earned from completed services"
+                  ? commissionThisMonth === null
+                    ? "Not part of the business’s plan"
+                    : "Earned from completed services"
                   : canViewBusinessMetrics
                     ? `${revenueChangePercent >= 0 ? "+" : ""}${revenueChangePercent.toFixed(1)}% vs previous week`
                     : `${confirmedCount} confirmed today`
@@ -438,7 +444,7 @@ export function OverviewView({
               icon="calendar"
               progress={
                 isServiceStaff
-                  ? commissionThisMonth > 0
+                  ? commissionThisMonth
                     ? 100
                     : 0
                   : canViewBusinessMetrics
@@ -523,7 +529,7 @@ export function OverviewView({
                     : 0
               }
             />
-          </div>
+          </MetricGrid>
 
           {/* Middle Section: Appointment statistics & Calendar */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
@@ -533,7 +539,7 @@ export function OverviewView({
                 <div className="flex items-center gap-2">
                   <Icon name="chart" className="size-5 text-glyph" />
                   <h3 className="text-sm font-semibold text-ink tracking-wide">
-                    Appointment Statistics
+                    Appointment statistics
                   </h3>
                 </div>
                 <div className="flex items-center gap-5 text-sm">
@@ -621,7 +627,7 @@ export function OverviewView({
                               x={lineLeft - 8}
                               y={y + 4}
                               textAnchor="end"
-                              className="fill-subtle text-[11px] font-medium"
+                              className="fill-subtle text-xs font-medium"
                             >
                               {tick}
                             </text>
@@ -728,7 +734,7 @@ export function OverviewView({
                               x={x}
                               y={lineHeight - 14}
                               textAnchor="middle"
-                              className={`text-[11px] font-medium ${isToday ? "fill-burnt" : "fill-subtle"}`}
+                              className={`text-xs font-medium ${isToday ? "fill-burnt" : "fill-subtle"}`}
                             >
                               {item.day}
                             </text>
@@ -737,7 +743,7 @@ export function OverviewView({
                                 x={x}
                                 y={lineHeight - 2}
                                 textAnchor="middle"
-                                className="fill-burnt text-[10px] font-semibold"
+                                className="fill-burnt text-xs font-semibold"
                               >
                                 Today
                               </text>
@@ -824,7 +830,7 @@ export function OverviewView({
                               height: `${item.booked > 0 ? (item.booked / maxVal) * 100 : 4}%`,
                             }}
                           >
-                            <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-subtle">
+                            <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-xs font-semibold text-subtle">
                               {item.booked}
                             </span>
                           </div>
@@ -834,13 +840,13 @@ export function OverviewView({
                               height: `${item.completed > 0 ? (item.completed / maxVal) * 100 : 4}%`,
                             }}
                           >
-                            <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-subtle">
+                            <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-xs font-semibold text-subtle">
                               {item.completed}
                             </span>
                           </div>
                         </div>
                         <span
-                          className={`text-[11px] font-medium sm:text-sm ${item.isToday ? "rounded-full bg-burnt px-2 text-on-burnt" : "text-muted"}`}
+                          className={`text-xs font-medium sm:text-sm ${item.isToday ? "rounded-full bg-burnt px-2 text-on-burnt" : "text-muted"}`}
                         >
                           {item.day}
                         </span>
@@ -956,9 +962,7 @@ export function OverviewView({
                         </div>
                       ))
                     ) : (
-                      <span className="text-sm text-subtle block">
-                        No activity scheduled for this date.
-                      </span>
+                      <EmptyState compact title="Nothing scheduled" description="No activity for this date." />
                     )}
                   </div>
                   <div className="border-t border-hairline pt-3 text-xs text-muted">
@@ -981,11 +985,11 @@ export function OverviewView({
                 <div className="flex items-center gap-2">
                   <Icon name="users" className="size-5 text-glyph" />
                   <h3 className="text-base font-semibold leading-6 text-ink">
-                    Today&apos;s Appointments
+                    Today&apos;s appointments
                   </h3>
                 </div>
                 <span className="inline-flex items-center rounded-md bg-mist px-2 py-1 text-xs font-semibold leading-[18px] text-ink">
-                  {appointments.length} appointments
+                  {appointments.length} {appointments.length === 1 ? "appointment" : "appointments"}
                 </span>
               </div>
 
@@ -1018,7 +1022,7 @@ export function OverviewView({
                         : "Filter"
                     }
                     onClick={() => setIsFilterOpen(!isFilterOpen)}
-                    className="h-11 rounded-lg border border-hairline bg-white px-3 text-sm font-semibold text-ink hover:bg-mist flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+                    className={buttonClasses({ variant: "outline", size: "dialog" })}
                   >
                     <Icon name="filter" className="size-3.5 text-glyph" />
                     <span className="relative">
@@ -1119,8 +1123,8 @@ export function OverviewView({
                   compact
                   title={
                     hasFilters
-                      ? "No appointments match your search."
-                      : "No appointments scheduled."
+                      ? "No appointments match your search"
+                      : "No appointments scheduled"
                   }
                   description={
                     hasFilters
@@ -1181,7 +1185,7 @@ export function OverviewView({
 
             {/* Desktop table (QA #1: Empty state row when 0 appointments) */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full min-w-[760px] table-fixed text-left text-sm">
+              <StackTable className="w-full min-w-[760px] table-fixed text-left text-sm">
                 <colgroup>
                   <col className="w-[12%]" />
                   <col className="w-[18%]" />
@@ -1193,26 +1197,26 @@ export function OverviewView({
                 </colgroup>
                 <thead className="bg-mist border-b border-hairline text-subtle font-semibold">
                   <tr>
-                    <th className="px-6 py-4 text-[11px] leading-4 uppercase tracking-wide">
+                    <th className="px-6 py-4 text-xs leading-4 uppercase tracking-wide">
                       Time
                     </th>
-                    <th className="px-6 py-4 text-[11px] leading-4 uppercase tracking-wide">
+                    <th className="px-6 py-4 text-xs leading-4 uppercase tracking-wide">
                       Customer
                     </th>
-                    <th className="px-6 py-4 text-[11px] leading-4 uppercase tracking-wide">
+                    <th className="px-6 py-4 text-xs leading-4 uppercase tracking-wide">
                       Service
                     </th>
-                    <th className="px-6 py-4 text-[11px] leading-4 uppercase tracking-wide">
+                    <th className="px-6 py-4 text-xs leading-4 uppercase tracking-wide">
                       Staff
                     </th>
-                    <th className="px-6 py-4 text-[11px] leading-4 uppercase tracking-wide">
+                    <th className="px-6 py-4 text-xs leading-4 uppercase tracking-wide">
                       Source
                     </th>
-                    <th className="py-4 pl-6 pr-2 text-[11px] leading-4 uppercase tracking-wide">
+                    <th className="py-4 pl-6 pr-2 text-xs leading-4 uppercase tracking-wide">
                       Status
                     </th>
                     {canManage && (
-                      <th className="px-2 py-4 text-center text-[11px] leading-4 uppercase tracking-wide">
+                      <th className="px-2 py-4 text-center text-xs leading-4 uppercase tracking-wide">
                         Action
                       </th>
                     )}
@@ -1226,8 +1230,8 @@ export function OverviewView({
                           compact
                           title={
                             hasFilters
-                              ? "No appointments match your search."
-                              : "No appointments scheduled."
+                              ? "No appointments match your search"
+                              : "No appointments scheduled"
                           }
                           description={
                             hasFilters
@@ -1286,20 +1290,20 @@ export function OverviewView({
                     ))
                   )}
                 </tbody>
-              </table>
+              </StackTable>
             </div>
 
             {/* Table Footer */}
             <div className="p-4 sm:p-6 border-t border-hairline flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
               <span>
-                Showing {filtered.length} of {appointments.length} appointments
+                Showing {filtered.length} of {appointments.length} {appointments.length === 1 ? "appointment" : "appointments"}{" "}
                 · All times in Asia/Manila (UTC+8)
               </span>
               <Link
                 href={`${basePath}/dashboard/appointments`}
-                className="text-burnt font-semibold hover:underline inline-flex items-center gap-1"
+                className="text-burnt font-semibold hover:underline inline-flex items-center gap-1 max-md:min-h-11"
               >
-                <span>View All Appointments</span>
+                <span>View all appointments</span>
                 <Icon name="arrow-right" weight="medium" className="size-3.5" />
               </Link>
             </div>

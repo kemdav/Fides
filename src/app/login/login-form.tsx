@@ -86,7 +86,7 @@ export function LoginForm({
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="email" className="text-sm font-semibold text-ink">
-                  Business Email
+                  Business email
                 </label>
                 <input
                   ref={emailRef}

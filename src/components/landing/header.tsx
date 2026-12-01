@@ -9,8 +9,8 @@ import { MobileMenu } from "./mobile-menu";
 import { landingLinks, navLinks } from "./links";
 
 const actions = [
-  { label: "Contact Us", href: landingLinks.contact, variant: "brand-outline" },
-  { label: "Get Started", href: landingLinks.getStarted, variant: "brand" },
+  { label: "Contact us", href: landingLinks.contact, variant: "brand-outline" },
+  { label: "Get started", href: landingLinks.getStarted, variant: "brand" },
 ] as const;
 
 export function Header() {

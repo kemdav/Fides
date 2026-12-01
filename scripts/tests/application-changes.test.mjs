@@ -1,0 +1,139 @@
+// database checks for "request changes" and resubmission.
+// local stack only: supabase db reset && npm run test:db
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { after, test } from "node:test";
+import { createClient } from "@supabase/supabase-js";
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const publishable = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+
+if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
+  throw new Error("test:db writes test data, so it only runs against a local Supabase stack.");
+}
+
+const options = { auth: { autoRefreshToken: false, persistSession: false } };
+const service = createClient(url, secret, options);
+const anon = createClient(url, publishable, options);
+const created = { users: [], applications: [] };
+
+// the activity log points at a real account
+const actor = await service.auth.admin.createUser({ email: `changes-admin-${randomUUID().slice(0, 8)}@example.test`, password: randomUUID(), email_confirm: true });
+assert.equal(actor.error, null);
+const ACTOR = actor.data.user.id;
+created.users.push(ACTOR);
+
+async function must(query) {
+  const { data, error } = await query;
+  assert.equal(error, null, error?.message);
+  return data;
+}
+
+async function application() {
+  const mark = randomUUID().slice(0, 8);
+  const email = `changes-${mark}@example.test`;
+  const { data, error } = await service.auth.admin.createUser({ email, password: randomUUID(), email_confirm: true });
+  assert.equal(error, null);
+  created.users.push(data.user.id);
+  const row = await must(
+    service
+      .from("account_applications")
+      .insert({
+        reference_code: `FID-CHG-${mark}`,
+        user_id: data.user.id,
+        full_name: "Changes Applicant",
+        email,
+        phone: "09170000000",
+        plan_code: "business",
+        terms_accepted_at: new Date().toISOString(),
+        consent_accepted_at: new Date().toISOString(),
+      })
+      .select("id")
+      .single()
+  );
+  created.applications.push(row.id);
+  return row.id;
+}
+
+const request = (id, hash, { documents = ["mayors_permit"], days = 7, client = service } = {}) =>
+  client.rpc("request_application_changes", {
+    p_application_id: id,
+    p_actor_id: ACTOR,
+    p_actor_name: "Changes Admin",
+    p_document_types: documents,
+    p_note: "please send a readable copy",
+    p_token_hash: hash,
+    p_expires_at: new Date(Date.now() + days * 86_400_000).toISOString(),
+  });
+
+const upload = (id, type = "mayors_permit") => [
+  { document_type: type, file_name: "permit.pdf", storage_path: `${id}/${type}-${randomUUID()}.pdf`, mime_type: "application/pdf", size_bytes: 100 },
+];
+
+const submit = (hash, documents, client = service) => client.rpc("submit_application_changes", { p_token_hash: hash, p_documents: documents });
+
+const statusOf = async (id) => (await must(service.from("account_applications").select("status").eq("id", id).single())).status;
+
+after(async () => {
+  await service.from("admin_activity_log").delete().in("application_id", created.applications);
+  await service.from("admin_activity_log").delete().eq("actor", "Changes Admin");
+  await service.from("rejected_accounts").delete().eq("rejected_by", "Changes Admin");
+  await service.from("account_applications").delete().in("id", created.applications);
+  for (const id of created.users) await service.auth.admin.deleteUser(id);
+});
+
+test("clients cannot read requests or call any of the functions", async () => {
+  const id = await application();
+  const hash = randomUUID();
+  assert.ok((await anon.from("application_change_requests").select("*")).error, "table readable");
+  assert.ok((await request(id, hash, { client: anon })).error, "request callable");
+  assert.ok((await submit(hash, upload(id), anon)).error, "submit callable");
+  assert.ok((await anon.rpc("renew_change_link", { p_application_id: id, p_token_hash: hash, p_expires_at: new Date().toISOString() })).error, "renew callable");
+});
+
+test("a request moves the application out of pending, and the upload brings it back once", async () => {
+  const id = await application();
+  const hash = randomUUID();
+  assert.equal((await request(id, hash)).error, null);
+  assert.equal(await statusOf(id), "changes_requested");
+  assert.equal((await request(id, randomUUID())).error?.message, "APPLICATION_NOT_PENDING");
+
+  assert.equal((await submit(hash, upload(id, "bir_registration"))).error?.message, "DOCUMENTS_MISMATCH");
+  assert.equal((await submit(hash, [])).error?.message, "DOCUMENTS_MISMATCH");
+  assert.equal(await statusOf(id), "changes_requested");
+
+  assert.equal((await submit(hash, upload(id))).error, null);
+  assert.equal(await statusOf(id), "pending");
+  const [row] = await must(service.from("account_applications").select("resubmitted_at").eq("id", id));
+  assert.ok(row.resubmitted_at);
+  const documents = await must(service.from("application_documents").select("document_type").eq("application_id", id));
+  assert.deepEqual(documents.map((document) => document.document_type), ["mayors_permit"]);
+
+  assert.equal((await submit(hash, upload(id))).error?.message, "LINK_INVALID", "the link works once");
+});
+
+test("an expired link is refused until it is renewed, and the old one stays dead", async () => {
+  const id = await application();
+  const expired = randomUUID();
+  assert.equal((await request(id, expired, { days: -1 })).error, null);
+  assert.equal((await submit(expired, upload(id))).error?.message, "LINK_INVALID");
+
+  const fresh = randomUUID();
+  const renewed = await must(
+    service.rpc("renew_change_link", { p_application_id: id, p_token_hash: fresh, p_expires_at: new Date(Date.now() + 86_400_000).toISOString() })
+  );
+  assert.equal(renewed, true);
+  assert.equal((await submit(expired, upload(id))).error?.message, "LINK_INVALID");
+  assert.equal((await submit(fresh, upload(id))).error, null);
+});
+
+test("an application waiting on its applicant can be rejected, which kills the link", async () => {
+  const id = await application();
+  const hash = randomUUID();
+  assert.equal((await request(id, hash)).error, null);
+  const rejected = await service.rpc("reject_application", { p_application_id: id, p_actor_id: ACTOR, p_actor_name: "Changes Admin", p_reason: "never answered the request" });
+  assert.equal(rejected.error, null);
+  assert.equal(await statusOf(id), "rejected");
+  assert.equal((await submit(hash, upload(id))).error?.message, "LINK_INVALID");
+});

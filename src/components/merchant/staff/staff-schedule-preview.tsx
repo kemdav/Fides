@@ -8,6 +8,7 @@ import { StatusPill } from "@/components/admin/primitives";
 import { Modal } from "@/components/ui/modal";
 import { addScheduleDays, scheduleWeekStart, type StaffSchedule, type StaffScheduleAppointment } from "@/lib/merchant/staff-schedule";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const views = ["Day", "Week", "List"] as const;
 const dayLabel = new Intl.DateTimeFormat("en-PH", { timeZone: "UTC", weekday: "short", day: "numeric" });
@@ -139,7 +140,7 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
                   <p className="font-semibold">Next appointment: {data.next.customer} · {time.format(new Date(data.next.start))}</p>
                   <p className="mt-1 text-xs text-muted">{[dateLabel.format(atDate(appointmentDate(data.next.start))), ...data.next.services, ...data.next.resources, statusLabel(data.next.status)].join(" · ")}</p>
                 </>
-              ) : <p className="text-muted">No upcoming assigned appointments.</p>}
+              ) : <EmptyState compact title="Nothing coming up" description="No upcoming assigned appointments." />}
             </div>
           )}
 
@@ -178,7 +179,7 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
                   </li>
                 ))}
               </ul>
-            ) : <p className="rounded-lg bg-mist p-5 text-sm text-muted">No assigned appointments this week.</p>
+            ) : <EmptyState compact title="A free week" description="No assigned appointments this week." />
           )}
           {data && view !== "List" && (
             <div className="max-h-[54dvh] overflow-auto rounded-md border border-hairline" tabIndex={0} role="region" aria-label={`${view} appointment calendar`}>
@@ -202,12 +203,12 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
                         const bookings = day.appointments.filter((booking) => Math.floor(startMinute(booking, day.date) / 60) === hour);
                         return (
                           <td key={day.date} className={cn("h-12 border-b border-l border-hairline p-1 align-top", !working && "bg-mist")}>
-                            {label && <span className="block px-1 text-[11px] text-muted">{label}</span>}
+                            {label && <span className="block px-1 text-xs text-muted">{label}</span>}
                             {bookings.map((booking) => (
                               <button key={booking.id} type="button" onClick={() => setSelected(booking)}
                                 className={cn("mb-1 block w-full rounded px-1.5 py-1 text-left hover:brightness-95", booking.status === "confirmed" ? "bg-wash" : booking.status === "pending_approval" ? "bg-warn-bg" : "bg-mist")}>
                                 <span className="block break-words font-semibold">{booking.customer}</span>
-                                <span className="text-[11px] text-muted">{time.format(new Date(booking.start))} · {statusLabel(booking.status)}</span>
+                                <span className="text-xs text-muted">{time.format(new Date(booking.start))} · {statusLabel(booking.status)}</span>
                               </button>
                             ))}
                           </td>

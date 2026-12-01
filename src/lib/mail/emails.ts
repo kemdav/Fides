@@ -475,6 +475,37 @@ export function registerUrl(): string {
   return `${publicEnv.siteUrl.replace(/\/$/, "")}/register`;
 }
 
+export async function sendChangesRequestedEmail(input: {
+  to: string;
+  ownerName: string;
+  businessName: string;
+  documents: string[];
+  note: string | null;
+  url: string;
+  days: number;
+  referenceCode: string;
+}) {
+  return sendMail({
+    to: input.to,
+    allowTestRecipientRedirect: false,
+    ...renderActionEmail({
+      name: input.ownerName,
+      header: "fides-wordmark",
+      label: "Account application",
+      subject: "Your Fides application needs updated documents",
+      heading: "Updated documents needed",
+      preheader: "Upload the requested documents to continue your application.",
+      body: [
+        `We reviewed the application for ${input.businessName} and need these documents again: ${input.documents.join(", ")}.`,
+        ...(input.note ? [`Message from our team: ${input.note}`] : []),
+      ],
+      action: { label: "Upload documents", url: input.url },
+      note: `This private link works once and expires in ${input.days} days. Do not forward it. Application reference: ${input.referenceCode}`,
+      closing: "Thank you for choosing Fides.",
+    }),
+  });
+}
+
 /** Sent when the administrator rejects the application. */
 export async function sendRejectionEmail(input: {
   to: string;
@@ -572,6 +603,36 @@ export async function sendBillingReminderEmail(input: {
       body: [`The ${input.planName} subscription for ${input.businessName} renews on ${input.billingDate} at ${formatPeso(input.planPrice)} per month.`],
       action: { label: "Log in to Fides", url: loginUrl() },
       steps: [{ text: "Sign in to view your Fides account." }],
+      closing: "If you have any questions about your subscription, reply to this email.",
+    }),
+  });
+}
+
+export async function sendPlanPriceEmail(input: {
+  to: string;
+  ownerName: string;
+  businessName: string;
+  planName: string;
+  oldPrice: string;
+  newPrice: string;
+  /** the date of the next invoice, when known */
+  from: string | null;
+}) {
+  const start = input.from ? `your next invoice on ${input.from}` : "your next invoice";
+  return sendMail({
+    to: input.to,
+    ...renderActionEmail({
+      name: input.ownerName,
+      label: "Subscription billing",
+      subject: `The ${input.planName} plan price is changing`,
+      heading: "Your plan price is changing",
+      preheader: `${input.planName} will be ${input.newPrice} per month from ${start}.`,
+      body: [
+        `The ${input.planName} plan for ${input.businessName} changes from ${input.oldPrice} to ${input.newPrice} per month.`,
+        `The new price starts with ${start}. Invoices already issued stay as they are.`,
+      ],
+      action: { label: "Log in to Fides", url: loginUrl() },
+      steps: [{ text: "Sign in to view your plan or switch to another one." }],
       closing: "If you have any questions about your subscription, reply to this email.",
     }),
   });

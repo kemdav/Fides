@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { FIELD_CLASS, TEXTAREA_CLASS, websiteAddress, type StepFields } from "./setup-data";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export function StepSearchSharing({ data, onChange }: StepFields) {
   return (
@@ -13,7 +14,7 @@ export function StepSearchSharing({ data, onChange }: StepFields) {
         <span>Meta description</span>
         <textarea value={data.metaDescription} maxLength={300} rows={3} placeholder="Describe your business and what customers can book." className={TEXTAREA_CLASS} onChange={(event) => onChange({ metaDescription: event.target.value })} />
       </label>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" role="switch" className="size-4 accent-burnt" checked={data.allowIndexing} onChange={(event) => onChange({ allowIndexing: event.target.checked })} /> Allow search engines to index your website</label>
+      <Checkbox label="Allow search engines to index your website" checked={data.allowIndexing} onChange={(allowIndexing) => onChange({ allowIndexing })} />
       <div className="space-y-3 border-t border-hairline pt-4">
         <h2 className="text-base font-semibold leading-6 text-ink">Social sharing</h2>
         <label className="block space-y-1.5 text-sm font-semibold">

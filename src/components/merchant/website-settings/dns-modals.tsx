@@ -5,6 +5,7 @@ import { PLATFORM_IP, PLATFORM_DOMAIN } from "@/lib/tenant/constants";
 import { checkCustomDomainDnsAction } from "@/app/actions/website-settings";
 import { Modal } from "@/components/ui/modal";
 import { Icon } from "@/components/admin/icon";
+import { buttonClasses } from "@/components/ui/button";
 
 interface ConnectDomainModalProps {
   isOpen: boolean;
@@ -112,7 +113,7 @@ export function ConnectDomainModal({
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-subtle font-medium">Host / Name</span>
+                  <span className="text-subtle font-medium">Host / name</span>
                   <div className="mt-1 flex items-center justify-between bg-white border border-hairline rounded-lg px-3 py-2 font-mono text-ink">
                     <span>@</span>
                     <button
@@ -176,7 +177,7 @@ export function ConnectDomainModal({
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-subtle font-medium">Host / Name</span>
+                  <span className="text-subtle font-medium">Host / name</span>
                   <div className="mt-1 flex items-center justify-between bg-white border border-hairline rounded-lg px-3 py-2 font-mono text-ink">
                     <span>www</span>
                     <button
@@ -233,7 +234,7 @@ export function ConnectDomainModal({
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-subtle font-medium">Host / Name</span>
+                  <span className="text-subtle font-medium">Host / name</span>
                   <div className="mt-1 flex items-center justify-between bg-white border border-hairline rounded-lg px-3 py-2 font-mono text-ink">
                     <span>@</span>
                     <button
@@ -301,10 +302,10 @@ export function ConnectDomainModal({
                 )}
                 <span>
                   {checkResult.status === "active"
-                    ? "Domain Verified & Active"
+                    ? "Domain verified & active"
                     : checkResult.status === "pending_dns"
-                      ? "Pending DNS Setup"
-                      : "DNS Check Error"}
+                      ? "Pending DNS setup"
+                      : "DNS check error"}
                 </span>
               </div>
               <p className="leading-relaxed opacity-90">
@@ -339,7 +340,7 @@ export function ConnectDomainModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-body bg-white border border-line hover:bg-mist rounded-lg shadow-2xs transition"
+              className={buttonClasses({ variant: "outline", size: "md" })}
             >
               Close
             </button>
@@ -347,12 +348,12 @@ export function ConnectDomainModal({
               type="button"
               disabled={isChecking}
               onClick={handleCheckDnsStatus}
-              className="px-4 py-2 text-sm font-medium text-on-burnt bg-burnt hover:bg-burnt-dark disabled:opacity-60 rounded-lg shadow-xs transition flex items-center gap-1.5"
+              className={buttonClasses({ variant: "brand", size: "md" })}
             >
               {isChecking ? (
                 <>
                   <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Checking DNS...</span>
+                  <span>Checking DNS…</span>
                 </>
               ) : (
                 <span>Check DNS status</span>
@@ -396,7 +397,7 @@ export function WaitingDnsModal({ isOpen, onClose }: WaitingDnsModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-body bg-white border border-line hover:bg-mist rounded-xl shadow-2xs transition"
+            className={buttonClasses({ variant: "outline", size: "xs" })}
           >
             Close
           </button>

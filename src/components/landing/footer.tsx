@@ -8,7 +8,7 @@ import { Icon } from "@/components/admin/icon";
 
 const columns = [
   {
-    title: "Quick Links",
+    title: "Quick links",
     links: [
       { label: "Home", href: landingLinks.home },
       { label: "About", href: landingLinks.about },
@@ -17,16 +17,16 @@ const columns = [
     ],
   },
   {
-    title: "Get Started",
+    title: "Get started",
     links: [
-      { label: "Create an Account", href: landingLinks.signup },
+      { label: "Create an account", href: landingLinks.signup },
     ],
   },
   {
     title: "Support",
     links: [
-      { label: "Contact Us", href: landingLinks.contact },
-      { label: "Help & Support", href: landingLinks.help },
+      { label: "Contact us", href: landingLinks.contact },
+      { label: "Help & support", href: landingLinks.help },
     ],
   },
 ];

@@ -99,7 +99,7 @@ function ShiftFields({ member, staff, onChangeStaff, onSave, onClose }: {
           ))}
         </div>
       </fieldset>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {([
           ["start", "Shift starts"], ["end", "Shift ends"], ["breakStart", "Break starts"], ["breakEnd", "Break ends"],
         ] as const).map(([key, label]) => (

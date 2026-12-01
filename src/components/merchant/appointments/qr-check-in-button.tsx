@@ -145,7 +145,7 @@ export function QrCheckInButton({
         }}
       >
         <Icon name="qr-code" className="size-5" />
-        QR Check In
+        QR check in
         {queuedCount > 0 && (
           <span className="ml-1 inline-flex size-5 items-center justify-center rounded-full bg-warn-bg text-xs font-bold text-body">
             {queuedCount}
@@ -187,7 +187,7 @@ export function QrCheckInButton({
                 id={titleId}
                 className="font-display text-[26px] leading-[34px] text-ink"
               >
-                QR Check In
+                QR check in
               </h2>
               {step === "code" && (
                 <p className="mt-1 text-xs text-muted">
@@ -236,7 +236,7 @@ export function QrCheckInButton({
                   role="status"
                   className="rounded-lg bg-success/10 p-3 text-sm text-ink"
                 >
-                  QR code scanned. Click {online ? "Verify Code" : "Queue Check In"} to continue.
+                  QR code scanned. Click {online ? "Verify code" : "Queue check in"} to continue.
                 </p>
               )}
               {cameraMode === "scanning" && online && (
@@ -272,7 +272,7 @@ export function QrCheckInButton({
                   disabled={pending}
                 />
                 <p id={hintId} className="text-sm text-muted">
-                  You can find the full code in Appointment Details.
+                  You can find the full code in Appointment details.
                 </p>
               </div>
               <div className="flex justify-end">
@@ -282,7 +282,7 @@ export function QrCheckInButton({
                   size="form"
                   disabled={pending || !code.trim()}
                 >
-                  {online ? "Verify Code" : "Queue Check In"}
+                  {online ? "Verify code" : "Queue check in"}
                 </Button>
               </div>
             </form>

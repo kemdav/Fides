@@ -64,6 +64,8 @@ export function DatePicker({
   compact?: boolean;
   disabled?: boolean;
   className?: string;
+  /** Accepted for parity with SelectField: this picker always floats. */
+  floating?: boolean;
 }) {
   const now = new Date();
   const today: Parts = { y: now.getFullYear(), m: now.getMonth(), d: now.getDate() };
