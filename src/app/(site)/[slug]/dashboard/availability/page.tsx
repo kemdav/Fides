@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AvailabilityView } from "@/components/merchant/availability/availability-view";
-import { availabilityParamsSchema, loadAvailabilityMetrics } from "@/features/availability";
+import { availabilityParamsSchema, loadAvailabilityMetrics, loadSchedule, resolveScheduleWeek, scheduleFilterSchema } from "@/features/availability";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { getTenantBySlug } from "@/lib/supabase/queries";
@@ -11,8 +11,10 @@ export const metadata: Metadata = { title: "Availability & resources" };
 
 export default async function AvailabilityPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ week?: string | string[] }>;
 }): Promise<React.JSX.Element> {
   const parsed = availabilityParamsSchema.safeParse(await params);
   if (!parsed.success) notFound();
@@ -28,7 +30,12 @@ export default async function AvailabilityPage({
   const role = workspaceRoleFromLabel(access?.role);
   if (!access || !canManageBookings(role)) notFound();
 
-  const metrics = await loadAvailabilityMetrics(supabase, access, tenant);
+  const filter = scheduleFilterSchema.parse(await searchParams);
+  const scheduleWeek = resolveScheduleWeek(filter);
+  const [metrics, schedule] = await Promise.all([
+    loadAvailabilityMetrics(supabase, access, tenant),
+    loadSchedule(supabase, access, scheduleWeek, tenant),
+  ]);
   const fullName: unknown = user.user_metadata.full_name;
   return (
     <AvailabilityView
@@ -38,6 +45,8 @@ export default async function AvailabilityPage({
       userName={typeof fullName === "string" ? fullName : user.email?.split("@")[0]}
       userRole={role}
       metrics={metrics.ok ? metrics.value : null}
+      scheduleWeek={scheduleWeek}
+      schedule={schedule}
     />
   );
 }

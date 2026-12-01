@@ -124,7 +124,7 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | F12 | The BIR books are internal summaries, not an accredited format. References are payment references (no official receipt or invoice numbering), refunded and voided payments are left out rather than shown as reversals, discounts are not itemised, and the Sales Journal splits VAT at the current rate. Have an accountant confirm the layout before relying on it for filing. | `features/reports`, `report_ledger` | P1 | L |
 | F13 | The new booking form's "Required resource" and "Optional add-ons" are fixed lists keyed to demo service names, and neither choice is saved. | `components/merchant/new-appointment-modal.tsx` | P2 | M |
 | F14 | The appointments list shows phone bookings as "Online" (reports count them as phone). | `lib/date-utils.ts` `mapDbSourceToUi` | P3 | S |
-| F15 | Availability KPI cards use tenant data. The schedule, calendar, resource and closure lists, and editors still use demo data or local state. Persist edits and load these sections from the tenant's availability records. | `components/merchant/availability` | P2 | M |
+| F15 | Availability KPI cards and the weekly staff shift table use tenant data. The calendar, resource and closure lists, and editors still use demo data or local state. Wire those views and editors to tenant availability records, then expose editing on live table rows. | `components/merchant/availability` | P2 | M |
 
 ## 7. Documentation and process
 

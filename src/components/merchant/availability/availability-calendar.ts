@@ -71,26 +71,6 @@ function appliesToStaff(block: TimeBlock, staffId: string): boolean {
   return block.target === staffId || block.target === allTargets;
 }
 
-export function scheduleCell(
-  day: ManilaWeekDay, member: StaffSchedule, blocks: TimeBlock[],
-): { label: string; note?: string; tone: "neutral" | "warning" | "shift" } {
-  const shift = member.shifts[day.day];
-  const dayBlocks = forDate(day.dateKey, blocks);
-  const closure = dayBlocks.find(({ block, start, end }) => isBusinessClosure(block) && (block.allDay || (shift && start <= shift.start && end >= shift.end)));
-  if (closure) {
-    return { label: "Closed", note: closure.block.reason, tone: "neutral" };
-  }
-  if (day.day === closingDay.value) return { label: "Closed", tone: "neutral" };
-  if (!shift) return { label: "Off", tone: "neutral" };
-  const related = dayBlocks.filter(({ block, start, end }) => appliesToStaff(block, member.id) && intersects(shift, { start, end }));
-  const absence = related.find(({ block, start, end }) => block.kind === "leave" && start <= shift.start && end >= shift.end);
-  if (absence) return { label: "On leave", note: absence.block.reason, tone: "warning" };
-  const note = related.some(({ block }) => isBusinessClosure(block)) ? "Partial closure"
-    : related.some(({ block }) => block.kind === "leave") ? "Time off"
-    : related.some(({ block }) => block.kind === "break") ? "Temporary break" : undefined;
-  return { label: `${shift.start}–${shift.end}`, note, tone: "shift" };
-}
-
 export type CoveragePart = TimeRange & {
   member: StaffSchedule;
   kind: "coverage" | "lunch" | "break" | "leave" | "resource";

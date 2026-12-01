@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import type { AvailabilityMetrics } from "@/features/availability";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import type { AvailabilityMetrics, ScheduleView } from "@/features/availability";
 import { Icon } from "@/components/admin/icon";
 import { MetricCard } from "@/components/admin/metric-card";
 import {
@@ -14,6 +15,8 @@ import { SuccessFeedbackModal } from "@/components/merchant/services/confirmatio
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/select-field";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
+import type { ManilaWeekDay } from "@/lib/date-utils";
+import type { ActionResult } from "@/lib/result";
 import type { WorkspaceRole } from "@/lib/merchant/workspace-roles";
 import {
   getWeek,
@@ -78,13 +81,19 @@ export function AvailabilityView({
   userName,
   userRole,
   metrics,
+  scheduleWeek,
+  schedule,
 }: {
   basePath: string;
   businessName: string;
   userName?: string;
   userRole: WorkspaceRole;
   metrics: AvailabilityMetrics | null;
+  scheduleWeek: ManilaWeekDay[];
+  schedule: ActionResult<ScheduleView>;
 }): React.JSX.Element {
+  const router = useRouter();
+  const [weekPending, startWeekTransition] = useTransition();
   const [mode, setMode] = useState<Mode>("table");
   const [monday, setMonday] = useState(defaultWeek);
   const [staff, setStaff] = useState(initialStaff);
@@ -92,6 +101,7 @@ export function AvailabilityView({
   const [blocks, setBlocks] = useState(initialBlocks);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const week = getWeek(monday);
+  const tableMonday = scheduleWeek.at(0)?.dateKey ?? defaultWeek;
   const activeResources = resources.filter(({ archived }) => !archived);
   const sortedBlocks = blocks.toSorted(
     (a, b) =>
@@ -224,10 +234,16 @@ export function AvailabilityView({
                       id="availability-week"
                       compact
                       className="min-w-0 flex-1 sm:w-44 sm:flex-none"
-                      value={monday}
-                      onChange={setMonday}
+                      value={tableMonday}
+                      disabled={weekPending}
+                      onChange={(value) => {
+                        if (value === tableMonday) return;
+                        startWeekTransition(() => {
+                          router.push(`${basePath}/dashboard/availability?${new URLSearchParams({ week: value })}`, { scroll: false });
+                        });
+                      }}
                       options={[-3, -2, -1, 0, 1, 2, 3].map((offset) => {
-                        const value = moveWeek(monday, offset);
+                        const value = moveWeek(tableMonday, offset);
                         return {
                           value,
                           label: weekLabel(getWeek(value), true),
@@ -265,15 +281,11 @@ export function AvailabilityView({
             </div>
 
             {mode === "table" ? (
-              <ScheduleTable
-                week={week}
-                staff={staff}
-                blocks={blocks}
-                onEditShift={(staffId) => setDialog({ type: "shift", staffId })}
-                onAddTimeOff={(staffId) =>
-                  setDialog({ type: "time-off", staffId })
-                }
-              />
+              <div aria-busy={weekPending}>
+                {schedule.ok
+                  ? <ScheduleTable week={scheduleWeek} staff={schedule.value.staff} />
+                  : <p role="alert" className="p-4 text-sm text-danger sm:p-6">{schedule.error}</p>}
+              </div>
             ) : (
               <WeeklyCalendar
                 week={week}
@@ -284,8 +296,9 @@ export function AvailabilityView({
             )}
 
             <p className="border-t border-hairline px-4 py-3 text-xs leading-5 text-muted sm:px-6">
-              {MANILA_TIMEZONE} (UTC+8) · Lunch: {lunch.start}–{lunch.end} ·
-              Dated leave and closures override recurring shifts.
+              {MANILA_TIMEZONE} (UTC+8) · {mode === "table"
+                ? "Approved leave and closures override scheduled shifts."
+                : `Lunch: ${lunch.start}–${lunch.end} · Dated leave and closures override recurring shifts.`}
             </p>
           </Surface>
 
