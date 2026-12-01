@@ -13,16 +13,32 @@ type ManagementRows = {
   closures: Pick<Tables<"business_closures">, "id" | "starts_at" | "ends_at" | "reason">[];
 };
 
+const MANAGEMENT_BATCH_SIZE = 500;
+
+async function readManagementRows<T>(
+  read: (first: number, last: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[] | null> {
+  const rows: T[] = [];
+  for (let first = 0; ; first += MANAGEMENT_BATCH_SIZE) {
+    const { data, error } = await read(first, first + MANAGEMENT_BATCH_SIZE - 1);
+    if (error || !data) return null;
+    rows.push(...data);
+    if (data.length < MANAGEMENT_BATCH_SIZE) return rows;
+  }
+}
+
 export async function readManagement(supabase: Supabase, tenantId: string): Promise<ManagementRows | null> {
   const [resources, services, closures] = await Promise.all([
-    supabase.from("resources").select("id, name, type, capacity, active, service_resources(service_id)")
-      .eq("tenant_id", tenantId).order("active", { ascending: false }).order("name").order("id"),
-    supabase.from("services").select("id, name").eq("tenant_id", tenantId).order("name").order("id"),
-    supabase.from("business_closures").select("id, starts_at, ends_at, reason")
-      .eq("tenant_id", tenantId).order("starts_at").order("id"),
+    readManagementRows((first, last) => supabase.from("resources")
+      .select("id, name, type, capacity, active, service_resources(service_id)")
+      .eq("tenant_id", tenantId).order("active", { ascending: false }).order("name").order("id").range(first, last)),
+    readManagementRows((first, last) => supabase.from("services").select("id, name")
+      .eq("tenant_id", tenantId).order("name").order("id").range(first, last)),
+    readManagementRows((first, last) => supabase.from("business_closures").select("id, starts_at, ends_at, reason")
+      .eq("tenant_id", tenantId).order("starts_at").order("id").range(first, last)),
   ]);
-  if (resources.error || services.error || closures.error) return null;
-  return { resources: resources.data, services: services.data, closures: closures.data };
+  if (!resources || !services || !closures) return null;
+  return { resources, services, closures };
 }
 
 export async function writeResource(

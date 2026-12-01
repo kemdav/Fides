@@ -36,15 +36,9 @@ export const resourceTypes = [
 
 export type Resource = SharedResource;
 
-const blockTypes = [
-  { value: "leave", label: "Staff leave" }, { value: "break", label: "Temporary break" },
-  { value: "holiday", label: "Business holiday" }, { value: "closure", label: "Business closure" },
-  { value: "resource", label: "Resource closure" },
-] as const;
-
 export type TimeBlock = {
   id: string;
-  kind: (typeof blockTypes)[number]["value"];
+  kind: "leave" | "break" | "holiday" | "closure" | "resource";
   target: string;
   startDate: string;
   endDate: string;
@@ -72,4 +66,3 @@ export const initialStaff: StaffSchedule[] = [
   { id: "lia", name: "Lia Ramos", serviceId: "massage", shifts: { Tue: lateShift, Wed: lateShift, Thu: shortShift, Fri: lateShift, Sat: weekendShift } },
   { id: "chloe", name: "Chloe Lim", serviceId: "facial", shifts: { Mon: shortShift, Tue: standardShift, Wed: earlyShift, Thu: shortShift, Fri: shortShift, Sat: weekendShift } },
 ];
-
