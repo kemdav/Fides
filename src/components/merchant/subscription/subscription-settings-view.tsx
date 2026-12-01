@@ -1,5 +1,9 @@
 "use client";
 
+import { invoicePageAction } from "@/app/actions/subscription";
+import { Pager } from "@/components/ui/pager";
+import { useServerPage } from "@/components/ui/use-server-page";
+
 import * as React from "react";
 import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -29,13 +33,13 @@ import {
   formatLastSaved,
   formatLongDate,
   formatMonthDay,
-  formatPeriodNoYear,
   formatPeriodRange,
   formatPhp,
   formatShortDate,
   getNextCycleBounds,
 } from "./formatters";
 import { CancelFinalConfirmModal, OutcomeModal } from "./modal-shell";
+import { SuspendedNotice } from "@/components/merchant/suspended-gate";
 import {
   CancelSubscriptionModal,
   ChangePlanModal,
@@ -51,13 +55,16 @@ import {
   SubmitPaymentDetailsModal,
   SubscriptionInvoiceModal,
 } from "./billing-modals";
+import { EmptyState } from "@/components/ui/empty-state";
+import { buttonClasses } from "@/components/ui/button";
+import { StackTable } from "@/components/ui/stack-table";
+import { PhoneCollapse } from "@/components/ui/phone-collapse";
 
 interface SubscriptionSettingsViewProps {
   initialData: SubscriptionWorkspaceData;
   basePath: string;
 }
 
-const INVOICES_PER_PAGE = 5;
 
 const cardClass =
   "rounded-[14px] bg-white p-6 shadow-[0_2px_12px_rgba(36,50,66,0.04)] sm:p-7";
@@ -178,15 +185,13 @@ export function SubscriptionSettingsView({
     tiers,
     usage,
     billingProfile,
-    invoices,
+    latestInvoice,
+    latestUnpaidInvoice,
     canEdit,
     timezone,
   } = data;
 
-  const currentTier =
-    tiers.find((t) => t.code === subscription.tierCode) ?? tiers[0];
-  const basicTier = tiers.find((t) => t.code === "basic");
-  const enterpriseTier = tiers.find((t) => t.code === "enterprise");
+  const currentTier = tiers.find((t) => t.code === subscription.tierCode);
 
   // Modal state
   const [compareOpen, setCompareOpen] = React.useState(false);
@@ -234,6 +239,14 @@ export function SubscriptionSettingsView({
   const [submitting, setSubmitting] = React.useState(false);
   const [modalError, setModalError] = React.useState<string | null>(null);
   const [invoicePage, setInvoicePage] = React.useState(1);
+  const {
+    data: invoiceList,
+    loading: invoicesLoading,
+    error: invoicesError,
+  } = useServerPage(initialData.invoicePage, { tenantId: data.tenantId, page: invoicePage }, invoicePageAction, {
+    revision: initialData,
+  });
+  const invoices = invoiceList.rows;
 
   // Derived dates & labels
   const { nextStartIso, nextEndIso } = getNextCycleBounds(
@@ -241,11 +254,6 @@ export function SubscriptionSettingsView({
     timezone,
   );
   const currentPeriodLabel = formatPeriodRange(
-    subscription.currentPeriodStart,
-    subscription.currentPeriodEnd,
-    timezone,
-  );
-  const currentPeriodNoYear = formatPeriodNoYear(
     subscription.currentPeriodStart,
     subscription.currentPeriodEnd,
     timezone,
@@ -282,44 +290,26 @@ export function SubscriptionSettingsView({
   );
 
   // Usage bar calculations
-  const staffLimit = currentTier?.limits.staffAccounts ?? 15;
-  const branchLimit = currentTier?.limits.branches ?? 1;
-  const apptLimit = currentTier?.limits.appointmentsPerMonth ?? 1000;
+  // null means unlimited
+  const staffLimit = currentTier?.limits.staffAccounts ?? null;
+  const branchLimit = currentTier?.limits.branches ?? null;
+  const apptLimit = currentTier?.limits.appointmentsPerMonth ?? null;
 
-  const staffPct = Math.min(
-    100,
-    Math.round((usage.totalStaffSeatsUsed / staffLimit) * 100),
-  );
-  const branchPct = Math.min(
-    100,
-    Math.round((usage.branchesCount / branchLimit) * 100),
-  );
-  const apptPct = Math.min(
-    100,
-    Math.round((usage.appointmentsThisPeriod / apptLimit) * 100),
-  );
-  const branchAtLimit = usage.branchesCount >= branchLimit;
+  const percentOf = (used: number, limit: number | null) => (limit ? Math.min(100, Math.round((used / limit) * 100)) : 0);
+  const staffPct = percentOf(usage.totalStaffSeatsUsed, staffLimit);
+  const branchPct = percentOf(usage.branchesCount, branchLimit);
+  const apptPct = percentOf(usage.appointmentsThisPeriod, apptLimit);
+  const branchAtLimit = branchLimit !== null && usage.branchesCount >= branchLimit;
+  const offered = tiers.filter((t) => t.active && t.code !== subscription.tierCode);
+  // offered plans are listed cheapest first
+  const branchUpgrade = offered.find((t) => branchLimit !== null && (t.limits.branches === null || t.limits.branches > branchLimit));
+  const lowerTier = offered.find((t) => currentTier !== undefined && t.priceCents < currentTier.priceCents);
+  const atAppointmentLimit = apptLimit !== null && usage.appointmentsThisPeriod >= apptLimit;
 
   // Included features for current tier
   const includedFeatures = FEATURE_CATALOG.filter(
     (item) => currentTier?.features[item.key],
   );
-
-  // Invoices pagination
-  const totalPages = Math.max(
-    1,
-    Math.ceil(invoices.length / INVOICES_PER_PAGE),
-  );
-  const safePage = Math.min(invoicePage, totalPages);
-  const pagedInvoices = invoices.slice(
-    (safePage - 1) * INVOICES_PER_PAGE,
-    safePage * INVOICES_PER_PAGE,
-  );
-  const latestInvoice = invoices[0] ?? null;
-  const latestUnpaidInvoice =
-    invoices.find(
-      (inv) => inv.status === "overdue" || inv.status === "unpaid",
-    ) ?? latestInvoice;
 
   // Action handlers
   const handleOpenChangePlan = () => {
@@ -626,7 +616,7 @@ export function SubscriptionSettingsView({
         : "bg-wash text-success";
 
   return (
-    <div className="flex min-h-dvh flex-col bg-powder lg:flex-row">
+    <div className="flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden">
       <MerchantSidebar
         businessName={data.businessName}
         userName={data.userName}
@@ -635,8 +625,10 @@ export function SubscriptionSettingsView({
         basePath={basePath}
       />
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 lg:h-dvh lg:overflow-y-auto">
         <PageContent>
+          <SuspendedNotice />
+
           {/* Page Header */}
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
@@ -669,9 +661,9 @@ export function SubscriptionSettingsView({
                 type="button"
                 onClick={handleKeepMyPlan}
                 disabled={submitting}
-                className="inline-flex h-9 items-center justify-center rounded-[7px] bg-burnt px-4 text-[12.5px] font-semibold text-on-burnt transition-colors hover:bg-burnt-dark disabled:opacity-50"
+                className={buttonClasses({ variant: "brand", size: "xs" })}
               >
-                Keep my Plan
+                Keep my plan
               </button>
             </div>
           ) : isEnded ? (
@@ -683,7 +675,7 @@ export function SubscriptionSettingsView({
               <button
                 type="button"
                 onClick={() => setReactivateOpen(true)}
-                className="inline-flex h-9 items-center justify-center rounded-[7px] bg-burnt px-4 text-[12.5px] font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+                className={buttonClasses({ variant: "brand", size: "xs" })}
               >
                 Reactivate subscription
               </button>
@@ -698,7 +690,7 @@ export function SubscriptionSettingsView({
                 <button
                   type="button"
                   onClick={() => setViewingInvoice(latestUnpaidInvoice)}
-                  className="inline-flex h-9 items-center justify-center rounded-[7px] bg-burnt px-4 text-[12.5px] font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+                  className={buttonClasses({ variant: "brand", size: "xs" })}
                 >
                   View overdue invoice
                 </button>
@@ -715,7 +707,7 @@ export function SubscriptionSettingsView({
                 <button
                   type="button"
                   onClick={() => setConvertTrialOpen(true)}
-                  className="inline-flex h-9 items-center justify-center rounded-[7px] bg-burnt px-4 text-[12.5px] font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+                  className={buttonClasses({ variant: "brand", size: "xs" })}
                 >
                   Convert trial to paid
                 </button>
@@ -775,7 +767,7 @@ export function SubscriptionSettingsView({
                 {/* Staff accounts */}
                 <div>
                   <p className="text-[13px] font-medium text-ink">
-                    Staff accounts · {usage.totalStaffSeatsUsed} of {staffLimit}
+                    Staff accounts · {usage.totalStaffSeatsUsed} of {staffLimit ?? "unlimited"}
                   </p>
                   <div className="mt-2 h-[6px] w-full overflow-hidden rounded-full bg-hairline">
                     <div
@@ -797,7 +789,7 @@ export function SubscriptionSettingsView({
                 {/* Branches */}
                 <div>
                   <p className="text-[13px] font-medium text-ink">
-                    Branches · {usage.branchesCount} of {branchLimit}
+                    Branches · {usage.branchesCount} of {branchLimit ?? "unlimited"}
                   </p>
                   <div className="mt-2 h-[6px] w-full overflow-hidden rounded-full bg-hairline">
                     <div
@@ -810,19 +802,21 @@ export function SubscriptionSettingsView({
                   </div>
                   <p className="mt-2 text-[12px] leading-[17px] text-muted">
                     {branchAtLimit
-                      ? subscription.tierCode === "enterprise"
-                        ? "At plan branch limit."
-                        : "At limit · Upgrade to Enterprise to add another branch."
-                      : `${branchLimit - usage.branchesCount} branch ${branchLimit - usage.branchesCount === 1 ? "slot" : "slots"} available.`}
+                      ? branchUpgrade
+                        ? `At limit · Upgrade to ${branchUpgrade.name} to add another branch.`
+                        : "At plan branch limit."
+                      : branchLimit === null
+                        ? "No branch limit."
+                        : `${branchLimit - usage.branchesCount} branch ${branchLimit - usage.branchesCount === 1 ? "slot" : "slots"} available.`}
                   </p>
                 </div>
 
                 {/* Appointments */}
                 <div>
                   <p className="text-[13px] font-medium text-ink">
-                    Appointments this period ·{" "}
+                    Appointments this month ·{" "}
                     {usage.appointmentsThisPeriod.toLocaleString()} of{" "}
-                    {apptLimit.toLocaleString()}
+                    {apptLimit?.toLocaleString() ?? "unlimited"}
                   </p>
                   <div className="mt-2 h-[6px] w-full overflow-hidden rounded-full bg-hairline">
                     <div
@@ -831,20 +825,20 @@ export function SubscriptionSettingsView({
                     />
                   </div>
                   <p className="mt-2 text-[12px] leading-[17px] text-muted">
-                    {isCancelling || isEnded
-                      ? "Last billing period usage · New usage starts after a paid plan is active."
-                      : `${currentPeriodNoYear} · Resets ${nextResetDateLabel} at 00:00 (${timezone}).`}
+                    {atAppointmentLimit
+                      ? "Limit reached. Online booking is paused until next month; you can still add phone bookings and walk-ins."
+                      : "Counts bookings dated this month. Cancelled ones are left out."}
                   </p>
                 </div>
               </div>
 
               {canEdit && (
                 <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
-                  {branchAtLimit && subscription.tierCode !== "enterprise" && (
+                  {branchAtLimit && branchUpgrade && (
                     <button
                       type="button"
                       onClick={() => setWhyBranchOpen(true)}
-                      className="inline-flex h-[44px] min-w-[186px] items-center justify-center rounded-[8px] border border-line bg-white px-5 text-[13px] font-medium text-ink transition-colors hover:bg-mist"
+                      className={buttonClasses({ variant: "outline", size: "dialog", className: "min-w-[186px]" })}
                     >
                       Why can&apos;t I add a branch?
                     </button>
@@ -853,7 +847,7 @@ export function SubscriptionSettingsView({
                     <button
                       type="button"
                       onClick={() => setReactivateOpen(true)}
-                      className="inline-flex h-[44px] min-w-[164px] items-center justify-center rounded-[8px] bg-burnt px-6 text-[13px] font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+                      className={buttonClasses({ variant: "brand", size: "dialog", className: "min-w-[164px]" })}
                     >
                       Reactivate subscription
                     </button>
@@ -861,7 +855,7 @@ export function SubscriptionSettingsView({
                     <button
                       type="button"
                       onClick={handleOpenChangePlan}
-                      className="inline-flex h-[44px] min-w-[136px] items-center justify-center rounded-[8px] bg-burnt px-6 text-[13px] font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+                      className={buttonClasses({ variant: "brand", size: "dialog", className: "min-w-[136px]" })}
                     >
                       Change plan
                     </button>
@@ -897,13 +891,13 @@ export function SubscriptionSettingsView({
 
               {!isCancelling && !isEnded && (
                 <dl className="mt-5 space-y-3 text-[13px]">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
                     <dt className="text-muted">Billing period</dt>
                     <dd className="font-medium text-ink">
                       {nextInvoicePeriodLabel}
                     </dd>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
                     <dt className="text-muted">
                       {nextPlanName} monthly plan
                     </dt>
@@ -911,17 +905,17 @@ export function SubscriptionSettingsView({
                       {formatPhp(nextPlanPriceCents)}
                     </dd>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
                     <dt className="text-muted">Add-ons</dt>
                     <dd className="font-medium text-ink">₱0</dd>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
                     <dt className="text-muted">Tax</dt>
                     <dd className="font-medium text-ink">
                       Included in the estimate
                     </dd>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-2 sm:gap-4">
                     <dt className="text-muted">Next invoice total</dt>
                     <dd className="font-semibold text-ink">
                       {formatPhp(nextPlanPriceCents)}
@@ -950,9 +944,9 @@ export function SubscriptionSettingsView({
                   <button
                     type="button"
                     onClick={handleOpenBillingDetails}
-                    className="inline-flex h-[34px] items-center justify-center rounded-[6px] border-[1.5px] border-burnt bg-white px-3.5 text-[12.5px] font-semibold text-burnt transition-colors hover:bg-burnt/5"
+                    className={buttonClasses({ variant: "brand-outline", size: "xs" })}
                   >
-                    Billing Details
+                    Billing details
                   </button>
                   {latestInvoice && (
                     <button
@@ -960,7 +954,7 @@ export function SubscriptionSettingsView({
                       onClick={() => setViewingInvoice(latestInvoice)}
                       className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-muted transition-colors hover:text-ink"
                     >
-                      <span>View Latest Invoice</span>
+                      <span>View latest invoice</span>
                       <Icon name="arrow-right" weight="medium" className="size-3.5" />
                     </button>
                   )}
@@ -989,7 +983,7 @@ export function SubscriptionSettingsView({
           </div>
 
           {/* Included Features Section */}
-          <section className={cardClass}>
+          <PhoneCollapse title="What your plan includes"><section className={cardClass}>
             <h2 className="text-[17px] font-medium leading-[24px] text-ink">
               Included in {subscription.tierName}
             </h2>
@@ -1017,10 +1011,10 @@ export function SubscriptionSettingsView({
                 </div>
               ))}
             </div>
-          </section>
+          </section></PhoneCollapse>
 
           {/* Billing History Table */}
-          <section className={cardClass}>
+          <PhoneCollapse title="Billing history"><section className={cardClass}>
             <h2 className="text-[17px] font-medium leading-[24px] text-ink">
               Billing history
             </h2>
@@ -1038,20 +1032,17 @@ export function SubscriptionSettingsView({
               </>
             )}
 
-            {invoices.length === 0 ? (
-              <div className="mt-4 rounded-[10px] border border-dashed border-line bg-mist px-6 py-10 text-center">
-                <p className="text-sm font-semibold text-ink">
-                  No invoices yet
-                </p>
-                <p className="mt-1 text-xs text-muted">
-                  Subscription invoices and bank transfer payment records will
-                  appear here once issued.
-                </p>
-              </div>
+            {invoicesError ? (
+              <p role="alert" className="mb-3 rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">
+                {invoicesError}
+              </p>
+            ) : null}
+            {invoiceList.total === 0 ? (
+              <EmptyState compact title="No invoices yet" description="Subscription invoices and bank transfer payment records will appear here once issued." />
             ) : (
               <>
                 <div className="mt-4 overflow-x-auto overflow-y-hidden">
-                  <table className="w-full min-w-[680px] border-collapse text-left text-[13px]">
+                  <StackTable className="w-full min-w-[680px] border-collapse text-left text-[13px]">
                     <thead>
                       <tr className="text-[12.5px] text-muted">
                         <th className="pb-4 pr-4 font-normal">Invoice</th>
@@ -1068,7 +1059,7 @@ export function SubscriptionSettingsView({
                       </tr>
                     </thead>
                     <tbody>
-                      {pagedInvoices.map((inv) => {
+                      {invoices.map((inv) => {
                         const statusLabel =
                           inv.status.charAt(0).toUpperCase() +
                           inv.status.slice(1);
@@ -1136,40 +1127,20 @@ export function SubscriptionSettingsView({
                         );
                       })}
                     </tbody>
-                  </table>
+                  </StackTable>
                 </div>
 
                 {/* Pagination Footer */}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-2 text-[12px] text-muted">
                   <p>
-                    Showing {pagedInvoices.length}{" "}
-                    {pagedInvoices.length === 1 ? "invoice" : "invoices"} ·
-                    Amounts in PHP
+                    Showing {invoices.length} of {invoiceList.total} · Amounts in PHP
+                    {invoicesLoading ? " · Loading…" : ""}
                   </p>
-                  <div className="flex w-full items-center gap-3 sm:w-auto">
-                    <button
-                      type="button"
-                      disabled={safePage <= 1}
-                      onClick={() => setInvoicePage((p) => Math.max(1, p - 1))}
-                      className="inline-flex h-10 min-w-0 flex-1 sm:min-w-[110px] sm:flex-none items-center justify-center rounded-[8px] border border-line bg-white px-4 text-[13px] font-medium text-ink transition-colors hover:bg-mist disabled:opacity-40"
-                    >
-                      Previous
-                    </button>
-                    <button
-                      type="button"
-                      disabled={safePage >= totalPages}
-                      onClick={() =>
-                        setInvoicePage((p) => Math.min(totalPages, p + 1))
-                      }
-                      className="inline-flex h-10 min-w-0 flex-1 sm:min-w-[110px] sm:flex-none items-center justify-center rounded-[8px] border border-line bg-white px-4 text-[13px] font-medium text-ink transition-colors hover:bg-mist disabled:opacity-40"
-                    >
-                      Next
-                    </button>
-                  </div>
+                  <Pager page={invoiceList.page} pages={invoiceList.pages} disabled={invoicesLoading} onPage={setInvoicePage} />
                 </div>
               </>
             )}
-          </section>
+          </section></PhoneCollapse>
 
           {/* Bottom Metadata & Subscription Cancellation Link */}
           <div className="flex flex-wrap items-center justify-between gap-3 px-1 pb-4 text-[12px] text-muted">
@@ -1218,7 +1189,7 @@ export function SubscriptionSettingsView({
         onClose={() => setWhyBranchOpen(false)}
         currentTierName={subscription.tierName}
         currentBranchLimit={branchLimit}
-        enterpriseBranchLimit={enterpriseTier?.limits.branches ?? 3}
+        upgrade={branchUpgrade}
         canEdit={canEdit}
         onUpgradeClick={handleOpenChangePlan}
       />
@@ -1228,7 +1199,7 @@ export function SubscriptionSettingsView({
         open={cancelStep1Open}
         onClose={() => setCancelStep1Open(false)}
         subscription={subscription}
-        basicTier={basicTier}
+        lowerTier={lowerTier}
         usage={usage}
         timezone={timezone}
         onProceedToFinalConfirm={(reason) => {

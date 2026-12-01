@@ -1,6 +1,8 @@
 import type { SubmissionDocument } from "../../lib/applications/admin-types.ts";
+import { manilaDateKey } from "../../lib/manila.ts";
 
 export const REVIEW_TARGET_DAYS = 3;
+export const REVIEW_PAGE_SIZE = 10;
 
 export type ReviewStatus = "pending" | "changes_requested" | "approved" | "suspended" | "rejected";
 export type ReviewTab = "pending" | "changes_requested" | "approved" | "rejected";
@@ -39,13 +41,34 @@ export type ReviewItem = {
   emailSent: boolean | null;
 };
 
-export type ReviewQueueData = {
+export type ReviewQuery = { tab: ReviewTab; query: string; sort: ReviewSort; page: number };
+
+export type ReviewPage = {
   /** when the data was read, so waiting times match on server and browser */
   now: string;
+  tab: ReviewTab;
   items: ReviewItem[];
-  reviewedToday: number;
+  total: number;
+  page: number;
+  pages: number;
+  /** all submissions waiting, whatever is on screen */
+  pending: number;
+};
+
+export type ReviewStats = { pending: number; overdue: number; reviewedToday: number };
+
+export type ReviewWorkspaceData = {
+  initial: ReviewPage;
+  stats: ReviewStats;
+  /** the submission a link asked for, which may not be on the first page */
+  selected: ReviewItem | null;
   mailConfigured: boolean;
 };
+
+/** longest waiting first while a submission is open, newest decision first afterwards */
+export function defaultSort(tab: ReviewTab): ReviewSort {
+  return tab === "pending" || tab === "changes_requested" ? "oldest" : "newest";
+}
 
 export const REVIEW_CHECKS = [
   "Business name matches the permit",
@@ -65,16 +88,9 @@ export function tabOf(status: ReviewStatus): ReviewTab {
   return status === "suspended" ? "approved" : status;
 }
 
-const manilaDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" });
-
 export function daysWaiting(submittedAt: string, now: string): number {
-  const dayNumber = (value: string) => Date.parse(`${manilaDay.format(new Date(value))}T00:00:00Z`) / 86_400_000;
+  const dayNumber = (value: string) => Date.parse(`${manilaDateKey(value)}T00:00:00Z`) / 86_400_000;
   return Math.max(0, dayNumber(now) - dayNumber(submittedAt));
-}
-
-/** midnight in manila (utc+8, no daylight saving) for the day containing `now` */
-export function startOfManilaDay(now: string): string {
-  return new Date(`${manilaDay.format(new Date(now))}T00:00:00+08:00`).toISOString();
 }
 
 export function isOverdue(item: Pick<ReviewItem, "status" | "waitingSince">, now: string): boolean {
@@ -88,18 +104,6 @@ export function formatWaiting(days: number): string {
 
 export function formatReviewDate(value: string): string {
   return new Date(value).toLocaleDateString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric" });
-}
-
-export function matchesQuery(item: Pick<ReviewItem, "business" | "reference" | "owner" | "email">, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return true;
-  return [item.business, item.reference, item.owner, item.email].some((value) => value.toLowerCase().includes(needle));
-}
-
-export function sortItems<T extends Pick<ReviewItem, "waitingSince" | "decidedAt" | "reference">>(items: readonly T[], sort: ReviewSort): T[] {
-  const direction = sort === "oldest" ? 1 : -1;
-  const when = (item: T) => Date.parse(item.decidedAt ?? item.waitingSince);
-  return [...items].sort((a, b) => direction * (when(a) - when(b) || a.reference.localeCompare(b.reference)));
 }
 
 export function missingRequired(documents: readonly SubmissionDocument[]): SubmissionDocument[] {

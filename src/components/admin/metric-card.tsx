@@ -44,8 +44,9 @@ export function MetricCard({
   compact = false,
 }: MetricCardProps) {
   const className = cn(
-    "flex min-w-0 flex-col gap-3 overflow-hidden rounded-[10px] px-6 text-left shadow-card-sm",
-    compact ? "min-h-40 py-5" : "min-h-[184px] py-6",
+    "flex min-w-0 flex-col overflow-hidden rounded-[10px] p-4 text-left shadow-card-sm sm:gap-3 sm:px-6",
+    compact ? "sm:min-h-40 sm:py-5" : "sm:min-h-[184px] sm:py-6",
+    "max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1",
     featured ? "bg-burnt text-on-burnt" : "bg-white text-ink",
     (href || onClick) && interactiveRing,
   );
@@ -77,7 +78,7 @@ export function MetricCard({
           className={cn(
             "font-semibold",
             typeof value === "number"
-              ? "text-[32px] leading-9"
+              ? "text-2xl leading-8 sm:text-[32px] sm:leading-9"
               : "wrap-anywhere text-xl leading-7 sm:text-2xl 2xl:text-[28px]",
           )}
         >
@@ -88,9 +89,9 @@ export function MetricCard({
         {badge}
       </div>
       {miniChart ? (
-        <div className="mt-auto flex min-h-8 items-center gap-2 sm:min-h-10 sm:gap-5">
+        <div className="mt-auto flex items-center gap-2 max-sm:col-span-2 sm:min-h-10 sm:gap-5">
           <div
-            className="flex h-8 shrink-0 items-end gap-1 sm:h-10 sm:gap-1.5"
+            className="hidden h-8 shrink-0 items-end gap-1 sm:flex sm:h-10 sm:gap-1.5"
             aria-hidden
           >
             {[
@@ -128,7 +129,7 @@ export function MetricCard({
         <>
           <p
             className={cn(
-              "wrap-anywhere text-[13px] leading-[18px]",
+              "wrap-anywhere text-[13px] leading-[18px] max-sm:col-span-2",
               featured ? "text-on-burnt" : "text-muted",
             )}
           >
@@ -144,7 +145,7 @@ export function MetricCard({
           {progress !== undefined && (
             <div
               className={cn(
-                "mt-auto flex h-[5px] overflow-hidden rounded-[3px]",
+                "mt-auto flex h-[5px] overflow-hidden rounded-[3px] max-sm:hidden",
                 featured ? "bg-on-burnt/20" : "bg-mist",
               )}
               aria-hidden

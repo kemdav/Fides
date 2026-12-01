@@ -11,6 +11,7 @@ import { DatePicker, inputClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { Modal } from "@/components/ui/modal";
 import { Checkbox } from "@/components/ui/checkbox";
+import { buttonClasses } from "@/components/ui/button";
 
 /* ------------------------------------------------------------------ Shared */
 
@@ -106,7 +107,7 @@ export function StatusFeedbackModal({
           <div className="mt-4 rounded-xl border border-hairline bg-mist p-3 text-left">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wide text-muted">
-                Account Setup Link
+                Account setup link
               </span>
               <button
                 type="button"
@@ -131,7 +132,7 @@ export function StatusFeedbackModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-w-[140px] rounded-lg bg-burnt px-6 py-2.5 text-sm font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+            className={buttonClasses({ variant: "brand", size: "md", className: "min-w-[140px]" })}
           >
             Done
           </button>
@@ -226,7 +227,7 @@ export function ConfirmActionModal({
             onClick={onConfirm}
             className={`min-w-[130px] rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50 ${confirmButtonClass}`}
           >
-            {isLoading ? "Working..." : confirmLabel}
+            {isLoading ? "Working…" : confirmLabel}
           </button>
         </div>
       </div>
@@ -318,7 +319,7 @@ export function AddCustomerModal({
               id="add-customer-modal-title"
               className="font-display text-2xl text-ink"
             >
-              Add Customer
+              Add customer
             </h2>
             <p className="mt-0.5 text-xs text-subtle">
               Create a walk-in record without requiring an account.
@@ -346,7 +347,7 @@ export function AddCustomerModal({
               htmlFor="add-customer-name"
               className="block text-xs font-semibold text-ink"
             >
-              Full Name<span className="text-danger">*</span>
+              Full name<span className="text-danger">*</span>
             </label>
             <input
               id="add-customer-name"
@@ -369,7 +370,7 @@ export function AddCustomerModal({
               htmlFor="add-customer-email"
               className="block text-xs font-semibold text-ink"
             >
-              Email Address
+              Email address
             </label>
             <input
               id="add-customer-email"
@@ -394,7 +395,7 @@ export function AddCustomerModal({
               htmlFor="add-customer-phone"
               className="block text-xs font-semibold text-ink"
             >
-              Phone Number<span className="text-danger">*</span>
+              Phone number<span className="text-danger">*</span>
             </label>
             <input
               id="add-customer-phone"
@@ -477,16 +478,16 @@ export function AddCustomerModal({
             type="button"
             disabled={submitting}
             onClick={onClose}
-            className="h-9 rounded-lg border border-line bg-white px-4 text-xs font-semibold text-body hover:bg-mist"
+            className={buttonClasses({ variant: "outline", size: "xs" })}
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="h-9 rounded-lg bg-burnt px-4 text-xs font-semibold text-on-burnt hover:bg-burnt-dark disabled:opacity-50"
+            className={buttonClasses({ variant: "brand", size: "xs" })}
           >
-            {submitting ? "Adding..." : "Add customer"}
+            {submitting ? "Adding…" : "Add customer"}
           </button>
         </div>
       </form>
@@ -603,7 +604,7 @@ export function EditCustomerModal({
                 id="edit-customer-modal-title"
                 className="font-display text-2xl text-ink"
               >
-                Edit Customer
+                Edit customer
               </h2>
               <p className="mt-0.5 text-xs text-subtle">
                 Update contact details and account preferences.
@@ -631,7 +632,7 @@ export function EditCustomerModal({
                 htmlFor="edit-customer-name"
                 className="block text-xs font-semibold text-ink"
               >
-                Full Name<span className="text-danger">*</span>
+                Full name<span className="text-danger">*</span>
               </label>
               <input
                 id="edit-customer-name"
@@ -653,7 +654,7 @@ export function EditCustomerModal({
                 htmlFor="edit-customer-email"
                 className="block text-xs font-semibold text-ink"
               >
-                Email Address
+                Email address
               </label>
               <input
                 id="edit-customer-email"
@@ -674,7 +675,7 @@ export function EditCustomerModal({
                 htmlFor="edit-customer-phone"
                 className="block text-xs font-semibold text-ink"
               >
-                Phone Number<span className="text-danger">*</span>
+                Phone number<span className="text-danger">*</span>
               </label>
               <input
                 id="edit-customer-phone"
@@ -746,16 +747,16 @@ export function EditCustomerModal({
                 type="button"
                 disabled={submitting}
                 onClick={requestClose}
-                className="h-9 rounded-lg border border-line bg-white px-4 text-xs font-semibold text-body hover:bg-mist"
+                className={buttonClasses({ variant: "outline", size: "xs" })}
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting || !isDirty}
-                className="h-9 rounded-lg bg-burnt px-4 text-xs font-semibold text-on-burnt hover:bg-burnt-dark disabled:opacity-45"
+                className={buttonClasses({ variant: "brand", size: "xs" })}
               >
-                {submitting ? "Saving..." : "Save customer"}
+                {submitting ? "Saving…" : "Save customer"}
               </button>
             </div>
           </div>

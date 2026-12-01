@@ -108,6 +108,8 @@ test("every business table is either protected or deliberately exempt", async ()
     .filter(([name, definition]) => definition.properties.tenant_id && !exempt.includes(name))
     .map(([name]) => name);
   assert.ok(tables.length > 20);
+  // read-only list views join several tables, so nothing can be written through them
+  const views = ["customer_registry", "appointment_list", "report_ledger"];
 
   await setStatus("suspended");
   try {
@@ -115,6 +117,10 @@ test("every business table is either protected or deliberately exempt", async ()
     // tables clients cannot write at all are refused earlier, also with 42501
     for (const table of tables) {
       const { error } = await owner.from(table).insert({ tenant_id: tenantId });
+      if (views.includes(table)) {
+        assert.ok(error, `${table} accepted a write`);
+        continue;
+      }
       assert.equal(error?.code, "42501", `${table}: ${error?.code} ${error?.message}`);
     }
   } finally {

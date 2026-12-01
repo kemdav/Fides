@@ -1,42 +1,48 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import {
-  accessOptions,
-  planOptions,
-  REASON_MAX,
-  REASON_MIN,
-  validReason,
-  type Tenant,
-  type TenantAccess,
-} from "@/lib/admin/tenants";
-import { pluralize } from "@/lib/admin/tiers";
+import { Button } from "@/components/ui/button";
+import { inputClasses } from "@/components/ui/input";
+import { REASON_MAX, REASON_MIN } from "@/features/admin/schema";
+import { daysUntil, formatDay, formatMoney, type PlanOption, type TenantItem } from "@/features/tenants/model";
 import { cn } from "@/lib/utils";
 import { Icon } from "./icon";
 import { Select } from "./select";
 import { ConfirmationCard, FormCard } from "./verification-dialogs";
-import { Button } from "@/components/ui/button";
 
-const selectLabel = "text-sm";
+function validReason(value: string): boolean {
+  const length = value.trim().length;
+  return length >= REASON_MIN && length <= REASON_MAX;
+}
 
 function Notice({ children }: { children: string }) {
   return (
-    <div className="flex items-center gap-[10px] rounded-lg bg-mist p-3 text-xs leading-[18px]">
-      <Icon name="alert" className="size-[18px]" />
+    <div className="flex items-start gap-[10px] rounded-lg bg-mist p-3 text-xs leading-[18px]">
+      <Icon name="alert" className="size-[18px] shrink-0" />
       <p>{children}</p>
     </div>
   );
+}
+
+function DialogError({ message }: { message: string | null }) {
+  return message ? (
+    <p role="alert" className="rounded-lg bg-danger-bg p-3 text-center text-xs leading-[18px] text-danger-dark">
+      {message}
+    </p>
+  ) : null;
 }
 
 function ReasonField({
   value,
   onChange,
   showError,
+  disabled,
   autoFocus,
 }: {
   value: string;
   onChange: (value: string) => void;
   showError: boolean;
+  disabled: boolean;
   autoFocus?: boolean;
 }) {
   const id = useId();
@@ -44,8 +50,8 @@ function ReasonField({
   const invalid = showError && !validReason(value);
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-base font-semibold leading-6 opacity-80">
-        Reason for change <span className="text-[13px] text-danger-text">*</span>
+      <label htmlFor={id} className="text-sm font-semibold leading-6">
+        Reason for change <span className="text-danger">*</span>
       </label>
       <textarea
         id={id}
@@ -54,248 +60,143 @@ function ReasonField({
         maxLength={REASON_MAX}
         rows={3}
         autoFocus={autoFocus}
+        disabled={disabled}
         aria-invalid={invalid}
         aria-describedby={errorId}
         placeholder="Explain why this change is needed"
-        className={cn(
-          "w-full resize-y rounded-lg border bg-white px-4 py-3 text-base font-semibold leading-6 placeholder:font-semibold placeholder:text-ink/50",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 focus-visible:border-burnt",
-          invalid ? "border-danger" : "border-glyph"
-        )}
+        className={inputClasses(invalid, true)}
       />
-      <p
-        id={errorId}
-        role={invalid ? "alert" : undefined}
-        className={cn("text-xs leading-[18px]", invalid ? "text-danger" : "text-muted")}
-      >
-        {invalid
-          ? `Enter a clear reason between ${REASON_MIN} and ${REASON_MAX} characters before saving.`
-          : "Reason required · Stored with the change"}
+      <p id={errorId} role={invalid ? "alert" : undefined} className={cn("text-xs leading-[18px]", invalid ? "text-danger" : "text-muted")}>
+        {invalid ? `Enter a clear reason between ${REASON_MIN} and ${REASON_MAX} characters.` : "Reason required · Stored with the change"}
       </p>
     </div>
   );
 }
 
-export type TenantChange = { plan: string; access: TenantAccess; reason: string };
-
-export function TenantDialog({
-  tenant,
-  onClose,
-  onSuspend,
-  onSave,
-}: {
-  tenant: Tenant;
-  onClose: () => void;
-  onSuspend: () => void;
-  onSave: (change: TenantChange) => void;
-}) {
-  const [plan, setPlan] = useState(tenant.plan);
-  const [access, setAccess] = useState<TenantAccess>(tenant.access);
+function useReason(onValid: (reason: string) => void) {
   const [reason, setReason] = useState("");
   const [showError, setShowError] = useState(false);
-  const reviewing = tenant.access === "suspended";
-  const changed = plan !== tenant.plan || access !== tenant.access;
-
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (reviewing && !validReason(reason)) {
+    if (!validReason(reason)) {
       setShowError(true);
       return;
     }
-    onSave({ plan, access, reason: reason.trim() });
+    onValid(reason.trim());
   }
+  return { reason, setReason, showError, submit };
+}
+
+export type AccessMode = "suspend" | "reactivate";
+
+/** suspend or reactivate one business or many */
+export function AccessDialog({
+  mode,
+  names,
+  busy,
+  error,
+  onCancel,
+  onConfirm,
+}: {
+  mode: AccessMode;
+  names: string[];
+  busy: boolean;
+  error: string | null;
+  onCancel: () => void;
+  onConfirm: (reason: string) => void;
+}) {
+  const { reason, setReason, showError, submit } = useReason(onConfirm);
+  const suspending = mode === "suspend";
+  const count = names.length;
+  const many = `${count} businesses`;
+  const who = count <= 2 ? names.join(" and ") : many;
+  const label = `${suspending ? "Suspend" : "Reactivate"} ${count === 1 ? "business" : many}`;
 
   return (
     <form onSubmit={submit} noValidate>
-      <FormCard title={tenant.name} onClose={onClose}>
-        <p className="text-sm leading-[21px] text-muted">
-          {tenant.reference} · {tenant.email}
+      <ConfirmationCard icon={suspending ? "status-danger" : "status-info"} title={`${label}?`}>
+        <p className="break-words text-center text-sm leading-[21px] text-muted">
+          {suspending
+            ? `${who} can no longer make changes, and their website is hidden. They can still open billing.`
+            : `${who} can make changes again, and a published website becomes visible.`}
+        </p>
+        <ReasonField value={reason} onChange={setReason} showError={showError} disabled={busy} autoFocus />
+        <DialogError message={error} />
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Button size="form" variant="secondary" className="min-w-[100px]" onClick={onCancel} disabled={busy}>
+            Cancel
+          </Button>
+          <Button size="form" variant={suspending ? "danger" : "brand"} type="submit" className="min-w-[147px]" disabled={busy}>
+            {busy ? "Saving…" : label}
+          </Button>
+        </div>
+      </ConfirmationCard>
+    </form>
+  );
+}
+
+/** what the database will do with this choice (change_tenant_plan) */
+function planEffect(tenant: TenantItem, plan: PlanOption, now: string): string {
+  if (plan.code === tenant.planCode) {
+    return tenant.scheduledPlan
+      ? `Cancels the scheduled move to ${tenant.scheduledPlan.name}.`
+      : "This is their current plan.";
+  }
+  if (tenant.billingStatus === "trialing") return "Applies immediately. Nothing is charged during the free trial.";
+  const renewsLater = tenant.nextBilling !== null && daysUntil(tenant.nextBilling, now) > 0;
+  if (plan.price < tenant.price && renewsLater) {
+    return `Applies on ${formatDay(tenant.nextBilling)}. They keep ${tenant.planName} until then.`;
+  }
+  return "Applies immediately. The new price starts on the next invoice.";
+}
+
+export function PlanDialog({
+  tenant,
+  plans,
+  now,
+  busy,
+  error,
+  onClose,
+  onConfirm,
+}: {
+  tenant: TenantItem;
+  plans: PlanOption[];
+  now: string;
+  busy: boolean;
+  error: string | null;
+  onClose: () => void;
+  onConfirm: (planCode: string, reason: string) => void;
+}) {
+  const [planCode, setPlanCode] = useState(tenant.planCode);
+  const { reason, setReason, showError, submit } = useReason((value) => onConfirm(planCode, value));
+  const plan = plans.find((entry) => entry.code === planCode);
+  const changes = planCode !== tenant.planCode || tenant.scheduledPlan !== null;
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <FormCard title="Change plan" onClose={onClose}>
+        <p className="break-words text-sm leading-[21px] text-muted">
+          {tenant.name} · {tenant.planName} ({formatMoney(tenant.price)}/month)
         </p>
         <Select
           label="Subscription plan"
-          labelClassName={selectLabel}
-          value={plan}
-          onChange={setPlan}
-          options={[...planOptions]}
+          labelClassName="text-sm"
+          value={planCode}
+          onChange={setPlanCode}
+          options={plans.map((entry) => ({ value: entry.code, label: entry.name, detail: `${formatMoney(entry.price)}/month` }))}
         />
-        <Notice>
-          {reviewing
-            ? `$${tenant.price}/month currently. Account access changes apply immediately.`
-            : `$${tenant.price}/month currently. Plan changes apply at the next renewal.`}
-        </Notice>
-        {reviewing ? (
-          <>
-            <Select
-              label="Account access"
-              labelClassName={selectLabel}
-              value={access}
-              onChange={setAccess}
-              options={[...accessOptions]}
-            />
-            <ReasonField value={reason} onChange={setReason} showError={showError} />
-          </>
-        ) : null}
-        <div className={cn("flex flex-wrap items-center gap-[10px]", reviewing ? "justify-end" : "justify-between")}>
-          {reviewing ? (
-            <Button size="form" variant="secondary" className="min-w-[100px]" onClick={onClose}>
-              Cancel
-            </Button>
-          ) : (
-            <Button size="form" variant="danger" className="min-w-[147px]" onClick={onSuspend}>
-              Suspend Tenant
-            </Button>
-          )}
-          <Button size="form" variant="brand" type="submit" disabled={!changed} className="min-w-[124px]">
-            Save changes
+        {plan ? <Notice>{planEffect(tenant, plan, now)}</Notice> : null}
+        <ReasonField value={reason} onChange={setReason} showError={showError} disabled={busy} />
+        <DialogError message={error} />
+        <div className="flex flex-wrap items-center justify-end gap-[10px]">
+          <Button size="form" variant="secondary" className="min-w-[100px]" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button size="form" variant="brand" type="submit" className="min-w-[124px]" disabled={busy || !changes}>
+            {busy ? "Saving…" : planCode === tenant.planCode ? "Keep this plan" : "Change plan"}
           </Button>
         </div>
       </FormCard>
-    </form>
-  );
-}
-
-export function SuspendDialog({
-  tenant,
-  onCancel,
-  onConfirm,
-}: {
-  tenant: Tenant;
-  onCancel: () => void;
-  onConfirm: (reason: string) => void;
-}) {
-  const [reason, setReason] = useState("");
-  const [showError, setShowError] = useState(false);
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!validReason(reason)) {
-      setShowError(true);
-      return;
-    }
-    onConfirm(reason.trim());
-  }
-
-  return (
-    <form onSubmit={submit} noValidate>
-      <ConfirmationCard icon="status-danger" title="Suspend tenant?">
-        <p className="text-center text-sm leading-[21px] text-muted">
-          Suspending {tenant.name} blocks their account access immediately. This decision will be recorded.
-        </p>
-        <ReasonField value={reason} onChange={setReason} showError={showError} autoFocus />
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <Button size="form" variant="secondary" className="min-w-[100px]" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button size="form" variant="danger" type="submit" className="min-w-[147px]">
-            Suspend Tenant
-          </Button>
-        </div>
-      </ConfirmationCard>
-    </form>
-  );
-}
-
-export type BulkAccessMode = "suspend" | "reactivate";
-
-export function BulkAccessDialog({
-  mode,
-  tenants,
-  onCancel,
-  onConfirm,
-}: {
-  mode: BulkAccessMode;
-  tenants: Tenant[];
-  onCancel: () => void;
-  onConfirm: (reason: string) => void;
-}) {
-  const [reason, setReason] = useState("");
-  const [showError, setShowError] = useState(false);
-  const suspending = mode === "suspend";
-  const count = tenants.length;
-  const who = count <= 2 ? tenants.map((tenant) => tenant.name).join(" and ") : pluralize(count, "tenant");
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!validReason(reason)) {
-      setShowError(true);
-      return;
-    }
-    onConfirm(reason.trim());
-  }
-
-  return (
-    <form onSubmit={submit} noValidate>
-      <ConfirmationCard
-        icon={suspending ? "status-danger" : "status-info"}
-        title={`${suspending ? "Suspend" : "Reactivate"} ${pluralize(count, "tenant")}?`}
-      >
-        <p className="text-center text-sm leading-[21px] text-muted">
-          {suspending
-            ? `Suspending ${who} blocks account access immediately. This decision will be recorded.`
-            : `Reactivating ${who} restores account access immediately. This decision will be recorded.`}
-        </p>
-        <ReasonField value={reason} onChange={setReason} showError={showError} autoFocus />
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <Button size="form" variant="secondary" className="min-w-[100px]" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button size="form" variant={suspending ? "danger" : "brand"} type="submit" className="min-w-[147px]">
-            {suspending ? "Suspend" : "Reactivate"} {pluralize(count, "tenant")}
-          </Button>
-        </div>
-      </ConfirmationCard>
-    </form>
-  );
-}
-
-export function SchedulePlanDialog({
-  tenant,
-  plan: initialPlan,
-  onCancel,
-  onConfirm,
-}: {
-  tenant: Tenant;
-  plan: string;
-  onCancel: () => void;
-  onConfirm: (plan: string, reason: string) => void;
-}) {
-  const [plan, setPlan] = useState(initialPlan);
-  const [reason, setReason] = useState("");
-  const [showError, setShowError] = useState(false);
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!validReason(reason)) {
-      setShowError(true);
-      return;
-    }
-    onConfirm(plan, reason.trim());
-  }
-
-  return (
-    <form onSubmit={submit} noValidate>
-      <ConfirmationCard icon="status-warning" title="Plan change at renewal">
-        <p className="text-center text-sm leading-[21px] text-muted">
-          {tenant.reference} · {tenant.email}
-        </p>
-        <Select
-          label="Subscription plan"
-          labelClassName={selectLabel}
-          value={plan}
-          onChange={setPlan}
-          options={[...planOptions]}
-        />
-        <ReasonField value={reason} onChange={setReason} showError={showError} autoFocus />
-        <Notice>New pricing starts at the next renewal. There is no immediate charge.</Notice>
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <Button size="form" variant="secondary" className="min-w-[100px]" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button size="form" variant="brand" type="submit" className="min-w-[125px]">
-            Schedule Plan
-          </Button>
-        </div>
-      </ConfirmationCard>
     </form>
   );
 }

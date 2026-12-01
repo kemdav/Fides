@@ -1533,6 +1533,12 @@ type DatabaseCore = {
           tier_id: string;
           trial_ends_at: string | null;
           updated_at: string;
+          scheduled_tier_id: string | null;
+          scheduled_change_effective_at: string | null;
+          admin_scheduled_tier_id: string | null;
+          admin_scheduled_at: string | null;
+          cancel_at_period_end: boolean;
+          reactivation_requested_at: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1545,6 +1551,12 @@ type DatabaseCore = {
           tier_id: string;
           trial_ends_at?: string | null;
           updated_at?: string;
+          scheduled_tier_id?: string | null;
+          scheduled_change_effective_at?: string | null;
+          admin_scheduled_tier_id?: string | null;
+          admin_scheduled_at?: string | null;
+          cancel_at_period_end?: boolean;
+          reactivation_requested_at?: string | null;
         };
         Update: {
           created_at?: string;
@@ -1556,6 +1568,12 @@ type DatabaseCore = {
           tier_id?: string;
           trial_ends_at?: string | null;
           updated_at?: string;
+          scheduled_tier_id?: string | null;
+          scheduled_change_effective_at?: string | null;
+          admin_scheduled_tier_id?: string | null;
+          admin_scheduled_at?: string | null;
+          cancel_at_period_end?: boolean;
+          reactivation_requested_at?: string | null;
         };
         Relationships: [
           {
@@ -2009,7 +2027,73 @@ type DatabaseCore = {
       };
     };
     Views: {
-      [_ in never]: never;
+      appointment_list: {
+        Row: {
+          id: string | null;
+          tenant_id: string | null;
+          starts_at: string | null;
+          status: string | null;
+          source: string | null;
+          staff_id: string | null;
+          customer_name: string | null;
+          noted_name: string | null;
+          staff_name: string | null;
+          first_service: string | null;
+          service_names: string | null;
+          assigned_staff_ids: string[] | null;
+        };
+        Relationships: [];
+      };
+      customer_registry: {
+        Row: {
+          id: string | null;
+          tenant_id: string | null;
+          full_name: string | null;
+          email: string | null;
+          phone: string | null;
+          birthday: string | null;
+          archived_at: string | null;
+          created_at: string | null;
+          invite_status: string | null;
+          last_visit_at: string | null;
+          sort_at: string | null;
+          marketing_opt_in: boolean | null;
+          registered: boolean | null;
+          total_visits: number | null;
+          lifetime_spend_cents: number | null;
+          notes_count: number | null;
+        };
+        Relationships: [];
+      };
+      admin_review_list: {
+        Row: {
+          id: string | null;
+          erased: boolean | null;
+          tab: string | null;
+          business_name: string | null;
+          reference_code: string | null;
+          owner_name: string | null;
+          email: string | null;
+          waiting_since: string | null;
+          sort_at: string | null;
+        };
+        Relationships: [];
+      };
+      admin_tenant_list: {
+        Row: {
+          application_id: string | null;
+          status: string | null;
+          approved_at: string | null;
+          business_name: string | null;
+          reference_code: string | null;
+          owner_name: string | null;
+          email: string | null;
+          plan_code: string | null;
+          billing_status: string | null;
+          next_billing: string | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       missing_required_documents: {
@@ -2100,6 +2184,11 @@ type DatabaseCore = {
         Args: { p_token_hash: string; p_documents: Json }
         Returns: string
       }
+      change_tenant_plan: {
+        Args: { p_application_id: string; p_tier_code: string; p_actor_id: string; p_actor_name: string; p_reason: string }
+        Returns: string
+      }
+      apply_due_plan_changes: { Args: Record<PropertyKey, never>; Returns: number }
       reject_application: {
         Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_reason: string }
         Returns: boolean
@@ -2122,7 +2211,7 @@ type DatabaseCore = {
       };
     };
     Enums: {
-      app_role: "admin" | "owner" | "receptionist" | "staff";
+      app_role: "admin" | "owner" | "receptionist" | "staff" | "customer";
       appointment_status:
         | "pending_approval"
         | "confirmed"
@@ -2195,6 +2284,26 @@ export type ApplicationChangeRequestRow = {
   used_at: string | null;
   requested_by: string;
   created_at: string;
+};
+
+export type SubscriptionInvoiceRow = {
+  id: string;
+  tenant_id: string;
+  invoice_number: string;
+  tier_name: string;
+  issued_at: string;
+  due_at: string;
+  paid_at: string | null;
+  total_cents: number;
+  amount_paid_cents: number;
+  status: string;
+};
+
+export type SubscriptionPaymentRow = {
+  id: string;
+  tenant_id: string;
+  status: string;
+  submitted_at: string;
 };
 
 export type RejectedAccountRow = {
@@ -2330,6 +2439,8 @@ type AccountTables = {
   document_types: AccountTable<DocumentTypeRow>;
   application_documents: AccountTable<ApplicationDocumentRow>;
   application_change_requests: AccountTable<ApplicationChangeRequestRow>;
+  subscription_invoices: AccountTable<SubscriptionInvoiceRow>;
+  subscription_payment_submissions: AccountTable<SubscriptionPaymentRow>;
   admin_activity_log: AccountTable<AdminActivityRow>;
   platform_admins: AccountTable<PlatformAdminRow>;
 };
@@ -2454,7 +2565,7 @@ export const Constants = {
   },
   public: {
     Enums: {
-      app_role: ["admin", "owner", "receptionist", "staff"],
+      app_role: ["admin", "owner", "receptionist", "staff", "customer"],
       application_status: ["pending", "approved", "rejected", "suspended", "changes_requested"],
       appointment_status: [
         "pending_approval",

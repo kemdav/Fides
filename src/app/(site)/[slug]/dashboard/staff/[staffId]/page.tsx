@@ -7,8 +7,10 @@ import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { StaffAvatar } from "@/components/merchant/staff/staff-avatar";
 import { getStaffProfile, staffDateKey } from "@/lib/merchant/staff-profile";
+import { Icon } from "@/components/admin/icon";
+import { EmptyState } from "@/components/ui/empty-state";
 
-export const metadata = { title: "Staff Profile" };
+export const metadata = { title: "Staff profile" };
 
 
 export default async function StaffProfilePage({ params }: { params: Promise<{ slug: string; staffId: string }> }) {
@@ -60,9 +62,9 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
         <PageContent>
           <header>
             <Link href={rosterPath} className="inline-flex items-center gap-2 text-sm font-semibold text-burnt hover:underline">
-              <span aria-hidden="true">←</span> Back to Staff
+              <Icon name="arrow-left" className="size-4" /> Back to staff
             </Link>
-            <h1 className="mt-3 font-display text-[28px] leading-tight sm:text-[32px]">Staff Profile</h1>
+            <h1 className="mt-3 font-display text-[28px] leading-tight sm:text-[32px]">Staff profile</h1>
             <p className="mt-1 text-sm text-muted">View staff information, service eligibility, and working hours.</p>
           </header>
 
@@ -91,7 +93,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
           </Surface>
 
           <Surface className="space-y-5 border border-hairline">
-            <h2 className="text-lg font-semibold">Staff Details</h2>
+            <h2 className="text-lg font-semibold">Staff details</h2>
             <div className="grid gap-5 lg:grid-cols-2">
               <dl className="space-y-4 rounded-lg border border-hairline p-4">
                 <div>
@@ -104,14 +106,14 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                 </div>
               </dl>
               <div className="space-y-3 rounded-lg border border-hairline p-4">
-                <h3 className="text-sm font-semibold">Assigned Services</h3>
+                <h3 className="text-sm font-semibold">Assigned services</h3>
                 {services.length ? (
                   <ul className="flex flex-wrap gap-2">
                     {services.map((service) => (
                       <li key={service.id} className="break-words rounded-full bg-burnt/10 px-3 py-1 text-sm text-burnt-dark">{service.name}</li>
                     ))}
                   </ul>
-                ) : <p className="text-sm text-muted">No services assigned to this staff member.</p>}
+                ) : <EmptyState compact title="No services assigned" description="This staff member has no services yet." />}
               </div>
             </div>
           </Surface>
@@ -119,7 +121,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
           <Surface className="space-y-4 border border-hairline">
             <div id="staff-working-hours" className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold">Working Hours &amp; Breaks</h2>
+                <h2 className="text-lg font-semibold">Working hours &amp; breaks</h2>
                 <p className="mt-1 text-xs text-muted">{dateLabel.formatRange(firstDay, lastDay)} · {timezone}</p>
               </div>
               <StaffSchedulePreview tenantId={tenant.id} staffId={staffId} name={managedStaff.fullName}

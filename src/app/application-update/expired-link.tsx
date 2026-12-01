@@ -35,7 +35,7 @@ export function ExpiredLink({ token }: { token: string }) {
       ) : null}
       {state === "sent" ? null : (
         <Button size="form" variant="brand" className="w-full" onClick={() => void send()} disabled={state === "sending"}>
-          {state === "sending" ? "Sending..." : "Email me a new link"}
+          {state === "sending" ? "Sending…" : "Email me a new link"}
         </Button>
       )}
     </div>

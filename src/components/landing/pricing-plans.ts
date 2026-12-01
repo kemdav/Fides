@@ -7,7 +7,7 @@ type Appearance = Pick<Plan, "cta" | "background" | "divider" | "icon" | "filled
 
 const appearance: Record<string, Appearance> = {
   basic: {
-    cta: "Get Started",
+    cta: "Get started",
     background: "/images/landing/plan-starter-bg.svg",
     divider: "/images/landing/plan-divider-starter.svg",
     icon: "/images/landing/icon-psychiatry.svg",
@@ -15,7 +15,7 @@ const appearance: Record<string, Appearance> = {
     checkTone: "success",
   },
   business: {
-    cta: "Start Growing",
+    cta: "Start growing",
     background: "/images/landing/plan-pro-bg.svg",
     divider: "/images/landing/plan-divider-pro.svg",
     icon: "/images/landing/icon-crown.svg",
@@ -24,7 +24,7 @@ const appearance: Record<string, Appearance> = {
     featured: true,
   },
   enterprise: {
-    cta: "Scale Your Business",
+    cta: "Scale your business",
     background: "/images/landing/plan-business-bg.svg",
     divider: "/images/landing/plan-divider-business.svg",
     icon: "/images/landing/icon-apartment.svg",
@@ -34,7 +34,7 @@ const appearance: Record<string, Appearance> = {
 
 /** a tier an administrator adds later borrows the plain look */
 const plain: Appearance = {
-  cta: "Get Started",
+  cta: "Get started",
   background: "/images/landing/plan-starter-bg.svg",
   divider: "/images/landing/plan-divider-starter.svg",
   icon: "/images/landing/icon-psychiatry.svg",

@@ -1,0 +1,70 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { createContext, useContext, type ReactNode } from "react";
+import { logout } from "@/app/actions/auth";
+import { Button, buttonClasses } from "@/components/ui/button";
+
+const NoticeContext = createContext<string | null>(null);
+
+/** place inside a page's content column; shows nothing unless the business is suspended */
+export function SuspendedNotice() {
+  const notice = useContext(NoticeContext);
+  return notice ? (
+    <p role="status" className="rounded-lg bg-warn-bg px-4 py-3 text-sm leading-[21px] text-warn-fg">
+      {notice}
+    </p>
+  ) : null;
+}
+
+/**
+ * A suspended business only reaches billing. This explains why the rest is closed; the database
+ * is what actually refuses changes.
+ */
+export function SuspendedGate({
+  slug,
+  businessName,
+  isOwner,
+  children,
+}: {
+  slug: string;
+  businessName: string;
+  isOwner: boolean;
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  const billing = `/${slug}/dashboard/settings/subscription`;
+
+  if (isOwner && pathname.endsWith("/dashboard/settings/subscription")) {
+    return (
+      <NoticeContext.Provider value={`${businessName} is suspended. Only billing is available until it is reactivated.`}>
+        {children}
+      </NoticeContext.Provider>
+    );
+  }
+
+  return (
+    <main className="grid min-h-dvh place-items-center bg-powder px-4 py-8 text-ink">
+      <section className="flex w-full max-w-md flex-col gap-4 rounded-2xl border border-line bg-white p-6 shadow-lg sm:p-8">
+        <h1 className="font-display text-[28px] leading-tight">This account is suspended</h1>
+        <p className="break-words text-sm leading-relaxed text-muted">
+          {isOwner
+            ? `${businessName} cannot make changes and its website is hidden. You can still open billing to settle payments or ask to be reactivated.`
+            : `${businessName} is suspended. Please contact the business owner.`}
+        </p>
+        {isOwner ? (
+          <Link href={billing} className={buttonClasses({ variant: "brand", size: "form" })}>
+            Go to billing
+          </Link>
+        ) : null}
+        <form action={logout}>
+          <input type="hidden" name="workspace" value={slug} />
+          <Button type="submit" variant="secondary" size="form" className="w-full">
+            Log out
+          </Button>
+        </form>
+      </section>
+    </main>
+  );
+}

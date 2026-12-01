@@ -131,7 +131,7 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
     <DashboardModal open onClose={() => { if (!busy) onClose(); }} labelledBy="appointment-details-title" busy={busy}
       onSubmit={(event) => { event.preventDefault(); if (mode === "reschedule" && canSaveSchedule) void submit(); }}>
       <DashboardModalHeader titleId="appointment-details-title" onClose={onClose} closeLabel="Close appointment details" busy={busy}
-        title={mode === "reschedule" ? "Reschedule appointment" : mode === "cancel" ? "Cancel appointment" : "Appointment Details"}
+        title={mode === "reschedule" ? "Reschedule appointment" : mode === "cancel" ? "Cancel appointment" : "Appointment details"}
         badge={details && <StatusPill tone={statusTone}>{statusText}</StatusPill>}
         description={mode === "reschedule" ? "Choose a new date or time for this appointment."
           : demoDetails ? "Sample booking"
@@ -208,11 +208,11 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
             )}
             {details && mode === "details" && (
               <>
-                {canCancel && <Button variant="danger" size="xs" className="order-last w-full sm:order-none sm:mr-auto sm:w-auto" disabled={busy} onClick={() => changeMode("cancel")}>Cancel Appointment</Button>}
+                {canCancel && <Button variant="danger" size="xs" className="order-last w-full sm:order-none sm:mr-auto sm:w-auto" disabled={busy} onClick={() => changeMode("cancel")}>Cancel appointment</Button>}
                 {canReschedule && <Button variant="secondary" size="xs" disabled={busy} onClick={() => changeMode("reschedule")}>Reschedule</Button>}
                 {status === "confirmed" && (
                   <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Check In")}>
-                    {checkInFlow ? "Confirm Check In" : "Check In"}
+                    {checkInFlow ? "Confirm check in" : "Check in"}
                   </Button>
                 )}
                 {status === "pending_approval" && <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Confirmed")}>Confirm</Button>}

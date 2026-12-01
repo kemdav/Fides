@@ -34,7 +34,7 @@ export function SelectedPlanSummary({ code }: { code: string }) {
     <>
       <SummaryRow label="Plan" value={<span className="font-semibold text-burnt">{plan.name}</span>} />
       <SummaryRow label="Price" value={`${formatPeso(plan.price)} / month`} />
-      <SummaryRow label="Billing Cycle" value="Monthly" />
+      <SummaryRow label="Billing cycle" value="Monthly" />
     </>
   );
 }

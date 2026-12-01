@@ -38,7 +38,7 @@ export function AdminAuthShell({ children, eyebrow }: { children: ReactNode; eye
           <Link href="/" className="font-display text-3xl text-body lg:hidden">
             Fides.
           </Link>
-          <Link href="/" className="ml-auto inline-flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-[11px] font-semibold text-subtle hover:text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
+          <Link href="/" className="ml-auto inline-flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold text-subtle hover:text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
             Go to fides.app <Icon name="arrow-right" weight="medium" className="size-4" />
           </Link>
         </div>

@@ -1,19 +1,10 @@
 import type { ReactElement } from "react";
 import { cn } from "@/lib/utils";
-import { dayLabel, money, percentage, sourceSplit } from "./report-data";
-import type { grossTrend } from "./report-data";
-import { SOURCES } from "./report-fixtures";
-import type { Receipt } from "./report-fixtures";
+import { SOURCES, type ReportSummary } from "@/features/reports/model";
+import { dayLabel, money, percentage } from "./report-data";
 
-export function DailyAppointments({ rows }: { rows: readonly Receipt[] }): ReactElement {
-  const byDate = new Map<string, Receipt[]>();
-  for (const row of rows) {
-    const records = byDate.get(row.day) ?? [];
-    records.push(row);
-    byDate.set(row.day, records);
-  }
-  const days = Array.from(byDate.entries()).sort(([left], [right]) => left.localeCompare(right));
-  const max = Math.max(1, ...days.map(([, records]) => records.length));
+export function DailyAppointments({ days }: { days: ReportSummary["daily"] }): ReactElement {
+  const max = Math.max(1, ...days.map((day) => day.total));
 
   return (
     <div className="mt-4">
@@ -26,8 +17,8 @@ export function DailyAppointments({ rows }: { rows: readonly Receipt[] }): React
       </ul>
       {days.length ? (
         <ul aria-label="Completed appointments by day and source" className="grid max-h-60 gap-2 overflow-y-auto pr-1 print:max-h-none print:overflow-visible">
-          {days.map(([day, records]) => {
-            const split = sourceSplit(records);
+          {days.map(({ day, total, split: counts }) => {
+            const split = SOURCES.map((source) => ({ source, count: counts[source.id] }));
             return (
               <li key={day} className="grid grid-cols-[3.4rem_minmax(0,1fr)_2rem] items-center gap-2 text-xs text-body">
                 <span>{dayLabel(day)}</span>
@@ -36,7 +27,7 @@ export function DailyAppointments({ rows }: { rows: readonly Receipt[] }): React
                     <span key={source.id} title={`${source.short} · ${count}`} className={cn("rounded-xs", source.color)} style={{ width: percentage(count, max) }} />
                   ))}
                 </div>
-                <span className="text-right text-sm font-semibold tabular-nums">{records.length}</span>
+                <span className="text-right text-sm font-semibold tabular-nums">{total}</span>
               </li>
             );
           })}
@@ -46,25 +37,29 @@ export function DailyAppointments({ rows }: { rows: readonly Receipt[] }): React
   );
 }
 
-export function SourceDonut({ rows }: { rows: readonly Receipt[] }): ReactElement {
-  const split = sourceSplit(rows);
+export function SourceDonut({ totals }: { totals: ReportSummary["bySource"] }): ReactElement {
+  const split = SOURCES.map((source) => {
+    const found = totals.find((item) => item.source === source.id);
+    return { source, count: found?.count ?? 0, gross: found?.gross ?? 0 };
+  });
+  const completed = split.reduce((sum, item) => sum + item.count, 0);
   let runningTotal = 0;
   const stops = split.map(({ source, count }) => {
-    const from = percentage(runningTotal, rows.length);
+    const from = percentage(runningTotal, completed);
     runningTotal += count;
-    return `${source.token} ${from} ${percentage(runningTotal, rows.length)}`;
+    return `${source.token} ${from} ${percentage(runningTotal, completed)}`;
   });
 
   return (
     <div className="mt-6 flex flex-wrap items-center justify-center gap-5">
       <div
-        aria-label={`${rows.length} completed appointments`}
+        aria-label={`${completed} completed appointments`}
         role="img"
         className="grid size-32 shrink-0 place-items-center rounded-full bg-mist sm:size-36"
-        style={rows.length ? { backgroundImage: `conic-gradient(${stops.join(", ")})` } : undefined}
+        style={completed ? { backgroundImage: `conic-gradient(${stops.join(", ")})` } : undefined}
       >
         <div className="flex size-[74%] flex-col items-center justify-center rounded-full bg-white text-body">
-          <span aria-hidden className="text-2xl font-semibold tabular-nums">{rows.length}</span>
+          <span aria-hidden className="text-2xl font-semibold tabular-nums">{completed}</span>
           <span aria-hidden className="text-xs">completed</span>
         </div>
       </div>
@@ -73,7 +68,7 @@ export function SourceDonut({ rows }: { rows: readonly Receipt[] }): ReactElemen
           <li key={source.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 text-xs">
             <span aria-hidden className={cn("mt-1 size-2.5 rounded-xs", source.color)} />
             <span className="text-body">{source.split}</span>
-            <span className="text-right font-semibold tabular-nums">{percentage(count, rows.length)}</span>
+            <span className="text-right font-semibold tabular-nums">{percentage(count, completed)}</span>
             <span className="col-span-2 col-start-2 text-muted tabular-nums">{money(gross)}</span>
           </li>
         ))}
@@ -82,7 +77,7 @@ export function SourceDonut({ rows }: { rows: readonly Receipt[] }): ReactElemen
   );
 }
 
-export function SalesTrend({ points }: { points: ReturnType<typeof grossTrend> }): ReactElement {
+export function SalesTrend({ points }: { points: ReportSummary["trend"] }): ReactElement {
   const peak = Math.max(...points.map(({ gross }) => gross));
   const step = [250_000, 500_000, 1_000_000, 2_500_000, 5_000_000].find((tick) => peak <= tick * 4) ?? Math.ceil(peak / 4_000_000) * 1_000_000;
   return (

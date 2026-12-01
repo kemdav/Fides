@@ -15,7 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 export const DIALOG_TITLE_ID = "admin-dialog-title";
 
 export const dialogSurface =
-  "max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[10px] bg-white shadow-card [scrollbar-width:thin]";
+  "max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[10px] bg-white shadow-card";
 
 export function ConfirmationCard({
   icon,
@@ -90,7 +90,7 @@ export function ApproveDialog({
   onConfirm: () => void;
 }) {
   return (
-    <ConfirmationCard icon="status-info" title="Approve merchant?">
+    <ConfirmationCard icon="status-info" title="Approve business?">
       <p className="text-center text-sm leading-[21px] text-muted">
         Approving {business} creates their account with a free trial and emails them. Their website stays unpublished
         until they publish it.
@@ -101,7 +101,7 @@ export function ApproveDialog({
           Cancel
         </Button>
         <Button size="form" variant="brand" onClick={onConfirm} className="min-w-[147px]" disabled={busy} autoFocus>
-          {busy ? "Approving..." : "Confirm approval"}
+          {busy ? "Approving…" : "Confirm approval"}
         </Button>
       </div>
     </ConfirmationCard>
@@ -175,7 +175,7 @@ export function RejectDialog({
             Cancel
           </Button>
           <Button size="form" variant="danger" type="submit" className="min-w-[147px]" disabled={busy}>
-            {busy ? "Rejecting..." : "Confirm rejection"}
+            {busy ? "Rejecting…" : "Confirm rejection"}
           </Button>
         </div>
       </ConfirmationCard>
@@ -260,7 +260,7 @@ export function RequestChangesDialog({
             Cancel
           </Button>
           <Button size="form" variant="brand" type="submit" className="min-w-[119px]" disabled={busy}>
-            {busy ? "Sending..." : "Send request"}
+            {busy ? "Sending…" : "Send request"}
           </Button>
         </div>
       </FormCard>
@@ -321,7 +321,7 @@ export function DocumentDialog({
       <DialogError message={error} />
       <div className="flex h-[min(60dvh,520px)] items-center justify-center overflow-hidden rounded-[10px] border border-line bg-mist text-sm">
         {!link ? (
-          <p role="status">{error ? "No preview available." : "Opening document..."}</p>
+          <p role="status">{error ? "No preview available." : "Opening document…"}</p>
         ) : link.mimeType.startsWith("image/") ? (
           // a short-lived private link: the image optimiser must not fetch or cache it
           // eslint-disable-next-line @next/next/no-img-element
@@ -337,7 +337,7 @@ export function DocumentDialog({
               Open in new tab
             </a>
             <Button size="form" variant="secondary" onClick={() => void download()} disabled={downloading}>
-              {downloading ? "Preparing..." : "Download"}
+              {downloading ? "Preparing…" : "Download"}
             </Button>
           </>
         ) : null}

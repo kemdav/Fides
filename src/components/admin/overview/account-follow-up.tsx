@@ -1,28 +1,27 @@
-"use client";
-
+import Link from "next/link";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { formatDay, type TenantSummary } from "@/features/tenants/model";
 import { Icon, type IconName } from "../icon";
 import { Surface } from "../primitives";
-import { useTenants } from "../tenants-provider";
-import { Button } from "@/components/ui/button";
 
-export function AccountFollowUp() {
-  const { tenants, openTenant } = useTenants();
-  const suspended = tenants.find((tenant) => tenant.access === "suspended");
+export function AccountFollowUp({ data }: { data: TenantSummary }) {
+  const renewal = data.nextRenewal;
+  const suspended = data.counts.suspended;
 
-  const followUps: { icon: IconName; title: string; detail: string; action: string; onClick?: () => void }[] = [
+  const followUps: { icon: IconName; title: string; detail: string; action: string; href: string | null }[] = [
     {
       icon: "clock",
       title: "Upcoming renewal",
-      detail: "Olive & Oak Spa · Oct 12",
+      detail: renewal ? `${renewal.name} · ${formatDay(renewal.at)}` : "No renewals in the next 7 days",
       action: "Manage",
-      onClick: () => openTenant("olive-and-oak-spa"),
+      href: renewal ? `/admin/tenants/${renewal.id}` : null,
     },
     {
       icon: "lock",
       title: "Restricted account access",
-      detail: suspended ? "Review suspended tenant accounts" : "No suspended tenant accounts",
+      detail: suspended ? `${suspended} suspended ${suspended === 1 ? "account" : "accounts"}` : "No suspended accounts",
       action: "Review",
-      onClick: suspended ? () => openTenant(suspended.id) : undefined,
+      href: suspended ? "/admin/tenants?status=suspended" : null,
     },
   ];
 
@@ -34,17 +33,17 @@ export function AccountFollowUp() {
           <Icon name={item.icon} className="size-6 text-glyph" />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <p className="text-sm font-semibold leading-5">{item.title}</p>
-            <p className="text-xs text-muted">{item.detail}</p>
+            <p className="break-words text-xs text-muted">{item.detail}</p>
           </div>
-          <Button
-            variant="secondary"
-            size="formLg"
-            className="min-w-[104px] shrink-0"
-            disabled={!item.onClick}
-            onClick={item.onClick}
-          >
-            {item.action}
-          </Button>
+          {item.href ? (
+            <Link href={item.href} className={buttonClasses({ variant: "secondary", size: "formLg", className: "min-w-[104px] shrink-0" })}>
+              {item.action}
+            </Link>
+          ) : (
+            <Button variant="secondary" size="formLg" className="min-w-[104px] shrink-0" disabled>
+              {item.action}
+            </Button>
+          )}
         </div>
       ))}
     </Surface>

@@ -259,7 +259,10 @@ Types are part of the architecture: a layer boundary is only real if the types a
 
 ### 6.6 Platform and billing decisions
 
-- One plan catalog, `subscription_tiers` (Basic ₱499, Business ₱1,499, Enterprise ₱2,999 per month).
+- One plan catalog, `subscription_tiers`, managed under Admin → Subscription tiers (starts as Basic ₱499, Business ₱1,499, Enterprise ₱2,999 per month). Never hard-code a plan code or limit; ask `features/plans/limits.ts`. An empty limit means unlimited.
+- Plan limits: staff seats are enforced in the database; at the monthly appointment limit only online booking stops; commission figures and custom domains need the plan feature; every plan keeps sales, activity and BIR reports.
+- A new price applies from each subscriber's next invoice, and subscribers are emailed. Plans are archived, never deleted.
+- Plan changes by an admin: upgrades and trial changes apply at once, a downgrade of a paid period waits for renewal (`pg_cron` applies it hourly).
 - Approval does not publish the business website. The owner publishes it.
 - Billing is manual bank transfer verified by an admin, with generated invoices and reminders. No payment gateway.
 - Admin decisions that change several tables are one database function each.
@@ -370,6 +373,7 @@ docs updated if a convention changed.
 - **Backups:** Supabase point-in-time recovery enabled; restore drill documented and tested.
 - **Monitoring:** error tracking (for example Sentry), uptime check on `/api/health`, log drain with request/tenant ids, alerts on 5xx and rate-limit spikes.
 - **Privacy:** no personal data in logs. Customer data export/deletion procedure documented (Philippine Data Privacy Act).
+- **Lists:** page in the database (`lib/paging.ts` `readPaged`, which counts first because the API errors past the last row), never by slicing in the browser. A list that searches across tables gets a server-only view. Search text goes to a server action, not the URL, because it holds names and emails.
 - **Performance:** index every `tenant_id` + filter column, paginate list queries, cache public storefront reads with revalidation.
 - **Release safety:** feature flags (env or table) for risky changes, forward-only migrations, rollback plan per release.
 

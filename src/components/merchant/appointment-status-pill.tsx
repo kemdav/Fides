@@ -15,8 +15,13 @@ const labelTones: Record<AppointmentStatusLabel, Tone> = {
   Cancelled: "danger",
 };
 
+/** the status value stays as the code knows it, only the wording shown differs */
+export function statusText(status: AppointmentStatusLabel): string {
+  return status === "Check In" ? "Checked in" : status;
+}
+
 export function AppointmentStatusPill({ status, className }: { status: AppointmentStatusLabel; className?: string }): JSX.Element {
-  return <StatusPill tone={labelTones[status] ?? "neutral"} className={className}>{status}</StatusPill>;
+  return <StatusPill tone={labelTones[status] ?? "neutral"} className={className}>{statusText(status)}</StatusPill>;
 }
 
 /** Same pill for raw database statuses (customer profile visit history). */

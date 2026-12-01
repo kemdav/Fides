@@ -4,6 +4,7 @@ import * as React from "react";
 import { Icon } from "@/components/admin/icon";
 import { Modal } from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
+import { buttonClasses } from "@/components/ui/button";
 
 interface ModalShellProps {
   open: boolean;
@@ -114,7 +115,7 @@ export function OutcomeModal({
         <button
           type="button"
           onClick={onClose}
-          className="mt-6 inline-flex h-11 min-w-[132px] items-center justify-center rounded-lg bg-burnt px-6 text-sm font-semibold text-on-burnt transition-colors hover:bg-burnt-dark"
+          className={buttonClasses({ variant: "brand", size: "dialog", className: "mt-6 min-w-[132px]" })}
         >
           {buttonLabel}
         </button>
@@ -165,7 +166,7 @@ export function CancelFinalConfirmModal({
             No automatic reactivation
           </p>
           <p className="mt-1 text-xs leading-[18px] text-muted">
-            You can reactivate a plan from Subscription Settings. No further
+            You can reactivate a plan from Subscription settings. No further
             renewal invoices will be generated after cancellation.
           </p>
         </div>
@@ -175,7 +176,7 @@ export function CancelFinalConfirmModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="inline-flex h-11 min-w-[156px] items-center justify-center rounded-lg border border-glyph bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-mist disabled:opacity-50"
+            className={buttonClasses({ variant: "outline", size: "dialog", className: "min-w-[156px]" })}
           >
             Keep subscription
           </button>
@@ -183,9 +184,9 @@ export function CancelFinalConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={submitting}
-            className="inline-flex h-11 min-w-[172px] items-center justify-center rounded-lg bg-danger px-5 text-sm font-semibold text-white transition-colors hover:bg-danger-dark disabled:opacity-50"
+            className={buttonClasses({ variant: "danger", size: "dialog", className: "min-w-[172px]" })}
           >
-            {submitting ? "Cancelling..." : "Confirm cancellation"}
+            {submitting ? "Cancelling…" : "Confirm cancellation"}
           </button>
         </div>
       </div>

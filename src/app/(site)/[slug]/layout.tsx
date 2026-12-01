@@ -55,8 +55,9 @@ export default async function TenantLayout({
     getStorefrontTenant(slug),
   ]);
 
-  // If the tenant does not exist or is not active, trigger 404
-  if (!tenant || tenant.status !== "active") {
+  // suspended businesses keep their dashboard layout so the owner can reach billing.
+  // every public page checks visibility itself (isSitePublic).
+  if (!tenant || (tenant.status !== "active" && tenant.status !== "suspended")) {
     notFound();
   }
 

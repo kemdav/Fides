@@ -3,13 +3,12 @@ import { describe, it } from "node:test";
 import {
   daysWaiting,
   isOverdue,
-  matchesQuery,
+  defaultSort,
   missingRequired,
-  sortItems,
-  startOfManilaDay,
   tabOf,
 } from "../../features/verification/model.ts";
 import { buildDocumentList } from "../applications/documents.ts";
+import { manilaMidnight } from "../manila.ts";
 
 describe("review waiting time", () => {
   it("counts calendar days in manila, not 24-hour blocks", () => {
@@ -26,25 +25,16 @@ describe("review waiting time", () => {
   });
 
   it("starts today at manila midnight", () => {
-    assert.equal(startOfManilaDay("2026-10-01T16:30:00Z"), "2026-10-01T16:00:00.000Z");
+    assert.equal(manilaMidnight("2026-10-01T16:30:00Z"), "2026-10-01T16:00:00.000Z");
   });
 });
 
 describe("review queue", () => {
-  const item = { business: "Bella Vita", reference: "FID-1", owner: "Maria Santos", email: "maria@example.test" };
-
-  it("searches business, reference, owner and email", () => {
-    for (const query of ["bella", "fid-1", "santos", "MARIA@"]) assert.equal(matchesQuery(item, query), true);
-    assert.equal(matchesQuery(item, "dental"), false);
-  });
-
-  it("orders decided items by decision time and pending ones by submission", () => {
-    const items = [
-      { reference: "a", waitingSince: "2026-10-01T00:00:00Z", decidedAt: "2026-10-09T00:00:00Z" },
-      { reference: "b", waitingSince: "2026-10-05T00:00:00Z", decidedAt: null },
-    ];
-    assert.deepEqual(sortItems(items, "newest").map((entry) => entry.reference), ["a", "b"]);
-    assert.deepEqual(sortItems(items, "oldest").map((entry) => entry.reference), ["b", "a"]);
+  it("puts the longest wait first while open, and the newest decision first afterwards", () => {
+    assert.equal(defaultSort("pending"), "oldest");
+    assert.equal(defaultSort("changes_requested"), "oldest");
+    assert.equal(defaultSort("approved"), "newest");
+    assert.equal(defaultSort("rejected"), "newest");
   });
 
   it("keeps suspended accounts with the approved ones", () => {

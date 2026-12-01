@@ -44,7 +44,7 @@ export function ToastListener() {
         id: newId,
         type: isDenied ? "error" : toastType === "success" ? "success" : "info",
         title: isDenied
-          ? "Access Denied"
+          ? "Access denied"
           : toastType === "success"
             ? "Success"
             : "Notification",

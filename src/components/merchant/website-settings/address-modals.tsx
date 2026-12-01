@@ -5,6 +5,7 @@ import { subdomainSchema } from "@/lib/validations/website-settings";
 import { updateTenantSubdomainAction } from "@/app/actions/website-settings";
 import { Modal } from "@/components/ui/modal";
 import { Icon } from "@/components/admin/icon";
+import { buttonClasses } from "@/components/ui/button";
 
 interface ChangeAddressModalProps {
   isOpen: boolean;
@@ -133,7 +134,7 @@ function ChangeAddressDialogContent({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-body bg-white border border-line hover:bg-mist rounded-xl transition shadow-2xs"
+            className={buttonClasses({ variant: "outline", size: "xs" })}
           >
             Close
           </button>
@@ -141,9 +142,9 @@ function ChangeAddressDialogContent({
             type="button"
             disabled={isSubmitting}
             onClick={handleConfirm}
-            className="px-4 py-2 text-xs font-semibold text-on-burnt bg-burnt hover:bg-burnt-dark disabled:opacity-60 rounded-xl shadow-xs transition"
+            className={buttonClasses({ variant: "brand", size: "xs" })}
           >
-            {isSubmitting ? "Updating..." : "Confirm address"}
+            {isSubmitting ? "Updating…" : "Confirm address"}
           </button>
         </div>
       </Modal>
@@ -190,7 +191,7 @@ export function AddressUpdatedModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-body bg-white border border-line hover:bg-mist rounded-xl shadow-2xs transition"
+            className={buttonClasses({ variant: "outline", size: "xs" })}
           >
             Close
           </button>

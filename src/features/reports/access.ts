@@ -1,0 +1,10 @@
+import "server-only";
+import { resolveTenantAccess } from "@/lib/merchant/access";
+import { createClient } from "@/lib/supabase/server";
+
+/** the business's figures are for its owner and admins. null for anyone else */
+export async function reportAccess(tenantId: string) {
+  const supabase = await createClient();
+  const access = await resolveTenantAccess(supabase, tenantId);
+  return access && (access.role === "owner" || access.role === "admin") ? { supabase, tenantId: access.tenantId } : null;
+}

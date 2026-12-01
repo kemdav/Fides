@@ -2,13 +2,11 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { publicEnv } from "@/lib/env";
 import { normalizeSlugInput, slugSchema, type SlugValidationResult } from "@/lib/registration/slug";
-import { nextBillingDate } from "@/lib/billing";
 import { logError } from "@/lib/log";
-import { isMailConfigured } from "@/lib/mail/mailer";
-import { sendApprovalEmail, sendBillingReminderEmail, sendRejectionEmail, sendSubmissionEmail } from "@/lib/mail/emails";
+import { sendApprovalEmail, sendRejectionEmail, sendSubmissionEmail } from "@/lib/mail/emails";
 import { formatRegistrationStreetAddress } from "@/lib/registration/address";
 import { readMissingApprovalDocuments } from "./document-queries";
-import { buildDocumentList, initialsOf, prepareDocument, safeFileName, type PreparedDocument } from "./documents";
+import { prepareDocument, safeFileName, type PreparedDocument } from "./documents";
 import { DocumentUploadError, ServiceError } from "./errors";
 import type { AdminActor } from "@/lib/admin/identity";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
@@ -17,7 +15,6 @@ import {
   DOCUMENT_BUCKET,
   FILE_LIMITS,
   GOVERNMENT_ID_SLOT,
-  ID_TYPES,
   ID_TYPE_STORAGE_VALUES,
   TRIAL_DAYS,
   applicationDocumentsFor,
@@ -25,14 +22,7 @@ import {
   type DocumentKey,
 } from "@/lib/registration/options";
 import type { RegistrationInput } from "@/lib/registration/schema";
-import type {
-  ActivityEvent,
-  PlanSummary,
-  Submission,
-  SubmissionStatus,
-  Tenant,
-  Tier,
-} from "./admin-types";
+import type { SubmissionStatus } from "./admin-types";
 import type {
   AccountApplicationRow,
   ActivityCategory,
@@ -40,7 +30,7 @@ import type {
   ApplicationDocumentRow,
   ApplicationIdentityRow,
 } from "@/types/database.types";
-import { findTier, listTiers, setTierLimits } from "./tiers";
+import { findTier, listTiers } from "./tiers";
 
 const LOGO_BUCKET = "business-logos";
 
@@ -326,148 +316,6 @@ async function loadJoined(admin: AdminClient): Promise<Joined[]> {
   }));
 }
 
-export type AdminSnapshot = {
-  now: string;
-  submissions: Submission[];
-  tenants: Tenant[];
-  tiers: Tier[];
-  plans: PlanSummary[];
-  activity: ActivityEvent[];
-  mailConfigured: boolean;
-};
-
-export async function loadAdminSnapshot(): Promise<AdminSnapshot> {
-  const admin = createAdminClient();
-  const now = new Date();
-  const [joined, planRows, activityRes, documentsRes, rejectedRes] = await Promise.all([
-    loadJoined(admin),
-    listTiers(admin),
-    admin.from("admin_activity_log").select("*").order("created_at", { ascending: false }).limit(500),
-    admin.from("application_documents").select("*"),
-    admin.from("rejected_accounts").select("*").order("rejected_at", { ascending: false }),
-  ]);
-  const rejectedRows = rejectedRes.data ?? [];
-  const rejectionsByEmail = new Map<string, { rejectedAt: string; reason: string }[]>();
-  for (const row of rejectedRows) {
-    const key = row.email.toLowerCase();
-    const list = rejectionsByEmail.get(key) ?? [];
-    list.push({ rejectedAt: row.rejected_at, reason: row.rejection_reason });
-    rejectionsByEmail.set(key, list);
-  }
-  const documentsByApplication = new Map<string, ApplicationDocumentRow[]>();
-  for (const row of documentsRes.data ?? []) {
-    const list = documentsByApplication.get(row.application_id) ?? [];
-    list.push(row);
-    documentsByApplication.set(row.application_id, list);
-  }
-  const planMap = new Map(planRows.map((plan) => [plan.code, plan]));
-
-  const submissions: Submission[] = joined.map(({ app, identity, business }) => ({
-    id: app.id,
-    reference: app.reference_code,
-    initials: initialsOf(business?.business_name ?? app.full_name),
-    business: business?.business_name ?? "Unnamed business",
-    category: business?.business_type ?? "Service business",
-    owner: identity?.owner_legal_name ?? app.full_name,
-    location: business ? `${business.city}, ${business.province}` : "—",
-    email: app.email,
-    phone: app.phone ?? "—",
-    plan: planMap.get(app.plan_code)?.name ?? app.plan_code,
-    submittedAt: app.submitted_at,
-    reviewedAt: app.reviewed_at,
-    status: app.status,
-    idType: ID_TYPES.find(({ value }) => value === identity?.id_type || ID_TYPE_STORAGE_VALUES[value] === identity?.id_type)?.label ?? identity?.id_type ?? "—",
-    documents: buildDocumentList(documentsByApplication.get(app.id) ?? [], business?.business_type ?? ""),
-    note: app.review_notes ? [app.review_notes] : undefined,
-    decidedAt: app.status === "pending" ? null : (app.decided_at ?? app.approved_at ?? app.reviewed_at),
-    previousRejections: rejectionsByEmail.get(app.email.toLowerCase()),
-  }));
-
-  // Rejected accounts no longer have an application row (it was deleted): show them from the permanent record.
-  const liveIds = new Set(joined.map(({ app }) => app.id));
-  for (const row of rejectedRows) {
-    if (row.application_id && liveIds.has(row.application_id)) continue;
-    submissions.push({
-      id: row.id,
-      reference: row.reference_code ?? "—",
-      initials: initialsOf(row.business_name ?? row.full_name),
-      business: row.business_name ?? "Unnamed business",
-      category: row.business_type ?? "Service business",
-      owner: row.owner_legal_name ?? row.full_name,
-      location: row.location ?? "—",
-      email: row.email,
-      phone: row.phone ?? "—",
-      plan: (row.plan_code ? planMap.get(row.plan_code)?.name : null) ?? row.plan_code ?? "—",
-      submittedAt: row.submitted_at ?? row.rejected_at,
-      reviewedAt: row.rejected_at,
-      status: "rejected",
-      idType: "—",
-      documents: [],
-      note: [row.rejection_reason],
-      decidedAt: row.rejected_at,
-      archived: true,
-    });
-  }
-
-  const tenants: Tenant[] = joined
-    .filter(({ app }) => app.status === "approved" || app.status === "suspended")
-    .map(({ app, identity, business }) => {
-      const plan = planMap.get(app.plan_code);
-      const next = nextBillingDate(app.approved_at, now);
-      return {
-        id: app.id,
-        name: business?.business_name ?? "Unnamed business",
-        reference: app.reference_code,
-        owner: identity?.owner_legal_name ?? app.full_name,
-        email: app.email,
-        nextBilling: next ? next.toISOString() : null,
-        planCode: app.plan_code,
-        plan: plan?.name ?? app.plan_code,
-        price: plan?.price ?? 0,
-        access: app.status === "suspended" ? "suspended" : "active",
-      };
-    });
-
-  const counts = new Map<string, number>();
-  for (const tenant of tenants) counts.set(tenant.planCode, (counts.get(tenant.planCode) ?? 0) + 1);
-
-  const tiers: Tier[] = planRows
-    .filter((plan) => plan.active)
-    .map((plan) => ({
-      id: plan.code,
-      eyebrow: plan.eyebrow,
-      name: plan.name,
-      price: plan.price,
-      staffLimit: plan.staffLimit,
-      locationLimit: plan.locationLimit,
-      features: plan.features,
-      subscribed: counts.get(plan.code) ?? 0,
-    }));
-
-  const activity: ActivityEvent[] = (activityRes.data ?? []).map((row) => ({
-    id: row.id,
-    title: `${row.business_name} · ${row.action}`,
-    business: row.business_name,
-    actor: row.actor,
-    action: row.action,
-    category: row.category,
-    createdAt: row.created_at,
-    before: row.before_value || "—",
-    after: row.after_value || "—",
-    reason: row.reason || "No additional details recorded.",
-  }));
-
-  return {
-    now: now.toISOString(),
-    submissions,
-    tenants,
-    tiers,
-    plans: tiers.map((tier) => ({ code: tier.id, name: tier.name, price: tier.price })),
-    activity,
-    mailConfigured: isMailConfigured(),
-  };
-}
-
 async function getJoined(admin: AdminClient, id: string): Promise<Joined> {
   const { data: app, error } = await admin.from("account_applications").select("*").eq("id", id).maybeSingle();
   if (error) fail(error, "Could not load the application");
@@ -743,156 +591,7 @@ export async function setAccess(ids: string[], access: "active" | "suspended", r
     p_reason: reason,
   });
   if (error) decisionFailed(error, "Could not update account access");
-  return { message: `${changed} ${changed === 1 ? "tenant" : "tenants"} ${access === "suspended" ? "suspended" : "reactivated"}.` };
-}
-
-export async function changePlan(id: string, planCode: string, reason: string, actor: AdminActor): Promise<DecisionResult> {
-  const admin = createAdminClient();
-  const { app, business } = await getJoined(admin, id);
-  const tiers = await listTiers(admin);
-  const plan = tiers.find((tier) => tier.code === planCode);
-  if (!plan?.active) throw new ServiceError("The selected plan is not available.", 400);
-  const previous = tiers.find((tier) => tier.code === app.plan_code);
-
-  const { error } = await admin.from("account_applications").update({ plan_code: planCode }).eq("id", id);
-  if (error) fail(error, "Could not change the plan");
-  if (app.tenant_id) {
-    const { error: subscriptionError } = await admin
-      .from("subscriptions")
-      .update({ tier_id: plan.id })
-      .eq("tenant_id", app.tenant_id)
-      .in("status", ["trialing", "active", "past_due"]);
-    if (subscriptionError) fail(subscriptionError, "Could not move the subscription to the new plan");
-  }
-
-  const name = business?.business_name ?? app.full_name;
-  await logActivity(admin, {
-    actor,
-    applicationId: id,
-    business: name,
-    action: "Plan changed",
-    category: "pricing",
-    before: previous?.name ?? app.plan_code,
-    after: plan.name,
-    reason,
-  });
-  return { message: `${name} moves to ${plan.name}.` };
-}
-
-export async function sendReminders(ids: string[]): Promise<DecisionResult> {
-  const admin = createAdminClient();
-  const now = new Date();
-  let sent = 0;
-  const failures: string[] = [];
-  for (const id of ids) {
-    const { app, identity, business } = await getJoined(admin, id);
-    if (app.status !== "approved") continue;
-    const plan = await findTier(admin, app.plan_code);
-    const next = nextBillingDate(app.approved_at, now);
-    try {
-      await sendBillingReminderEmail({
-        to: app.email,
-        ownerName: identity?.owner_legal_name ?? app.full_name,
-        businessName: business?.business_name ?? "your business",
-        planName: plan?.name ?? app.plan_code,
-        planPrice: plan?.price ?? 0,
-        billingDate: (next ?? now).toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric" }),
-      });
-      sent += 1;
-    } catch (error) {
-      failures.push(error instanceof Error ? error.message : "Unknown mail error.");
-    }
-  }
-  if (sent === 0 && failures.length) throw new ServiceError(`Reminders could not be sent: ${failures[0]}`, 502);
-  return {
-    message: `Billing reminders were sent to ${sent} ${sent === 1 ? "tenant" : "tenants"}.`,
-    warning: failures.length ? `${failures.length} could not be sent: ${failures[0]}` : undefined,
-  };
-}
-
-export type PlanInput = {
-  code?: string;
-  name: string;
-  price: number;
-  staffLimit: number | null;
-  locationLimit: number | null;
-};
-
-export async function savePlan(input: PlanInput, actor: AdminActor): Promise<DecisionResult> {
-  const admin = createAdminClient();
-  const name = input.name.trim();
-  if (!name || !(input.price > 0)) throw new ServiceError("Enter a tier name and a price above zero.", 400);
-
-  const priceCents = Math.round(input.price * 100);
-
-  if (input.code) {
-    const before = await findTier(admin, input.code);
-    if (!before) throw new ServiceError("This tier no longer exists.", 404);
-    const { error } = await admin.from("subscription_tiers").update({ name, price_cents: priceCents }).eq("id", before.id);
-    if (error) fail(error, "Could not save the tier");
-    await setTierLimits(admin, before.id, input.staffLimit, input.locationLimit);
-    await logActivity(admin, {
-      actor,
-      applicationId: null,
-      business: name,
-      action: "Tier updated",
-      category: "pricing",
-      before: `${before.name} · ₱${before.price}`,
-      after: `${name} · ₱${input.price}`,
-      reason: "Subscription tier pricing or limits were edited.",
-    });
-    return { message: `${name} has been updated.` };
-  }
-
-  const code = slugify(name);
-  const tiers = await listTiers(admin);
-  if (tiers.some((tier) => tier.code === code)) throw new ServiceError("A tier with this name already exists.", 409);
-  const { data: created, error } = await admin
-    .from("subscription_tiers")
-    .insert({
-      code,
-      name,
-      eyebrow: "CUSTOM",
-      price_cents: priceCents,
-      billing_interval: "month",
-      features: ["Online booking"],
-      active: true,
-      sort_order: Math.max(0, ...tiers.map((tier) => tier.sortOrder)) + 1,
-    })
-    .select("id")
-    .single();
-  if (error || !created) fail(error, "Could not create the tier");
-  await setTierLimits(admin, created.id, input.staffLimit, input.locationLimit);
-  await logActivity(admin, {
-    actor,
-    applicationId: null,
-    business: name,
-    action: "Tier created",
-    category: "pricing",
-    before: "None",
-    after: `${name} · ₱${input.price}`,
-    reason: "A new subscription tier was added to the catalog.",
-  });
-  return { message: `${name} is now in the subscription catalog.` };
-}
-
-export async function deactivatePlan(code: string, actor: AdminActor): Promise<DecisionResult> {
-  const admin = createAdminClient();
-  const plan = await findTier(admin, code);
-  if (!plan) throw new ServiceError("This tier no longer exists.", 404);
-  const { error } = await admin.from("subscription_tiers").update({ active: false }).eq("id", plan.id);
-  if (error) fail(error, "Could not remove the tier");
-  await logActivity(admin, {
-    actor,
-    applicationId: null,
-    business: plan.name,
-    action: "Tier removed",
-    category: "pricing",
-    before: "Available",
-    after: "Removed",
-    reason: "The tier was removed from the subscription catalog.",
-  });
-  return { message: `${plan.name} has been removed from the catalog.` };
+  return { message: `${changed} ${changed === 1 ? "business" : "businesses"} ${access === "suspended" ? "suspended" : "reactivated"}.` };
 }
 
 export type AccountAccess =

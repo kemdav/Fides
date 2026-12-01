@@ -83,7 +83,7 @@ export function EmailVerificationStep({ email, retryAt, onResend, onResent, onVe
       void confirm(code);
     }}>
       <div className="mb-10 text-center">
-        <h1 className="font-display text-[28px] leading-[38px] text-ink sm:text-[32px] sm:leading-[42px]">Verification Code</h1>
+        <h1 className="font-display text-[28px] leading-[38px] text-ink sm:text-[32px] sm:leading-[42px]">Verification code</h1>
         <p id="registration-code-hint" className="mt-2 text-base leading-6 text-muted">
           We sent a six-digit code to <strong className="break-all font-semibold text-ink">{email}</strong>.
         </p>

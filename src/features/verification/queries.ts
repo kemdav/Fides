@@ -1,9 +1,9 @@
 import "server-only";
 import type { AdminClient } from "@/lib/supabase/admin";
+import { matchAny } from "@/lib/search";
 import type { AccountApplicationRow } from "@/types/database.types";
+import type { ReviewTab } from "./model";
 
-const PENDING_LIMIT = 500;
-export const DECIDED_LIMIT = 100;
 // ids travel in the url, so they are sent in batches
 const BATCH = 100;
 
@@ -21,17 +21,46 @@ async function inBatches<T>(values: string[], load: (batch: string[]) => Promise
   return results.flatMap((result) => rows(result, what));
 }
 
-export async function readApplications(admin: AdminClient): Promise<AccountApplicationRow[]> {
-  const [pending, decided] = await Promise.all([
-    admin.from("account_applications").select("*").in("status", ["pending", "changes_requested"]).order("submitted_at", { ascending: true }).limit(PENDING_LIMIT),
-    admin
-      .from("account_applications")
-      .select("*")
-      .in("status", ["approved", "suspended", "rejected"])
-      .order("decided_at", { ascending: false, nullsFirst: false })
-      .limit(DECIDED_LIMIT),
-  ]);
-  return [...rows(pending, "pending applications"), ...rows(decided, "decided applications")];
+type QueueFilter = { tab: ReviewTab; term: string };
+
+function queueQuery(admin: AdminClient, { tab, term }: QueueFilter, head: boolean) {
+  let query = admin.from("admin_review_list").select("id, erased, tab", { count: "exact", head }).eq("tab", tab);
+  if (term) query = query.or(matchAny(["business_name", "reference_code", "owner_name", "email"], term));
+  return query;
+}
+
+export async function countQueue(admin: AdminClient, filter: QueueFilter): Promise<number> {
+  const { error, count } = await queueQuery(admin, filter, true);
+  if (error) throw new Error(`could not count submissions: ${error.message}`);
+  return count ?? 0;
+}
+
+export async function readQueueKeys(admin: AdminClient, filter: QueueFilter, oldestFirst: boolean, first: number, last: number) {
+  const query = queueQuery(admin, filter, false)
+    .order("sort_at", { ascending: oldestFirst })
+    .order("reference_code", { ascending: oldestFirst })
+    .order("id")
+    .range(first, last);
+  return rows(await query, "submissions");
+}
+
+export async function readQueueKey(admin: AdminClient, id: string) {
+  const { data, error } = await admin.from("admin_review_list").select("id, erased, tab").eq("id", id).maybeSingle();
+  if (error) throw new Error(`could not load the submission: ${error.message}`);
+  return data;
+}
+
+/** waiting since before `before` */
+export async function countWaiting(admin: AdminClient, before: string | null): Promise<number> {
+  let query = admin.from("admin_review_list").select("id", { count: "exact", head: true }).eq("tab", "pending");
+  if (before) query = query.lt("waiting_since", before);
+  const { error, count } = await query;
+  if (error) throw new Error(`could not count pending submissions: ${error.message}`);
+  return count ?? 0;
+}
+
+export function readApplications(admin: AdminClient, ids: string[]): Promise<AccountApplicationRow[]> {
+  return inBatches(ids, (batch) => admin.from("account_applications").select("*").in("id", batch), "applications");
 }
 
 /** when the back of the id joined the form. missing_required_documents() applies the same rule. */
@@ -41,8 +70,17 @@ export async function readIdBackSince(admin: AdminClient): Promise<string | null
   return data?.created_at ?? null;
 }
 
-export async function readRejections(admin: AdminClient) {
-  return rows(await admin.from("rejected_accounts").select("*").order("rejected_at", { ascending: false }).limit(DECIDED_LIMIT), "rejections");
+export function readRejections(admin: AdminClient, ids: string[]) {
+  return inBatches(ids, (batch) => admin.from("rejected_accounts").select("*").in("id", batch), "rejections");
+}
+
+/** the history rows of applications that are rejected but not erased yet */
+export function readRejectionsOfApplications(admin: AdminClient, applicationIds: string[]) {
+  return inBatches(
+    applicationIds,
+    (batch) => admin.from("rejected_accounts").select("application_id, email_sent").in("application_id", batch),
+    "rejection emails"
+  );
 }
 
 export function readRejectionsFor(admin: AdminClient, emails: string[]) {

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Modal } from "@/components/ui/modal";
 import { Icon } from "@/components/admin/icon";
+import { buttonClasses } from "@/components/ui/button";
 
 interface ShareWebsiteModalProps {
   isOpen: boolean;
@@ -46,7 +47,7 @@ export function ShareWebsiteModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-body bg-white border border-line hover:bg-mist rounded-xl shadow-2xs transition"
+            className={buttonClasses({ variant: "outline", size: "xs" })}
           >
             Close
           </button>
@@ -131,7 +132,7 @@ export function PublishReviewModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-body bg-white border border-line hover:bg-mist rounded-xl transition shadow-2xs"
+            className={buttonClasses({ variant: "outline", size: "xs" })}
           >
             Keep editing
           </button>
@@ -139,9 +140,9 @@ export function PublishReviewModal({
             type="button"
             disabled={isPublishing}
             onClick={() => onPublish()}
-            className="px-4 py-2 text-xs font-semibold text-on-burnt bg-burnt hover:bg-burnt-dark disabled:opacity-60 rounded-xl shadow-xs transition"
+            className={buttonClasses({ variant: "brand", size: "xs" })}
           >
-            {isPublishing ? "Publishing..." : "Publish website"}
+            {isPublishing ? "Publishing…" : "Publish website"}
           </button>
         </div>
       </Modal>
@@ -193,7 +194,7 @@ export function PublishedModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-6 py-2 text-xs font-semibold text-on-burnt bg-burnt hover:bg-burnt-dark rounded-xl shadow-xs transition"
+            className={buttonClasses({ variant: "brand", size: "xs" })}
           >
             Close
           </button>
@@ -240,7 +241,7 @@ export function DraftSavedModal({ isOpen, onClose }: DraftSavedModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="px-6 py-2 text-xs font-semibold text-on-burnt bg-burnt hover:bg-burnt-dark rounded-xl shadow-xs transition"
+            className={buttonClasses({ variant: "brand", size: "xs" })}
           >
             Close
           </button>
@@ -283,7 +284,7 @@ export function DiscardModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-body bg-white border border-line hover:bg-mist rounded-xl transition shadow-2xs"
+            className={buttonClasses({ variant: "outline", size: "xs" })}
           >
             Close
           </button>
@@ -293,7 +294,7 @@ export function DiscardModal({
               onDiscard();
               onClose();
             }}
-            className="px-4 py-2 text-xs font-semibold text-white bg-danger hover:bg-danger-dark rounded-xl shadow-xs transition"
+            className={buttonClasses({ variant: "danger", size: "xs" })}
           >
             Discard changes
           </button>

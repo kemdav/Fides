@@ -6,14 +6,16 @@ import { blockDateLabel, formatBlockDate } from "./availability-calendar";
 import { allTargets, blockTypes, services } from "./availability-data";
 import type { Resource, StaffSchedule, TimeBlock } from "./availability-data";
 import { AvailabilityDialog, RowActions, surfaceClass, tableHeaderClass, tableRowClass } from "./availability-ui";
+import { EmptyState } from "@/components/ui/empty-state";
+import { StackTable } from "@/components/ui/stack-table";
 
 const headSpace = "px-3 py-3 sm:px-5";
 const cellSpace = "px-3 py-3.5 sm:px-5";
 
 function ResourceTable({ resources, onEdit }: { resources: Resource[]; onEdit?: (resource: Resource) => void }) {
-  if (!resources.length) return <p className="px-4 py-5 text-sm text-muted sm:px-6">No shared resources yet.</p>;
+  if (!resources.length) return <EmptyState compact title="No shared resources yet" description="Rooms, chairs and equipment you add show up here." />;
   return (
-    <table className="w-full table-fixed text-left text-sm">
+    <StackTable className="w-full table-fixed text-left text-sm">
       <caption className="sr-only">Shared resource pools and service links</caption>
       <thead>
         <tr className={tableHeaderClass}>
@@ -41,7 +43,7 @@ function ResourceTable({ resources, onEdit }: { resources: Resource[]; onEdit?: 
           );
         })}
       </tbody>
-    </table>
+    </StackTable>
   );
 }
 
@@ -80,7 +82,7 @@ export function AvailabilityManagement({ resources, upcoming, onManageResources,
               </li>
             ))}
           </ul>
-        ) : <p className="px-4 py-5 text-sm text-muted sm:px-6">No upcoming business closures.</p>}
+        ) : <EmptyState compact title="No upcoming closures" description="Business closures you add show up here." />}
       </Surface>
     </div>
   );
@@ -115,7 +117,7 @@ export function ClosureList({ blocks, staff, resources, onClose, onAdd, onEdit }
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant="brand" onClick={onAdd}>Add time off or closure</Button></>}>
       {blocks.length ? (
         <div className="rounded-xl border border-hairline">
-          <table className="w-full table-fixed text-left text-sm">
+          <StackTable className="w-full table-fixed text-left text-sm">
             <caption className="sr-only">Dated closures, breaks, and approved leave</caption>
             <thead><tr className={tableHeaderClass}>
               <th scope="col" className={cn(headSpace, "w-[34%]")}>Date</th>
@@ -143,9 +145,9 @@ export function ClosureList({ blocks, staff, resources, onClose, onAdd, onEdit }
                 </tr>
               ))}
             </tbody>
-          </table>
+          </StackTable>
         </div>
-      ) : <p className="text-sm text-muted">No closures, breaks, or leave have been scheduled.</p>}
+      ) : <EmptyState compact title="Nothing scheduled" description="No closures, breaks or leave have been scheduled." />}
     </AvailabilityDialog>
   );
 }

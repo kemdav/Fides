@@ -57,7 +57,6 @@
     padding-block: 0.625rem;
   }
 
-  .stack tr[data-page-hidden],
   .stack td[data-action]:empty {
     display: none;
   }

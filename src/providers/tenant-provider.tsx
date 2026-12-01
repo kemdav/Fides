@@ -39,6 +39,11 @@ export function useTenant(): TenantContextValue {
   return context;
 }
 
+/** for shared pieces that also appear outside a business */
+export function useOptionalTenant(): TenantContextValue | null {
+  return useContext(TenantContext);
+}
+
 export function TenantProvider({
   tenant,
   children,

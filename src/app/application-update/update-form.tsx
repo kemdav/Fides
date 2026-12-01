@@ -142,7 +142,7 @@ export function UpdateForm({ token, request }: { token: string; request: OpenReq
       <Button type="submit" size="form" variant="brand" className="w-full" disabled={sending}>
         Send documents
       </Button>
-      {sending ? <MascotLoadingDialog label="Uploading your documents..." /> : null}
+      {sending ? <MascotLoadingDialog label="Uploading your documents…" /> : null}
     </form>
   );
 }

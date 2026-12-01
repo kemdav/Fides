@@ -3,7 +3,7 @@ import { previewCustomerInviteAction } from "@/app/actions/customers";
 import { CustomerInviteAcceptForm } from "@/components/merchant/customers/customer-invite-accept-form";
 
 export const metadata: Metadata = {
-  title: "Activate Customer Account · Fides",
+  title: "Activate customer account · Fides",
   description:
     "Set a password to link your in-person visits to an online account.",
 };

@@ -7,6 +7,7 @@ import { StatusPill, Surface } from "@/components/admin/primitives";
 import type { WebsiteSettingsData } from "@/components/merchant/website-settings/types";
 import { websiteAddress, type PreviewService } from "./setup-data";
 import { previewFonts } from "./typography-select";
+import { brandPalette } from "@/lib/brand-colors";
 
 const sampleServices: PreviewService[] = [
   { id: "haircut", name: "Signature haircut", durationMinutes: 45, priceCents: 65000 },
@@ -22,7 +23,8 @@ function SiteFrame({ data, device, services }: {
   const mobile = device === "mobile";
   const name = data.businessName.trim() || "Your business";
   const fonts = previewFonts(data.typography);
-  const accent = { backgroundColor: data.accentColor };
+  const colors = brandPalette(data.mainColor, data.secondaryColor, data.accentColor);
+  const accent = { backgroundColor: colors.accent, color: colors.onAccent };
   const headingStyle = { fontFamily: fonts.heading };
   const hours = [
     ["Mon–Fri", data.hoursMonFri], ["Saturday", data.hoursSat], ["Sunday", data.hoursSun],
@@ -32,10 +34,10 @@ function SiteFrame({ data, device, services }: {
   const showContact = data.showContactDetails && Boolean(address || data.businessEmail || data.phoneNumber || data.instagram);
 
   return (
-    <div data-preview-device={device} className={`@container mx-auto w-full overflow-hidden rounded-xl border border-black/5 transition-[max-width] duration-200 ${mobile ? "max-w-[280px] shadow-md" : "max-w-full"}`} style={{ backgroundColor: data.mainColor, fontFamily: fonts.body }}>
+    <div data-preview-device={device} className={`@container mx-auto w-full overflow-hidden rounded-xl border border-black/5 transition-[max-width] duration-200 ${mobile ? "max-w-[280px] shadow-md" : "max-w-full"}`} style={{ backgroundColor: colors.main, fontFamily: fonts.body }}>
       <div className="flex items-center justify-between gap-2 border-b border-black/5 bg-white/60 px-3 py-2.5">
         <div className="flex min-w-0 items-center gap-1.5">
-          <div className="relative grid size-7 shrink-0 place-items-center overflow-hidden rounded-full text-[9px] font-bold text-white" style={accent}>
+          <div className="relative grid size-7 shrink-0 place-items-center overflow-hidden rounded-full text-[9px] font-bold" style={accent}>
             {data.logoUrl ? <Image src={data.logoUrl} alt="" fill unoptimized className="bg-white object-contain" /> : data.logoInitials || name.slice(0, 1).toUpperCase()}
           </div>
           <span className="truncate text-sm font-semibold text-ink" style={headingStyle}>{name}</span>
@@ -44,16 +46,16 @@ function SiteFrame({ data, device, services }: {
           {!mobile && <span className="hidden sm:inline">Home</span>}
           {!mobile && showServices && <span className="hidden sm:inline">Services</span>}
           {!mobile && showContact && <span className="hidden sm:inline">Contact</span>}
-          <span className="rounded-md px-2.5 py-1 font-bold text-white" style={accent}>Book now</span>
+          <span className="rounded-md px-2.5 py-1 font-bold" style={accent}>Book now</span>
         </div>
       </div>
 
       <div className={`grid items-center gap-3 p-4 ${mobile ? "grid-cols-1" : "grid-cols-1 @sm:grid-cols-12"}`}>
         <div className={`min-w-0 space-y-2 ${mobile ? "" : "@sm:col-span-7"}`}>
-          <p className="break-words text-[9px] font-bold uppercase tracking-wider text-body" style={{ color: data.accentColor }}>{data.businessCategory}</p>
+          <p className="break-words text-[9px] font-bold uppercase tracking-wider text-body" style={{ color: colors.accentText }}>{data.businessCategory}</p>
           <h3 className="break-words text-lg font-medium leading-snug text-ink" style={headingStyle}>{data.headline.trim() || "A little time for yourself."}</h3>
           <p className="break-words text-xs leading-relaxed text-body">{data.supportingMessage || "Make an appointment and discover what makes a visit special."}</p>
-          <span className="inline-block rounded-md px-3 py-1 text-[10px] font-semibold text-white" style={accent}>Book an appointment</span>
+          <span className="inline-block rounded-md px-3 py-1 text-[10px] font-semibold" style={accent}>Book an appointment</span>
         </div>
         <div className={`relative overflow-hidden rounded-lg bg-mist h-28 ${mobile ? "" : "@sm:col-span-5"}`}>
           <Image src={data.coverPhotoUrl || "/images/storefront/hero Image.png"} alt="" fill unoptimized className="object-cover" />
@@ -61,8 +63,8 @@ function SiteFrame({ data, device, services }: {
       </div>
 
       {showServices && (
-        <div className="space-y-2 p-4" style={{ backgroundColor: data.secondaryColor }}>
-          <p className="text-sm font-semibold text-ink" style={headingStyle}>Find your moment of care</p>
+        <div className="space-y-2 p-4" style={{ backgroundColor: colors.secondary }}>
+          <p className="text-sm font-semibold" style={{ ...headingStyle, color: colors.onSecondary }}>Find your moment of care</p>
           <div className={`grid gap-1.5 ${mobile ? "grid-cols-1" : "grid-cols-3"}`}>
             {services.slice(0, 3).map((service) => (
               <div key={service.id} className="min-w-0 rounded border border-black/5 bg-white/90 p-2">
@@ -100,7 +102,7 @@ export function LiveSitePreview({ data, services = sampleServices, onExpand }: {
     <Surface className="flex flex-col gap-3 border border-hairline lg:max-h-[max(24rem,calc(100dvh-10.5rem))]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-base font-semibold leading-6 text-ink">
-          <Icon name="settings" className="size-4 text-glyph" /> Website Preview
+          <Icon name="settings" className="size-4 text-glyph" /> Website preview
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" aria-label="Preview device" className="flex rounded-lg border border-hairline bg-mist p-0.5">
@@ -112,10 +114,7 @@ export function LiveSitePreview({ data, services = sampleServices, onExpand }: {
         </div>
       </div>
       <div className="flex items-center gap-2 rounded-lg border border-hairline bg-mist px-3 py-1.5 text-body">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden="true" className="size-3.5 shrink-0 text-glyph">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M2 12h20M12 2c3 3 4 6 4 10s-1 7-4 10c-3-3-4-6-4-10s1-7 4-10Z" />
-        </svg>
+        <Icon name="globe" className="size-3.5 shrink-0 text-glyph" />
         <span className="min-w-0 flex-1 truncate font-mono text-xs">{websiteAddress(data.subdomain)}</span>
         {onExpand && (
           <button type="button" onClick={onExpand} className="shrink-0 rounded-sm text-xs font-semibold text-burnt underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-burnt">Full preview</button>

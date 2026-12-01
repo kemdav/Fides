@@ -19,12 +19,10 @@ import {
   missingRequired,
   REVIEW_CHECKS,
   REVIEW_TARGET_DAYS,
-  sortItems,
   statusLabels,
   tabOf,
   type ReviewItem,
-  type ReviewQueueData,
-  type ReviewTab,
+  type ReviewWorkspaceData,
 } from "@/features/verification/model";
 import type { SubmissionDocument } from "@/lib/applications/admin-types";
 import type { ActionResult } from "@/lib/result";
@@ -33,9 +31,11 @@ import { AdminModal } from "./admin-modal";
 import { Icon } from "./icon";
 import { MetricCard } from "./metric-card";
 import { PageContent, PageHeading, StatusPill, Surface } from "./primitives";
-import { ReviewQueue, statusTones } from "./review-queue";
+import { ReviewQueue, statusTones, useReviewQueue } from "./review-queue";
 import { ApproveDialog, DocumentDialog, RejectDialog, RequestChangesDialog, ResultDialog } from "./verification-dialogs";
 import { Checkbox } from "@/components/ui/checkbox";
+import { EmptyState } from "@/components/ui/empty-state";
+import { MetricGrid } from "@/components/ui/metric-grid";
 
 type DialogState =
   | { type: "approve"; item: ReviewItem }
@@ -44,30 +44,31 @@ type DialogState =
   | { type: "document"; item: ReviewItem; documentId: string; label: string }
   | { type: "result"; title: string; message: string };
 
-function firstOf(items: ReviewItem[], tab: ReviewTab): ReviewItem | undefined {
-  return sortItems(
-    items.filter((item) => tabOf(item.status) === tab),
-    tab === "pending" || tab === "changes_requested" ? "oldest" : "newest"
-  )[0];
-}
-
-export function VerificationWorkspace({ data, initialSelectedId }: { data: ReviewQueueData; initialSelectedId?: string }) {
+export function VerificationWorkspace({ data }: { data: ReviewWorkspaceData }) {
   const router = useRouter();
-  const { items, now } = data;
-  const requested = items.find((item) => item.id === initialSelectedId);
-  const [tab, setTab] = useState<ReviewTab>(requested ? tabOf(requested.status) : "pending");
-  const [selectedId, setSelectedId] = useState<string | null>(requested?.id ?? null);
+  const queue = useReviewQueue(data.initial);
+  const { items } = queue;
+  const { now } = queue.data;
+  const tab = queue.query.tab;
+  const [selectedId, setSelectedId] = useState<string | null>(data.selected?.id ?? null);
+  // the chosen submission stays open when it is not on the page being looked at
+  const [pinned, setPinned] = useState<ReviewItem | null>(data.selected);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const selected = items.find((item) => item.id === selectedId && tabOf(item.status) === tab) ?? firstOf(items, tab) ?? null;
-  const pending = items.filter((item) => item.status === "pending");
-  const overdue = pending.filter((item) => isOverdue(item, now));
+  const kept = pinned && pinned.id === selectedId && tabOf(pinned.status) === tab ? pinned : null;
+  const selected = items.find((item) => item.id === selectedId) ?? kept ?? items[0] ?? null;
+
+  function clearSelection() {
+    setSelectedId(null);
+    setPinned(null);
+  }
 
   function select(id: string) {
     setSelectedId(id);
+    setPinned(items.find((item) => item.id === id) ?? null);
     setError(null);
     if (window.matchMedia("(max-width: 1279px)").matches) {
       requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -91,10 +92,13 @@ export function VerificationWorkspace({ data, initialSelectedId }: { data: Revie
       if (!result.ok) {
         setError(result.error);
         // someone else may have decided it: show the current state behind the message
-        if (result.code === "CONFLICT" || result.code === "NOT_FOUND") router.refresh();
+        if (result.code === "CONFLICT" || result.code === "NOT_FOUND") {
+          setPinned(null);
+          router.refresh();
+        }
         return;
       }
-      setSelectedId(null);
+      clearSelection();
       setDialog({ type: "result", title, message: [result.message, result.value.warning].filter(Boolean).join(" ") });
       router.refresh();
     } catch {
@@ -118,28 +122,25 @@ export function VerificationWorkspace({ data, initialSelectedId }: { data: Revie
         </p>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-3">
-        <MetricCard featured label="Pending submissions" value={pending.length} caption="Ready for review" icon="verified" />
+      <MetricGrid columns={3}>
+        <MetricCard featured label="Pending submissions" value={data.stats.pending} caption="Ready for review" icon="verified" />
         <MetricCard
           label="Past review target"
-          value={overdue.length}
+          value={data.stats.overdue}
           caption={`Waiting longer than ${REVIEW_TARGET_DAYS} days`}
           icon="clock"
         />
-        <MetricCard label="Reviewed today" value={data.reviewedToday} caption="Approved or rejected" icon="verified" />
-      </div>
+        <MetricCard label="Reviewed today" value={data.stats.reviewedToday} caption="Approved or rejected" icon="verified" />
+      </MetricGrid>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
         <ReviewQueue
           title="Review queue"
-          items={items}
-          now={now}
-          initialTab={tab}
+          queue={queue}
           selectedId={selected?.id}
           onSelect={select}
-          onTabChange={(next) => {
-            setTab(next);
-            setSelectedId(null);
+          onTabChange={() => {
+            clearSelection();
             setError(null);
           }}
         />
@@ -165,11 +166,11 @@ export function VerificationWorkspace({ data, initialSelectedId }: { data: Revie
               }
             />
           ) : (
-            <Surface className="flex flex-col gap-2 py-10 text-center">
-              <h2 className="text-lg font-semibold leading-[27px]">{tab === "pending" ? "You are all caught up" : "Nothing here yet"}</h2>
-              <p className="text-sm leading-[21px] text-muted">
-                {tab === "pending" ? "There are no submissions waiting for review." : "Decisions will appear in this list."}
-              </p>
+            <Surface>
+              <EmptyState
+                title={tab === "pending" ? "You are all caught up" : "Nothing here yet"}
+                description={tab === "pending" ? "There are no submissions waiting for review." : "Decisions will appear in this list."}
+              />
             </Surface>
           )}
         </div>
@@ -182,7 +183,7 @@ export function VerificationWorkspace({ data, initialSelectedId }: { data: Revie
             busy={busy}
             error={error}
             onCancel={close}
-            onConfirm={() => void run("Merchant approved", () => approveApplicationAction({ applicationId: dialog.item.id }))}
+            onConfirm={() => void run("Business approved", () => approveApplicationAction({ applicationId: dialog.item.id }))}
           />
         )}
         {dialog?.type === "reject" && (
@@ -223,7 +224,7 @@ export function VerificationWorkspace({ data, initialSelectedId }: { data: Revie
 
 function Detail({ term, children, wide }: { term: string; children: React.ReactNode; wide?: boolean }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-[3px]", wide && "col-span-2")}>
+    <div className={cn("flex min-w-0 flex-col gap-[3px]", wide && "sm:col-span-2")}>
       <dt className="text-xs leading-[18px] text-muted">{term}</dt>
       <dd className="break-words text-sm leading-[21px]">{children}</dd>
     </div>
@@ -307,7 +308,7 @@ function EvidencePanel({
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
         <Detail term="Business owner">{item.owner}</Detail>
         <Detail term="Plan">{item.plan}</Detail>
         <Detail term="Date of birth">{item.dateOfBirth ? formatReviewDate(item.dateOfBirth) : "—"}</Detail>
@@ -382,11 +383,11 @@ function EvidencePanel({
           <p id="approval-hint" className="text-xs leading-[18px] text-muted">
             {missing.length
               ? `Cannot approve yet. Missing: ${missing.map((document) => document.label).join(", ")}.`
-              : "Complete all three checks to approve this merchant."}
+              : "Complete all three checks to approve this business."}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="form" variant="brand" disabled={!canApprove || busy} aria-describedby="approval-hint" onClick={onApprove}>
-              Approve merchant
+              Approve business
             </Button>
             <Button size="form" variant="secondary" disabled={busy} onClick={onRequest}>
               Request changes
@@ -401,7 +402,7 @@ function EvidencePanel({
       {item.status === "changes_requested" ? (
         <div className="flex flex-wrap items-center gap-2">
           <Button size="form" variant="secondary" disabled={busy} onClick={onResendLink}>
-            {busy ? "Sending..." : "Send a new link"}
+            {busy ? "Sending…" : "Send a new link"}
           </Button>
           <Button size="form" variant="danger" disabled={busy} onClick={onReject}>
             Reject
@@ -412,7 +413,7 @@ function EvidencePanel({
       {item.status === "approved" || item.status === "suspended" ? (
         <div>
           <Button size="form" variant="secondary" disabled={busy} onClick={onResend}>
-            {busy ? "Sending..." : "Resend approval email"}
+            {busy ? "Sending…" : "Resend approval email"}
           </Button>
         </div>
       ) : null}
@@ -421,7 +422,7 @@ function EvidencePanel({
         <div className="flex flex-col items-start gap-2">
           <p className="text-xs leading-[18px] text-muted">Some submitted data has not been removed yet.</p>
           <Button size="form" variant="danger" disabled={busy} onClick={onFinishErase}>
-            {busy ? "Removing..." : "Finish removing data"}
+            {busy ? "Removing…" : "Finish removing data"}
           </Button>
         </div>
       ) : null}

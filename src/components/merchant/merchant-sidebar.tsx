@@ -155,10 +155,12 @@ export function MerchantSidebar({
 
   return (
     <DashboardSidebar
-      mobileBrand={<span className="font-display text-2xl text-burnt">{businessName}</span>}
+      mobileVariant="full-screen"
+      mobileBrand={<p className="truncate font-display text-2xl leading-[1.6] text-burnt">{businessName}</p>}
       brand={<h1 className={cn(merchantNameTypography, "text-burnt")}>{businessName}</h1>}
       footer={(close) => (
         <DashboardSidebarFooter
+          variant="merchant"
           onNavigate={close}
           profile={{ href: accountPath, active: accountActive, name: displayName, subtitle: profileSubtitle }}
           notifications={
@@ -169,7 +171,7 @@ export function MerchantSidebar({
         />
       )}>
       {(close) => (
-        <div className="flex flex-col gap-[clamp(4px,1vh,12px)]">
+        <div className="flex flex-col gap-3 lg:gap-[clamp(4px,1vh,12px)]">
           <p className="text-xs leading-[18px] tracking-[1.3px] text-glyph">
             WORKSPACE
           </p>

@@ -34,7 +34,7 @@ export function PageHeading({
         <h1 className="font-display text-[28px] leading-[38px] sm:text-[32px] sm:leading-[42px]">{title}</h1>
         {description && <p className="max-w-[780px] wrap-anywhere text-sm leading-[21px] text-muted">{description}</p>}
       </div>
-      {actions}
+      {actions ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto max-sm:[&>*]:flex-1 max-sm:[&>div]:grid max-sm:[&>div]:w-full max-sm:[&>div]:grid-cols-2 max-sm:[&>div>*]:w-full max-sm:[&>div>*:last-child:nth-child(odd)]:col-span-2">{actions}</div> : null}
     </div>
   );
 }

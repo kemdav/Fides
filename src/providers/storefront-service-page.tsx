@@ -659,7 +659,7 @@ export function StorefrontServicePage({
             href={`/${slug}/services`}
             className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-burnt hover:underline"
           >
-            <span aria-hidden>←</span> All services
+            <Icon name="arrow-left" className="size-4" /> All services
           </Link>
 
           <div className="mb-8">
@@ -713,7 +713,7 @@ export function StorefrontServicePage({
                       <span
                         className={`grid size-5 shrink-0 place-items-center rounded-full text-xs ${
                           isCurrent
-                            ? "bg-burnt text-white"
+                            ? "bg-burnt text-on-burnt"
                             : "bg-mist text-muted"
                         }`}
                       >
@@ -1138,7 +1138,7 @@ export function StorefrontServicePage({
                     : step === 2
                       ? "Review appointment"
                       : "Continue"}
-                  <span aria-hidden>→</span>
+                  <Icon name="arrow-right" className="size-4" />
                 </Button>
               ) : (
                 <Button
@@ -1148,7 +1148,7 @@ export function StorefrontServicePage({
                   disabled={!selectedService || !hasDateAndTime || isCheckingConflict}
                 >
                   {isCheckingConflict ? "Verifying slot…" : "Continue to account"}
-                  <span aria-hidden>→</span>
+                  <Icon name="arrow-right" className="size-4" />
                 </Button>
               )}
             </div>

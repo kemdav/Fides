@@ -18,6 +18,9 @@ import type {
 } from "@/types/walk-ins";
 import { Icon } from "@/components/admin/icon";
 import { SearchField, SelectField, type SelectOption } from "@/components/ui";
+import { EmptyState } from "@/components/ui/empty-state";
+import { MetricGrid } from "@/components/ui/metric-grid";
+import { StackTable } from "@/components/ui/stack-table";
 
 interface WalkInsViewProps {
   initialData: WalkInWorkspaceData;
@@ -190,7 +193,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
   return (
     <PageContent>
       <PageHeading
-        title="Walk-Ins & Waiting List"
+        title="Walk-ins & waiting list"
         description="Welcome every walk-in. Fill available slots without displacing existing bookings."
         actions={
           <Button
@@ -202,15 +205,12 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
             }}
             className="shrink-0 shadow-xs"
           >
-            + Add Walk-in
+            + Add walk-in
           </Button>
         }
       />
 
-      <section
-        aria-label="Walk-in metrics"
-        className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4"
-      >
+      <MetricGrid aria-label="Walk-in metrics">
         <MetricCard
           label="Waiting now"
           value={kpis.waitingNow}
@@ -241,14 +241,14 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
           icon="clock"
           progress={100}
         />
-      </section>
+      </MetricGrid>
 
       {/* Active Waiting Lists Table */}
       <section className="rounded-xl border border-hairline bg-white p-5 shadow-xs">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-semibold text-ink">
-              Active Waiting Lists
+              Active waiting lists
             </h2>
             <span className="inline-flex size-6 items-center justify-center rounded-full bg-mist text-xs font-semibold text-ink">
               {filteredQueue.length}
@@ -275,7 +275,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
         </div>
 
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+          <StackTable className="w-full min-w-[680px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-hairline text-xs font-medium text-muted">
                 <th className="py-2.5 pr-4">Time</th>
@@ -291,9 +291,11 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
                 <tr>
                   <td
                     colSpan={6}
-                    className="py-10 text-center text-sm text-muted"
+                    className="py-2"
                   >
-                    No customers are currently waiting.
+                    <div className="sticky left-0 w-[calc(100vw-5rem)] max-w-full">
+                      <EmptyState compact title="Nobody is waiting" description="Walk-in customers you add to the waiting list show up here." />
+                    </div>
                   </td>
                 </tr>
               ) : (
@@ -393,7 +395,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
                 ))
               )}
             </tbody>
-          </table>
+          </StackTable>
         </div>
 
         <p className="mt-4 text-xs text-muted">
@@ -404,10 +406,10 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
 
       {/* Available Now Table */}
       <section className="rounded-xl border border-hairline bg-white p-5 shadow-xs">
-        <h2 className="text-base font-semibold text-ink">Available Now</h2>
+        <h2 className="text-base font-semibold text-ink">Available now</h2>
 
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+          <StackTable className="w-full min-w-[640px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-hairline text-xs font-medium text-muted">
                 <th className="py-2.5 pr-4">Staff</th>
@@ -422,10 +424,11 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
                 <tr>
                   <td
                     colSpan={5}
-                    className="py-8 text-center text-sm text-muted"
+                    className="py-2"
                   >
-                    All active staff are currently serving clients. New walk-ins
-                    can be placed on the waiting list.
+                    <div className="sticky left-0 w-[calc(100vw-5rem)] max-w-full">
+                      <EmptyState compact title="Everyone is busy" description="All active staff are serving clients. New walk-ins can join the waiting list." />
+                    </div>
                   </td>
                 </tr>
               ) : (
@@ -492,7 +495,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
                 ))
               )}
             </tbody>
-          </table>
+          </StackTable>
         </div>
       </section>
 

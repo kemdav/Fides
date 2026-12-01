@@ -295,7 +295,7 @@ export function CalendarPicker({
                         requestAnimationFrame(() => panelRef.current?.querySelector<HTMLButtonElement>(`[data-calendar-day="${key}"]`)?.focus());
                       }}
                       className={cn("grid min-h-10 place-items-center rounded-lg border border-transparent text-sm transition-colors focus-visible:outline-2 focus-visible:outline-burnt disabled:opacity-40 disabled:hover:bg-transparent",
-                        selected ? "bg-burnt font-bold text-white" : "text-body hover:bg-burnt/10",
+                        selected ? "bg-burnt font-bold text-on-burnt" : "text-body hover:bg-burnt/10",
                         !selected && today === iso && "border-burnt/35 font-semibold text-burnt-dark")}
                     >
                       {day}

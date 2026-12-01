@@ -3,27 +3,44 @@ import type { InputHTMLAttributes, ReactNode } from "react";
 import { buttonClasses, inputClasses, PasswordInput } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/admin/icon";
+import { Spinner } from "@/components/ui/spinner";
 
 export const authButtonClass = buttonClasses({ variant: "brand", size: "form", className: "w-full rounded-md" });
-
-function Spinner() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className="size-[18px] animate-spin" fill="none">
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" />
-      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 function AlertIcon({ tone }: { tone: "error" | "warning" }) {
   return <Icon name={tone === "error" ? "alert" : "warning"} className="mt-px size-5 shrink-0" />;
 }
 
-export function AuthCard({ eyebrow, title, description, children, className }: { eyebrow?: string; title: string; description?: string; children: ReactNode; className?: string }) {
+export function AuthCard({
+  eyebrow,
+  title,
+  description,
+  children,
+  className,
+  eyebrowClassName,
+  headerClassName,
+  plain = false,
+}: {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  children: ReactNode;
+  className?: string;
+  eyebrowClassName?: string;
+  headerClassName?: string;
+  /** drops the white card surface, for forms that sit directly on a page background */
+  plain?: boolean;
+}) {
   return (
-    <section className={cn("flex w-full max-w-[520px] flex-col gap-4 rounded-2xl border border-hairline bg-white p-6 shadow-card sm:p-9", className)}>
-      {eyebrow ? <p className="text-xs uppercase text-body">{eyebrow}</p> : null}
-      <div className="flex flex-col gap-1">
+    <section
+      className={cn(
+        "flex w-full max-w-[520px] flex-col gap-4",
+        !plain && "rounded-2xl border border-hairline bg-white p-6 shadow-card sm:p-9",
+        className
+      )}
+    >
+      {eyebrow ? <p className={cn("text-xs uppercase text-body", eyebrowClassName)}>{eyebrow}</p> : null}
+      <div className={cn("flex flex-col gap-1", headerClassName)}>
         <h1 className="font-display text-[26px] leading-9 text-body sm:text-3xl sm:leading-[38px]">{title}</h1>
         {description ? <p className="text-sm text-subtle">{description}</p> : null}
       </div>
@@ -54,7 +71,7 @@ function FieldShell({ id, label, error, children }: { id: string; label: string;
       {children}
       {error ? (
         <p id={`${id}-error`} role="alert" className="flex items-center gap-1.5 text-[13px] text-danger-text">
-          <span aria-hidden className="size-3.5 shrink-0 rounded-full bg-danger text-center text-[10px] font-bold leading-[14px] text-white">!</span>
+          <span aria-hidden className="size-3.5 shrink-0 rounded-full bg-danger text-center text-xs font-bold leading-[14px] text-white">!</span>
           {error}
         </p>
       ) : null}
@@ -85,7 +102,7 @@ export function AuthSubmit({ loading = false, loadingLabel = "Signing in…", ch
     <button type="submit" disabled={loading || props.disabled} className={authButtonClass} {...props}>
       {loading ? (
         <>
-          <Spinner />
+          <Spinner className="size-[18px]" />
           {loadingLabel}
         </>
       ) : (

@@ -96,7 +96,7 @@ export function TimeOffEditor({ block, initialStaffId, staff, resources, onClose
         </div>
       </div>
       <Checkbox label="All day" className="min-h-10" checked={draft.allDay} onChange={(allDay) => setDraft({ ...draft, allDay })} />
-      {!draft.allDay && <div className="grid grid-cols-2 gap-4">
+      {!draft.allDay && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {([["startTime", "Start time"], ["endTime", "End time"]] as const).map(([key, label]) => (
           <TimeField key={key} id={`availability-block-${key}`} label={label} value={draft[key]}
             onChange={(value) => setDraft({ ...draft, [key]: value })} />

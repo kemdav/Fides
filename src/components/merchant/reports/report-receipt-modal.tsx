@@ -4,22 +4,22 @@ import { Icon } from "@/components/admin/icon";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { formatPeso } from "@/lib/payments";
-import { dayLabel, taxAmounts } from "./report-data";
-import type { TaxClass } from "./report-data";
-import { STAFF } from "./report-fixtures";
-import type { Receipt } from "./report-fixtures";
+import type { BookType, LedgerRow, TaxClass } from "@/features/reports/model";
+import { dayLabel } from "./report-data";
 
-export function ReportReceiptModal({ receipt, tax, onClose }: {
-  receipt: Receipt;
+export function ReportReceiptModal({ receipt, book, tax, onClose }: {
+  receipt: LedgerRow;
+  book: BookType;
   tax: TaxClass;
   onClose: () => void;
 }): ReactElement {
   const titleId = useId();
-  const totals = taxAmounts(receipt.grossCents, tax);
+  const vat = tax === "vat" ? receipt.vatCents : 0;
+  const totals = { gross: receipt.grossCents, vat, net: receipt.grossCents - vat };
   const details = [
     ["Customer", receipt.customer],
-    ["Staff", STAFF[receipt.staff].name],
-    ["Service / qty", `${receipt.service.name} × ${receipt.quantity}`],
+    ["Staff", receipt.staff],
+    ["Service / qty", `${receipt.service} × ${receipt.quantity}`],
     ["Payment method", receipt.method],
   ];
 
@@ -28,7 +28,7 @@ export function ReportReceiptModal({ receipt, tax, onClose }: {
       <div className="flex max-h-[92dvh] flex-col">
         <div className="flex items-start justify-between gap-3 border-b border-hairline px-4 py-4 sm:px-6">
           <div>
-            <h2 id={titleId} className="font-display text-[26px] leading-[34px]">Payment receipt</h2>
+            <h2 id={titleId} className="font-display text-[26px] leading-[34px]">{book === "cash" ? "Payment receipt" : "Sales record"}</h2>
             <p className="mt-1 text-sm text-muted">Receipt details · Asia/Manila</p>
           </div>
           <Button variant="ghost" className="size-10 shrink-0 p-0" aria-label="Close dialog" onClick={onClose}>
@@ -39,11 +39,11 @@ export function ReportReceiptModal({ receipt, tax, onClose }: {
           <dl className="flex flex-wrap justify-between gap-3 rounded-xl bg-mist p-4">
             <div>
               <dt className="text-xs text-muted">Receipt ref.</dt>
-              <dd className="mt-1 break-all font-mono font-semibold">{receipt.id}</dd>
+              <dd className="mt-1 break-all font-mono font-semibold">{receipt.reference}</dd>
             </div>
             <div>
               <dt className="text-xs text-muted">Date / time</dt>
-              <dd className="mt-1 font-medium">{dayLabel(receipt.receiptDay)}, 2026 · {receipt.time}</dd>
+              <dd className="mt-1 font-medium">{dayLabel(receipt.day)}, {receipt.day.slice(0, 4)} · {receipt.time}</dd>
             </div>
           </dl>
           <dl className="divide-y divide-hairline rounded-xl border border-hairline bg-white px-4">
@@ -63,7 +63,7 @@ export function ReportReceiptModal({ receipt, tax, onClose }: {
               <dt className="text-muted">Net sales</dt><dd className="tabular-nums">{formatPeso(totals.net)}</dd>
             </div>}
             <div className="flex justify-between gap-3">
-              <dt className="text-muted">{tax === "vat" ? "12% VAT" : "Recorded tax"}</dt>
+              <dt className="text-muted">{tax === "vat" ? "VAT" : "Recorded tax"}</dt>
               <dd className="tabular-nums">{formatPeso(totals.vat)}</dd>
             </div>
             <div className="flex justify-between gap-3 border-t border-hairline pt-2 font-bold">

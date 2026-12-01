@@ -81,7 +81,7 @@ export function PlanCard({
           <h3 className={cn("font-semibold", selection ? "text-lg/6" : "text-2xl/7")}>{plan.name}</h3>
           {featured && selection && (
             <span className={cn("mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs/4 font-semibold", planBadgeColors)}>
-              Most Popular
+              Most popular
             </span>
           )}
         </div>
@@ -89,7 +89,7 @@ export function PlanCard({
 
       {featured && !selection && (
         <span className="absolute right-[9px] top-[53px] -translate-y-1/2 text-base/6 font-semibold text-info">
-          Most Popular
+          Most popular
         </span>
       )}
 

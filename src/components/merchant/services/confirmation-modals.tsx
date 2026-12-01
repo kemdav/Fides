@@ -72,14 +72,14 @@ export function ArchiveModal({
       title={`${isHide ? "Hide" : "Archive"} ${itemTitles[itemType]}?`}
       icon="layers"
       tone="warning"
-      description={<><strong className="font-semibold text-ink">“{title}”</strong> will be hidden from your public booking menu. Existing appointments will remain untouched. You can restore it anytime from the Hidden Services tab.</>}
+      description={<><strong className="font-semibold text-ink">“{title}”</strong> will be hidden from your public booking menu. Existing appointments will remain untouched. You can restore it anytime from the Hidden services tab.</>}
     >
       <Button variant="secondary" size="form" className={dialogButtonClass} disabled={isLoading} onClick={onClose}>Cancel</Button>
       <Button variant="brand" size="form" className={dialogButtonClass} disabled={isLoading} onClick={() => void onConfirm()}>
         {isLoading
           ? isHide
-            ? "Hiding..."
-            : "Archiving..."
+            ? "Hiding…"
+            : "Archiving…"
           : isHide
           ? `Hide ${itemType}`
           : "Archive"}
@@ -116,7 +116,7 @@ export function DeleteModal({
     >
       <Button variant="secondary" size="form" className={dialogButtonClass} disabled={isLoading} onClick={onClose}>Cancel</Button>
       <Button variant="danger" size="form" className={dialogButtonClass} disabled={isLoading} onClick={() => void onConfirm()}>
-        {isLoading ? "Deleting..." : "Delete permanently"}
+        {isLoading ? "Deleting…" : "Delete permanently"}
       </Button>
     </CatalogFeedbackDialog>
   );
@@ -143,14 +143,14 @@ export function BlockedDeleteModal({
 
   return (
     <CatalogFeedbackDialog onClose={onClose}
-      title="Cannot Delete Service"
+      title="Cannot delete service"
       icon="lock"
       tone="danger"
       description={errorMessage || `“${title}” is linked to existing customer appointments. To protect your appointment records, booked services cannot be hard-deleted. You can archive it instead to hide it from your public booking menu.`}
     >
       <Button variant="secondary" size="form" className={dialogButtonClass} disabled={isLoading} onClick={onClose}>Cancel</Button>
       <Button variant="brand" size="form" className={dialogButtonClass} disabled={isLoading} onClick={() => void onArchiveInstead()}>
-        {isLoading ? "Archiving..." : "Archive instead"}
+        {isLoading ? "Archiving…" : "Archive instead"}
       </Button>
     </CatalogFeedbackDialog>
   );
