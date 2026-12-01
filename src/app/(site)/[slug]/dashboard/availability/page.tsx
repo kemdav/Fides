@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AvailabilityView } from "@/components/merchant/availability/availability-view";
+import { availabilityParamsSchema, loadAvailabilityMetrics } from "@/features/availability";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { getTenantBySlug } from "@/lib/supabase/queries";
@@ -13,7 +14,9 @@ export default async function AvailabilityPage({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<React.JSX.Element> {
-  const { slug } = await params;
+  const parsed = availabilityParamsSchema.safeParse(await params);
+  if (!parsed.success) notFound();
+  const { slug } = parsed.data;
   const basePath = `/${encodeURIComponent(slug)}`;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -23,8 +26,9 @@ export default async function AvailabilityPage({
   if (!tenant) notFound();
   const access = await resolveTenantAccess(supabase, tenant.id);
   const role = workspaceRoleFromLabel(access?.role);
-  if (!role || !canManageBookings(role)) notFound();
+  if (!access || !canManageBookings(role)) notFound();
 
+  const metrics = await loadAvailabilityMetrics(supabase, access, tenant);
   const fullName: unknown = user.user_metadata.full_name;
   return (
     <AvailabilityView
@@ -33,6 +37,7 @@ export default async function AvailabilityPage({
       businessName={tenant.display_name || tenant.name}
       userName={typeof fullName === "string" ? fullName : user.email?.split("@")[0]}
       userRole={role}
+      metrics={metrics.ok ? metrics.value : null}
     />
   );
 }

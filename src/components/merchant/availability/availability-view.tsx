@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { AvailabilityMetrics } from "@/features/availability";
 import { Icon } from "@/components/admin/icon";
 import { MetricCard } from "@/components/admin/metric-card";
 import {
@@ -15,14 +16,12 @@ import { SelectField } from "@/components/ui/select-field";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
 import type { WorkspaceRole } from "@/lib/merchant/workspace-roles";
 import {
-  formatBlockDate,
   getWeek,
   isBusinessClosure,
   moveWeek,
   weekLabel,
 } from "./availability-calendar";
 import {
-  closingDay,
   defaultWeek,
   initialBlocks,
   initialResources,
@@ -78,11 +77,13 @@ export function AvailabilityView({
   businessName,
   userName,
   userRole,
+  metrics,
 }: {
   basePath: string;
   businessName: string;
   userName?: string;
   userRole: WorkspaceRole;
+  metrics: AvailabilityMetrics | null;
 }): React.JSX.Element {
   const [mode, setMode] = useState<Mode>("table");
   const [monday, setMonday] = useState(defaultWeek);
@@ -101,10 +102,8 @@ export function AvailabilityView({
   const upcoming = sortedBlocks.filter(
     (block) => isBusinessClosure(block) && block.endDate >= monday,
   );
-  const nextClosure = upcoming.at(0);
-  const staffOnSchedule = staff.filter(
-    ({ shifts }) => Object.keys(shifts).length > 0,
-  ).length;
+  const closingDays = metrics?.closingDays ?? [];
+  const unavailable = "Availability data unavailable";
 
   function closeDialog() {
     const returnTo =
@@ -154,30 +153,26 @@ export function AvailabilityView({
               featured
               icon="users"
               label="Staff on schedule"
-              value={staffOnSchedule}
-              caption="Staff with recurring shifts"
+              value={metrics?.staffCount ?? "—"}
+              caption={metrics ? "Active staff with shifts this week" : unavailable}
             />
             <MetricCard
               icon="layers"
               label="Shared resources"
-              value={activeResources.length}
-              caption="Rooms, chairs, and equipment"
+              value={metrics?.resourceCount ?? "—"}
+              caption={metrics ? "Active rooms, chairs, and equipment" : unavailable}
             />
             <MetricCard
               icon="calendar"
               label="Upcoming closures"
-              value={upcoming.length}
-              caption={
-                nextClosure
-                  ? `${formatBlockDate(nextClosure.startDate, true)} · ${nextClosure.reason}`
-                  : "No upcoming business closures"
-              }
+              value={metrics?.closureCount ?? "—"}
+              caption={metrics?.closureCaption ?? unavailable}
             />
             <MetricCard
               icon="clock"
-              label="Weekly closing day"
-              value={closingDay.label}
-              caption="Unavailable for new bookings"
+              label="Weekly closing days"
+              value={metrics ? closingDays.length > 1 ? closingDays.length : closingDays[0] ?? "None" : "—"}
+              caption={metrics ? closingDays.length > 1 ? closingDays.join(", ") : "Unavailable for new bookings" : unavailable}
             />
           </MetricGrid>
 
