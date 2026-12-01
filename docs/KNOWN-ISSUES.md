@@ -156,7 +156,7 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 
 ### Fixed recently (for context)
 
-Each tenant has a branded sign-in page at `/[slug]/login` for its staff, admins, and owners. The server checks workspace access before saving the session. The platform admin portal and staff invitation acceptance keep their existing entry points.
+The branded sign-in form at `/[slug]/login` authenticates staff, admins, owners, and linked customers against the selected tenant. Customers land on the tenant booking page while a customer dashboard is pending. The platform admin portal and staff invitation acceptance keep their existing entry points.
 
 QR check-in uses the staff roster’s deactivation warning dialog for verification and confirmation errors. It distinguishes invalid codes, codes without a matching appointment, and failed lookups.
 

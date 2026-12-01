@@ -1,75 +1,67 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
+import Link from "next/link";
+import { useActionState, useState } from "react";
+import type { ReactElement } from "react";
+import { workspaceLogin } from "@/app/actions/workspace-login";
+import { ForgotPasswordFlow } from "@/components/auth/forgot-password-flow";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerAuthShell } from "./customer-auth-shell";
-import { emailError, readField } from "./customer-auth-validation";
 import { CustomerLoginCard } from "./customer-login-card";
-import type { CustomerLoginFieldErrors, CustomerLoginStatus } from "./customer-login-types";
+import type { CustomerLoginStatus } from "./customer-login-types";
 
 export type CustomerLoginViewProps = {
   slug: string;
-  /** dev only: open the page in a given state (?state=...) */
   initialStatus?: CustomerLoginStatus;
+  preferCustomer?: boolean;
+  returnTo?: string;
+  message?: string;
 };
 
 export function CustomerLoginView({
-  slug,
-  initialStatus = "default",
+  slug, initialStatus = "default", preferCustomer = false, returnTo, message,
 }: CustomerLoginViewProps): ReactElement {
   const tenant = useTenant();
-  const [status, setStatus] = useState<CustomerLoginStatus>(initialStatus);
-  const [email, setEmail] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<CustomerLoginFieldErrors>({});
-  const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (pendingTimer.current) clearTimeout(pendingTimer.current);
-  }, []);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const nextEmail = readField(form, "email");
-    const errors: CustomerLoginFieldErrors = {
-      email: emailError(nextEmail),
-      password: readField(form, "password") ? undefined : "Enter your password.",
-    };
-    setEmail(nextEmail);
-
-    if (errors.email || errors.password) {
-      setFieldErrors(errors);
-      setStatus("field-error");
-      return;
-    }
-
-    setFieldErrors({});
-    setStatus("submitting");
-    // todo(customer-auth): call the customer sign-in action here and map its
-    // result to "invalid-credentials" | "unverified-email" | "rate-limited".
-    // front-end only for now, so return to the form after a short pause.
-    pendingTimer.current = setTimeout(() => setStatus("default"), 1200);
-  }
+  const [state, action, pending] = useActionState(
+    workspaceLogin.bind(null, slug, returnTo, preferCustomer), { status: "default" },
+  );
+  const [resetEmail, setResetEmail] = useState<string | null>(null);
+  const email = state.status === "default" ? undefined : state.email;
+  const status = pending ? "submitting" : state.status === "error" ? "default"
+    : state.status === "default" ? initialStatus : state.status;
 
   return (
     <CustomerAuthShell businessName={tenant.businessName} homeHref={`/${slug}`}>
       <div className="w-full max-w-md">
         <CustomerLoginCard
-          // remount on state change so the uncontrolled fields pick up the kept email
-          key={status}
+          key={email}
           plain
           businessName={tenant.businessName}
+          description={`Sign in to ${tenant.businessName}.`}
           status={status}
           email={email}
-          fieldErrors={fieldErrors}
-          onSubmit={handleSubmit}
+          fieldErrors={state.status === "field-error" ? state.fieldErrors : undefined}
+          action={action}
+          message={message}
+          formError={state.status === "error" ? state.message : undefined}
           forgotPasswordHref={`/${slug}/forgot-password`}
           createAccountHref={`/${slug}/register`}
-          // todo(customer-auth): send a new verification email before showing this
-          onResendVerification={() => setStatus("verification-sent")}
-          onBackToSignIn={() => setStatus("default")}
+          onForgotPassword={() => setResetEmail(
+            document.querySelector<HTMLInputElement>("#customer-login-email")?.value ?? "",
+          )}
+          showCustomerSignup={preferCustomer}
+          showRemember={false}
         />
+        <div className="mt-4 text-center">
+          <Link href={preferCustomer ? tenantLoginPath(slug) : `${tenantLoginPath(slug)}?audience=customer`}
+            className="rounded text-sm font-semibold text-burnt underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
+            {preferCustomer ? "Staff and owner sign-in" : "Customer sign-in"}
+          </Link>
+        </div>
       </div>
+      <ForgotPasswordFlow open={resetEmail !== null} initialEmail={resetEmail ?? ""} signInPath={tenantLoginPath(slug)}
+        onClose={() => setResetEmail(null)} />
     </CustomerAuthShell>
   );
 }

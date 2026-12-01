@@ -27,3 +27,10 @@ export async function readStaffLoginStatus(
   if (error) throw new Error("Could not verify staff access.");
   return data?.active ?? null;
 }
+
+export async function hasCustomerAccess(db: WorkspaceLoginClient, tenantId: string, userId: string): Promise<boolean> {
+  const { data, error } = await db.from("customers").select("id")
+    .eq("tenant_id", tenantId).eq("profile_id", userId).is("archived_at", null).limit(1);
+  if (error) throw new Error("Could not verify customer access.");
+  return Boolean(data?.length);
+}

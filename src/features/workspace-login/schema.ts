@@ -8,4 +8,7 @@ export const workspaceLoginSchema = z.object({
 });
 
 export type WorkspaceLoginInput = z.infer<typeof workspaceLoginSchema>;
-export type WorkspaceLoginState = { error: string | null };
+export type WorkspaceLoginState =
+  | { status: "default" }
+  | { status: "field-error"; email?: string; fieldErrors: { email?: string; password?: string } }
+  | { status: "invalid-credentials" | "unverified-email" | "rate-limited" | "error"; email?: string; message: string };

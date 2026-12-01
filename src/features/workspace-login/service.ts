@@ -1,29 +1,37 @@
 import "server-only";
 import { resolveTenantAccess } from "@/lib/merchant/access";
-import { createWorkspaceLoginClient, findActiveWorkspace, readStaffLoginStatus } from "./queries";
+import { createWorkspaceLoginClient, findActiveWorkspace, hasCustomerAccess, readStaffLoginStatus } from "./queries";
 import type { WorkspaceLoginInput } from "./schema";
 
 type WorkspaceSignInResult =
-  | { ok: true; session: { access_token: string; refresh_token: string } }
-  | { ok: false; error: string };
+  | { ok: true; session: { access_token: string; refresh_token: string }; destination: "merchant" | "customer" }
+  | { ok: false; code: "invalid-credentials" | "unverified-email" | "error"; error: string };
 
-export async function signInToWorkspace(input: WorkspaceLoginInput): Promise<WorkspaceSignInResult> {
+export async function signInToWorkspace(input: WorkspaceLoginInput, preferCustomer = false): Promise<WorkspaceSignInResult> {
   const db = createWorkspaceLoginClient();
   const { data, error } = await db.auth.signInWithPassword({ email: input.email, password: input.password });
   if (error || !data.user || !data.session) {
-    return { ok: false, error: "The email or password is incorrect." };
+    if (error?.code === "email_not_confirmed") {
+      return { ok: false, code: "unverified-email", error: "Verify your email before signing in." };
+    }
+    return { ok: false, code: "invalid-credentials", error: "The email or password is incorrect." };
   }
 
   let accepted = false;
   try {
     const tenantId = await findActiveWorkspace(db, input.slug);
     const access = tenantId ? await resolveTenantAccess(db, tenantId) : null;
+    let merchant = false;
     if (access) {
       const active = await readStaffLoginStatus(db, access.tenantId, access.userId);
-      accepted = active === true || (active === null && (access.role === "owner" || access.role === "admin"));
+      merchant = active === true || (active === null && (access.role === "owner" || access.role === "admin"));
     }
-    if (!accepted) return { ok: false, error: "This account does not have active access to this workspace." };
-    return { ok: true, session: data.session };
+    const customer = tenantId && (preferCustomer || !merchant)
+      ? await hasCustomerAccess(db, tenantId, data.user.id)
+      : false;
+    accepted = merchant || customer;
+    if (!accepted) return { ok: false, code: "error", error: "This account does not have active access to this workspace." };
+    return { ok: true, session: data.session, destination: customer ? "customer" : "merchant" };
   } finally {
     if (!accepted) await db.auth.signOut({ scope: "local" }).catch(() => null);
   }

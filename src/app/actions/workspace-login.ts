@@ -11,23 +11,32 @@ import { workspaceDashboardRedirect } from "@/lib/tenant/login-path";
 export async function workspaceLogin(
   slug: string,
   returnTo: string | undefined,
+  preferCustomer: boolean,
   _previous: WorkspaceLoginState,
   form: FormData,
 ): Promise<WorkspaceLoginState> {
   if (await limitByClient("workspace-login", { limit: 20, windowMs: 15 * MINUTES })) {
-    return { error: "Too many sign-in attempts. Please try again later." };
+    return { status: "rate-limited", message: "Too many sign-in attempts. Please try again later." };
   }
   const parsed = workspaceLoginSchema.safeParse({ slug, email: form.get("email"), password: form.get("password") });
-  if (!parsed.success) return { error: "Enter a valid email address and password." };
+  if (!parsed.success) {
+    const errors = parsed.error.flatten().fieldErrors;
+    return { status: "field-error", fieldErrors: {
+      email: errors.email ? "Enter a valid email address." : undefined,
+      password: errors.password ? "Enter your password." : undefined,
+    } };
+  }
 
+  let destination: "merchant" | "customer";
   try {
-    const result = await signInToWorkspace(parsed.data);
-    if (!result.ok) return { error: result.error };
+    const result = await signInToWorkspace(parsed.data, preferCustomer && !returnTo);
+    if (!result.ok) return { status: result.code, message: result.error, email: parsed.data.email };
     const supabase = await createClient();
     const { error } = await supabase.auth.setSession(result.session);
-    if (error) return { error: "Could not finish signing in. Try again." };
+    if (error) return { status: "error", message: "Could not finish signing in. Try again.", email: parsed.data.email };
+    destination = result.destination;
   } catch {
-    return { error: "Could not sign in to this workspace. Try again." };
+    return { status: "error", message: "Could not sign in to this workspace. Try again.", email: parsed.data.email };
   }
-  redirect(workspaceDashboardRedirect(returnTo, parsed.data.slug));
+  redirect(destination === "customer" ? `/${parsed.data.slug}/book` : workspaceDashboardRedirect(returnTo, parsed.data.slug));
 }
