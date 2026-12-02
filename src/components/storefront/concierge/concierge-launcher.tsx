@@ -27,14 +27,18 @@ export function ConciergeLauncher({
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-label="Chat with our AI concierge"
+        title="Chat with our AI concierge"
         className={buttonClasses({
           variant: "brand",
-          size: "pill",
-          className: "fixed bottom-5 right-5 z-40 shadow-popover sm:bottom-8 sm:right-8",
+          size: "md",
+          // float-slow is the shared landing float (off for reduced motion); it pauses
+          // on hover/focus so the button holds still while being clicked
+          className:
+            "float-slow fixed bottom-5 right-5 z-40 size-14! rounded-full! p-0! shadow-popover hover:[animation-play-state:paused] focus-visible:[animation-play-state:paused] sm:bottom-8 sm:right-8",
         })}
       >
-        <Icon name="sparkles" weight="bold" className="size-5" />
-        <span className="max-sm:sr-only">Ask our concierge</span>
+        <Icon name="bot" weight="medium" className="size-7" />
       </button>
 
       <ConciergeDrawer
