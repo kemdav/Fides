@@ -11,5 +11,5 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const admin = await requireAdminPortal();
   const { recovered } = await searchParams;
   const [secondStep, recoveryLeft] = await Promise.all([secondStepEnabled(), recoveryCodesLeft(admin.id)]);
-  return <AccountScreen name={admin.displayName} email={admin.email} secondStep={secondStep} recoveryLeft={recoveryLeft} recovered={recovered === "1" && !secondStep} />;
+  return <AccountScreen name={admin.displayName} email={admin.email} secondStep={secondStep} recoveryLeft={recoveryLeft} recovered={recovered === "1" && secondStep} />;
 }

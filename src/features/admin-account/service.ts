@@ -12,7 +12,6 @@ import {
   endOtherSessions,
   hasVerifiedFactor,
   passwordIsRight,
-  removeFactor,
   replaceRecoveryCodes,
   saveDisplayName,
   savePassword,
@@ -78,21 +77,18 @@ export function recoveryCodesLeft(userId: string): Promise<number> {
   return countRecoveryCodes(createAdminClient(), userId);
 }
 
-/** signing in with a recovery code turns two-step verification off, so the admin can set it up again */
-export async function signInWithRecoveryCode(userId: string, code: string): Promise<boolean> {
-  const admin = createAdminClient();
-  if (!(await spendRecoveryCode(admin, userId, hashRecovery(code)))) return false;
-  await deleteAllFactors(admin, userId);
-  await deleteRecoveryCodes(admin, userId);
-  return true;
+/** a recovery code is used up by signing in. two-step verification stays on, with the other codes still good */
+export function spendSignInRecoveryCode(userId: string, code: string): Promise<boolean> {
+  return spendRecoveryCode(createAdminClient(), userId, hashRecovery(code));
 }
 
 export async function disableSecondStep(admin: AdminIdentity, currentPassword: string): Promise<{ message: string }> {
   if (!(await passwordIsRight(admin.email, currentPassword))) throw new ServiceError("Your current password is incorrect.", 422);
-  const factorId = await verifiedFactorId();
-  if (!factorId) throw new ServiceError("Two-step verification is not on.", 409);
-  await removeFactor(factorId);
-  await deleteRecoveryCodes(createAdminClient(), admin.id);
+  if (!(await verifiedFactorId())) throw new ServiceError("Two-step verification is not on.", 409);
+  // removed on the server, because an account signed in with a recovery code has no authenticator level to remove it with
+  const server = createAdminClient();
+  await deleteAllFactors(server, admin.id);
+  await deleteRecoveryCodes(server, admin.id);
   return { message: "Two-step verification is off." };
 }
 

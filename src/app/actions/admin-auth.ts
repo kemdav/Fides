@@ -6,7 +6,8 @@ import { z } from "zod";
 import { signInCodeInput } from "@/features/admin-account/schema";
 import { completePasswordReset, requestResetCode, ResetError } from "@/lib/auth/password-reset";
 import { registrationPasswordRules } from "@/lib/registration/schema";
-import { signInWithRecoveryCode, verifySignIn } from "@/features/admin-account/service";
+import { spendSignInRecoveryCode, verifySignIn } from "@/features/admin-account/service";
+import { clearRecoveryPass, grantRecoveryPass } from "@/lib/admin/recovery-pass";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
@@ -79,9 +80,8 @@ export async function adminVerifyCode(previous: AdminLoginState, formData: FormD
     revalidatePath("/", "layout");
     redirect("/admin");
   }
-  if (!(await signInWithRecoveryCode(user.id, parsed.data.code))) return { status: "mfa-invalid", email };
-  // the session still lists the authenticator that was just removed, so it is renewed before it is used
-  await supabase.auth.refreshSession();
+  if (!(await spendSignInRecoveryCode(user.id, parsed.data.code))) return { status: "mfa-invalid", email };
+  await grantRecoveryPass(supabase, user.id);
   revalidatePath("/", "layout");
   redirect("/admin/account?recovered=1");
 }
@@ -89,6 +89,7 @@ export async function adminVerifyCode(previous: AdminLoginState, formData: FormD
 export async function adminLogout(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: "local" });
+  await clearRecoveryPass();
   revalidatePath("/", "layout");
   redirect("/admin/login");
 }

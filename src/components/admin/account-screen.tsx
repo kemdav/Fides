@@ -300,7 +300,7 @@ export function AccountScreen({ name, email, secondStep, recoveryLeft, recovered
       <div className="grid max-w-3xl gap-5">
         {recovered ? (
           <p role="status" className="rounded-lg bg-warn-bg p-3 text-sm leading-6 text-warn-fg">
-            You signed in with a recovery code, so two-step verification is now off. Turn it back on below to protect your account.
+            You signed in with a recovery code, and it cannot be used again. {recoveryLeft === 0 ? "You have none left, so make new ones below." : `${recoveryLeft} ${recoveryLeft === 1 ? "code is" : "codes are"} left.`} Two-step verification is still on.
           </p>
         ) : null}
         <ProfileForm name={name} email={email} />

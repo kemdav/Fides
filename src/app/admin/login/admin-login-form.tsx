@@ -28,7 +28,7 @@ function CodeStep({ email }: { email: string }) {
           {problem ? <AuthBanner title={problem.title}>{problem.text}</AuthBanner> : null}
           {locked ? <AuthBanner tone="warning" title="Too many attempts">Please wait a few minutes before trying again.</AuthBanner> : null}
           <AuthField id="code" name="code" label="Authentication code" placeholder="123456" autoComplete="one-time-code" maxLength={24} autoFocus required disabled={pending || locked} />
-          <p className="-mt-2 text-xs leading-[18px] text-muted">Lost your phone? Enter one of your recovery codes instead. It turns two-step verification off so you can set it up again.</p>
+          <p className="-mt-2 text-xs leading-[18px] text-muted">Lost your phone? Enter one of your recovery codes instead. Each one works once.</p>
           <AuthSubmit loading={pending} loadingLabel="Checking…" disabled={locked}>Verify</AuthSubmit>
         </form>
         <form action={adminLogout}>
