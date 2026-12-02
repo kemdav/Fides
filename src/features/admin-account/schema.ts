@@ -5,6 +5,13 @@ export const profileInput = z.strictObject({
   displayName: z.string().trim().min(2, "Enter your name.").max(80, "Use 80 characters or fewer."),
 });
 
+const sixDigits = z.string().trim().regex(/^[0-9]{6}$/, "Enter the 6 digits from your app.");
+
+export const startMfaInput = z.strictObject({});
+export const confirmMfaInput = z.strictObject({ factorId: z.string().min(1).max(100), code: sixDigits });
+export const disableMfaInput = z.strictObject({ currentPassword: z.string().min(1, "Enter your current password.").max(200) });
+export const signInCodeInput = z.object({ code: sixDigits });
+
 export const passwordInput = z
   .strictObject({
     currentPassword: z.string().min(1, "Enter your current password.").max(200),

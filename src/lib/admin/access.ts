@@ -12,6 +12,10 @@ export const getAdmin = cache(async (): Promise<AdminIdentity | null> => {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
+  // an account with two-step verification is not signed in until the code has been entered
+  const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assurance && assurance.nextLevel === "aal2" && assurance.currentLevel !== "aal2") return null;
+
   const { data } = await supabase
     .from("platform_admins")
     .select("display_name")

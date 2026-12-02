@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { changePassword, updateProfile } from "@/features/admin-account/service";
-import { passwordInput, profileInput } from "@/features/admin-account/schema";
+import type { TotpSetup } from "@/features/admin-account/queries";
+import { changePassword, confirmSecondStep, disableSecondStep, startSecondStep, updateProfile } from "@/features/admin-account/service";
+import { confirmMfaInput, disableMfaInput, passwordInput, profileInput, startMfaInput } from "@/features/admin-account/schema";
 import { adminAction } from "@/lib/admin/action";
 import { ServiceError } from "@/lib/applications/errors";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
@@ -22,6 +23,31 @@ export async function changePasswordAction(input: unknown): Promise<ActionResult
       throw new ServiceError("Too many attempts. Please wait a few minutes and try again.", 429);
     }
     const outcome = await changePassword(admin, currentPassword, newPassword);
+    return { value: null, message: outcome.message };
+  });
+}
+
+export async function startMfaAction(): Promise<ActionResult<TotpSetup>> {
+  return adminAction("start-mfa", startMfaInput, {}, async (_input, admin) => {
+    if (await limitByClient("admin-mfa-setup", { limit: 10, windowMs: 15 * MINUTES }, admin.id)) throw new ServiceError("Too many attempts. Please wait a few minutes and try again.", 429);
+    return { value: await startSecondStep() };
+  });
+}
+
+export async function confirmMfaAction(input: unknown): Promise<ActionResult<null>> {
+  return adminAction("confirm-mfa", confirmMfaInput, input, async ({ factorId, code }, admin) => {
+    if (await limitByClient("admin-mfa-setup", { limit: 10, windowMs: 15 * MINUTES }, admin.id)) throw new ServiceError("Too many attempts. Please wait a few minutes and try again.", 429);
+    const outcome = await confirmSecondStep(factorId, code);
+    revalidatePath("/admin/account");
+    return { value: null, message: outcome.message };
+  });
+}
+
+export async function disableMfaAction(input: unknown): Promise<ActionResult<null>> {
+  return adminAction("disable-mfa", disableMfaInput, input, async ({ currentPassword }, admin) => {
+    if (await limitByClient("admin-password", { limit: 5, windowMs: 15 * MINUTES }, admin.id)) throw new ServiceError("Too many attempts. Please wait a few minutes and try again.", 429);
+    const outcome = await disableSecondStep(admin, currentPassword);
+    revalidatePath("/admin/account");
     return { value: null, message: outcome.message };
   });
 }

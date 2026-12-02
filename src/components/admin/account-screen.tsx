@@ -1,9 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { changePasswordAction, updateProfileAction } from "@/app/actions/admin-account";
+import { changePasswordAction, confirmMfaAction, disableMfaAction, startMfaAction, updateProfileAction } from "@/app/actions/admin-account";
 import { Button } from "@/components/ui/button";
+import type { TotpSetup } from "@/features/admin-account/queries";
 import type { ActionResult, FieldErrors } from "@/lib/result";
 import { cn } from "@/lib/utils";
 import { TextField } from "./fields";
@@ -116,13 +118,117 @@ function PasswordForm() {
   );
 }
 
-export function AccountScreen({ name, email }: { name: string; email: string }) {
+function SecondStepForm({ enabled }: { enabled: boolean }) {
+  const router = useRouter();
+  const [setup, setSetup] = useState<TotpSetup | null>(null);
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [turningOff, setTurningOff] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [startNote, setStartNote] = useState<Note>(null);
+  const done = () => {
+    setSetup(null);
+    setCode("");
+    setPassword("");
+    setTurningOff(false);
+    router.refresh();
+  };
+  const confirm = useSubmit(() => confirmMfaAction({ factorId: setup?.factorId ?? "", code }), done);
+  const disable = useSubmit(() => disableMfaAction({ currentPassword: password }), done);
+
+  async function begin() {
+    setStarting(true);
+    setStartNote(null);
+    try {
+      const result = await startMfaAction();
+      if (result.ok) setSetup(result.value);
+      else setStartNote({ tone: "error", text: result.error });
+    } catch {
+      setStartNote({ tone: "error", text: "The request did not finish. Check your connection and try again." });
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  return (
+    <Surface>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Icon name="shield-check" className="size-[18px] text-glyph" />
+            <h2 className="text-base font-semibold leading-[23px] text-body">Two-step verification</h2>
+          </div>
+          <span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold leading-4", enabled ? "bg-wash text-success" : "bg-mist text-ink")}>{enabled ? "On" : "Off"}</span>
+        </div>
+        <p className="text-xs leading-[18px] text-muted">
+          {enabled
+            ? "Each time you sign in you also enter a 6-digit code from your authenticator app."
+            : "Add a code from an authenticator app (Google Authenticator, Authy, 1Password) to your sign-in, so a stolen password is not enough."}
+        </p>
+
+        {setup ? (
+          <form onSubmit={confirm.submit} noValidate className="flex flex-col gap-4">
+            <p className="text-sm leading-6">Scan this code with your authenticator app, or enter the key by hand. Then type the 6 digits the app shows.</p>
+            <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+              <Image src={setup.qrCode} alt="QR code for your authenticator app" width={160} height={160} unoptimized className="size-40 shrink-0 rounded-lg border border-hairline bg-white p-2" />
+              <div className="min-w-0">
+                <p className="text-xs text-muted">Setup key</p>
+                <p className="break-all font-mono text-sm font-semibold">{setup.secret}</p>
+              </div>
+            </div>
+            <TextField label="6-digit code" required value={code} onChange={setCode} error={confirm.fieldErrors.code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} />
+            <Feedback note={confirm.note} />
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="secondary" size="form" onClick={() => setSetup(null)} disabled={confirm.busy}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="brand" size="form" disabled={confirm.busy || code.trim().length !== 6}>
+                {confirm.busy ? "Checking…" : "Turn on"}
+              </Button>
+            </div>
+          </form>
+        ) : turningOff ? (
+          <form onSubmit={disable.submit} noValidate className="flex flex-col gap-4">
+            <TextField label="Current password" required type="password" value={password} onChange={setPassword} error={disable.fieldErrors.currentPassword} autoComplete="current-password" maxLength={200} />
+            <Feedback note={disable.note} />
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="secondary" size="form" onClick={() => setTurningOff(false)} disabled={disable.busy}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="danger" size="form" disabled={disable.busy || !password}>
+                {disable.busy ? "Turning off…" : "Turn off"}
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <Feedback note={startNote ?? (enabled ? confirm.note : disable.note)} />
+            <div className="flex sm:justify-end">
+              {enabled ? (
+                <Button variant="secondary" size="form" onClick={() => setTurningOff(true)} className="max-sm:w-full">
+                  Turn off
+                </Button>
+              ) : (
+                <Button variant="brand" size="form" onClick={() => void begin()} disabled={starting} className="max-sm:w-full">
+                  {starting ? "Starting…" : "Set up"}
+                </Button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </Surface>
+  );
+}
+
+export function AccountScreen({ name, email, secondStep }: { name: string; email: string; secondStep: boolean }) {
   return (
     <PageContent>
       <PageHeading eyebrow="ADMINISTRATION" title="Your account" description="Update your name and keep your sign-in secure." />
       <div className="grid max-w-3xl gap-5">
         <ProfileForm name={name} email={email} />
         <PasswordForm />
+        <SecondStepForm enabled={secondStep} />
       </div>
     </PageContent>
   );

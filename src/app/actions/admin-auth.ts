@@ -3,11 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { signInCodeInput } from "@/features/admin-account/schema";
+import { completePasswordReset, requestResetCode, ResetError } from "@/lib/auth/password-reset";
+import { registrationPasswordRules } from "@/lib/registration/schema";
+import { verifySignIn } from "@/features/admin-account/service";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 export type AdminLoginState = {
-  status: "idle" | "field-error" | "invalid" | "rate-limited";
+  status: "idle" | "field-error" | "invalid" | "rate-limited" | "mfa" | "mfa-invalid" | "mfa-expired";
   email: string;
   fieldErrors?: { email?: string; password?: string };
 };
@@ -48,6 +52,29 @@ export async function adminLogin(_previous: AdminLoginState, formData: FormData)
     return { status: "invalid", email };
   }
 
+  // a password alone is not enough for an account with two-step verification
+  const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assurance?.nextLevel === "aal2") return { status: "mfa", email };
+
+  revalidatePath("/", "layout");
+  redirect("/admin");
+}
+
+/** the second step: the six digits from the authenticator app, for a session that has passed the password */
+export async function adminVerifyCode(previous: AdminLoginState, formData: FormData): Promise<AdminLoginState> {
+  const email = previous.email;
+  const parsed = signInCodeInput.safeParse({ code: String(formData.get("code") ?? "") });
+  if (!parsed.success) return { status: "mfa-invalid", email };
+
+  if (await limitByClient("admin-mfa-ip", { limit: 20, windowMs: 5 * MINUTES }) || await limitByClient("admin-mfa", { limit: 8, windowMs: 5 * MINUTES }, email)) {
+    return { status: "rate-limited", email };
+  }
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { status: "mfa-expired", email };
+  if (!(await verifySignIn(parsed.data.code))) return { status: "mfa-invalid", email };
+
   revalidatePath("/", "layout");
   redirect("/admin");
 }
@@ -57,4 +84,40 @@ export async function adminLogout(): Promise<void> {
   await supabase.auth.signOut({ scope: "local" });
   revalidatePath("/", "layout");
   redirect("/admin/login");
+}
+
+export type AdminResetResult = { ok: true } | { ok: false; error: string };
+
+const resetEmail = z.string().trim().min(1, "Enter your administrator email.").pipe(z.email("Enter a valid email address."));
+const TOO_MANY: AdminResetResult = { ok: false, error: "Too many attempts. Please wait a few minutes and try again." };
+
+/** emails a reset code to an administrator. the answer is the same whether or not the address belongs to one */
+export async function adminSendResetCodeAction(email: string): Promise<AdminResetResult> {
+  const parsed = resetEmail.safeParse(email);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Enter a valid email address." };
+  if (await limitByClient("admin-reset-ip", { limit: 6, windowMs: 15 * MINUTES }) || await limitByClient("admin-reset", { limit: 3, windowMs: 15 * MINUTES }, parsed.data)) return TOO_MANY;
+  try {
+    await requestResetCode(parsed.data, "admin");
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof ResetError) return { ok: false, error: error.message };
+    return { ok: false, error: "Something went wrong. Please try again." };
+  }
+}
+
+export async function adminResetPasswordAction(email: string, token: string, password: string, confirm: string): Promise<AdminResetResult> {
+  const parsed = resetEmail.safeParse(email);
+  if (!parsed.success) return { ok: false, error: "Enter a valid email address." };
+  if (!registrationPasswordRules.every((rule) => rule.passes(password))) {
+    return { ok: false, error: "Use 8 or more characters with an uppercase letter, a number and a special character." };
+  }
+  if (password !== confirm) return { ok: false, error: "The passwords do not match." };
+  if (await limitByClient("admin-reset-complete", { limit: 10, windowMs: 15 * MINUTES }, parsed.data)) return TOO_MANY;
+  try {
+    await completePasswordReset(parsed.data, token, password);
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof ResetError) return { ok: false, error: error.message };
+    return { ok: false, error: "Something went wrong. Please try again." };
+  }
 }
