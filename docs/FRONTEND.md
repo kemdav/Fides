@@ -51,7 +51,7 @@ Buttons never move on hover (colour change only) and always show a hand cursor a
 
 ## Phones
 
-- Summary cards go in `MetricGrid`: two per row on phones, with the label, value, and caption stacked inside each card.
+- Summary cards go in `MetricGrid`: one per row on phones.
 - Tables use `StackTable`, which shows one card per row. Wide comparison grids may keep scrolling.
 - Fold secondary sections with `PhoneCollapse`.
 - Controls are at least 44px tall on phones (global rule; `data-compact` opts out), text at least 12px.
