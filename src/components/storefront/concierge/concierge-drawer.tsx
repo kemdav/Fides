@@ -7,25 +7,24 @@ import { Button, buttonClasses, inputClasses, Modal } from "@/components/ui";
 import { useTenant } from "@/providers/tenant-provider";
 import { BookingConfirmationModal } from "./booking-confirmation-modal";
 import {
-  chooseDateMessage,
   chooseServiceMessage,
-  chooseTimeMessage,
-  detectIntent,
-  fallbackMessage,
   formatMessageTime,
   greeting,
-  hoursMessage,
   messageId,
-  servicesMessage,
+  respond,
+  respondToOption,
+  type ConciergeContext,
+  type ConciergeReply,
 } from "./concierge-script";
 import type {
   ConciergeBookingDraft,
+  ConciergeBusinessInfo,
   ConciergeMessage,
   ConciergeOption,
   ConciergeService,
 } from "./concierge-types";
 
-const REPLY_DELAY_MS = 600;
+const MAIN_MENU_IDS = new Set(["book", "services", "hours", "location"]);
 
 export type ConciergeDrawerProps = {
   open: boolean;
@@ -46,9 +45,19 @@ export function ConciergeDrawer({
   contactHref,
 }: ConciergeDrawerProps): ReactElement {
   const tenant = useTenant();
+  const business: ConciergeBusinessInfo = {
+    name: businessName,
+    about: tenant.about,
+    phone: tenant.phone,
+    email: tenant.email,
+    address: tenant.address,
+    hours: { monFri: tenant.hours_mon_fri, sat: tenant.hours_sat, sun: tenant.hours_sun },
+    showHours: tenant.show_opening_hours !== false,
+    contactHref,
+  };
   const titleId = useId();
   const inputId = useId();
-  const [messages, setMessages] = useState<ConciergeMessage[]>(() => [greeting(businessName)]);
+  const [messages, setMessages] = useState<ConciergeMessage[]>(() => [greeting(business)]);
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState<Partial<ConciergeBookingDraft>>({});
   const [reviewDraft, setReviewDraft] = useState<ConciergeBookingDraft | null>(null);
@@ -68,10 +77,12 @@ export function ConciergeDrawer({
   function reply(next: ConciergeMessage): void {
     setTyping(true);
     if (timer.current) clearTimeout(timer.current);
+    // longer answers "type" a little longer so replies feel natural
+    const delay = 450 + Math.min(next.text.length * 6, 900);
     timer.current = setTimeout(() => {
       setTyping(false);
       setMessages((current) => [...current, { ...next, time: formatMessageTime(new Date()) }]);
-    }, REPLY_DELAY_MS);
+    }, delay);
   }
 
   function say(text: string): void {
@@ -81,45 +92,20 @@ export function ConciergeDrawer({
     ]);
   }
 
-  function startBooking(): void {
-    setDraft({});
-    reply(chooseServiceMessage(services));
+  function apply(result: ConciergeReply): void {
+    if (result.draft) setDraft(result.draft);
+    if (result.review) setReviewDraft(result.review);
+    if (result.message) reply(result.message);
+  }
+
+  function context(): ConciergeContext {
+    return { business, services, draft };
   }
 
   function handleOption(option: ConciergeOption): void {
     if (option.kind === "link" || typing) return;
     say(option.label);
-
-    if (option.id === "book") return startBooking();
-    if (option.id === "services") return reply(servicesMessage(services));
-    if (option.id === "hours") {
-      return reply(hoursMessage({ monFri: tenant.hours_mon_fri, sat: tenant.hours_sat, sun: tenant.hours_sun }));
-    }
-
-    // option ids are "<kind>:<value>"; the value itself may contain colons (times, links)
-    const separator = option.id.indexOf(":");
-    const kind = separator === -1 ? option.id : option.id.slice(0, separator);
-    const value = separator === -1 ? "" : option.id.slice(separator + 1);
-    if (kind === "service") {
-      const service = services.find((item) => item.id === value);
-      if (!service) return startBooking();
-      setDraft({ service });
-      return reply(chooseDateMessage(service));
-    }
-    if (kind === "date" && value) {
-      setDraft((current) => ({ ...current, dateLabel: value }));
-      return reply(chooseTimeMessage(value));
-    }
-    if (kind === "time" && value && draft.service && draft.dateLabel) {
-      const complete: ConciergeBookingDraft = { service: draft.service, dateLabel: draft.dateLabel, time: value };
-      setDraft(complete);
-      return reply({
-        id: messageId(),
-        role: "assistant",
-        text: "Here’s your booking. Review it and confirm when you’re ready.",
-        draft: complete,
-      });
-    }
+    apply(respondToOption(option, context()));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -130,15 +116,7 @@ export function ConciergeDrawer({
     if (!text || typing) return;
     form.reset();
     say(text);
-
-    const intent = detectIntent(text);
-    if (intent === "book") return startBooking();
-    if (intent === "services") return reply(servicesMessage(services));
-    if (intent === "hours") {
-      return reply(hoursMessage({ monFri: tenant.hours_mon_fri, sat: tenant.hours_sat, sun: tenant.hours_sun }));
-    }
-    // todo(ai-concierge): send free text to the concierge backend
-    reply(fallbackMessage(businessName, contactHref));
+    apply(respond(text, context()));
   }
 
   function handleConfirm(): void {
@@ -157,7 +135,8 @@ export function ConciergeDrawer({
 
   function handleEdit(): void {
     setReviewDraft(null);
-    reply({ ...chooseServiceMessage(services), text: "No problem. Which service would you like?" });
+    setDraft({});
+    reply(chooseServiceMessage(services, business, "No problem. Which service would you like?"));
   }
 
   const lastMessage = messages[messages.length - 1];
@@ -222,6 +201,8 @@ export function ConciergeDrawer({
           const options = isLatest ? (message.options ?? []) : [];
           const choiceOptions = options.filter((option) => option.kind === "reply" && option.detail);
           const chipOptions = options.filter((option) => !(option.kind === "reply" && option.detail));
+          // the main menu sits in an even 2x2 grid; other chips wrap naturally
+          const isMainMenu = chipOptions.length > 1 && chipOptions.every((option) => MAIN_MENU_IDS.has(option.id));
 
           return (
             <div key={message.id} className="concierge-msg-in flex items-start gap-2">
@@ -282,12 +263,13 @@ export function ConciergeDrawer({
                 ) : null}
 
                 {chipOptions.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
+                  <div className={isMainMenu ? "grid w-full grid-cols-2 gap-2" : "flex flex-wrap gap-2"}>
                     {chipOptions.map((option) =>
                       option.kind === "link" ? (
                         <Link
                           key={option.id}
                           href={option.href}
+                          {...(option.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                           className={buttonClasses({ variant: "brand", size: "sm", className: "rounded-full!" })}
                         >
                           {option.label}
@@ -299,7 +281,13 @@ export function ConciergeDrawer({
                           type="button"
                           disabled={typing}
                           onClick={() => handleOption(option)}
-                          className={buttonClasses({ variant: "brand-outline", size: "sm", className: "rounded-full! bg-white" })}
+                          className={buttonClasses({
+                            variant: "brand-outline",
+                            size: "sm",
+                            className: isMainMenu
+                              ? "h-auto! min-h-10 w-full rounded-full! bg-white px-4! py-2 text-center leading-tight text-balance whitespace-normal!"
+                              : "rounded-full! bg-white",
+                          })}
                         >
                           {option.label}
                         </button>

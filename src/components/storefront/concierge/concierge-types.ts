@@ -15,9 +15,21 @@ export type ConciergeBookingDraft = {
   time: string;
 };
 
+/** public business details the concierge can quote */
+export type ConciergeBusinessInfo = {
+  name: string;
+  about?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  hours: { monFri?: string | null; sat?: string | null; sun?: string | null };
+  showHours: boolean;
+  contactHref: string;
+};
+
 export type ConciergeOption =
   | { kind: "reply"; id: string; label: string; detail?: string }
-  | { kind: "link"; id: string; label: string; href: string };
+  | { kind: "link"; id: string; label: string; href: string; external?: boolean };
 
 export type ConciergeMessage = {
   id: string;
