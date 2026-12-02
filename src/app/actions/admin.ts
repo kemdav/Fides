@@ -17,6 +17,8 @@ import {
   proofPageInput,
   receiptLinkInput,
   rejectPaymentInput,
+  supportPageInput,
+  supportStatusInput,
   verifyPaymentInput,
   voidInvoiceInput,
   rejectApplicationInput,
@@ -64,6 +66,8 @@ import {
   voidInvoice,
   type ReceiptLink,
 } from "@/features/billing/admin/service";
+import type { SupportPage } from "@/features/support/model";
+import { loadSupportPage, setMessageStatus } from "@/features/support/service";
 import { searchInput, type SearchHit } from "@/features/search/model";
 import { searchAdmin } from "@/features/search/service";
 import type { AdminAttention } from "@/features/notifications/model";
@@ -229,6 +233,14 @@ export async function rejectPaymentAction(input: unknown): Promise<ActionResult<
   return adminAction("reject-payment", rejectPaymentInput, input, ({ submissionId, reason }, admin) =>
     decided(rejectPayment(submissionId, reason, admin)).then(sendQueuedMail)
   );
+}
+
+export async function supportPageAction(input: unknown): Promise<ActionResult<SupportPage>> {
+  return adminAction("support-page", supportPageInput, input, async (filters) => ({ value: await loadSupportPage(filters) }));
+}
+
+export async function setSupportStatusAction(input: unknown): Promise<ActionResult<DecisionValue>> {
+  return adminAction("support-status", supportStatusInput, input, ({ id, status }, admin) => decided(setMessageStatus(id, status, admin)));
 }
 
 export async function searchAction(input: unknown): Promise<ActionResult<SearchHit[]>> {

@@ -85,6 +85,10 @@ export const proofPageInput = z.strictObject({ ...proofFilters, page: pageNumber
 export const invoicePageInput = z.strictObject({ ...invoiceFilters, page: pageNumber });
 export const invoiceExportInput = z.strictObject(invoiceFilters);
 
+const supportStatus = z.enum(["new", "answered", "archived"]);
+export const supportPageInput = z.strictObject({ query: z.string().trim().max(80).default(""), status: z.enum(["new", "answered", "archived", "all"]).default("new"), page: pageNumber });
+export const supportStatusInput = z.strictObject({ id, status: supportStatus });
+
 export const verifyPaymentInput = z.strictObject({
   submissionId: id,
   /** centavos actually received */

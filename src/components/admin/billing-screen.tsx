@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { invoiceExportAction, invoicePageAction, proofPageAction } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -32,7 +32,7 @@ import { downloadCsv } from "@/lib/csv";
 import { cn } from "@/lib/utils";
 import { Icon } from "./icon";
 import { MetricCard } from "./metric-card";
-import { PageContent, PageHeading, StatusPill, Surface, type PillTone } from "./primitives";
+import { Cell, PageContent, PageHeading, StatusPill, Surface, type PillTone } from "./primitives";
 import { RowActions, type RowActionMenuItem } from "./row-action-menu";
 import { Select } from "./select";
 import { useBillingActions } from "./use-billing-actions";
@@ -67,15 +67,6 @@ function ProofActions({ proof, actions }: { proof: ProofItem; actions: ReturnTyp
     { label: "Reject payment", tone: "danger", dividerBefore: true, onClick: () => actions.reject(proof), disabled: !pending },
   ];
   return <RowActions label={`Actions for payment ${proof.reference}`} items={items} />;
-}
-
-function Cell({ label, className, children }: { label?: string; className?: string; children: ReactNode }) {
-  return (
-    <div className={cn("min-w-0", label && "grid grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] items-baseline gap-x-3 md:block", className)}>
-      {label ? <span className="text-xs leading-[18px] text-muted md:hidden">{label}</span> : null}
-      <div className="min-w-0">{children}</div>
-    </div>
-  );
 }
 
 function ProofCells({ proof }: { proof: ProofItem }) {

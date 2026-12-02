@@ -1,5 +1,6 @@
 import "server-only";
 import { loadBillingStats } from "@/features/billing/admin/service";
+import { countNewMessages } from "@/features/support/service";
 import { loadReviewStats } from "@/features/verification/service";
 import { logError } from "@/lib/log";
 import {
@@ -104,6 +105,6 @@ export async function drainMailQuietly(): Promise<void> {
 }
 
 export async function loadAdminAttention(): Promise<AdminAttention> {
-  const [billing, review] = await Promise.all([loadBillingStats(), loadReviewStats()]);
-  return attentionFrom({ verification: review.pending, payments: billing.toReview, overdue: billing.overdue });
+  const [billing, review, support] = await Promise.all([loadBillingStats(), loadReviewStats(), countNewMessages()]);
+  return attentionFrom({ verification: review.pending, payments: billing.toReview, overdue: billing.overdue, support });
 }

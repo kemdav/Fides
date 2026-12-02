@@ -70,3 +70,13 @@ export function StatusPill({
     </span>
   );
 }
+
+/** one labelled value in a list row: label beside the value on phones, plain value in the desktop grid */
+export function Cell({ label, className, children }: { label?: string; className?: string; children: ReactNode }) {
+  return (
+    <div className={cn("min-w-0", label && "grid grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] items-baseline gap-x-3 md:block", className)}>
+      {label ? <span className="text-xs leading-[18px] text-muted md:hidden">{label}</span> : null}
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}

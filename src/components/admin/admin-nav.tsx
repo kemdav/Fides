@@ -10,6 +10,7 @@ const navItems: { label: string; href: string; icon: IconName }[] = [
   { label: "Verification", href: "/admin/verification", icon: "shield" },
   { label: "Tenants", href: "/admin/tenants", icon: "users" },
   { label: "Billing", href: "/admin/billing", icon: "card" },
+  { label: "Support", href: "/admin/support", icon: "letter" },
   { label: "Subscription tiers", href: "/admin/subscription-tiers", icon: "layers" },
   { label: "Activity log", href: "/admin/activity", icon: "clock" },
 ];

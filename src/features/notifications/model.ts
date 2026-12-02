@@ -50,11 +50,12 @@ export type AttentionItem = { key: string; label: string; detail: string; count:
 /** what needs an administrator now, for the bell */
 export type AdminAttention = { items: AttentionItem[]; total: number };
 
-export function attentionFrom(counts: { verification: number; payments: number; overdue: number }): AdminAttention {
+export function attentionFrom(counts: { verification: number; payments: number; overdue: number; support: number }): AdminAttention {
   const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
   const items: AttentionItem[] = [
     { key: "verification", label: "Verification", detail: `${plural(counts.verification, "business", "businesses")} waiting for review`, count: counts.verification, href: "/admin/verification" },
     { key: "payments", label: "Payments to review", detail: `${plural(counts.payments, "payment", "payments")} waiting for verification`, count: counts.payments, href: "/admin/billing" },
+    { key: "support", label: "Support", detail: `${plural(counts.support, "message", "messages")} waiting for a reply`, count: counts.support, href: "/admin/support" },
     { key: "overdue", label: "Overdue invoices", detail: `${plural(counts.overdue, "invoice", "invoices")} past the due date`, count: counts.overdue, href: "/admin/billing?tab=invoices" },
   ].filter((item) => item.count > 0);
   return { items, total: items.reduce((sum, item) => sum + item.count, 0) };
