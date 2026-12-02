@@ -1,7 +1,7 @@
 "use client";
 
 import { MobileMenu } from "@/components/ui/mobile-menu";
-import { AdminLogoutButton } from "./admin-logout-button";
+import { AdminAccount } from "./admin-account";
 import { AdminNav } from "./admin-nav";
 
 type AdminIdentity = {
@@ -9,42 +9,14 @@ type AdminIdentity = {
   role: string;
 };
 
-function initialsOf(name: string) {
-  return name
-    .split(/[\s@.]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
-
-function Identity({ identity }: { identity: AdminIdentity }) {
-  return (
-    <div className="flex items-center gap-3">
-      <span
-        aria-hidden
-        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sky text-xs font-semibold"
-      >
-        {initialsOf(identity.name)}
-      </span>
-      <div className="flex min-w-0 flex-col">
-        <p className="truncate text-sm font-semibold leading-[21px]">{identity.name}</p>
-        <p className="truncate text-xs leading-[18px]">{identity.role}</p>
-      </div>
-    </div>
-  );
-}
-
 export function AdminTopbar({ identity }: { identity: AdminIdentity }) {
   return (
     <MobileMenu
       until="md"
       brand={<p className="font-display text-4xl leading-[1.2] text-burnt">Fides.</p>}
       headerExtra={
-        <div className="hidden min-w-0 items-center gap-4 md:flex">
-          <Identity identity={identity} />
-          <AdminLogoutButton />
+        <div className="hidden min-w-0 md:block">
+          <AdminAccount identity={identity} />
         </div>
       }
       headerBelow={
@@ -55,13 +27,10 @@ export function AdminTopbar({ identity }: { identity: AdminIdentity }) {
     >
       {(close) => (
         <>
-          <p className="text-xs leading-[18px] tracking-[1.3px] text-muted">WORKSPACE</p>
+          <p className="text-xs leading-[18px] tracking-[1.3px] text-glyph">WORKSPACE</p>
           <AdminNav orientation="vertical" onNavigate={close} />
-          <div className="mt-auto border-t border-line pt-4">
-            <Identity identity={identity} />
-            <div className="mt-3">
-              <AdminLogoutButton />
-            </div>
+          <div className="mt-auto border-t border-hairline pt-3">
+            <AdminAccount identity={identity} />
           </div>
         </>
       )}

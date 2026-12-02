@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const admin = await requireAdminPortal();
-  return <AdminShell identity={{ name: admin.displayName, role: "Platform administrator" }}>{children}</AdminShell>;
+  return <AdminShell identity={{ name: admin.displayName, role: "Fides admin" }}>{children}</AdminShell>;
 }

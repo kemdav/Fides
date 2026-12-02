@@ -169,14 +169,17 @@ export function MerchantSidebar({
     </>
   );
 
-  const account = (onNavigate?: () => void) => (
+  // on a phone the bell sits in the header beside the menu button, so only the sidebar lists it
+  const account = (onNavigate?: () => void, withNotifications = false) => (
     <div className="flex flex-col gap-1">
-      <MerchantSidebarNotifications
-        dashboardPath={dashboardPath}
-        workspace={workspace}
-        canViewPayments={canManageBookings(role)}
-        onNavigate={() => onNavigate?.()}
-      />
+      {withNotifications ? (
+        <MerchantSidebarNotifications
+          dashboardPath={dashboardPath}
+          workspace={workspace}
+          canViewPayments={canManageBookings(role)}
+          onNavigate={() => onNavigate?.()}
+        />
+      ) : null}
       <div className="flex items-center gap-1">
         <Link
           href={accountPath}
@@ -204,7 +207,14 @@ export function MerchantSidebar({
 
   return (
     <>
-      <MobileMenu brand={<p className="truncate font-display text-2xl leading-[1.6] text-burnt">{businessName}</p>}>
+      <MobileMenu
+        brand={<p className="truncate font-display text-2xl leading-[1.6] text-burnt">{businessName}</p>}
+        headerExtra={
+          <div className="ml-auto shrink-0">
+            <MerchantSidebarNotifications dashboardPath={dashboardPath} workspace={workspace} canViewPayments={canManageBookings(role)} onNavigate={() => undefined} compact />
+          </div>
+        }
+      >
         {(close) => (
           <>
             {navigation(close)}
@@ -218,7 +228,7 @@ export function MerchantSidebar({
           <h1 className={cn(merchantNameTypography, "text-burnt")}>{businessName}</h1>
         </div>
         <div className="-mx-1 flex min-h-0 flex-col gap-[clamp(4px,1vh,12px)] overflow-y-auto overscroll-contain px-1">{navigation()}</div>
-        <div className="mt-auto shrink-0 border-t border-hairline pt-3">{account()}</div>
+        <div className="mt-auto shrink-0 border-t border-hairline pt-3">{account(undefined, true)}</div>
       </aside>
     </>
   );
