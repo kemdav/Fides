@@ -2107,6 +2107,17 @@ type DatabaseCore = {
         };
         Returns: string;
       };
+      save_staff_shift: {
+        Args: {
+          p_breaks: Json;
+          p_ends_at: string;
+          p_shift_id?: string;
+          p_staff_id: string;
+          p_starts_at: string;
+          p_tenant_id: string;
+        };
+        Returns: string;
+      };
       missing_required_documents: {
         Args: { _application_id: string }
         Returns: { code: string; label: string }[]

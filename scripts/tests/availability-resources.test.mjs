@@ -13,7 +13,7 @@ async function must(query) {
   return data;
 }
 
-test("resource saves enforce roles and roll back invalid service links", async (context) => {
+test("availability writes enforce roles, validate tenant scope, and save atomically", async (context) => {
   assert.ok(["127.0.0.1", "localhost"].includes(new URL(url).hostname));
   const owner = createClient(url, key, options);
   const receptionist = createClient(url, key, options);
@@ -70,4 +70,25 @@ test("resource saves enforce roles and roll back invalid service links", async (
     .eq("tenant_id", tenantId).eq("id", resourceId).single();
   assert.equal(unchanged.error, null, unchanged.error?.message);
   assert.deepEqual(unchanged.data, { capacity: 2, service_resources: [{ service_id: serviceId }] });
+
+  const { id: staffId } = await must(admin.from("staff_members").insert({ tenant_id: tenantId, full_name: "Shift Test" })
+    .select("id").single());
+  const shift = {
+    p_tenant_id: tenantId,
+    p_staff_id: staffId,
+    p_starts_at: "2027-01-04T01:00:00Z",
+    p_ends_at: "2027-01-04T10:00:00Z",
+    p_breaks: [{ starts_at: "2027-01-04T04:00:00Z", ends_at: "2027-01-04T05:00:00Z" }],
+  };
+  assert.ok((await anonymous.rpc("save_staff_shift", shift)).error);
+  assert.equal((await receptionist.rpc("save_staff_shift", shift)).error?.code, "42501");
+  assert.equal((await owner.rpc("save_staff_shift", { ...shift, p_tenant_id: randomUUID() })).error?.code, "42501");
+  const shiftId = await must(owner.rpc("save_staff_shift", shift));
+  const rejected = await owner.rpc("save_staff_shift", { ...shift, p_shift_id: shiftId, p_ends_at: "2027-01-04T03:00:00Z" });
+  assert.equal(rejected.error?.code, "22023");
+
+  const unchangedShift = await must(owner.from("shifts").select("ends_at, breaks(id)")
+    .eq("tenant_id", tenantId).eq("id", shiftId).single());
+  assert.equal(Date.parse(unchangedShift.ends_at), Date.parse(shift.p_ends_at));
+  assert.equal(unchangedShift.breaks.length, 1);
 });

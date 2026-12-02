@@ -5,6 +5,26 @@ import type { ManagementMutation } from "./schema";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 type MutationResult = { id: string | null; code: string | null };
+
+export async function writeStaffShift(
+  supabase: Supabase, tenantId: string, staffId: string, id: string | undefined, range: TimeRange, breaks: TimeRange[],
+): Promise<MutationResult> {
+  const { data, error } = await supabase.rpc("save_staff_shift", {
+    p_tenant_id: tenantId, p_staff_id: staffId, p_shift_id: id,
+    p_starts_at: range.starts_at, p_ends_at: range.ends_at, p_breaks: breaks,
+  });
+  return { id: data, code: error ? error.code || "INTERNAL" : null };
+}
+
+export async function writeStaffLeave(
+  supabase: Supabase, tenantId: string, input: Extract<ManagementMutation, { operation: "addTimeOff" }>,
+): Promise<MutationResult> {
+  const { data, error } = await supabase.from("leaves").insert({
+    tenant_id: tenantId, staff_id: input.staffId, starts_on: input.startDate, ends_on: input.endDate,
+    approved: true, reason: input.reason || null,
+  }).select("id").single();
+  return { id: data?.id ?? null, code: error ? error.code || "INTERNAL" : null };
+}
 type ManagementRows = {
   resources: (Pick<Tables<"resources">, "id" | "name" | "type" | "capacity" | "active"> & {
     service_resources: Pick<Tables<"service_resources">, "service_id">[];

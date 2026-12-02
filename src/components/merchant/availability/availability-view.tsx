@@ -41,6 +41,7 @@ import {
 import { surfaceClass } from "./availability-ui";
 import { ResourceEditor } from "./resource-editor";
 import { ScheduleTable } from "./schedule-table";
+import { StaffShiftEditor, StaffTimeOffEditor } from "./staff-availability-editor";
 import { ShiftEditor } from "./shift-editor";
 import { ClosureEditor } from "./closure-editor";
 import { WeeklyCalendar } from "./weekly-calendar";
@@ -51,6 +52,7 @@ type ReturnTo = "resources" | "closures";
 type Dialog =
   | { type: ReturnTo }
   | { type: "shift"; staffId?: string }
+  | { type: "dated-shift" | "staff-leave"; member: ScheduleView["staff"][number] }
   | { type: "resource"; resource?: SharedResource; returnTo?: "resources" }
   | {
       type: "closure";
@@ -74,6 +76,8 @@ const savedMessages = {
   archiveResource: ["Resource archived", "The resource is now marked as archived."],
   saveClosure: ["Closure saved", "The closure is reflected in the schedule."],
   removeClosure: ["Closure removed", "The blocked dates are available subject to the remaining booking rules."],
+  saveShift: ["Shift saved", "The shift and breaks are reflected in the schedule."],
+  addTimeOff: ["Time off saved", "Approved leave is reflected in the schedule."],
 } as const;
 
 function replaceById<T extends { id: string }>(items: T[], updated: T): T[] {
@@ -281,7 +285,7 @@ export function AvailabilityView({
                       })}
                     />
                     {scheduleStaff && (
-                      <Link className={buttonClasses({ variant: "outline", size: "sm" })}
+                      <Link className={buttonClasses({ variant: "outline", size: "md" })}
                         href={`${basePath}/dashboard/availability?${new URLSearchParams({ week: tableMonday })}`} scroll={false}>
                         Show all staff
                       </Link>
@@ -319,7 +323,8 @@ export function AvailabilityView({
             {mode === "table" ? (
               <div aria-busy={weekPending}>
                 {schedule.ok
-                  ? <ScheduleTable week={scheduleWeek} staff={schedule.value.staff} filtered={Boolean(scheduleStaff)} />
+                  ? <ScheduleTable week={scheduleWeek} staff={schedule.value.staff} filtered={Boolean(scheduleStaff)}
+                    onStaffAction={canEdit ? (type, member) => setDialog({ type, member }) : undefined} />
                   : <p role="alert" className="p-4 text-sm text-danger sm:p-6">{schedule.error}</p>}
               </div>
             ) : (
@@ -348,6 +353,12 @@ export function AvailabilityView({
         </PageContent>
       </div>
 
+      {dialog?.type === "dated-shift" && (
+        <StaffShiftEditor member={dialog.member} monday={tableMonday} mutationError={mutationError} onClose={closeDialog} onMutate={mutate} />
+      )}
+      {dialog?.type === "staff-leave" && (
+        <StaffTimeOffEditor member={dialog.member} monday={tableMonday} mutationError={mutationError} onClose={closeDialog} onMutate={mutate} />
+      )}
       {dialog?.type === "shift" && (
         <ShiftEditor
           staff={staff}

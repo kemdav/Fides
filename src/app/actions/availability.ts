@@ -22,6 +22,10 @@ export async function updateAvailabilityAction(slug: unknown, raw: unknown): Pro
   const result = await mutateManagement(supabase, access, parsed.data);
   if (result.ok) {
     revalidatePath(`/${params.data.slug}/dashboard/availability`);
+    if ("staffId" in parsed.data) {
+      revalidatePath(`/${params.data.slug}/dashboard/staff`);
+      revalidatePath(`/${params.data.slug}/dashboard/staff/${parsed.data.staffId}`);
+    }
     revalidatePath(`/${params.data.slug}/book`);
   }
   return result;

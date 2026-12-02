@@ -4,6 +4,9 @@ export type ScheduleCellView = {
   partialClosure: boolean;
 };
 
+export type ShiftRange = { start: string; end: string };
+export type EditableShift = ShiftRange & { id: string; breaks: ShiftRange[] };
+
 export type ScheduleView = {
-  staff: { id: string; name: string; cells: ScheduleCellView[] }[];
+  staff: { id: string; name: string; cells: ScheduleCellView[]; shifts: EditableShift[] }[];
 };

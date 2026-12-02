@@ -8,9 +8,9 @@ import { fail, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import type { createClient } from "@/lib/supabase/server";
 import type { TenantData } from "@/lib/supabase/queries";
-import { readAvailabilityMetrics, readManagement, readSchedule, writeClosure, writeResource } from "./queries";
+import { readAvailabilityMetrics, readManagement, readSchedule, writeClosure, writeResource, writeStaffLeave, writeStaffShift } from "./queries";
 import type { ScheduleRows } from "./queries";
-import type { ScheduleCellView, ScheduleView } from "./schedule-model";
+import type { ScheduleCellView, ScheduleView, ShiftRange } from "./schedule-model";
 import type { ManagementMutation, ScheduleFilter } from "./schema";
 import type { AvailabilityManagementView, BusinessClosure } from "./management-model";
 
@@ -125,6 +125,15 @@ export function canEditAvailability(access: TenantAccess): boolean {
   return access.role === "owner" || access.role === "admin";
 }
 
+function toStoredRange({ start, end }: ShiftRange): StoredRange {
+  return { starts_at: new Date(`${start}+08:00`).toISOString(), ends_at: new Date(`${end}+08:00`).toISOString() };
+}
+
+function toEditableRange(row: StoredRange): ShiftRange {
+  const local = (value: string) => `${getManilaDateKey(value)}T${clock.format(new Date(value))}${new Date(value).toISOString().slice(16, 23)}`;
+  return { start: local(row.starts_at), end: local(row.ends_at) };
+}
+
 export async function mutateManagement(
   supabase: Supabase, access: TenantAccess, input: ManagementMutation,
 ): Promise<ActionResult<void>> {
@@ -132,6 +141,20 @@ export async function mutateManagement(
 
   let result: Awaited<ReturnType<typeof writeClosure>>;
   switch (input.operation) {
+    case "saveShift": {
+      const range = toStoredRange(input.range);
+      const breaks = input.breaks.map(toStoredRange);
+      if (range.starts_at >= range.ends_at) return fail("VALIDATION", "The shift must end after it starts.");
+      if (breaks.some(({ starts_at, ends_at }) => starts_at >= ends_at || starts_at < range.starts_at || ends_at > range.ends_at)) {
+        return fail("VALIDATION", "Each break must start and end within the shift.");
+      }
+      result = await writeStaffShift(supabase, access.tenantId, input.staffId, input.id, range, breaks);
+      break;
+    }
+    case "addTimeOff":
+      if (input.startDate > input.endDate) return fail("VALIDATION", "The end date must be on or after the start date.");
+      result = await writeStaffLeave(supabase, access.tenantId, input);
+      break;
     case "saveResource":
     case "archiveResource":
       result = await writeResource(supabase, access.tenantId, input);
@@ -155,7 +178,8 @@ export async function mutateManagement(
   }
 
   if (result.code === "23505") return fail("CONFLICT", "An active resource already uses this name.");
-  if (result.code === "23503") return fail("VALIDATION", "One or more linked services are unavailable.");
+  if (result.code === "23503") return fail("VALIDATION", input.operation === "addTimeOff" ? "This staff member is unavailable." : "One or more linked services are unavailable.");
+  if (result.code === "22023") return fail("VALIDATION", "Check the shift and break times.");
   if (result.code === "42501") return fail("FORBIDDEN", "You do not have permission to make this change.");
   if (result.code === "P0002" || (!result.code && !result.id)) return fail("NOT_FOUND", "This record is no longer available.");
   if (result.code) return fail("INTERNAL", "The change could not be saved. Please try again.");
@@ -253,6 +277,9 @@ export async function loadSchedule(
       id: member.id,
       name: member.full_name,
       cells: days.map((day) => scheduleCell(member, day)),
+      shifts: canEditAvailability(access) ? member.shifts.map((shift) => ({
+        ...toEditableRange(shift), id: shift.id, breaks: shift.breaks.map(toEditableRange),
+      })) : [],
     })),
   });
 }

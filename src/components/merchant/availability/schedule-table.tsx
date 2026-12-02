@@ -2,21 +2,33 @@ import { StatusPill } from "@/components/admin/primitives";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { ScheduleCellView, ScheduleView } from "@/features/availability";
 import type { ManilaWeekDay } from "@/lib/date-utils";
-import { tableHeaderClass, tableRowClass } from "./availability-ui";
+import { RowActions, tableHeaderClass, tableRowClass } from "./availability-ui";
 
 const headSpace = "px-3 py-3 @min-[66rem]:px-5";
 const cellSpace = "px-3 py-3.5 @min-[66rem]:px-5";
 
-export function ScheduleTable({ week, staff, filtered }: {
+type StaffRow = ScheduleView["staff"][number];
+type StaffAction = "dated-shift" | "staff-leave";
+
+export function ScheduleTable({ week, staff, filtered, onStaffAction }: {
   week: ManilaWeekDay[];
   staff: ScheduleView["staff"];
   filtered: boolean;
+  onStaffAction?: (type: StaffAction, member: StaffRow) => void;
 }): React.JSX.Element {
   if (!staff.length) return (
     <EmptyState title={filtered ? "Staff member unavailable" : "No active staff"}
       description={filtered ? "Use Show all staff to return to the full schedule." : "Active staff will appear in the weekly schedule."}
       className="px-4" compact />
   );
+
+  function actions(member: StaffRow): React.JSX.Element | null {
+    if (!onStaffAction) return null;
+    return <RowActions label={`Actions for ${member.name}`} actions={[
+      { label: "Edit shift and break", onSelect: () => onStaffAction("dated-shift", member) },
+      { label: "Add time off", onSelect: () => onStaffAction("staff-leave", member) },
+    ]} />;
+  }
 
   return (
     <>
@@ -26,6 +38,7 @@ export function ScheduleTable({ week, staff, filtered }: {
           <tr className={tableHeaderClass}>
             <th scope="col" className={headSpace}>Staff</th>
             {week.map(({ day }) => <th scope="col" className={headSpace} key={day}>{day}</th>)}
+            {onStaffAction && <th scope="col" className={`${headSpace} text-center`}>Actions</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-hairline">
@@ -33,6 +46,7 @@ export function ScheduleTable({ week, staff, filtered }: {
             <tr key={member.id} className={tableRowClass}>
               <th scope="row" className={`${cellSpace} min-w-25 font-semibold text-ink`}>{member.name}</th>
               {week.map((day, index) => <td key={day.day} className={cellSpace}><ShiftCell cell={member.cells[index]} /></td>)}
+              {onStaffAction && <td className="px-2 text-center">{actions(member)}</td>}
             </tr>
           ))}
         </tbody>
@@ -42,6 +56,7 @@ export function ScheduleTable({ week, staff, filtered }: {
           <li key={member.id} className="px-4 py-3 sm:px-6">
             <div className="mb-2 flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-ink">{member.name}</h3>
+              {actions(member)}
             </div>
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {week.map((day, index) => (
