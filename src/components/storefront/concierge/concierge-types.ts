@@ -1,0 +1,30 @@
+/** a bookable service as the concierge shows it */
+export type ConciergeService = {
+  id: string;
+  name: string;
+  category: string;
+  duration: string;
+  price: string;
+  /** link into the booking page with this service preselected */
+  bookHref: string;
+};
+
+export type ConciergeBookingDraft = {
+  service: ConciergeService;
+  dateLabel: string;
+  time: string;
+};
+
+export type ConciergeOption =
+  | { kind: "reply"; id: string; label: string; detail?: string }
+  | { kind: "link"; id: string; label: string; href: string };
+
+export type ConciergeMessage = {
+  id: string;
+  role: "assistant" | "user";
+  text: string;
+  /** quick replies, shown only under the latest assistant message */
+  options?: ConciergeOption[];
+  /** booking summary card with a "review booking" action */
+  draft?: ConciergeBookingDraft;
+};

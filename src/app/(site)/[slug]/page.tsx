@@ -7,6 +7,7 @@ import {
   FeaturedServices,
   StorefrontAbout,
   StorefrontFooter,
+  ConciergeLauncher,
 } from "@/components/storefront";
 import {
   getStorefrontNav,
@@ -178,6 +179,19 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
         activeHref={`/${slug}`}
         contactHref={`/${slug}/contact`}
         bookHref={`/${slug}/book`}
+      />
+
+      <ConciergeLauncher
+        businessName={businessName}
+        contactHref={`/${slug}/contact`}
+        services={services.map((service) => ({
+          id: service.href,
+          name: service.name,
+          category: service.category,
+          duration: service.duration,
+          price: service.price,
+          bookHref: service.href,
+        }))}
       />
     </div>
   );
