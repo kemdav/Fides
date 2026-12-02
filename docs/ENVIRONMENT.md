@@ -51,5 +51,10 @@ Login, admin login, password reset, staff access and email verification, custome
 | Who | Login | Password |
 | --- | --- | --- |
 | Bella Vita owner | `owner@bellavita.com` | `Password123!` |
+| Platform administrator | `admin@fides.app` | `Password123!` |
+| Second administrator | `ops@fides.app` | `Password123!` |
+| Demo business owners | for example `katrina@luminailbar.ph`, `imelda@sunrisewellness.ph` | `Password123!` |
+
+The seed also adds sixteen demo businesses in every state an administrator meets: active, renewing, overdue, restricted, suspended, cancelling, in a trial, pending, awaiting changes and rejected, with billing history, payments waiting for review, support messages and an audit trail. To open their uploaded documents in the verification screen, run `npm run seed:documents` once after a reset. It uploads a placeholder PDF for each.
 
 Local-only passwords. Never reuse them anywhere real.

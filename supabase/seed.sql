@@ -600,4 +600,271 @@ VALUES
 ('11111111-1111-4111-8111-111111111111', '55555555-5555-4555-8555-555555555506', '22222222-2222-4222-8222-222222222201', '33333333-3333-4333-8333-333333333301', 65000, 45)
 ON CONFLICT (appointment_id, service_id) DO NOTHING;
 
+-- ============================================================================
+-- 11. Platform demo data for the admin portal
+-- ============================================================================
+-- sixteen businesses in every state an administrator meets, built with the real
+-- functions (approve, reject, issue invoice, verify payment, run billing) so every
+-- screen agrees with the database. all accounts use Password123!.
+--   ops@fides.app            second platform administrator (Karla Mendoza)
+--   <owner>@<business>.ph    one owner per business, for example katrina@luminailbar.ph
+-- the billing job's emails are discarded at the end, so nothing is queued to send.
+
+DO $demo$
+DECLARE
+  v_start timestamptz := now();
+  v_admins uuid[] := ARRAY['cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'cccccccc-cccc-4ccc-8ccc-cccccccccc02']::uuid[];
+  v_names text[] := ARRAY['Fides Admin', 'Karla Mendoza'];
+  rec record;
+  n integer := 0;
+  v_actor uuid;
+  v_actor_name text;
+  v_user uuid;
+  v_app uuid;
+  v_tenant uuid;
+  v_tier uuid;
+  v_price integer;
+  v_end timestamptz;
+  v_first integer;
+  v_inv uuid;
+  v_sid uuid;
+  v_s timestamptz;
+  v_e timestamptz;
+  j integer;
+  v_open record;
+  v_amount integer;
+  v_waited integer;
+  v_paid timestamptz;
+BEGIN
+  IF EXISTS (SELECT 1 FROM auth.users WHERE email = 'ops@fides.app') THEN
+    RETURN;
+  END IF;
+
+  -- the second administrator
+  INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, email_change, email_change_token_new, recovery_token)
+  VALUES ('00000000-0000-0000-0000-000000000000', v_admins[2], 'authenticated', 'authenticated', 'ops@fides.app', extensions.crypt('Password123!', extensions.gen_salt('bf')), NOW(),
+    '{"provider":"email","providers":["email"],"role":"admin"}'::jsonb, '{"full_name":"Karla Mendoza"}'::jsonb, NOW(), NOW(), '', '', '', '');
+  INSERT INTO auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  VALUES (v_admins[2], v_admins[2], v_admins[2]::text, jsonb_build_object('sub', v_admins[2]::text, 'email', 'ops@fides.app', 'email_verified', true, 'phone_verified', false), 'email', NOW(), NOW(), NOW());
+  INSERT INTO public.profiles (id, email, full_name, role, tenant_id) VALUES (v_admins[2], 'ops@fides.app', 'Karla Mendoza', 'admin', NULL)
+  ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, full_name = EXCLUDED.full_name, role = EXCLUDED.role, tenant_id = NULL;
+  INSERT INTO public.platform_admins (user_id, display_name) VALUES (v_admins[2], 'Karla Mendoza');
+
+  FOR rec IN
+    SELECT * FROM (VALUES
+      ('FID-1002', 'Katrina Villanueva', 'katrina@luminailbar.ph', '+63 918 224 7710', 'Lumi Nail Bar', 'Salon', 2021, 'Unit 4, 88 Tomas Morato Avenue', 'Quezon City', 'Metro Manila', '1103', 'basic', 'lumi-nail-bar', 'renewing', 95, 3),
+      ('FID-1003', 'Rafael Dizon', 'rafael@kapehbarber.ph', '+63 927 310 4482', 'Kapeh Barber Co.', 'Barbershop', 2018, '215 Jupiter Street, Bel-Air', 'Makati', 'Metro Manila', '1209', 'basic', 'kapeh-barber-co', 'active', 160, 5),
+      ('FID-1004', 'Imelda Cabrera', 'imelda@sunrisewellness.ph', '+63 922 877 1305', 'Sunrise Wellness Spa', 'Spa', 2016, '12 Lanang Road', 'Davao City', 'Davao del Sur', '8000', 'business', 'sunrise-wellness-spa', 'overdue', 70, 2),
+      ('FID-1005', 'Andrea Tan', 'andrea@glowlabclinic.ph', '+63 917 640 2218', 'Glow Lab Skin Clinic', 'Clinic', 2020, '32nd Street corner 5th Avenue, Bonifacio Global City', 'Taguig', 'Metro Manila', '1634', 'enterprise', 'glow-lab-skin-clinic', 'renewing', 130, 4),
+      ('FID-1006', 'Joshua Pelayo', 'joshua@thecutabove.ph', '+63 936 418 9920', 'The Cut Above Salon', 'Salon', 2022, 'Diversion Road, Mandurriao', 'Iloilo City', 'Iloilo', '5000', 'business', 'the-cut-above-salon', 'trial', 12, 0),
+      ('FID-1007', 'Maricel Soriano', 'maricel@zengardenmassage.ph', '+63 915 902 6671', 'Zen Garden Massage', 'Spa', 2019, '45 Session Road', 'Baguio City', 'Benguet', '2600', 'basic', 'zen-garden-massage', 'suspended', 110, 3),
+      ('FID-1008', 'Paolo Ramos', 'paolo@pawfectgrooming.ph', '+63 949 235 7714', 'Pawfect Grooming', 'Pet grooming', 2023, '9 Shaw Boulevard', 'Pasig', 'Metro Manila', '1600', 'business', 'pawfect-grooming', 'restricted', 48, 1),
+      ('FID-1009', 'Dennis Villaflor', 'dennis@inkandiron.ph', '+63 908 551 3846', 'Ink & Iron Tattoo', 'Tattoo studio', 2017, 'Osmena Boulevard', 'Cebu City', 'Cebu', '6000', 'business', 'ink-and-iron-tattoo', 'cancelling', 150, 4),
+      ('FID-1010', 'Lourdes Mercado', 'lourdes@mamalourdesbeauty.ph', '+63 932 118 4057', 'Mama Lourdes Beauty Parlor', 'Salon', 2012, 'Corrales Avenue', 'Cagayan de Oro', 'Misamis Oriental', '9000', 'basic', 'mama-lourdes-beauty', 'trial', 2, 0),
+      ('FID-1011', 'Grace Alcantara', 'grace@aurorahairbeauty.ph', '+63 917 330 6249', 'Aurora Hair & Beauty', 'Salon', 2020, 'Rizal Avenue', 'Dumaguete', 'Negros Oriental', '6200', 'basic', 'aurora-hair-beauty', 'proof_rejected', 75, 2),
+      ('FID-1012', 'Bianca Reyes', 'bianca@blushandbrew.ph', '+63 920 764 1182', 'Blush & Brew Salon', 'Salon', 2024, 'Ortigas Avenue Extension', 'Pasig', 'Metro Manila', '1600', 'business', 'blush-and-brew-salon', 'pending', 1, 0),
+      ('FID-1013', 'Miguel Abad', 'miguel@alonsurfspa.ph', '+63 906 482 7731', 'Alon Surf & Spa', 'Spa', 2021, 'National Highway, Urbiztondo', 'San Juan', 'La Union', '2514', 'basic', 'alon-surf-spa', 'pending', 6, 0),
+      ('FID-1014', 'Jericho Navarro', 'jericho@barkadabarbers.ph', '+63 975 018 5526', 'Barkada Barbershop', 'Barbershop', 2023, 'Sumulong Highway', 'Antipolo', 'Rizal', '1870', 'basic', 'barkada-barbershop', 'pending', 3, 0),
+      ('FID-1015', 'Carlo Uy', 'carlo@nuvodental.ph', '+63 917 905 3374', 'Nuvo Dental Studio', 'Clinic', 2019, 'Mabolo Street', 'Cebu City', 'Cebu', '6000', 'enterprise', 'nuvo-dental-studio', 'changes', 8, 0),
+      ('FID-1016', 'Trisha Gonzales', 'trisha@luxelashesph.ph', '+63 919 673 2290', 'Luxe Lashes PH', 'Salon', 2024, 'Katipunan Avenue', 'Quezon City', 'Metro Manila', '1108', 'basic', 'luxe-lashes-ph', 'rejected', 9, 0),
+      ('FID-1017', 'Eddie Manalo', 'eddie@quickcutsexpress.ph', '+63 928 309 6615', 'QuickCuts Express', 'Barbershop', 2022, 'Magsaysay Boulevard', 'Naga City', 'Camarines Sur', '4400', 'basic', 'quickcuts-express', 'rejected', 4, 0)
+    ) AS v(ref, owner, email, phone, biz, btype, yr, street, city, prov, zip, plan, slug, kind, age, hist)
+  LOOP
+    n := n + 1;
+    v_actor := v_admins[1 + (n % 2)];
+    v_actor_name := v_names[1 + (n % 2)];
+    v_user := md5('demo-owner:' || rec.email)::uuid;
+    -- an application still being decided was sent `age` days ago. an approved one was sent a few days before it was approved
+    v_waited := CASE WHEN rec.kind IN ('pending', 'changes', 'rejected') THEN rec.age ELSE rec.age + 3 END;
+
+    INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, email_change, email_change_token_new, recovery_token)
+    VALUES ('00000000-0000-0000-0000-000000000000', v_user, 'authenticated', 'authenticated', rec.email, extensions.crypt('Password123!', extensions.gen_salt('bf')), NOW(),
+      '{"provider":"email","providers":["email"],"role":"owner"}'::jsonb, jsonb_build_object('full_name', rec.owner), NOW(), NOW(), '', '', '', '');
+    INSERT INTO auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+    VALUES (v_user, v_user, v_user::text, jsonb_build_object('sub', v_user::text, 'email', rec.email, 'email_verified', true, 'phone_verified', false), 'email', NOW(), NOW(), NOW());
+
+    INSERT INTO public.account_applications (reference_code, user_id, full_name, email, phone, status, plan_code, terms_accepted_at, consent_accepted_at, submitted_at)
+    VALUES (rec.ref, v_user, rec.owner, rec.email, rec.phone, 'pending', rec.plan,
+      now() - make_interval(days => v_waited), now() - make_interval(days => v_waited), now() - make_interval(days => v_waited))
+    RETURNING id INTO v_app;
+    INSERT INTO public.application_businesses (application_id, business_name, business_type, established_year, street_address, city, province, zip_code)
+    VALUES (v_app, rec.biz, rec.btype, rec.yr, rec.street, rec.city, rec.prov, rec.zip);
+    INSERT INTO public.application_identities (application_id, owner_legal_name, date_of_birth, id_type)
+    VALUES (v_app, rec.owner, DATE '1988-01-01' + (n * 211), 'passport');
+
+    -- the documents each applicant uploaded. the files come from `npm run seed:documents`.
+    -- Barkada Barbershop forgot its BIR certificate, and clinics add their licences
+    INSERT INTO public.application_documents (application_id, user_id, document_type, file_name, storage_path, mime_type, size_bytes)
+    SELECT v_app, v_user, d.code, replace(d.code, '_', '-') || '.pdf', v_app::text || '/' || d.code || '-demo.pdf', 'application/pdf', 1180
+      FROM public.document_types d
+     WHERE (d.is_required AND NOT (rec.slug = 'barkada-barbershop' AND d.code = 'bir_registration'))
+        OR (rec.btype = 'Clinic' AND d.code IN ('doh_clinic_license', 'professional_licenses'));
+
+    -- applications that are not approved
+    IF rec.kind = 'pending' THEN
+      CONTINUE;
+    ELSIF rec.kind = 'changes' THEN
+      PERFORM public.request_application_changes(v_app, v_actor, v_actor_name, ARRAY['mayors_permit'], ARRAY[]::text[],
+        'The mayor''s permit on file expired in March. Please upload the current one.', md5(rec.ref) || md5(rec.ref || 'link'), now() + interval '5 days');
+      UPDATE public.account_applications SET reviewed_at = now() - interval '5 days' WHERE id = v_app;
+      UPDATE public.admin_activity_log SET created_at = now() - interval '5 days' WHERE application_id = v_app;
+      CONTINUE;
+    ELSIF rec.kind = 'rejected' THEN
+      PERFORM public.reject_application(v_app, v_actor, v_actor_name,
+        CASE rec.slug WHEN 'luxe-lashes-ph' THEN 'The business permit does not match the business name on the application.'
+          ELSE 'The owner ID photo is unreadable. Please apply again with a clear copy.' END);
+      UPDATE public.account_applications SET reviewed_at = now() - make_interval(days => rec.age - 2), decided_at = now() - make_interval(days => rec.age - 2) WHERE id = v_app;
+      UPDATE public.admin_activity_log SET created_at = now() - make_interval(days => rec.age - 2) WHERE application_id = v_app;
+      CONTINUE;
+    END IF;
+
+    -- approved businesses
+    v_tenant := public.approve_application(v_app, v_actor, v_actor_name, rec.slug, 30);
+    UPDATE public.account_applications
+       SET reviewed_at = now() - make_interval(days => rec.age), approved_at = now() - make_interval(days => rec.age), decided_at = now() - make_interval(days => rec.age)
+     WHERE id = v_app;
+    UPDATE public.tenants SET created_at = now() - make_interval(days => rec.age) WHERE id = v_tenant;
+    UPDATE public.subscriptions SET created_at = now() - make_interval(days => rec.age) WHERE tenant_id = v_tenant;
+    UPDATE public.admin_activity_log SET created_at = now() - make_interval(days => rec.age) WHERE application_id = v_app AND action = 'Verification completed';
+
+    IF rec.kind = 'trial' THEN
+      UPDATE public.subscriptions
+         SET trial_ends_at = now() + make_interval(days => 30 - rec.age), current_period_start = now() - make_interval(days => rec.age),
+             current_period_end = now() + make_interval(days => 30 - rec.age), trial_conversion_scheduled = (rec.slug = 'the-cut-above-salon')
+       WHERE tenant_id = v_tenant;
+      CONTINUE;
+    END IF;
+
+    SELECT id, price_cents INTO v_tier, v_price FROM public.subscription_tiers WHERE code = rec.plan;
+    v_end := now() + CASE rec.kind
+      WHEN 'renewing' THEN interval '4 days'
+      WHEN 'active' THEN interval '13 days'
+      WHEN 'overdue' THEN interval '-3 days'
+      WHEN 'restricted' THEN interval '-9 days'
+      WHEN 'suspended' THEN interval '8 days'
+      WHEN 'cancelling' THEN interval '9 days'
+      ELSE interval '3 days' END;
+    IF rec.slug = 'glow-lab-skin-clinic' THEN v_end := now() + interval '5 days'; END IF;
+    v_first := CASE WHEN rec.kind IN ('overdue', 'restricted') THEN 1 ELSE 0 END;
+
+    -- paid months, oldest first. only the current month keeps its activity log entry
+    FOR j IN REVERSE rec.hist .. v_first LOOP
+      v_e := v_end - make_interval(months => j);
+      v_s := v_e - interval '1 month';
+      v_inv := public.issue_invoice(v_tenant, 'renewal', v_tier, v_s, v_e, v_s);
+      UPDATE public.subscription_invoices SET issued_at = v_s - interval '7 days' WHERE id = v_inv;
+      INSERT INTO public.subscription_payment_submissions (tenant_id, invoice_id, bank_transfer_reference, transfer_date, amount_cents)
+      VALUES (v_tenant, v_inv, 'BPI-' || (100000000 + abs(hashtext(v_inv::text)) % 900000000), (v_s - interval '1 day')::date, v_price)
+      RETURNING id INTO v_sid;
+      PERFORM public.verify_payment(v_sid, NULL, v_actor, v_actor_name);
+      -- this month's payment was verified in the last day or two, the older ones the day after they were sent
+      v_paid := CASE WHEN j = 0 THEN now() - interval '1 hour' * (4 + abs(hashtext(v_inv::text)) % 36) ELSE v_s - interval '1 day' END;
+      UPDATE public.subscription_invoices SET paid_at = v_paid WHERE id = v_inv;
+      UPDATE public.subscription_payment_submissions SET submitted_at = v_paid - interval '1 day', reviewed_at = v_paid, transfer_date = (v_paid - interval '1 day')::date WHERE id = v_sid;
+      IF j > 0 THEN
+        DELETE FROM public.admin_activity_log WHERE category = 'billing' AND application_id = v_app;
+      END IF;
+    END LOOP;
+
+    UPDATE public.subscriptions
+       SET status = 'active', current_period_start = v_end - interval '1 month', current_period_end = v_end,
+           trial_ends_at = NULL, trial_conversion_scheduled = false, cancel_at_period_end = false
+     WHERE tenant_id = v_tenant;
+
+    -- the next invoice, already late
+    IF rec.kind IN ('overdue', 'restricted') THEN
+      v_inv := public.issue_invoice(v_tenant, 'renewal', v_tier, v_end, v_end + interval '1 month', v_end);
+      UPDATE public.subscription_invoices SET issued_at = v_end - interval '7 days' WHERE id = v_inv;
+    END IF;
+
+    IF rec.kind = 'suspended' THEN
+      PERFORM public.set_account_access(ARRAY[v_app], true, v_actor, v_actor_name,
+        'Chargeback dispute reported by the owner''s bank. Held while we confirm with the owner.');
+    ELSIF rec.kind = 'cancelling' THEN
+      UPDATE public.subscriptions
+         SET cancel_at_period_end = true, cancelled_at = now() - interval '2 days', cancellation_reason = 'Closing the studio at the end of the year.'
+       WHERE tenant_id = v_tenant;
+    ELSIF rec.slug = 'kapeh-barber-co' THEN
+      PERFORM public.change_tenant_plan(v_app, 'business', v_actor, v_actor_name, 'Upgraded at the owner''s request: opened a second chair and needs the reports.');
+    END IF;
+  END LOOP;
+
+  -- renewals a week ahead, overdue marks and the automatic restriction
+  PERFORM public.run_billing();
+
+  -- payments the owners sent and nobody has looked at yet, and one that was turned down
+  FOR rec IN
+    SELECT * FROM (VALUES
+      ('lumi-nail-bar', 'pending', 1.0, 'GCASH 4471 2290 331', 1),
+      ('sunrise-wellness-spa', 'pending', 0.5, 'BDO-0043817722', 2),
+      ('glow-lab-skin-clinic', 'pending', 1.0, 'BPI-2200918845', 0),
+      ('aurora-hair-beauty', 'rejected', 1.0, 'UB-77120045', 3)
+    ) AS p(slug, mode, share, reference, days)
+  LOOP
+    SELECT i.id, i.tenant_id, i.total_cents - i.amount_paid_cents AS owed INTO v_open
+      FROM public.subscription_invoices i JOIN public.tenants t ON t.id = i.tenant_id
+     WHERE t.slug = rec.slug AND i.status IN ('unpaid', 'overdue')
+     ORDER BY i.issued_at DESC LIMIT 1;
+    CONTINUE WHEN v_open.id IS NULL;
+    v_amount := round(v_open.owed * rec.share);
+    INSERT INTO public.subscription_payment_submissions (tenant_id, invoice_id, bank_transfer_reference, transfer_date, amount_cents)
+    VALUES (v_open.tenant_id, v_open.id, rec.reference, current_date - rec.days, v_amount)
+    RETURNING id INTO v_sid;
+    UPDATE public.subscription_payment_submissions SET submitted_at = now() - make_interval(days => rec.days, hours => 2) WHERE id = v_sid;
+    IF rec.mode = 'rejected' THEN
+      PERFORM public.reject_payment(v_sid, 'The transfer reference does not match any deposit in our bank statement. Please send the correct reference or a clearer receipt.', v_admins[2], v_names[2]);
+      UPDATE public.subscription_payment_submissions SET reviewed_at = now() - make_interval(days => rec.days - 1) WHERE id = v_sid;
+    END IF;
+  END LOOP;
+
+  -- the day each billing or access decision happened, spread over the last week and a half
+  UPDATE public.admin_activity_log
+     SET created_at = now() - (interval '1 hour' * (6 + abs(hashtext(id::text)) % 230))
+   WHERE created_at >= v_start AND category IN ('billing', 'account');
+
+  -- earlier plan edits
+  INSERT INTO public.admin_activity_log (application_id, business_name, actor, actor_id, action, category, before_value, after_value, reason, created_at)
+  VALUES
+    (NULL, 'Business plan', v_names[1], v_admins[1], 'Plan price updated', 'pricing', '₱1,299 per month', '₱1,499 per month', 'Now includes the reports and commission tracking.', now() - interval '16 days'),
+    (NULL, 'Basic plan', v_names[2], v_admins[2], 'Plan limits updated', 'pricing', '10 staff accounts', '15 staff accounts', 'Small teams kept hitting the old limit.', now() - interval '11 days'),
+    (NULL, 'Enterprise plan', v_names[1], v_admins[1], 'Plan description updated', 'pricing', '', '', 'Clarified what multi-branch includes.', now() - interval '6 days');
+
+  -- shoppers with an account, for the user distribution
+  INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, email_change, email_change_token_new, recovery_token)
+  SELECT '00000000-0000-0000-0000-000000000000', md5('demo-customer:' || c.email)::uuid, 'authenticated', 'authenticated', c.email,
+         extensions.crypt('Password123!', extensions.gen_salt('bf')), NOW(), '{"provider":"email","providers":["email"],"role":"customer"}'::jsonb,
+         jsonb_build_object('full_name', c.name), now() - make_interval(days => c.age), now() - make_interval(days => c.age), '', '', '', ''
+    FROM (VALUES
+      ('Anna Lim', 'anna.lim@example.com', 40), ('Jose Bautista', 'jose.bautista@example.com', 33), ('Mika Esguerra', 'mika.esguerra@example.com', 29),
+      ('Paolo Dela Cruz', 'paolo.delacruz@example.com', 21), ('Sheena Robles', 'sheena.robles@example.com', 17), ('Kevin Tiu', 'kevin.tiu@example.com', 9),
+      ('Jasmine Ocampo', 'jasmine.ocampo@example.com', 5), ('Luis Mangubat', 'luis.mangubat@example.com', 2)
+    ) AS c(name, email, age);
+  INSERT INTO auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  SELECT u.id, u.id, u.id::text, jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true, 'phone_verified', false), 'email', NOW(), NOW(), NOW()
+    FROM auth.users u WHERE u.email LIKE '%@example.com';
+  INSERT INTO public.profiles (id, email, full_name, role, tenant_id)
+  SELECT u.id, u.email, u.raw_user_meta_data ->> 'full_name', 'customer', NULL FROM auth.users u WHERE u.email LIKE '%@example.com'
+  ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, full_name = EXCLUDED.full_name, role = EXCLUDED.role, tenant_id = NULL;
+
+  -- messages from the public contact form
+  INSERT INTO public.support_messages (name, email, topic, message, status, created_at, handled_by, handled_at)
+  SELECT m.name, m.email, m.topic, m.message, m.status, now() - make_interval(days => m.days, hours => 3),
+         CASE WHEN m.status = 'new' THEN NULL ELSE v_admins[1 + (m.days % 2)] END,
+         CASE WHEN m.status = 'new' THEN NULL ELSE now() - make_interval(days => m.days, hours => -4) END
+    FROM (VALUES
+      ('Patricia Domingo', 'patricia@brewandbloom.ph', 'Pricing', 'Hi! We run two small salons in Cebu. Is there a plan that covers both locations, and can we move our existing customer list over?', 'new', 0),
+      ('Ramon Castillo', 'ramon.castillo@gmail.com', 'Demo request', 'We are a barbershop group with four branches in Pampanga and would like a demo of the booking and reporting tools next week.', 'new', 1),
+      ('Camille Ignacio', 'camille@glowupstudio.ph', 'Support', 'I forgot which email I used to register my studio. Can you tell me so I can reset my password?', 'new', 2),
+      ('Joy Fernandez', 'joy@zenithspa.ph', 'Support', 'Our staff cannot see the appointment I created yesterday on the calendar. Can someone check our account?', 'answered', 3),
+      ('Leah Ocampo', 'leah.ocampo@yahoo.com', 'General', 'Do you support GCash for customer payments at the shop? Our clients prefer paying that way.', 'answered', 5),
+      ('Noel Tolentino', 'noel.tolentino@gmail.com', 'Demo request', 'Looking at Fides for our dental clinic. Do you handle patient reminders and walk-in queues?', 'answered', 6),
+      ('Benjie Salonga', 'benjie@sbarbers.ph', 'Pricing', 'Thanks for the quick reply. We decided to start with the Business plan and will register this week.', 'archived', 9)
+    ) AS m(name, email, topic, message, status, days);
+
+  -- nothing the demo set up should be emailed
+  DELETE FROM public.mail_outbox;
+  DELETE FROM public.password_reset_codes;
+END
+$demo$;
+
 COMMIT;
