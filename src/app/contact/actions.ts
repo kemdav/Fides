@@ -2,6 +2,7 @@
 
 import { saveSupportMessage } from "@/features/support/service";
 import { getServerEnv } from "@/lib/env";
+import { checkFormToken, issueFormToken } from "@/lib/form-token";
 import { logError } from "@/lib/log";
 import { isMailConfigured, sendMail } from "@/lib/mail/mailer";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
@@ -15,6 +16,11 @@ export type ContactState = {
 
 const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+/** the time stamp the form sends back, so a message posted without opening the page is refused */
+export async function issueContactToken(): Promise<string> {
+  return issueFormToken();
+}
+
 export async function submitContact(_previous: ContactState, formData: FormData): Promise<ContactState> {
   const values = {
     name: String(formData.get("name") ?? "").trim().slice(0, 120),
@@ -25,6 +31,10 @@ export async function submitContact(_previous: ContactState, formData: FormData)
 
   // hidden field that real visitors never fill in; bots do
   if (String(formData.get("website") ?? "")) return { status: "sent", values: { name: "", email: "", topic: "General", message: "" } };
+  // a person needs a few seconds to write a message. a script posting at once gets the same answer as the honeypot
+  const token = checkFormToken(String(formData.get("formToken") ?? ""), { minMs: 3_000, maxMs: 2 * 60 * 60_000 });
+  if (token === "too-fast") return { status: "sent", values: { name: "", email: "", topic: "General", message: "" } };
+  if (token !== "ok") return { status: "error", values, message: "This page was open for a long time. Please reload it and send your message again." };
   if (await limitByClient("contact", { limit: 5, windowMs: 10 * MINUTES })) {
     return { status: "error", values, message: "Too many messages. Please wait a few minutes and try again." };
   }
