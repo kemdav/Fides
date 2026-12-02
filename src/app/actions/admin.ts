@@ -3,6 +3,8 @@
 // thin entry points for the admin portal. rules live in the service, the guard and
 // input checks in adminAction.
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { z } from "zod";
 import {
   activityExportInput,
   activityPageInput,
@@ -62,6 +64,8 @@ import {
   voidInvoice,
   type ReceiptLink,
 } from "@/features/billing/admin/service";
+import type { AdminAttention } from "@/features/notifications/model";
+import { drainMailQuietly, loadAdminAttention } from "@/features/notifications/service";
 import type { ReviewPage } from "@/features/verification/model";
 import { loadReviewPage } from "@/features/verification/service";
 import { planActiveInput, planInput } from "@/features/plans/schema";
@@ -74,6 +78,12 @@ export type DecisionValue = { warning?: string };
 /** pages that show plan names and prices */
 function refreshPlanPages(): void {
   for (const path of ["/", "/register", "/request-account", "/llms.txt"]) revalidatePath(path);
+}
+
+/** the decision queued an email for the owner. send it once the response has gone */
+function sendQueuedMail<T>(outcome: T): T {
+  after(drainMailQuietly);
+  return outcome;
 }
 
 /** a finished decision refreshes every admin screen */
@@ -131,7 +141,7 @@ export async function sendBillingRemindersAction(input: unknown): Promise<Action
 
 export async function savePlanAction(input: unknown): Promise<ActionResult<DecisionValue>> {
   return adminAction("save-plan", planInput, input, async (plan, admin) => {
-    const outcome = await decided(savePlan(plan, admin));
+    const outcome = sendQueuedMail(await decided(savePlan(plan, admin)));
     refreshPlanPages();
     return outcome;
   });
@@ -209,14 +219,18 @@ export async function receiptLinkAction(input: unknown): Promise<ActionResult<Re
 
 export async function verifyPaymentAction(input: unknown): Promise<ActionResult<DecisionValue>> {
   return adminAction("verify-payment", verifyPaymentInput, input, ({ submissionId, amountCents }, admin) =>
-    decided(verifyPayment(submissionId, amountCents, admin))
+    decided(verifyPayment(submissionId, amountCents, admin)).then(sendQueuedMail)
   );
 }
 
 export async function rejectPaymentAction(input: unknown): Promise<ActionResult<DecisionValue>> {
   return adminAction("reject-payment", rejectPaymentInput, input, ({ submissionId, reason }, admin) =>
-    decided(rejectPayment(submissionId, reason, admin))
+    decided(rejectPayment(submissionId, reason, admin)).then(sendQueuedMail)
   );
+}
+
+export async function attentionAction(): Promise<ActionResult<AdminAttention>> {
+  return adminAction("attention", z.object({}), {}, async () => ({ value: await loadAdminAttention() }));
 }
 
 export async function voidInvoiceAction(input: unknown): Promise<ActionResult<DecisionValue>> {

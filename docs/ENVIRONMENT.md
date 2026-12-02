@@ -14,6 +14,7 @@ Restart `npm run dev` after any change.
 | `SUPABASE_SECRET_KEY` | yes (server) | Service-role key. Server only, never expose it to the browser. |
 | `REDIS_URL` | production | Redis connection for rate limiting (below). |
 | `MAIL_TRANSPORT`, `SMTP_*`, `MAIL_FROM_*` | for email | Transactional email. See the email section in the README. |
+| `CRON_SECRET` | production | At least 16 characters. A scheduler calls `GET /api/cron/mail` with `Authorization: Bearer <CRON_SECRET>` every few minutes to send queued billing email (invoice issued, restriction warning and the rest). Without it the route answers 404, and only decisions made in the admin portal send mail. |
 | `RESEND_API_KEY` | optional | Only if you switch the mailer to Resend. |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_CONCIERGE_TIMEOUT_MS` | optional | AI concierge. |
 

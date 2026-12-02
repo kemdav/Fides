@@ -154,7 +154,7 @@ type ActionEmail = {
   footer?: string;
 };
 
-function renderActionEmail(input: ActionEmail) {
+export function renderActionEmail(input: ActionEmail) {
   const { label, heading, preheader, body, action, note, details = [], steps = [], nextMessage, closing } = input;
   const nextMessageTypography = "font-size:15px;line-height:24px;color:#374151;";
   const brandName = input.brandName ?? "Fides";
