@@ -49,3 +49,30 @@ test("a message must be real: a name, an address and enough to read", async () =
   }
   assert.ok((await service.from("support_messages").update({ status: "spam" }).eq("email", message.email)).error, "only the known states are allowed");
 });
+
+test("old messages are purged: handled ones after a year, the rest after two", async () => {
+  const day = 86_400_000;
+  const ago = (days) => new Date(Date.now() - days * day).toISOString();
+  const row = (label, fields) => ({ ...message, email: message.email, topic: label, ...fields });
+  const rows = [
+    row("handled-old", { status: "answered", created_at: ago(500), handled_at: ago(400) }),
+    row("handled-recent", { status: "archived", created_at: ago(500), handled_at: ago(30) }),
+    row("new-recent", { status: "new", created_at: ago(300) }),
+    row("new-ancient", { status: "new", created_at: ago(800) }),
+  ];
+  assert.equal((await service.from("support_messages").insert(rows)).error, null);
+
+  assert.ok((await anon.rpc("purge_support_messages")).error, "visitors cannot run the purge");
+  const purged = await service.rpc("purge_support_messages");
+  assert.equal(purged.error, null);
+  assert.ok(purged.data >= 2);
+
+  const left = await service.from("support_messages").select("topic").eq("email", message.email).in("topic", rows.map((entry) => entry.topic));
+  assert.deepEqual(left.data.map((entry) => entry.topic).sort(), ["handled-recent", "new-recent"]);
+});
+
+test("recovery codes can only be reached by the server", async () => {
+  assert.ok((await anon.from("admin_recovery_codes").select("id").limit(1)).error, "not readable by visitors");
+  assert.ok((await anon.from("admin_recovery_codes").insert({ user_id: randomUUID(), code_hash: "x" })).error, "not writable by visitors");
+  assert.equal((await service.from("admin_recovery_codes").select("id").limit(1)).error, null);
+});
