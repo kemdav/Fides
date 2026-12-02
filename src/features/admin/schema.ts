@@ -58,6 +58,7 @@ const tenantFilters = {
   query: z.string().max(80),
   status: z.enum(["all", "active", "suspended", "renewing"]),
   plan: z.string().max(40),
+  sort: z.enum(["newest", "oldest", "name", "billing"]).default("newest"),
 };
 
 export const tenantPageInput = z.strictObject({ ...tenantFilters, page: pageNumber });
@@ -66,7 +67,7 @@ export const tenantExportInput = z.strictObject(tenantFilters);
 
 const activityFilters = {
   query: z.string().max(80),
-  category: z.enum(["all", "verification", "account", "pricing", "billing"]),
+  category: z.enum(["all", "approvals", "rejections", "suspensions", "plans", "tiers", "billing", "security"]),
   range: z.enum(["all", "today", "yesterday", "week", "month"]),
 };
 

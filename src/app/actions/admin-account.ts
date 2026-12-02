@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { TotpSetup } from "@/features/admin-account/queries";
 import { changePassword, confirmSecondStep, disableSecondStep, newRecoveryCodes, startSecondStep, updateProfile } from "@/features/admin-account/service";
 import { confirmMfaInput, disableMfaInput, newRecoveryCodesInput, passwordInput, profileInput, startMfaInput } from "@/features/admin-account/schema";
+import { logAdminEvent } from "@/features/activity/service";
 import { adminAction } from "@/lib/admin/action";
 import { ServiceError } from "@/lib/applications/errors";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
@@ -23,6 +24,7 @@ export async function changePasswordAction(input: unknown): Promise<ActionResult
       throw new ServiceError("Too many attempts. Please wait a few minutes and try again.", 429);
     }
     const outcome = await changePassword(admin, currentPassword, newPassword);
+    await logAdminEvent(admin.id, "Password changed");
     return { value: null, message: outcome.message };
   });
 }
@@ -38,6 +40,7 @@ export async function confirmMfaAction(input: unknown): Promise<ActionResult<{ r
   return adminAction("confirm-mfa", confirmMfaInput, input, async ({ factorId, code }, admin) => {
     if (await limitByClient("admin-mfa-setup", { limit: 10, windowMs: 15 * MINUTES }, admin.id)) throw new ServiceError("Too many attempts. Please wait a few minutes and try again.", 429);
     const outcome = await confirmSecondStep(admin, factorId, code);
+    await logAdminEvent(admin.id, "Two-step verification turned on");
     revalidatePath("/admin/account");
     return { value: { recoveryCodes: outcome.recoveryCodes }, message: outcome.message };
   });
@@ -47,6 +50,7 @@ export async function disableMfaAction(input: unknown): Promise<ActionResult<nul
   return adminAction("disable-mfa", disableMfaInput, input, async ({ currentPassword }, admin) => {
     if (await limitByClient("admin-password", { limit: 5, windowMs: 15 * MINUTES }, admin.id)) throw new ServiceError("Too many attempts. Please wait a few minutes and try again.", 429);
     const outcome = await disableSecondStep(admin, currentPassword);
+    await logAdminEvent(admin.id, "Two-step verification turned off");
     revalidatePath("/admin/account");
     return { value: null, message: outcome.message };
   });
@@ -56,6 +60,7 @@ export async function newRecoveryCodesAction(input: unknown): Promise<ActionResu
   return adminAction("new-recovery-codes", newRecoveryCodesInput, input, async ({ currentPassword }, admin) => {
     if (await limitByClient("admin-password", { limit: 5, windowMs: 15 * MINUTES }, admin.id)) throw new ServiceError("Too many attempts. Please wait a few minutes and try again.", 429);
     const outcome = await newRecoveryCodes(admin, currentPassword);
+    await logAdminEvent(admin.id, "Recovery codes renewed");
     revalidatePath("/admin/account");
     return { value: { recoveryCodes: outcome.recoveryCodes }, message: outcome.message };
   });

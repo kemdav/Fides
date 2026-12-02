@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { signInCodeInput } from "@/features/admin-account/schema";
+import { logAdminEvent } from "@/features/activity/service";
 import { completePasswordReset, requestResetCode, ResetError } from "@/lib/auth/password-reset";
 import { registrationPasswordRules } from "@/lib/registration/schema";
 import { spendSignInRecoveryCode, verifySignIn } from "@/features/admin-account/service";
@@ -57,6 +58,7 @@ export async function adminLogin(_previous: AdminLoginState, formData: FormData)
   const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (assurance?.nextLevel === "aal2") return { status: "mfa", email };
 
+  await logAdminEvent(data.user.id, "Signed in", "Password");
   revalidatePath("/", "layout");
   redirect("/admin");
 }
@@ -77,17 +79,21 @@ export async function adminVerifyCode(previous: AdminLoginState, formData: FormD
   // six digits come from the app. anything else is tried as a recovery code
   if (/^[0-9]{6}$/.test(parsed.data.code)) {
     if (!(await verifySignIn(parsed.data.code))) return { status: "mfa-invalid", email };
+    await logAdminEvent(user.id, "Signed in", "Password and authenticator code");
     revalidatePath("/", "layout");
     redirect("/admin");
   }
   if (!(await spendSignInRecoveryCode(user.id, parsed.data.code))) return { status: "mfa-invalid", email };
   await grantRecoveryPass(supabase, user.id);
+  await logAdminEvent(user.id, "Signed in", "Password and a recovery code");
   revalidatePath("/", "layout");
   redirect("/admin/account?recovered=1");
 }
 
 export async function adminLogout(): Promise<void> {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) await logAdminEvent(user.id, "Signed out");
   await supabase.auth.signOut({ scope: "local" });
   await clearRecoveryPass();
   revalidatePath("/", "layout");

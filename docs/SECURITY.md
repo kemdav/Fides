@@ -56,6 +56,7 @@ How the layers fit together (entry, DTO, guard, service, queries, database) is i
 The full, tracked list is in [KNOWN-ISSUES](KNOWN-ISSUES.md) (section 3). Highlights:
 
 - The in-memory fallback limiter is per process. Redis fixes that.
+- The audit log (`admin_activity_log`) also records each administrator's sign-in, sign-out, password change and two-step verification changes under the category Security, with no address or code in them. A failure to write one never blocks the admin.
 - Admin password reset sends an 8-character code (merchant owners get 4) to the administrator's email, with the same rate limits and a new password that must pass the full password rules. A reset does not bypass two-step verification.
 - Two-step verification gives ten one-time recovery codes (only a keyed hash is stored). A recovery code signs the admin in once and is used up; two-step verification stays on. A recovery code cannot raise a session to the authenticator level, so the sign-in carries a signed pass instead (`lib/admin/recovery-pass.ts`): an httpOnly cookie tied to that one session id that ends after 12 hours or at sign-out. A new sign-in needs a code again. Turning two-step verification off removes the authenticator and the codes on the server, after the password is checked. The recovery table is server only.
 - The global contact form carries a signed time stamp (`lib/form-token.ts`): a post made without opening the page, or within 3 seconds of it, is dropped.
