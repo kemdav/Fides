@@ -138,19 +138,32 @@ function toEditableRange(row: StoredRange): ShiftRange {
 
 function weeklyShiftRows(input: Extract<ManagementMutation, { operation: "saveWeeklyShift" }>): ActionResult<WeeklyShiftRow[]> {
   const monday = new Date(`${input.monday}T00:00:00Z`);
-  if (monday.getUTCDay() !== 1 || input.range.start === input.range.end) {
+  if (monday.getUTCDay() !== 1 || (input.days.length && input.range.start === input.range.end)) {
     return fail("VALIDATION", "Choose a valid week and enter different shift start and end times.");
   }
+  if (!input.days.length && !input.original) return fail("VALIDATION", "Select at least one working day.");
   const dateAt = (offset: number) => {
     const date = new Date(monday);
     date.setUTCDate(date.getUTCDate() + offset);
     return date.toISOString().slice(0, 10);
   };
+  const selectedDays = new Set(input.days);
+  const originalDays = new Set(input.original?.days);
+  const allDays = new Set([...selectedDays, ...originalDays]);
   const rows: WeeklyShiftRow[] = [];
   for (let week = 0; week < (input.repeat ? WEEKLY_SHIFT_WEEKS : 1); week++) {
-    for (const day of new Set(input.days)) {
+    for (const day of allDays) {
       const offset = week * 7 + day;
       const startDate = dateAt(offset);
+      const original = input.original && originalDays.has(day) ? input.original.range : undefined;
+      const originalRange = original ? {
+        original_start: `${startDate}T${original.start}+08:00`,
+        original_end: `${original.end < original.start ? dateAt(offset + 1) : startDate}T${original.end}+08:00`,
+      } : undefined;
+      if (!selectedDays.has(day)) {
+        if (originalRange) rows.push({ starts_at: originalRange.original_start, ends_at: originalRange.original_end, breaks: [], remove: true });
+        continue;
+      }
       const instant = (time: string) => `${time < input.range.start ? dateAt(offset + 1) : startDate}T${time}+08:00`;
       const range = {
         starts_at: new Date(instant(input.range.start)).toISOString(),
@@ -163,7 +176,7 @@ function weeklyShiftRows(input: Extract<ManagementMutation, { operation: "saveWe
       if (breaks.some(({ starts_at, ends_at }) => starts_at >= ends_at || starts_at < range.starts_at || ends_at > range.ends_at)) {
         return fail("VALIDATION", "Each break must start and end within the shift.");
       }
-      rows.push({ ...range, original_start: input.originalStart ? `${startDate}T${input.originalStart}+08:00` : undefined, breaks });
+      rows.push({ ...range, ...originalRange, breaks });
     }
   }
   return ok(rows);

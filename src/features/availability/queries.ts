@@ -5,7 +5,7 @@ import type { ManagementMutation } from "./schema";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 type MutationResult = { id: string | null; code: string | null };
-export type WeeklyShiftRow = TimeRange & { original_start?: string; breaks: TimeRange[] };
+export type WeeklyShiftRow = TimeRange & { original_start?: string; original_end?: string; breaks: TimeRange[]; remove?: true };
 
 export async function writeWeeklyStaffShifts(
   supabase: Supabase, tenantId: string, staffId: string, shifts: WeeklyShiftRow[],

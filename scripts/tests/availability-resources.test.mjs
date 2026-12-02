@@ -113,4 +113,32 @@ test("availability writes enforce roles, validate tenant scope, and save atomica
   assert.equal(conflict.error?.code, "23P01");
   const afterBatch = await must(owner.from("shifts").select("id").eq("tenant_id", tenantId).eq("staff_id", staffId));
   assert.equal(afterBatch.length, 3);
+
+  const removeTuesday = { ...datedShifts[0], remove: true };
+  const rejectedRemoval = await owner.rpc("save_weekly_staff_shifts", {
+    ...batch,
+    p_shifts: [
+      removeTuesday,
+      { starts_at: "2027-01-12T02:00:00Z", ends_at: "2027-01-12T10:00:00Z", breaks: [] },
+    ],
+  });
+  assert.equal(rejectedRemoval.error?.code, "23P01");
+  assert.equal((await must(owner.from("shifts").select("id").eq("tenant_id", tenantId).eq("staff_id", staffId))).length, 3);
+
+  await must(owner.rpc("save_weekly_staff_shifts", {
+    ...batch,
+    p_shifts: [
+      removeTuesday,
+      {
+        ...datedShifts[1], original_start: datedShifts[1].starts_at, original_end: datedShifts[1].ends_at,
+        ends_at: "2027-01-12T09:00:00Z",
+      },
+    ],
+  }));
+  const editedDays = await must(owner.from("shifts").select("starts_at,ends_at")
+    .eq("tenant_id", tenantId).eq("staff_id", staffId).order("starts_at"));
+  assert.deepEqual(editedDays.map(({ starts_at, ends_at }) => [new Date(starts_at).toISOString(), new Date(ends_at).toISOString()]), [
+    ["2027-01-04T01:00:00.000Z", "2027-01-04T10:00:00.000Z"],
+    ["2027-01-12T01:00:00.000Z", "2027-01-12T09:00:00.000Z"],
+  ]);
 });

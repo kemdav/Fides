@@ -8,7 +8,7 @@ import { getInitials } from "@/lib/utils";
  * Full page loading screen. Inside a business's pages it shows that business: its logo (or
  * initials) and name, in its own colours. Everywhere else it shows Fides.
  */
-export function PageLoading() {
+export function PageLoading({ label = "Loading…", labelId }: { label?: string; labelId?: string } = {}) {
   const tenant = useOptionalTenant();
 
   return (
@@ -31,7 +31,7 @@ export function PageLoading() {
       )}
       <div role="status" className="flex items-center gap-3 text-base/6 font-semibold text-muted">
         <Spinner className="text-burnt" />
-        Loading…
+        <span id={labelId}>{label}</span>
       </div>
     </main>
   );

@@ -409,7 +409,7 @@ export function AvailabilityView({
           onMutate={mutate}
         />
       )}
-      {saving && <MascotLoadingDialog label="Saving availability…" />}
+      {saving && <MascotLoadingDialog merchant label="Saving availability…" />}
       {dialog?.type === "success" && (
         <SuccessFeedbackModal
           isOpen

@@ -11,7 +11,7 @@ export type SelectOption<T extends string = string> = { value: T; label: string;
 
 type SelectValueProps<T extends string> =
   | { multiple?: false; value: T; onChange: (value: T) => void }
-  | { multiple: true; value: T[]; onChange: (value: T[]) => void; formatSelection?: (value: T[]) => string };
+  | { multiple: true; value: T[]; onChange: (value: T[]) => void };
 
 /**
  * Branded dropdown (keyboard accessible listbox), the same look as the admin filters.
@@ -139,9 +139,7 @@ export function SelectField<T extends string = string>({
   }
 
   const current = options[selectedIndex];
-  const display = valueProps.multiple
-    ? (valueProps.value.length ? valueProps.formatSelection?.(valueProps.value) ?? `${valueProps.value.length} selected` : undefined)
-    : current?.label;
+  const display = valueProps.multiple ? (valueProps.value.length ? `${valueProps.value.length} selected` : undefined) : current?.label;
 
   return (
     <div ref={wrapRef} className={cn("relative", className)}>
