@@ -15,7 +15,7 @@ How to read this:
 | --- | --- |
 | `npm run typecheck` | Clean (with `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride` on) |
 | `npm run lint` | 0 errors, 0 warnings, and now type-aware: no floating or misused promises, no unnecessary assertions, no non-null `!`, no `any`, no `@ts-ignore`, `import type` enforced |
-| `npm test` | 95 passing. `npm run test:db`: 43 passing against the local database |
+| `npm test` | 113 passing. `npm run test:db`: 55 passing against the local database |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run typecheck:strict` (adds `noUncheckedIndexedAccess`) | 130 errors, tracked in issue T1 |
 
@@ -30,14 +30,13 @@ These need the Supabase database password and Vercel access. Do the database fir
 | --- | --- | --- |
 | H1 | Back up the hosted database (schema and data). | Keep the files out of the repo: they hold personal data. |
 | H2 | Record the access fix applied by hand: `supabase migration repair --status applied 20261126140000`. | Do this before any push. |
-| H3 | Apply the migrations `main` needs: `20261126150000`, `20261126160000`, `20261127100000`, `20261127100100`, `20261127110000`, `20261127110100`, `20261129070517`, `20261129070518`. | Check `supabase db push --dry-run` first. Stop if it lists anything else. |
+| H3 | Apply the 14 migrations this branch needs, in order: `20261126150000`, `20261126160000`, `20261127100000`, `20261127100100`, `20261127110000`, `20261127110100`, `20261129070517`, `20261129070518`, `20261129100614` (needs the `pg_cron` extension), `20261129154438`, `20261129162458`, `20261129173105`, `20261129191450`, `20261202073154` (billing, needs `pg_cron`). | Check `supabase db push --dry-run` first. Stop if it lists anything else. The code on `main` does not work without all of them. |
 | H4 | Create the hosted admin account: `npm run admin:create` (see [ENVIRONMENT](ENVIRONMENT.md)). | Point it at the hosted project for that one run. |
 | H5 | In Vercel, set `REDIS_URL` (a managed Redis, `rediss://`) and `NEXT_PUBLIC_SITE_URL`, check the Supabase keys and email variables, then redeploy. | New variables apply only after a redeploy. |
 | H6 | After deploying, check `/api/health`, the admin sign-in and one test registration with its email. | |
 | H7 | Look for customers saved with the made-up address `ana.reyes@email.com`. | The booking form on `main` added it to "existing customer" bookings. Fixed on `admin-tenants`. |
-| H8 | When `admin-tenants` is merged, apply its migrations with the code: `20261129100614` (needs the `pg_cron` extension), `20261129154438`, `20261129162458`, `20261129173105`, `20261129191450`. | The code does not work without them. |
 
-Also overdue: S1 (old Gmail app password) and S10 (old test account password) below.
+The live site runs `main`, which now includes the plan, list and report code, so the database must be updated before anything else works. Also overdue: S1 (old Gmail app password) and S10 (old test account password) below.
 
 ---
 
@@ -79,7 +78,6 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | --- | --- | --- | --- | --- |
 | S1 | The old Gmail app password is still in git history. | P1 | S | Revoke it in the Google account (history rewrite is optional). |
 | S8 | **The hosted database does not have the admin migrations yet.** The access hotfix (`20261126140000`) was applied by hand and verified on 2026-11-28, and the checks for earlier misuse returned no rows, but it is not recorded in the hosted migration history. | P1 | S | H1 to H3 above, and the release steps in [SECURITY](SECURITY.md). |
-| S9 | An owner can still set any amount on a reactivation invoice they create. | P2 | S | Generate invoices only on the server (AD4). |
 | S10 | A test account script with an email and password was committed under `supabase/snippets/`. It is untracked now but stays in git history. Change that password anywhere the account exists. | P1 | S | |
 | S2 | Admin accounts have no password reset screen and no MFA. "Forgot password" on `/admin/login` is design only, and the Figma MFA and "unauthorized role" states are not wired. | P2 | M | Both are available now that admins use Supabase Auth. AD7. |
 | S3 | RLS and grant checks cover admin access and the main client write paths (`npm run test:db`). Tenant A versus tenant B reads and the walk-in RPC guards are still untested. | P2 | M | Extend `scripts/tests/`. |
@@ -142,8 +140,7 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 | --- | --- | --- | --- |
 | AD1 | Verification leftovers: "request changes" covers documents only (applicants cannot correct business details). | P3 | M |
 | AD3 | Plan leftovers: the locations limit is shown and checked on plan changes only, because there is no multi-branch feature yet; the pricing page bullets are free text and are not tied to what is enforced; the public booking flow does not create appointments yet, so when it does it must handle the `ONLINE_BOOKING_LIMIT` database error. | P2 | M |
-| AD4 | Billing: payment proof review, renewal and overdue invoices, owner-requested plan changes and cancellations (only admin-scheduled downgrades are applied), trial expiry. Nothing advances a billing period yet. A changed plan price applies from the next invoice, which nothing issues automatically yet. | P1 | L |
-| AD5 | Scheduler, admin notification bell, merchant email for every decision with retry. Price change notices are sent during the save, without retry. | P2 | M |
+| AD5 | Admin notification bell and merchant email for every decision with retry (payment verified or rejected, invoice issued, restriction warning). Price change notices are sent during the save, without retry. | P2 | M |
 | AD7 | Admin profile, password reset and MFA, support inbox, global search. | P2 | M |
 
 ## 9. Suggested order of work
