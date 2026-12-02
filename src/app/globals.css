@@ -38,6 +38,7 @@
   --color-burnt: #c35000;
   --color-burnt-dark: #994000;
   --color-on-burnt: #fff;
+  --color-main: #fff;
   --color-sky: #add8e6;
   /* customer auth page gradient; separate from sky/powder because storefronts
      override those with the tenant's brand colours */

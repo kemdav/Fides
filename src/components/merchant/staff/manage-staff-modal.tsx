@@ -33,7 +33,6 @@ export interface ManagedStaff {
   commissionValue: number;
   earnings: string;
   availability: string;
-  availabilityHref?: string;
   upcomingCount: number;
 }
 
@@ -256,7 +255,9 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
         </form>
       </Modal>
       {dialog === "availability" && (
-        <StaffAvailabilityDialog name={staff.fullName} availability={staff.availability} href={staff.availabilityHref} onClose={() => setDialog(null)} />
+        <StaffAvailabilityDialog name={staff.fullName} availability={staff.availability}
+          href={`${basePath}/dashboard/availability?${new URLSearchParams({ staff: staff.id })}`}
+          onClose={() => setDialog(null)} />
       )}
       {dialog === "email" && (
         <StaffEmailChangeDialog name={staff.fullName} tenantId={tenantId} staffId={staff.id} currentEmail={staff.email} onClose={() => setDialog(null)} />

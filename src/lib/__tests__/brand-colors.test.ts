@@ -37,7 +37,8 @@ describe("brand colours are kept and text stays readable", () => {
 
       const palette = brandPalette(main, secondary, accent);
       assert.deepEqual([palette.accent, palette.secondary], [accent, secondary], "previews show the chosen colours");
-      reads(palette.onAccent, palette.accent, "preview button label");
+      assert.equal(style["--color-main"], main);
+      assert.equal(palette.onAccent, main, "preview button labels use the selected main colour");
       reads(palette.onSecondary, palette.secondary, "preview section heading");
     });
   }
@@ -45,6 +46,13 @@ describe("brand colours are kept and text stays readable", () => {
   it("leaves colours that already work exactly as chosen", () => {
     const style = tenantColorStyle("#ffffeb", "#add8e6", "#994000");
     assert.deepEqual([style["--color-powder"], style["--color-sky"], style["--color-burnt"], style["--accent-text"]], ["#ffffeb", "#add8e6", "#994000", "#994000"]);
+  });
+
+  it("keeps the configured main colour on filled buttons even when the page background is lightened", () => {
+    const style = tenantColorStyle("#202030", null, "#ff8800");
+    assert.notEqual(style["--color-powder"], "#202030");
+    assert.equal(style["--color-main"], "#202030");
+    assert.equal(brandPalette("#202030", "#add8e6", "#ff8800").onAccent, "#202030");
   });
 
   it("changes nothing when a business has no colours", () => {

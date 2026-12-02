@@ -14,15 +14,22 @@ export default async function AvailabilityPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ week?: string | string[] }>;
+  searchParams: Promise<{ week?: string | string[]; staff?: string | string[] }>;
 }): Promise<React.JSX.Element> {
   const parsed = availabilityParamsSchema.safeParse(await params);
   if (!parsed.success) notFound();
   const { slug } = parsed.data;
   const basePath = `/${encodeURIComponent(slug)}`;
+  const filter = scheduleFilterSchema.parse(await searchParams);
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect(`/login?${new URLSearchParams({ redirect: `${basePath}/dashboard/availability` })}`);
+  if (!user) {
+    const query = new URLSearchParams();
+    if (filter.week) query.set("week", filter.week);
+    if (filter.staff) query.set("staff", filter.staff);
+    const suffix = query.size ? `?${query}` : "";
+    redirect(`/login?${new URLSearchParams({ redirect: `${basePath}/dashboard/availability${suffix}` })}`);
+  }
 
   const tenant = await getTenantBySlug(slug);
   if (!tenant) notFound();
@@ -30,11 +37,10 @@ export default async function AvailabilityPage({
   const role = workspaceRoleFromLabel(access?.role);
   if (!access || !canManageBookings(role)) notFound();
 
-  const filter = scheduleFilterSchema.parse(await searchParams);
   const scheduleWeek = resolveScheduleWeek(filter);
   const [metrics, schedule, management] = await Promise.all([
     loadAvailabilityMetrics(supabase, access, tenant),
-    loadSchedule(supabase, access, scheduleWeek, tenant),
+    loadSchedule(supabase, access, scheduleWeek, tenant, filter.staff),
     loadManagement(supabase, access),
   ]);
   const fullName: unknown = user.user_metadata.full_name;
@@ -49,6 +55,7 @@ export default async function AvailabilityPage({
       metrics={metrics.ok ? metrics.value : null}
       scheduleWeek={scheduleWeek}
       schedule={schedule}
+      scheduleStaff={filter.staff}
       management={management}
       canEdit={canEditAvailability(access)}
     />

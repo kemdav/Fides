@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { updateAvailabilityAction } from "@/app/actions/availability";
 import type { AvailabilityManagementView, AvailabilityMetrics, BusinessClosure, ManagementMutation, ScheduleView, SharedResource } from "@/features/availability";
@@ -13,7 +14,7 @@ import {
 } from "@/components/admin/primitives";
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { SuccessFeedbackModal } from "@/components/merchant/services/confirmation-modals";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { SelectField } from "@/components/ui/select-field";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
@@ -90,6 +91,7 @@ export function AvailabilityView({
   metrics,
   scheduleWeek,
   schedule,
+  scheduleStaff,
   management,
   canEdit,
 }: {
@@ -101,6 +103,7 @@ export function AvailabilityView({
   metrics: AvailabilityMetrics | null;
   scheduleWeek: ManilaWeekDay[];
   schedule: ActionResult<ScheduleView>;
+  scheduleStaff?: string;
   management: ActionResult<AvailabilityManagementView>;
   canEdit: boolean;
 }): React.JSX.Element {
@@ -264,7 +267,9 @@ export function AvailabilityView({
                       onChange={(value) => {
                         if (value === tableMonday) return;
                         startWeekTransition(() => {
-                          router.push(`${basePath}/dashboard/availability?${new URLSearchParams({ week: value })}`, { scroll: false });
+                          const query = new URLSearchParams({ week: value });
+                          if (scheduleStaff) query.set("staff", scheduleStaff);
+                          router.push(`${basePath}/dashboard/availability?${query}`, { scroll: false });
                         });
                       }}
                       options={[-3, -2, -1, 0, 1, 2, 3].map((offset) => {
@@ -275,6 +280,12 @@ export function AvailabilityView({
                         };
                       })}
                     />
+                    {scheduleStaff && (
+                      <Link className={buttonClasses({ variant: "outline", size: "sm" })}
+                        href={`${basePath}/dashboard/availability?${new URLSearchParams({ week: tableMonday })}`} scroll={false}>
+                        Show all staff
+                      </Link>
+                    )}
                   </div>
                 ) : (
                   <Button
@@ -308,7 +319,7 @@ export function AvailabilityView({
             {mode === "table" ? (
               <div aria-busy={weekPending}>
                 {schedule.ok
-                  ? <ScheduleTable week={scheduleWeek} staff={schedule.value.staff} />
+                  ? <ScheduleTable week={scheduleWeek} staff={schedule.value.staff} filtered={Boolean(scheduleStaff)} />
                   : <p role="alert" className="p-4 text-sm text-danger sm:p-6">{schedule.error}</p>}
               </div>
             ) : (

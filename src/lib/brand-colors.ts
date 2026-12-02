@@ -55,7 +55,7 @@ function readableHighlight(color: string, accent: string): string {
 }
 
 type TenantColorStyle = CSSProperties & Partial<Record<
-  "--color-powder" | "--color-sky" | "--color-burnt" | "--color-burnt-dark" | "--color-on-burnt" | "--accent-text",
+  "--color-main" | "--color-powder" | "--color-sky" | "--color-burnt" | "--color-burnt-dark" | "--color-on-burnt" | "--accent-text",
   string
 >>;
 
@@ -67,7 +67,7 @@ const DEFAULT_ACCENT = "#c35000";
 
 /**
  * Applies a business's colours without repainting its brand:
- * - the accent fills buttons and badges exactly as chosen, with whatever text colour reads on it
+ * - brand buttons and featured metrics can use the exact configured main colour
  * - accent used as small text takes the nearest readable shade, only if the exact one fails
  * - the page keeps the main colour unless text could not be read on it
  * - highlights (selected rows, hovers) are light tints of the secondary colour
@@ -86,10 +86,11 @@ export function tenantColorStyle(
   const highlight = secondaryColor ? readableHighlight(secondaryColor, accentText || DEFAULT_ACCENT) : "";
 
   return {
+    ...(mainColor ? { "--color-main": mainColor } : {}),
     ...(page ? { "--color-powder": page } : {}),
     ...(highlight ? { "--color-sky": highlight } : {}),
     ...(accentColor ? { "--color-burnt": accentColor, "--color-burnt-dark": accentColor, "--accent-text": accentText } : {}),
-    ...(page || accentColor ? { "--color-on-burnt": readableForeground(accentColor || DEFAULT_ACCENT, page || WHITE) } : {}),
+    ...(mainColor || accentColor ? { "--color-on-burnt": readableForeground(accentColor || DEFAULT_ACCENT, mainColor || WHITE) } : {}),
   };
 }
 
@@ -103,7 +104,7 @@ export function brandPalette(main: string, secondary: string, accent: string) {
     secondary: section,
     onSecondary: readableForeground(section, INK),
     accent: fill,
-    onAccent: readableForeground(fill, WHITE),
+    onAccent: page,
     accentText: ensureContrast(fill.toLowerCase(), "#000000", [WHITE]),
   };
 }

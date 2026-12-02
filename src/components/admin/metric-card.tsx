@@ -43,7 +43,7 @@ export function MetricCard({
 }: MetricCardProps) {
   const className = cn(
     "flex min-w-0 flex-col gap-2 overflow-hidden rounded-[10px] p-3 text-left shadow-card-sm sm:min-h-[184px] sm:gap-3 sm:p-6",
-    featured ? "bg-burnt text-on-burnt" : "bg-white text-ink",
+    featured ? "bg-burnt text-main" : "bg-white text-ink",
     (href || onClick) && interactiveRing,
   );
 
@@ -56,7 +56,7 @@ export function MetricCard({
             weight={iconWeight ?? (featured ? "fill" : "regular")}
             className={cn(
               "size-5 shrink-0",
-              featured ? "text-on-burnt" : "text-glyph",
+              featured ? "text-main" : "text-glyph",
             )}
           />
         ) : null}
@@ -108,7 +108,7 @@ export function MetricCard({
           <p
             className={cn(
               "min-w-0 flex-1 wrap-anywhere text-xs leading-[13px] sm:text-[13px] sm:leading-[14px]",
-              featured ? "text-on-burnt" : "text-muted",
+              featured ? "text-main" : "text-muted",
             )}
           >
             {caption}
@@ -126,7 +126,7 @@ export function MetricCard({
           <p
             className={cn(
               "wrap-anywhere text-[13px] leading-[18px]",
-              featured ? "text-on-burnt" : "text-muted",
+              featured ? "text-main" : "text-muted",
             )}
           >
             {caption}
@@ -142,14 +142,14 @@ export function MetricCard({
             <div
               className={cn(
                 "mt-auto flex h-[5px] overflow-hidden rounded-[3px] max-sm:hidden",
-                featured ? "bg-on-burnt/20" : "bg-mist",
+                featured ? "bg-main/20" : "bg-mist",
               )}
               aria-hidden
             >
               <div
                 className={cn(
                   "h-[5px] rounded-[3px]",
-                  featured ? "bg-on-burnt" : "bg-burnt",
+                  featured ? "bg-main" : "bg-burnt",
                 )}
                 style={{ width: `${progress}%` }}
               />

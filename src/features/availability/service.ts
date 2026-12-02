@@ -220,6 +220,7 @@ export async function loadSchedule(
   access: TenantAccess,
   week: ManilaWeekDay[],
   fallback: HoursFallback,
+  staffId?: string,
 ): Promise<ActionResult<ScheduleView>> {
   const first = week.at(0);
   const last = week.at(-1);
@@ -229,7 +230,7 @@ export async function loadSchedule(
   const end = manilaMidnight(start, -7);
   const rows = await readSchedule(supabase, access.tenantId, {
     start, end, firstDate: first.dateKey, lastDate: last.dateKey,
-  });
+  }, staffId);
   if (!rows) return fail("INTERNAL", error);
 
   const hours = weeklyHours(rows.hours, fallback);

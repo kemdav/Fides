@@ -34,7 +34,7 @@ function StaffEditDialog({ title, children, onClose, busy = false }: {
 export function StaffAvailabilityDialog({ name, availability, href, onClose }: {
   name: string;
   availability: string;
-  href?: string;
+  href: string;
   onClose: () => void;
 }) {
   return (
@@ -44,14 +44,7 @@ export function StaffAvailabilityDialog({ name, availability, href, onClose }: {
         Working hours, breaks, leave, and closures are managed in Availability. Assigned customer bookings belong in the appointment calendar.
       </p>
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
-        {href ? (
-          <Link className={buttonClasses({ variant: "brand", size: "xs" })} href={href}>Open availability</Link>
-        ) : (
-          <>
-            <p className="mr-auto text-xs text-muted">Availability is currently unavailable.</p>
-            <Button variant="brand" size="xs" disabled>Open availability</Button>
-          </>
-        )}
+        <Link className={buttonClasses({ variant: "brand", size: "xs" })} href={href} prefetch={false}>Open availability</Link>
       </div>
     </StaffEditDialog>
   );

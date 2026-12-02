@@ -103,16 +103,18 @@ export async function readSchedule(
   supabase: Supabase,
   tenantId: string,
   week: { start: string; end: string; firstDate: string; lastDate: string },
+  staffId?: string,
 ): Promise<ScheduleRows | null> {
+  const roster = supabase.from("staff_members")
+    .select("id, full_name, shifts!shifts_staff_fkey(id, starts_at, ends_at, breaks!breaks_shift_fkey(starts_at, ends_at)), leaves!leaves_staff_fkey(starts_on, ends_on)")
+    .eq("tenant_id", tenantId).eq("active", true)
+    .lt("shifts.starts_at", week.end).gt("shifts.ends_at", week.start)
+    .eq("leaves.approved", true).lte("leaves.starts_on", week.lastDate).gte("leaves.ends_on", week.firstDate)
+    .order("sort_order").order("id")
+    .order("starts_at", { referencedTable: "shifts" })
+    .order("starts_at", { referencedTable: "shifts.breaks" });
   const [staff, closures, hours] = await Promise.all([
-    supabase.from("staff_members")
-      .select("id, full_name, shifts!shifts_staff_fkey(id, starts_at, ends_at, breaks!breaks_shift_fkey(starts_at, ends_at)), leaves!leaves_staff_fkey(starts_on, ends_on)")
-      .eq("tenant_id", tenantId).eq("active", true)
-      .lt("shifts.starts_at", week.end).gt("shifts.ends_at", week.start)
-      .eq("leaves.approved", true).lte("leaves.starts_on", week.lastDate).gte("leaves.ends_on", week.firstDate)
-      .order("sort_order").order("id")
-      .order("starts_at", { referencedTable: "shifts" })
-      .order("starts_at", { referencedTable: "shifts.breaks" }),
+    staffId ? roster.eq("id", staffId) : roster,
     supabase.from("business_closures").select("starts_at, ends_at")
       .eq("tenant_id", tenantId).lt("starts_at", week.end).gt("ends_at", week.start),
     businessHours(supabase, tenantId),

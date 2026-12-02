@@ -7,12 +7,15 @@ import { tableHeaderClass, tableRowClass } from "./availability-ui";
 const headSpace = "px-3 py-3 @min-[66rem]:px-5";
 const cellSpace = "px-3 py-3.5 @min-[66rem]:px-5";
 
-export function ScheduleTable({ week, staff }: {
+export function ScheduleTable({ week, staff, filtered }: {
   week: ManilaWeekDay[];
   staff: ScheduleView["staff"];
+  filtered: boolean;
 }): React.JSX.Element {
   if (!staff.length) return (
-    <EmptyState title="No active staff" description="Active staff will appear in the weekly schedule." className="px-4" compact />
+    <EmptyState title={filtered ? "Staff member unavailable" : "No active staff"}
+      description={filtered ? "Use Show all staff to return to the full schedule." : "Active staff will appear in the weekly schedule."}
+      className="px-4" compact />
   );
 
   return (

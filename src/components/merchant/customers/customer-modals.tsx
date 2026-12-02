@@ -181,11 +181,11 @@ export function ConfirmActionModal({
       ? "bg-danger text-white hover:bg-danger-dark"
       : confirmTone === "outline"
         ? "border border-line bg-white text-body hover:bg-mist"
-        : "bg-burnt text-on-burnt hover:bg-burnt-dark";
+        : "bg-burnt text-main hover:bg-burnt-dark";
 
   const cancelButtonClass =
     cancelTone === "brand"
-      ? "bg-burnt text-on-burnt hover:bg-burnt-dark"
+      ? "bg-burnt text-main hover:bg-burnt-dark"
       : "border border-line bg-white text-body hover:bg-mist";
 
   return (

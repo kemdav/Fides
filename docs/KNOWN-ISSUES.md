@@ -124,7 +124,7 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | F12 | The BIR books are internal summaries, not an accredited format. References are payment references (no official receipt or invoice numbering), refunded and voided payments are left out rather than shown as reversals, discounts are not itemised, and the Sales Journal splits VAT at the current rate. Have an accountant confirm the layout before relying on it for filing. | `features/reports`, `report_ledger` | P1 | L |
 | F13 | The new booking form's "Required resource" and "Optional add-ons" are fixed lists keyed to demo service names, and neither choice is saved. | `components/merchant/new-appointment-modal.tsx` | P2 | M |
 | F14 | The appointments list shows phone bookings as "Online" (reports count them as phone). | `lib/date-utils.ts` `mapDbSourceToUi` | P3 | S |
-| F15 | The Availability cards, weekly table, resource management, and business closures use tenant data. The calendar still uses demo staff shifts. Persist shift and staff time-off edits and expose them on live table rows. Resource capacity and service links are stored, but booking allocation and resource-specific hours and closures still need implementation. | `components/merchant/availability` | P2 | M |
+| F15 | The Availability cards, weekly table, resource management, and business closures use tenant data. The staff handoff opens the weekly table filtered to that staff member. The calendar still uses demo staff shifts. Persist shift and staff time-off edits and expose them on live table rows. Resource capacity and service links are stored, but booking allocation and resource-specific hours and closures still need implementation. | `components/merchant/availability` | P2 | M |
 
 ## 7. Documentation and process
 
@@ -175,7 +175,7 @@ Staff invitation screens display the invited email as text and use the tenant’
 
 The tenant QR check-in placeholder moved from the sidebar to the booking toolbar on Overview and Appointments. The camera starts automatically and manual entry is available below the preview. QR check-in uses the same Appointment Details dialog as the appointment table, with a Back action to return to code entry.
 
-Accent-filled controls and featured KPI cards on tenant pages use the main website color for foregrounds when configured.
+Orange-filled brand buttons and featured KPI cards use the exact configured Main color for text and featured KPI progress fills. Website Settings previews match the live buttons.
 
 Unauthenticated account-request API removed; tenant checks added to walk-in and appointment-status actions; walk-in RPC guard
 (`assert_tenant_operator`, migration `rpc_tenant_guard`); rate limiting with Redis; patched `next`, `zod`,

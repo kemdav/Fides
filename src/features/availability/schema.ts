@@ -7,6 +7,7 @@ export const availabilityParamsSchema = z.object({
 
 export const scheduleFilterSchema = z.object({
   week: z.iso.date().optional().catch(undefined),
+  staff: z.uuid().optional().catch(undefined),
 });
 
 export type ScheduleFilter = z.infer<typeof scheduleFilterSchema>;
