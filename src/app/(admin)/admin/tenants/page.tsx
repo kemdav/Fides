@@ -14,7 +14,7 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
   await requireAdminPortal();
   const { status } = await searchParams;
   const initialFilter = filters.find((filter) => filter === status) ?? "all";
-  const initial = await loadTenantPage({ query: "", status: initialFilter, plan: "all", page: 1 });
+  const initial = await loadTenantPage({ query: "", status: initialFilter, plan: "all", sort: "newest", page: 1 });
 
   return <TenantsScreen key={initialFilter} initial={initial} initialFilter={initialFilter} />;
 }
