@@ -1,3 +1,4 @@
+import type { BookingRulesDto } from "@/lib/booking/dtos";
 import type { AppointmentServiceOption } from "./appointments";
 
 export type WaitlistStatus =
@@ -58,6 +59,7 @@ export interface WalkInKpis {
 
 export interface WalkInWorkspaceData {
   tenantId: string;
+  rules?: BookingRulesDto;
   kpis: WalkInKpis;
   waitingList: WaitlistQueueItem[];
   availableNow: WalkInStaffOption[];
