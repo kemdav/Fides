@@ -33,6 +33,16 @@ export async function readApplicant(admin: AdminClient, applicationId: string) {
   };
 }
 
+export async function readBusinessValues(admin: AdminClient, applicationId: string) {
+  const { data, error } = await admin
+    .from("application_businesses")
+    .select("business_name, business_type, established_year, street_address, city, province, zip_code")
+    .eq("application_id", applicationId)
+    .maybeSingle();
+  if (error) throw new Error(`could not read the business: ${error.message}`);
+  return data;
+}
+
 export async function readDocumentPaths(admin: AdminClient, applicationId: string, documentTypes: string[]): Promise<string[]> {
   const { data, error } = await admin
     .from("application_documents")

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { businessFieldKeys } from "../application-updates/fields.ts";
 
 // input for every admin operation. pure module: forms may import it too.
 
@@ -34,9 +35,12 @@ export const requestChangesInput = z.strictObject({
   applicationId: id,
   documents: z
     .array(z.string().regex(/^[a-z][a-z0-9_]{1,59}$/, "Choose a valid document."))
-    .min(1, "Select at least one document.")
     .max(20, "Select 20 documents or fewer."),
+  businessFields: z.array(z.enum(businessFieldKeys)).max(businessFieldKeys.length).default([]),
   note: z.string().trim().max(REASON_MAX, `Keep the message under ${REASON_MAX} characters.`),
+}).refine((input) => input.documents.length + input.businessFields.length > 0, {
+  path: ["documents"],
+  message: "Choose at least one document or business detail.",
 });
 
 const pageNumber = z.number().int().min(1).max(100000);

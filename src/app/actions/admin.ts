@@ -110,8 +110,8 @@ export async function rejectApplicationAction(input: unknown): Promise<ActionRes
 }
 
 export async function requestChangesAction(input: unknown): Promise<ActionResult<DecisionValue>> {
-  return adminAction("request-changes", requestChangesInput, input, ({ applicationId, documents, note }, admin) =>
-    decided(requestChanges(applicationId, [...new Set(documents)], note || null, admin))
+  return adminAction("request-changes", requestChangesInput, input, ({ applicationId, documents, businessFields, note }, admin) =>
+    decided(requestChanges(applicationId, [...new Set(documents)], [...new Set(businessFields)], note || null, admin))
   );
 }
 
