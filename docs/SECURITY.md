@@ -19,9 +19,9 @@ How the layers fit together (entry, DTO, guard, service, queries, database) is i
 | Support inbox | `support_messages` | Row security on, no policies, no grants for browsers. The public contact form saves through the server after the honeypot and rate limit. Only admin pages read it. |
 | Plan limits | `save_plan`, `set_plan_active`, `tenant_can_book_online`, `tenant_has_feature`, limit triggers | Server only. Staff seats and online booking are refused by the database itself. |
 | Appointment balances | `sync_appointment_balance` trigger | Derived from `payments`; clients cannot set them. |
-| Applicant private link | `features/application-updates`, `/application-update` | "Request changes" emails a one-time link (7 days, only its hash is stored). It can only replace the requested documents. An expired link can email a new one to the address on the application. Server only, rate limited. |
+| Applicant private link | `features/application-updates`, `/application-update` | "Request changes" emails a one-time link (7 days, only its hash is stored). It can only replace the requested documents and the business details named in the request (the database refuses anything else). An expired link can email a new one to the address on the application. Server only, rate limited. |
 | Public business sites | `lib/storefront/visibility.ts` | Hidden unless the business is active and its website is not unpublished. New public pages must use `isSitePublic`. |
-| Admin portal | `src/lib/admin/access.ts`, `requireAdminPortal()` / `assertAdminAction()` | Supabase Auth session plus an active row in `platform_admins`, checked on every request. `is_platform_admin()` reads the same table, so RLS agrees with the app. |
+| Admin portal | `src/lib/admin/access.ts`, `requireAdminPortal()` / `assertAdminAction()` | Supabase Auth session plus an active row in `platform_admins`, checked on every request. An admin who turned on two-step verification (`/admin/account`) is treated as signed out until the authenticator code is entered (assurance level `aal2` in `getAdmin`). `is_platform_admin()` reads the same table, so RLS agrees with the app. |
 | Rate limiting | `src/lib/rate-limit.ts` | See `docs/ENVIRONMENT.md` for Redis. |
 
 ## Rules for new code
@@ -56,6 +56,6 @@ How the layers fit together (entry, DTO, guard, service, queries, database) is i
 The full, tracked list is in [KNOWN-ISSUES](KNOWN-ISSUES.md) (section 3). Highlights:
 
 - The in-memory fallback limiter is per process. Redis fixes that.
-- Admin accounts have no password reset screen or MFA yet. The "Forgot password?" screen on `/admin/login` is only the design,
-  it does not send anything. The MFA and "unauthorized role" cards from the Figma are not wired up.
+- Admin password reset sends an 8-character code (merchant owners get 4) to the administrator's email, with the same rate limits and a new password that must pass the full password rules. A reset does not bypass two-step verification.
+- The Figma "unauthorized role" card is not wired up on purpose: a non-admin account gets the same message as a wrong password.
 - Dev-only `npm audit` findings remain in `typescript-eslint` (moderate, not shipped).
