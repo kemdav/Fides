@@ -67,7 +67,7 @@ const DEFAULT_ACCENT = "#c35000";
 
 /**
  * Applies a business's colours without repainting its brand:
- * - brand buttons and featured metrics can use the exact configured main colour
+ * - foregrounds on accent fills use the exact configured main colour
  * - accent used as small text takes the nearest readable shade, only if the exact one fails
  * - the page keeps the main colour unless text could not be read on it
  * - highlights (selected rows, hovers) are light tints of the secondary colour
@@ -86,11 +86,11 @@ export function tenantColorStyle(
   const highlight = secondaryColor ? readableHighlight(secondaryColor, accentText || DEFAULT_ACCENT) : "";
 
   return {
-    ...(mainColor ? { "--color-main": mainColor } : {}),
+    ...(mainColor ? { "--color-main": mainColor, "--color-on-burnt": "var(--color-main)" } : {}),
     ...(page ? { "--color-powder": page } : {}),
     ...(highlight ? { "--color-sky": highlight } : {}),
     ...(accentColor ? { "--color-burnt": accentColor, "--color-burnt-dark": accentColor, "--accent-text": accentText } : {}),
-    ...(mainColor || accentColor ? { "--color-on-burnt": readableForeground(accentColor || DEFAULT_ACCENT, mainColor || WHITE) } : {}),
+    ...(!mainColor && accentColor ? { "--color-on-burnt": readableForeground(accentColor, WHITE) } : {}),
   };
 }
 

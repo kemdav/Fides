@@ -175,7 +175,7 @@ Staff invitation screens display the invited email as text and use the tenant’
 
 The tenant QR check-in placeholder moved from the sidebar to the booking toolbar on Overview and Appointments. The camera starts automatically and manual entry is available below the preview. QR check-in uses the same Appointment Details dialog as the appointment table, with a Back action to return to code entry.
 
-Orange-filled brand buttons and featured KPI cards use the exact configured Main color for text and featured KPI progress fills. Website Settings previews match the live buttons.
+Orange-filled elements, including loading initials and selected appointment view controls, use the exact configured Main color for their foregrounds. Featured KPI progress fills and Website Settings previews use the same color.
 
 Unauthenticated account-request API removed; tenant checks added to walk-in and appointment-status actions; walk-in RPC guard
 (`assert_tenant_operator`, migration `rpc_tenant_guard`); rate limiting with Redis; patched `next`, `zod`,

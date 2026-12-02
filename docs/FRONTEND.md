@@ -59,8 +59,8 @@ Buttons never move on hover (colour change only) and always show a hand cursor a
 
 ## Business colours
 
-A business's colours are configured through `lib/brand-colors.ts`. Filled brand buttons and featured KPI cards use
-`text-main` for the exact Main colour. Other orange fills can use `text-on-burnt` for a contrast-adjusted foreground.
+A business's colours are configured through `lib/brand-colors.ts`. Orange-filled elements use `text-main` or
+`text-on-burnt` for the exact configured Main colour.
 `text-burnt` takes a darker shade when the exact colour is hard to read as text. Previews use `brandPalette`.
 
 ## Navigation
