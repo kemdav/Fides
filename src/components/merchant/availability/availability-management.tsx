@@ -71,7 +71,7 @@ export function AvailabilityManagement({ resources, upcoming, onManageResources,
           <ul className="divide-y divide-hairline">
             {upcoming.map((block) => (
               <li key={block.id} className="flex items-start gap-3 px-4 py-4 sm:px-6">
-                <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-blush text-burnt"><Icon name="calendar" className="size-5" /></span>
+                <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-brand-tint text-burnt"><Icon name="calendar" className="size-5" /></span>
                 <div className="min-w-0">
                   <p className="wrap-anywhere text-sm font-semibold text-ink">
                     {block.startDate === block.endDate ? formatBlockDate(block.startDate) : blockDateLabel(block)} · {block.reason}

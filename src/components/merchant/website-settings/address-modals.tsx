@@ -100,7 +100,7 @@ function ChangeAddressDialogContent({
             <label className="block text-xs font-medium text-body mb-1.5">
               New Fides address
             </label>
-            <div className="flex items-center rounded-xl border border-line overflow-hidden focus-within:ring-1 focus-within:ring-burnt focus-within:border-burnt bg-mist">
+            <div className="flex items-center rounded-xl border border-line overflow-hidden focus-within:ring-1 focus-within:ring-focus focus-within:border-burnt bg-mist">
               <input
                 type="text"
                 value={subdomain}

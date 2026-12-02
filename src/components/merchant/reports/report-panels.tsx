@@ -155,7 +155,7 @@ export function BusinessReport({ summary, sourceLabel }: { summary: Summary; sou
         <ReportCard title="Period benchmark" description={sourceLabel}>
           <p className="mt-4 text-[32px] leading-9 font-semibold text-body tabular-nums">{money(gross)}</p>
           <p className="mt-2 text-sm text-muted">Gross sales · {rangeLabel(range)}</p>
-          <div className="mt-4 rounded-lg bg-blush p-4 text-sm font-semibold text-body">
+          <div className="mt-4 rounded-lg bg-brand-tint p-4 text-sm font-semibold text-body">
             {counts.completed} completed appointments
           </div>
           <p className="mt-4 text-xs text-muted">Reporting timezone · Asia/Manila (UTC+8)</p>

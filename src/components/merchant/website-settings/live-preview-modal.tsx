@@ -43,7 +43,7 @@ export function LivePreviewModal({
   services = [],
   fonts,
 }: LivePreviewModalProps) {
-  const colors = brandPalette(data.mainColor || "#FFFFEB", data.secondaryColor || "#ADD8E6", data.accentColor || "#CC5000");
+  const colors = brandPalette(data.mainColor, data.secondaryColor, data.accentColor);
   const dialogRef = React.useRef<HTMLDialogElement>(null);
 
   React.useEffect(() => {

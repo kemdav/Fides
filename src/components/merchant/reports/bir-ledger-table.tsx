@@ -52,7 +52,7 @@ export function BirLedgerTable({ rows, totals, label, tax, sort, onSort, onRecei
         <thead><tr>
           <th scope="col" aria-sort={sort === "newest" ? "descending" : "ascending"}>
             <span className="hidden max-[53.99rem]:inline print:hidden">Date / time</span>
-            <button type="button" className="flex min-h-10 items-center gap-1 text-left focus-visible:outline-2 focus-visible:outline-burnt max-[53.99rem]:hidden" onClick={onSort}>
+            <button type="button" className="flex min-h-10 items-center gap-1 text-left focus-visible:outline-2 focus-visible:outline-focus max-[53.99rem]:hidden" onClick={onSort}>
               Date / time <Icon name="chevron-down" className={cn("size-3.5 print:hidden", sort === "oldest" && "rotate-180")} />
             </button>
           </th>

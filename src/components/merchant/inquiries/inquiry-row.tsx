@@ -48,7 +48,7 @@ export function InquiryRow({ inquiry, onView }: { inquiry: Inquiry; onView: () =
     <li className={cn(
       "relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-4 transition-colors hover:bg-mist/60 sm:px-6",
       inquiryColumns,
-      unread && "bg-blush/25",
+      unread && "bg-brand-tint/25",
     )}>
       <div className="flex min-w-0 items-start gap-2.5">
         <span aria-hidden="true" className={cn("mt-1.5 size-2 shrink-0 rounded-full", unread && "bg-burnt")} />
@@ -79,7 +79,7 @@ export function InquiryRow({ inquiry, onView }: { inquiry: Inquiry; onView: () =
       <div className="col-start-2 row-start-1 justify-self-end xl:col-auto xl:row-auto xl:justify-self-start">
         <StatusPill
           tone={resolved ? "success" : "neutral"}
-          className={cn("rounded-full", unread && "bg-blush! text-burnt-dark!")}
+          className={cn("rounded-full", unread && "bg-brand-tint! text-burnt-dark!")}
         >
           {inquiry.status}
         </StatusPill>

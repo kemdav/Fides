@@ -34,6 +34,10 @@ describe("brand colours are kept and text stays readable", () => {
       reads(MUTED, style["--color-powder"], "grey text on the page");
       reads(INK, style["--color-sky"], "dark text on a highlight");
       reads(style["--accent-text"], tint(style["--color-sky"] ?? ""), "accent text on a selected row");
+      reads(style["--accent-text"], style["--color-brand-tint"], "accent text in the unread badge");
+      reads(style["--brand-focus"], style["--color-auth-sky"], "focus ring on the auth gradient");
+      reads(style["--accent-text"], style["--color-auth-cream"], "accent text on the auth gradient");
+      reads(style["--color-on-burnt"], style["--color-burnt-dark"], "text on a hovered accent fill");
 
       const palette = brandPalette(main, secondary, accent);
       assert.deepEqual([palette.accent, palette.secondary], [accent, secondary], "previews show the chosen colours");
@@ -49,5 +53,13 @@ describe("brand colours are kept and text stays readable", () => {
 
   it("changes nothing when a business has no colours", () => {
     assert.deepEqual(tenantColorStyle(null, "", "not-a-colour"), {});
+  });
+
+  it("updates derived surfaces when any brand channel changes", () => {
+    const original = tenantColorStyle("#ffffeb", "#add8e6", "#c35000");
+    const changed = tenantColorStyle("#eff7e8", "#79b48b", "#483091");
+    for (const token of ["--color-brand-tint", "--color-selected", "--color-sky-deep", "--color-auth-sky", "--color-auth-cream", "--brand-focus"] as const) {
+      assert.notEqual(changed[token], original[token], token);
+    }
   });
 });

@@ -41,7 +41,7 @@ function InquiryContact({ email, phone }: Pick<Inquiry, "email" | "phone">): JSX
               <dt className="text-xs font-semibold text-muted">{label}</dt>
               <dd className="mt-0.5 break-words text-sm">
                 {href ? (
-                  <a href={href} className="rounded-sm font-semibold text-burnt-dark underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-burnt">
+                  <a href={href} className="rounded-sm font-semibold text-burnt-dark underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus">
                     {value}
                   </a>
                 ) : "Not provided"}
@@ -98,7 +98,7 @@ export function InquiryDetail({ inquiry, onClose }: { inquiry: Inquiry | undefin
                 <span role="status" aria-atomic="true">
                   <StatusPill
                     tone={resolved ? "success" : "neutral"}
-                    className={cn("rounded-full! py-0.5!", inquiry.status === "Unread" && "bg-blush! text-burnt-dark!")}
+                    className={cn("rounded-full! py-0.5!", inquiry.status === "Unread" && "bg-brand-tint! text-burnt-dark!")}
                   >
                     {inquiry.status}
                   </StatusPill>

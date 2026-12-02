@@ -385,7 +385,7 @@ export function BookingSettingsView({
             </div>
             <Link
               href={websiteSettingsHref}
-              className="inline-flex min-h-10 w-fit shrink-0 items-center gap-1.5 rounded-md text-sm font-semibold text-ink underline decoration-burnt underline-offset-4 focus-visible:outline-2 focus-visible:outline-burnt"
+              className="inline-flex min-h-10 w-fit shrink-0 items-center gap-1.5 rounded-md text-sm font-semibold text-ink underline decoration-burnt underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus"
             >
               <span>Go to website settings</span>
               <Icon

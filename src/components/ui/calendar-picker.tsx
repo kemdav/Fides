@@ -153,9 +153,9 @@ export function CalendarPicker({
       : Array.from({ length: yearsPerPage }, (_, index) => view.page + index)
         .filter((option) => (minYear === undefined || option >= minYear) && (maxYear === undefined || option <= maxYear))
     : [];
-  const controlClasses = "grid size-10 shrink-0 place-items-center rounded-lg text-body hover:bg-mist focus-visible:outline-2 focus-visible:outline-burnt disabled:opacity-40 disabled:hover:bg-transparent";
-  const choiceClasses = "min-h-11 rounded-lg px-1 text-sm text-body hover:bg-mist focus-visible:outline-2 focus-visible:outline-burnt disabled:opacity-40 disabled:hover:bg-transparent";
-  const captionClasses = "rounded-md px-2 py-2 text-sm font-semibold text-ink hover:bg-burnt/10 hover:text-burnt-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burnt";
+  const controlClasses = "grid size-10 shrink-0 place-items-center rounded-lg text-body hover:bg-mist focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-40 disabled:hover:bg-transparent";
+  const choiceClasses = "min-h-11 rounded-lg px-1 text-sm text-body hover:bg-mist focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-40 disabled:hover:bg-transparent";
+  const captionClasses = "rounded-md px-2 py-2 text-sm font-semibold text-ink hover:bg-burnt/10 hover:text-burnt-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
   const formattedDate = value && localDate(value).toLocaleDateString(locale, {
     month: locale === "en-GB" ? "short" : "long", day: "numeric", year: "numeric",
   });
@@ -294,7 +294,7 @@ export function CalendarPicker({
                         const key = showDate(new Date(year, monthIndex, day + offset));
                         requestAnimationFrame(() => panelRef.current?.querySelector<HTMLButtonElement>(`[data-calendar-day="${key}"]`)?.focus());
                       }}
-                      className={cn("grid min-h-10 place-items-center rounded-lg border border-transparent text-sm transition-colors focus-visible:outline-2 focus-visible:outline-burnt disabled:opacity-40 disabled:hover:bg-transparent",
+                      className={cn("grid min-h-10 place-items-center rounded-lg border border-transparent text-sm transition-colors focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-40 disabled:hover:bg-transparent",
                         selected ? "bg-burnt font-bold text-on-burnt" : "text-body hover:bg-burnt/10",
                         !selected && today === iso && "border-burnt/35 font-semibold text-burnt-dark")}
                     >
@@ -306,12 +306,12 @@ export function CalendarPicker({
               <div className="mt-2 flex justify-between border-t border-line pt-2">
                 {dateAllowed(today) && (
                   <button type="button" onClick={() => pickDate(today)}
-                    className="min-h-9 rounded-md px-3 text-sm font-semibold text-burnt-dark hover:bg-burnt/10 focus-visible:outline-2 focus-visible:outline-burnt">
+                    className="min-h-9 rounded-md px-3 text-sm font-semibold text-burnt-dark hover:bg-burnt/10 focus-visible:outline-2 focus-visible:outline-focus">
                     Today
                   </button>
                 )}
                 <button type="button" onClick={close}
-                  className="ml-auto min-h-9 rounded-md px-3 text-sm font-semibold text-body hover:bg-mist focus-visible:outline-2 focus-visible:outline-burnt">
+                  className="ml-auto min-h-9 rounded-md px-3 text-sm font-semibold text-body hover:bg-mist focus-visible:outline-2 focus-visible:outline-focus">
                   Close
                 </button>
               </div>

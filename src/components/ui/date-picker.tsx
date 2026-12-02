@@ -152,7 +152,7 @@ export function DatePicker({
           compact
             ? cn(
                 "flex h-11 w-full items-center justify-between gap-2 rounded-lg border bg-white px-3.5 text-left text-sm text-body transition-colors",
-                "focus-visible:border-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 disabled:cursor-not-allowed disabled:opacity-50",
+                "focus-visible:border-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50",
                 open ? "border-burnt" : "border-hairline hover:border-outline"
               )
             : cn(inputClasses(invalid), "flex cursor-pointer items-center justify-between gap-2 text-left")
@@ -176,7 +176,7 @@ export function DatePicker({
               type="button"
               onClick={() => setView((current) => (current === "days" ? "years" : "days"))}
               aria-live="polite"
-              className="flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-ink hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+              className="flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-ink hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               {MONTHS[cursor.m]} {cursor.y}
               <Icon name="chevron-down" className={cn("size-4 transition-transform", view === "years" && "rotate-180")} />

@@ -1,5 +1,7 @@
 import { WebsiteSettingsView } from "@/components/merchant/website-settings/website-settings-view";
 import type { Metadata } from "next";
+import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
+import { TenantBranding } from "@/providers/tenant-branding";
 
 export const metadata: Metadata = {
   title: "Website settings · Merchant workspace · Fides",
@@ -8,5 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default function WebsiteSettingsPreviewPage() {
-  return <WebsiteSettingsView />;
+  return (
+    <TenantBranding publishedColors={DEFAULT_BRAND_COLORS}>
+      <WebsiteSettingsView />
+    </TenantBranding>
+  );
 }

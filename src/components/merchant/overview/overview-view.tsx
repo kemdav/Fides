@@ -548,7 +548,7 @@ export function OverviewView({
                     <span>Booked</span>
                   </span>
                   <span className="flex items-center gap-1.5 text-muted">
-                    <span className="size-2.5 rounded-full bg-sky" />
+                    <span className="size-2.5 rounded-full bg-sky-deep" />
                     <span>Completed</span>
                   </span>
                 </div>
@@ -578,12 +578,12 @@ export function OverviewView({
                         >
                           <stop
                             offset="0%"
-                            stopColor="#C35000"
+                            stopColor="var(--color-burnt)"
                             stopOpacity="0.18"
                           />
                           <stop
                             offset="100%"
-                            stopColor="#C35000"
+                            stopColor="var(--color-burnt)"
                             stopOpacity="0"
                           />
                         </linearGradient>
@@ -596,12 +596,12 @@ export function OverviewView({
                         >
                           <stop
                             offset="0%"
-                            stopColor="#82AFC2"
+                            stopColor="var(--color-sky-deep)"
                             stopOpacity="0.15"
                           />
                           <stop
                             offset="100%"
-                            stopColor="#82AFC2"
+                            stopColor="var(--color-sky-deep)"
                             stopOpacity="0"
                           />
                         </linearGradient>
@@ -620,7 +620,7 @@ export function OverviewView({
                               x2={lineWidth - lineRight}
                               y1={y}
                               y2={y}
-                              stroke="#EDECE8"
+                              stroke="var(--color-hairline)"
                               strokeWidth="1"
                             />
                             <text
@@ -652,7 +652,7 @@ export function OverviewView({
                             x2={todayX}
                             y1={lineTop}
                             y2={lineTop + chartHeight}
-                            stroke="#C35000"
+                            stroke="var(--color-burnt)"
                             strokeWidth="1"
                             strokeDasharray="4 3"
                             opacity="0.35"
@@ -674,7 +674,7 @@ export function OverviewView({
                       <path
                         d={smoothPath(linePointCoords("booked"))}
                         fill="none"
-                        stroke="#C35000"
+                        stroke="var(--color-burnt)"
                         strokeWidth="2.5"
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -682,7 +682,7 @@ export function OverviewView({
                       <path
                         d={smoothPath(linePointCoords("completed"))}
                         fill="none"
-                        stroke="#82AFC2"
+                        stroke="var(--color-sky-deep)"
                         strokeWidth="2.5"
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -695,7 +695,7 @@ export function OverviewView({
                           cx={pt.x}
                           cy={pt.y}
                           r={hoveredPoint?.day === stats[idx].day ? 5 : 3}
-                          fill="#C35000"
+                          fill="var(--color-burnt)"
                           stroke="white"
                           strokeWidth="2"
                           className="transition-all duration-150"
@@ -707,7 +707,7 @@ export function OverviewView({
                           cx={pt.x}
                           cy={pt.y}
                           r={hoveredPoint?.day === stats[idx].day ? 5 : 3}
-                          fill="#82AFC2"
+                          fill="var(--color-sky-deep)"
                           stroke="white"
                           strokeWidth="2"
                           className="transition-all duration-150"
@@ -734,7 +734,7 @@ export function OverviewView({
                               x={x}
                               y={lineHeight - 14}
                               textAnchor="middle"
-                              className={`text-xs font-medium ${isToday ? "fill-burnt" : "fill-subtle"}`}
+                              className={`text-xs font-medium ${isToday ? "fill-focus" : "fill-subtle"}`}
                             >
                               {item.day}
                             </text>
@@ -743,7 +743,7 @@ export function OverviewView({
                                 x={x}
                                 y={lineHeight - 2}
                                 textAnchor="middle"
-                                className="fill-burnt text-xs font-semibold"
+                                className="fill-focus text-xs font-semibold"
                               >
                                 Today
                               </text>
@@ -807,7 +807,7 @@ export function OverviewView({
                           </span>
                         </p>
                         <p className="flex items-center gap-1.5">
-                          <span className="inline-block size-2 rounded-full bg-sky" />
+                          <span className="inline-block size-2 rounded-full bg-sky-deep" />
                           <span className="text-muted">Completed:</span>{" "}
                           <span className="font-semibold text-ink">
                             {hoveredPoint.completed}
@@ -835,7 +835,7 @@ export function OverviewView({
                             </span>
                           </div>
                           <div
-                            className="w-4 bg-sky rounded-t-sm transition-all duration-300 relative min-h-[4px] sm:w-7"
+                            className="w-4 bg-sky-deep rounded-t-sm transition-all duration-300 relative min-h-[4px] sm:w-7"
                             style={{
                               height: `${item.completed > 0 ? (item.completed / maxVal) * 100 : 4}%`,
                             }}
@@ -872,7 +872,7 @@ export function OverviewView({
                     <span>Booked</span>
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="size-2.5 rounded-full bg-sky" />
+                    <span className="size-2.5 rounded-full bg-sky-deep" />
                     <span>Completed</span>
                   </span>
                 </div>
@@ -1276,7 +1276,7 @@ export function OverviewView({
                               aria-label={`Appointment details for ${row.customer}`}
                               aria-haspopup="dialog"
                               onClick={() => setSelectedAppointmentId(row.id)}
-                              className="mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 text-glyph"
+                              className="mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus text-glyph"
                             >
                               <Icon
                                 name="more"

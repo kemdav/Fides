@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import type { CSSProperties } from "react";
 import { notFound } from "next/navigation";
 import {
   StorefrontHeader,
@@ -16,38 +15,6 @@ import {
   getStorefrontHomeData,
   toStorefrontServiceCard,
 } from "@/lib/storefront";
-import { tenantColorStyle } from "@/lib/brand-colors";
-
-const GOOGLE_FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Lora:wght@500;600;700&family=Montserrat:wght@400;500;600;700&family=Mulish:wght@400;500;600;700&family=Ovo&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap";
-
-const TYPOGRAPHY_FONT_MAP: Record<string, { display: string; body: string }> = {
-  "Ovo + Mulish": {
-    display: "'Ovo', Georgia, serif",
-    body: "'Mulish', system-ui, sans-serif",
-  },
-  "Playfair + Inter": {
-    display: "'Playfair Display', Georgia, serif",
-    body: "'Inter', system-ui, sans-serif",
-  },
-  "Cormorant + Plus Jakarta Sans": {
-    display: "'Cormorant Garamond', Georgia, serif",
-    body: "'Plus Jakarta Sans', system-ui, sans-serif",
-  },
-  "DM Serif + Montserrat": {
-    display: "'DM Serif Display', Georgia, serif",
-    body: "'Montserrat', system-ui, sans-serif",
-  },
-  "Lora + Source Sans 3": {
-    display: "'Lora', Georgia, serif",
-    body: "'Source Sans 3', system-ui, sans-serif",
-  },
-};
-
-function getTypographyFonts(typography?: string | null) {
-  if (!typography) return TYPOGRAPHY_FONT_MAP["Ovo + Mulish"];
-  return TYPOGRAPHY_FONT_MAP[typography] ?? TYPOGRAPHY_FONT_MAP["Ovo + Mulish"];
-}
 
 interface StorefrontPageProps {
   params: Promise<{ slug: string }>;
@@ -119,23 +86,8 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
     tenant.about ||
     "Our mission is simple: to create a warm, welcoming space where everyone can find a little time for themselves.";
 
-  const fonts = getTypographyFonts(tenant.typography);
-  const themeStyle = {
-    "--font-display": fonts.display,
-    "--font-ovo": fonts.display,
-    "--font-sans": fonts.body,
-    "--font-mulish": fonts.body,
-    fontFamily: fonts.body,
-    // the same readability rules as the rest of the tenant's pages
-    ...tenantColorStyle(null, tenant.brandColor, tenant.accentColor),
-  } as CSSProperties;
-
   return (
-    <div
-      className="flex min-h-dvh flex-col bg-powder text-ink"
-      style={themeStyle}
-    >
-      <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+    <div className="flex min-h-dvh flex-col bg-powder text-ink">
 
       <StorefrontHeader
         businessName={businessName}

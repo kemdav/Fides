@@ -33,7 +33,7 @@ export function MobileMenu({
           type="button"
           aria-label="Close menu"
           onClick={onClose}
-          className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+          className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           <Icon name="close" weight="medium" className="size-6" />
         </button>
