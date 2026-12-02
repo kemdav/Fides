@@ -5,6 +5,17 @@ import { currentPlanCode, defaultPlanCode, FALLBACK_TIERS, toPublicPlan } from "
 const plans = FALLBACK_TIERS.map(toPublicPlan);
 
 describe("public plan catalog", () => {
+  it("defines the three canonical tiers with PHP pricing", () => {
+    assert.deepEqual(
+      plans.map(({ code, name, price }) => ({ code, name, price })),
+      [
+        { code: "basic", name: "Basic", price: 499 },
+        { code: "business", name: "Business", price: 1499 },
+        { code: "enterprise", name: "Enterprise", price: 2999 },
+      ]
+    );
+  });
+
   it("turns an 'Everything in' feature into the includes heading", () => {
     const plan = toPublicPlan({ code: "business", name: "Business", price_cents: 149900, description: "", features: ["Everything in Basic", "AI assistant"] });
     assert.equal(plan.price, 1499);
