@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { AdminAccount } from "./admin-account";
+import type { AdminAttention } from "@/features/notifications/model";
 import { AdminNav } from "./admin-nav";
+import { AdminNotifications } from "./admin-notifications";
 import { AdminTopbar } from "./admin-topbar";
 
 type AdminIdentity = {
@@ -8,7 +10,7 @@ type AdminIdentity = {
   role: string;
 };
 
-export function AdminShell({ identity, children }: { identity: AdminIdentity; children: ReactNode }) {
+export function AdminShell({ identity, attention, children }: { identity: AdminIdentity; attention: AdminAttention; children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
       <aside className="sticky top-0 z-10 hidden h-dvh w-[248px] shrink-0 flex-col gap-3 overflow-hidden border-r border-hairline bg-white p-4 lg:flex">
@@ -20,12 +22,13 @@ export function AdminShell({ identity, children }: { identity: AdminIdentity; ch
           <p className="text-xs leading-[18px] tracking-[1.3px] text-glyph">WORKSPACE</p>
           <AdminNav orientation="vertical" />
         </div>
-        <div className="mt-auto shrink-0 border-t border-hairline pt-3">
+        <div className="mt-auto flex shrink-0 flex-col gap-2 border-t border-hairline pt-3">
+          <AdminNotifications initial={attention} variant="row" />
           <AdminAccount identity={identity} />
         </div>
       </aside>
 
-      <AdminTopbar identity={identity} />
+      <AdminTopbar identity={identity} attention={attention} />
 
       <div className="min-w-0 flex-1">{children}</div>
     </div>

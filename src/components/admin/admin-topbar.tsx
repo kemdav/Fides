@@ -1,22 +1,27 @@
 "use client";
 
 import { MobileMenu } from "@/components/ui/mobile-menu";
+import type { AdminAttention } from "@/features/notifications/model";
 import { AdminAccount } from "./admin-account";
 import { AdminNav } from "./admin-nav";
+import { AdminNotifications } from "./admin-notifications";
 
 type AdminIdentity = {
   name: string;
   role: string;
 };
 
-export function AdminTopbar({ identity }: { identity: AdminIdentity }) {
+export function AdminTopbar({ identity, attention }: { identity: AdminIdentity; attention: AdminAttention }) {
   return (
     <MobileMenu
       until="md"
       brand={<p className="font-display text-4xl leading-[1.2] text-burnt">Fides.</p>}
       headerExtra={
-        <div className="hidden min-w-0 md:block">
-          <AdminAccount identity={identity} />
+        <div className="flex min-w-0 items-center gap-2">
+          <AdminNotifications initial={attention} variant="icon" />
+          <div className="hidden min-w-0 md:block">
+            <AdminAccount identity={identity} />
+          </div>
         </div>
       }
       headerBelow={
