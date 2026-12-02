@@ -44,10 +44,10 @@ export function AdminNotifications({ initial, variant }: { initial: AdminAttenti
         aria-label={compact ? label : undefined}
         className={cn(
           "aria-expanded:bg-mist",
-          compact ? "relative size-11 shrink-0 rounded-lg p-0! text-burnt" : "w-full justify-start gap-3 rounded-[9px] px-3 text-sm font-semibold text-body aria-expanded:text-burnt-dark"
+          compact ? "relative size-11 shrink-0 rounded-lg p-0! text-glyph! hover:text-ink!" : "w-full justify-start gap-3 rounded-[9px] px-3 text-sm font-semibold text-body aria-expanded:text-burnt-dark"
         )}
       >
-        <Icon name="bell" weight={compact ? "fill" : "regular"} className="size-5" />
+        <Icon name="bell" className="size-5" />
         {compact ? null : <span>Notifications</span>}
         {total > 0 ? (
           compact ? (

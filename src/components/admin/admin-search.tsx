@@ -63,9 +63,9 @@ export function AdminSearch({ variant }: { variant: "row" | "icon" }) {
         aria-haspopup="dialog"
         aria-label={compact ? "Search" : undefined}
         onClick={() => setOpen(true)}
-        className={cn(compact ? "size-11 shrink-0 rounded-lg p-0! text-burnt" : "w-full justify-start gap-3 rounded-[9px] px-3 text-sm font-semibold text-body")}
+        className={cn(compact ? "size-11 shrink-0 rounded-lg p-0! text-glyph! hover:text-ink!" : "w-full justify-start gap-3 rounded-[9px] px-3 text-sm font-semibold text-body")}
       >
-        <Icon name="search" weight={compact ? "fill" : "regular"} className="size-5" />
+        <Icon name="search" className="size-5" />
         {compact ? null : <span>Search</span>}
         {compact ? null : <kbd className="ml-auto rounded border border-hairline px-1.5 text-xs font-medium text-subtle">Ctrl K</kbd>}
       </Button>

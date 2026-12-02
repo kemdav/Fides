@@ -18,7 +18,7 @@ export function AdminTopbar({ identity, attention }: { identity: AdminIdentity; 
       until="md"
       brand={<p className="font-display text-4xl leading-[1.2] text-burnt">Fides.</p>}
       headerExtra={
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           <AdminSearch variant="icon" />
           <AdminNotifications initial={attention} variant="icon" />
           <div className="hidden min-w-0 md:block">

@@ -39,13 +39,13 @@ export function AdminNav({
             aria-current={active ? "page" : undefined}
             onClick={onNavigate}
             className={cn(
-              "flex h-[45px] items-center gap-3 whitespace-nowrap rounded-[9px] p-3 text-sm font-semibold leading-[21px] transition-colors",
+              "flex h-[45px] items-center whitespace-nowrap rounded-[9px] text-sm font-semibold leading-[21px] transition-colors",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
               active ? "bg-burnt/10 text-burnt" : "text-ink hover:bg-mist",
-              vertical ? "w-full" : "px-2.5"
+              vertical ? "w-full gap-3 p-3" : "px-3 py-3"
             )}
           >
-            <Icon name={item.icon} weight={active ? "fill" : "regular"} className="size-5" />
+            {vertical ? <Icon name={item.icon} weight={active ? "fill" : "regular"} className="size-5" /> : null}
             {item.label}
           </Link>
         );
