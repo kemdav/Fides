@@ -8,6 +8,10 @@ export function tenantLoginPath(slug: string, returnTo?: string): string {
   return `/${slug}/login${returnTo ? `?${new URLSearchParams({ redirect: returnTo })}` : ""}`;
 }
 
+export function storefrontBookingLoginPath(slug: string): string {
+  return `${tenantLoginPath(slug)}?audience=customer`;
+}
+
 export function workspaceSlugFromDashboardPath(path: string): string | undefined {
   return /^\/([a-z0-9-]{1,80})\/dashboard(?:\/|\?|$)/.exec(path)?.[1];
 }

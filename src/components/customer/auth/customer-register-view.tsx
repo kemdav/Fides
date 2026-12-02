@@ -11,6 +11,7 @@ import {
   AuthTextLink,
 } from "@/components/auth/auth-ui";
 import { useTenant } from "@/providers/tenant-provider";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 import { CustomerAuthShell } from "./customer-auth-shell";
 import { emailError, MIN_PASSWORD_LENGTH, readField } from "./customer-auth-validation";
 import { CustomerVerificationSentModal } from "./customer-check-email-modal";
@@ -55,7 +56,7 @@ function validate(form: FormData): RegisterErrors {
 export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): ReactElement {
   const tenant = useTenant();
   const router = useRouter();
-  const loginHref = `/${slug}/login?audience=customer`;
+  const loginHref = tenantLoginPath(slug);
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [sent, setSent] = useState(false);
 

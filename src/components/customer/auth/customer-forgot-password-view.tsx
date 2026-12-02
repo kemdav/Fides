@@ -6,6 +6,7 @@ import { useState, type FormEvent, type ReactElement } from "react";
 import { Icon } from "@/components/admin/icon";
 import { AuthCard, AuthField, AuthSubmit } from "@/components/auth/auth-ui";
 import { useTenant } from "@/providers/tenant-provider";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 import { CustomerAuthShell } from "./customer-auth-shell";
 import { emailError, readField } from "./customer-auth-validation";
 import { CustomerPasswordResetSentModal } from "./customer-check-email-modal";
@@ -19,7 +20,7 @@ export function CustomerForgotPasswordView({
 }: CustomerForgotPasswordViewProps): ReactElement {
   const tenant = useTenant();
   const router = useRouter();
-  const loginHref = `/${slug}/login?audience=customer`;
+  const loginHref = tenantLoginPath(slug);
   const [error, setError] = useState<string | undefined>();
   const [sent, setSent] = useState(false);
 

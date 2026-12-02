@@ -159,7 +159,7 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 
 The tenant sign-in form tolerates attributes injected by browser extensions before hydration. Local booking requires the existing `20261129191450_plan_management.sql` migration for the booking-limit RPC.
 
-The branded sign-in form at `/[slug]/login` authenticates staff, admins, owners, and linked customers against the selected tenant. Customers land on the tenant booking page while a customer dashboard is pending. The platform admin portal and staff invitation acceptance keep their existing entry points.
+Customer registration and password recovery link to the branded workspace sign-in at `/[slug]/login`, which authenticates staff, tenant admins, owners, and linked customers. Storefront Book Now links open the same page with the customer signup link enabled. Customers land on the tenant booking page while a customer dashboard is pending. The platform admin portal and staff invitation acceptance keep their existing entry points.
 
 QR check-in uses the staff roster’s deactivation warning dialog for verification and confirmation errors. It distinguishes invalid codes, codes without a matching appointment, and failed lookups.
 
