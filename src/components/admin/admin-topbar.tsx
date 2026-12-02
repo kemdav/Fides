@@ -37,7 +37,7 @@ export function AdminTopbar({ identity, attention }: { identity: AdminIdentity; 
           <p className="text-xs leading-[18px] tracking-[1.3px] text-glyph">WORKSPACE</p>
           <AdminNav orientation="vertical" onNavigate={close} />
           <div className="mt-auto border-t border-hairline pt-3">
-            <AdminAccount identity={identity} />
+            <AdminAccount identity={identity} onNavigate={close} />
           </div>
         </>
       )}

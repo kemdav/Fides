@@ -80,7 +80,7 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | S1 | The old Gmail app password is still in git history. | P1 | S | Revoke it in the Google account (history rewrite is optional). |
 | S8 | **The hosted database does not have the admin migrations yet.** The access hotfix (`20261126140000`) was applied by hand and verified on 2026-11-28, and the checks for earlier misuse returned no rows, but it is not recorded in the hosted migration history. | P1 | S | H1 to H3 above, and the release steps in [SECURITY](SECURITY.md). |
 | S10 | A test account script with an email and password was committed under `supabase/snippets/`. It is untracked now but stays in git history. Change that password anywhere the account exists. | P1 | S | |
-| S2 | Admin accounts have no password reset screen and no MFA. "Forgot password" on `/admin/login` is design only, and the Figma MFA and "unauthorized role" states are not wired. | P2 | M | Both are available now that admins use Supabase Auth. AD7. |
+| S2 | Admin accounts cannot reset a forgotten password and have no MFA. An admin can change their password and name on `/admin/account`. The Figma MFA and "unauthorized role" states are not wired. | P2 | M | Reset: the owner reset flow is tied to merchant accounts, so admins need their own. MFA: turn on TOTP in the hosted Supabase project and in `supabase/config.toml` (local restart needed), then enforce the second step in `getAdmin`. AD7. |
 | S3 | RLS and grant checks cover admin access and the main client write paths (`npm run test:db`). Tenant A versus tenant B reads and the walk-in RPC guards are still untested. | P2 | M | Extend `scripts/tests/`. |
 | S4 | The in-memory rate-limit fallback is per process during a Redis outage. | P2 | S | Production startup requires `REDIS_URL`. Monitor Redis availability so an outage does not extend per-process fallback. |
 | S5 | `GET /api/tenant/website-settings` and the storefront services route use the service-role client for public reads. Intentional, but each should be reviewed for exactly the columns returned. | P3 | S | |
@@ -141,7 +141,7 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 | --- | --- | --- | --- |
 | AD1 | Verification leftovers: "request changes" covers documents only (applicants cannot correct business details). | P3 | M |
 | AD3 | Plan leftovers: the locations limit is shown and checked on plan changes only, because there is no multi-branch feature yet; the pricing page bullets are free text and are not tied to what is enforced; the public booking flow does not create appointments yet, so when it does it must handle the `ONLINE_BOOKING_LIMIT` database error. | P2 | M |
-| AD7 | Admin profile and password change, password reset and MFA. | P2 | M |
+| AD7 | Admin password reset ("Forgot password" on `/admin/login` is still design only) and MFA. Both need a decision: see S2. | P2 | M |
 | AD8 | Support messages stay in the inbox until someone archives them, and there is no rule for deleting old ones. They hold names and email addresses. | P3 | S | Decide how long to keep them, then delete on a schedule. |
 
 ## 9. Suggested order of work

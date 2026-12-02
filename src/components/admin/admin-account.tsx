@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { adminLogout } from "@/app/actions/admin-auth";
@@ -50,10 +51,14 @@ function AdminLogout() {
 }
 
 /** the signed-in admin and the way out, laid out like the merchant sidebar */
-export function AdminAccount({ identity }: { identity: AdminIdentity }) {
+export function AdminAccount({ identity, onNavigate }: { identity: AdminIdentity; onNavigate?: () => void }) {
   return (
     <div className="flex items-center gap-1">
-      <div className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-2">
+      <Link
+        href="/admin/account"
+        onClick={onNavigate}
+        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+      >
         <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-burnt text-sm font-semibold text-on-burnt">
           {getInitials(identity.name)}
         </span>
@@ -61,7 +66,7 @@ export function AdminAccount({ identity }: { identity: AdminIdentity }) {
           <span className="block truncate text-sm font-semibold">{identity.name}</span>
           <span className="block truncate text-xs text-muted">{identity.role}</span>
         </span>
-      </div>
+      </Link>
       <AdminLogout />
     </div>
   );
