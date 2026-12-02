@@ -303,3 +303,67 @@ test("a manual suspension is not lifted by a payment", async () => {
   await must(verify(sent.id));
   assert.equal(await accessOf(mine.applicationId), "suspended");
 });
+
+const mailOf = async (tenantId) => await must(service.from("mail_outbox").select("kind, recipient, payload, status, attempts").eq("tenant_id", tenantId).order("created_at"));
+const kindsOf = async (tenantId) => (await mailOf(tenantId)).map((row) => row.kind);
+
+test("the mail outbox is server only", async () => {
+  const mine = await business();
+  for (const client of [anon, mine.client]) {
+    assert.ok((await client.from("mail_outbox").select("id").limit(1)).error, "the table is not readable");
+    assert.ok((await client.rpc("claim_mail", { p_limit: 5 })).error, "claim_mail must be server only");
+    assert.ok((await client.rpc("enqueue_mail", { p_tenant_id: mine.tenantId, p_kind: "account_restored", p_key: randomUUID(), p_payload: {} })).error, "enqueue_mail must be server only");
+  }
+});
+
+test("each decision queues one email for the owner, and a voided proof queues none", async () => {
+  const mine = await business();
+  const id = await issue(mine.tenantId, "renewal", ahead(30), ahead(60), ahead(30));
+  assert.deepEqual(await kindsOf(mine.tenantId), ["invoice_issued"]);
+  assert.equal((await mailOf(mine.tenantId))[0].recipient, mine.owner.email);
+
+  const part = await must(proof(mine.tenantId, id, 50000));
+  await must(verify(part.id));
+  const second = await must(proof(mine.tenantId, id, 10000));
+  await must(service.rpc("reject_payment", { p_submission_id: second.id, p_reason: "Wrong reference.", p_actor_id: ACTOR, p_actor_name: NAME }));
+  const [, verified, rejected] = await mailOf(mine.tenantId);
+  assert.equal(verified.kind, "payment_verified");
+  assert.deepEqual([verified.payload.paid_in_full, verified.payload.verified_cents], [false, 50000]);
+  assert.equal(verified.payload.balance_cents, (await invoiceOf(id)).total_cents - 50000);
+  assert.deepEqual([rejected.kind, rejected.payload.reason], ["payment_rejected", "Wrong reference."]);
+
+  const other = await issue(mine.tenantId, "renewal", ahead(60), ahead(90), ahead(60));
+  await must(proof(mine.tenantId, other, 10000));
+  await must(service.rpc("void_invoice", { p_invoice_id: other, p_reason: "Issued by mistake.", p_actor_id: ACTOR, p_actor_name: NAME }));
+  assert.deepEqual(await kindsOf(mine.tenantId), ["invoice_issued", "payment_verified", "payment_rejected", "invoice_issued"]);
+});
+
+test("the owner is warned once before a restriction, told when it happens, and told when access returns", async () => {
+  const mine = await business();
+  await setSub(mine.tenantId, { status: "active", current_period_start: ago(40), current_period_end: ago(10), trial_ends_at: null });
+  const id = await issue(mine.tenantId, "renewal", ago(10), ahead(20), ago(2));
+  assert.equal((await job()).warned, 0, "too early to warn");
+
+  await must(service.from("subscription_invoices").update({ due_at: ago(5) }).eq("id", id));
+  assert.equal((await job()).warned, 1);
+  assert.equal((await job()).warned, 0, "once per invoice");
+
+  await must(service.from("subscription_invoices").update({ due_at: ago(8) }).eq("id", id));
+  await job();
+  assert.equal(await accessOf(mine.applicationId), "suspended");
+  const sent = await must(proof(mine.tenantId, id, (await invoiceOf(id)).total_cents));
+  await must(verify(sent.id));
+  assert.deepEqual(await kindsOf(mine.tenantId), ["invoice_issued", "restriction_warning", "account_restricted", "payment_verified", "account_restored"]);
+});
+
+test("a send is claimed once, then waits longer after each failure", async () => {
+  const mine = await business();
+  await issue(mine.tenantId, "renewal", ahead(30), ahead(60), ahead(30));
+  const first = (await must(service.rpc("claim_mail", { p_limit: 50 }))).filter((row) => row.tenant_id === mine.tenantId);
+  assert.equal(first.length, 1);
+  assert.equal(first[0].attempts, 1);
+  const again = (await must(service.rpc("claim_mail", { p_limit: 50 }))).filter((row) => row.tenant_id === mine.tenantId);
+  assert.equal(again.length, 0, "not claimed twice while it waits");
+  const [row] = await must(service.from("mail_outbox").select("next_attempt_at").eq("id", first[0].id));
+  assert.ok(Date.parse(row.next_attempt_at) > Date.now() + 4 * 60_000, "the next try is minutes away");
+});
