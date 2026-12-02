@@ -23,6 +23,8 @@ export type ConciergeMessage = {
   id: string;
   role: "assistant" | "user";
   text: string;
+  /** display time, e.g. "2:45 PM"; set in the browser so server and client html match */
+  time?: string;
   /** quick replies, shown only under the latest assistant message */
   options?: ConciergeOption[];
   /** booking summary card with a "review booking" action */

@@ -15,6 +15,13 @@ export type OpeningHours = {
   sun?: string | null;
 };
 
+const timeFormat = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" });
+
+/** "2:45 PM"; only call in the browser (event handlers, timers) */
+export function formatMessageTime(date: Date): string {
+  return timeFormat.format(date);
+}
+
 let messageCount = 0;
 export function messageId(): string {
   messageCount += 1;
