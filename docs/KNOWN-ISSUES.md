@@ -15,7 +15,7 @@ How to read this:
 | --- | --- |
 | `npm run typecheck` | Clean (with `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride` on) |
 | `npm run lint` | 0 errors, 0 warnings, and now type-aware: no floating or misused promises, no unnecessary assertions, no non-null `!`, no `any`, no `@ts-ignore`, `import type` enforced |
-| `npm test` | 113 passing. `npm run test:db`: 55 passing against the local database |
+| `npm test` | 115 passing. `npm run test:db`: 59 passing against the local database |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run typecheck:strict` (adds `noUncheckedIndexedAccess`) | 130 errors, tracked in issue T1 |
 
@@ -30,11 +30,12 @@ These need the Supabase database password and Vercel access. Do the database fir
 | --- | --- | --- |
 | H1 | Back up the hosted database (schema and data). | Keep the files out of the repo: they hold personal data. |
 | H2 | Record the access fix applied by hand: `supabase migration repair --status applied 20261126140000`. | Do this before any push. |
-| H3 | Apply the 14 migrations this branch needs, in order: `20261126150000`, `20261126160000`, `20261127100000`, `20261127100100`, `20261127110000`, `20261127110100`, `20261129070517`, `20261129070518`, `20261129100614` (needs the `pg_cron` extension), `20261129154438`, `20261129162458`, `20261129173105`, `20261129191450`, `20261202073154` (billing, needs `pg_cron`). | Check `supabase db push --dry-run` first. Stop if it lists anything else. The code on `main` does not work without all of them. |
+| H3 | Apply the 15 migrations this branch needs, in order: `20261126150000`, `20261126160000`, `20261127100000`, `20261127100100`, `20261127110000`, `20261127110100`, `20261129070517`, `20261129070518`, `20261129100614` (needs the `pg_cron` extension), `20261129154438`, `20261129162458`, `20261129173105`, `20261129191450`, `20261202073154` (billing, needs `pg_cron`), `20261202124145` (mail outbox). | Check `supabase db push --dry-run` first. Stop if it lists anything else. The code on `main` does not work without all of them. |
 | H4 | Create the hosted admin account: `npm run admin:create` (see [ENVIRONMENT](ENVIRONMENT.md)). | Point it at the hosted project for that one run. |
 | H5 | In Vercel, set `REDIS_URL` (a managed Redis, `rediss://`) and `NEXT_PUBLIC_SITE_URL`, check the Supabase keys and email variables, then redeploy. | New variables apply only after a redeploy. |
 | H6 | After deploying, check `/api/health`, the admin sign-in and one test registration with its email. | |
 | H7 | Look for customers saved with the made-up address `ana.reyes@email.com`. | The booking form on `main` added it to "existing customer" bookings. Fixed on `admin-tenants`. |
+| H8 | Schedule the mail sender: set `CRON_SECRET` (16+ characters) in Vercel and have a scheduler call `GET /api/cron/mail` with `Authorization: Bearer <CRON_SECRET>` every 5 minutes (Vercel cron needs a paid plan for that rate; any external scheduler works). | Without it only mail queued by an admin decision or a plan price change is sent. Invoice, warning and restriction mail waits. |
 
 The live site runs `main`, which now includes the plan, list and report code, so the database must be updated before anything else works. Also overdue: S1 (old Gmail app password) and S10 (old test account password) below.
 
@@ -140,7 +141,6 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 | --- | --- | --- | --- |
 | AD1 | Verification leftovers: "request changes" covers documents only (applicants cannot correct business details). | P3 | M |
 | AD3 | Plan leftovers: the locations limit is shown and checked on plan changes only, because there is no multi-branch feature yet; the pricing page bullets are free text and are not tied to what is enforced; the public booking flow does not create appointments yet, so when it does it must handle the `ONLINE_BOOKING_LIMIT` database error. | P2 | M |
-| AD5 | Admin notification bell and merchant email for every decision with retry (payment verified or rejected, invoice issued, restriction warning). Price change notices are sent during the save, without retry. | P2 | M |
 | AD7 | Admin profile, password reset and MFA, support inbox, global search. | P2 | M |
 
 ## 9. Suggested order of work
