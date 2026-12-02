@@ -77,6 +77,7 @@ const savedMessages = {
   saveClosure: ["Closure saved", "The closure is reflected in the schedule."],
   removeClosure: ["Closure removed", "The blocked dates are available subject to the remaining booking rules."],
   saveShift: ["Shift saved", "The shift and breaks are reflected in the schedule."],
+  saveWeeklyShift: ["Shift saved", "The working hours and breaks are reflected in the schedule."],
   addTimeOff: ["Time off saved", "Approved leave is reflected in the schedule."],
 } as const;
 
@@ -354,7 +355,8 @@ export function AvailabilityView({
       </div>
 
       {dialog?.type === "dated-shift" && (
-        <StaffShiftEditor member={dialog.member} monday={tableMonday} mutationError={mutationError} onClose={closeDialog} onMutate={mutate} />
+        <StaffShiftEditor member={dialog.member} staff={schedule.ok ? schedule.value.staff : [dialog.member]}
+          week={scheduleWeek} monday={tableMonday} mutationError={mutationError} onClose={closeDialog} onMutate={mutate} />
       )}
       {dialog?.type === "staff-leave" && (
         <StaffTimeOffEditor member={dialog.member} monday={tableMonday} mutationError={mutationError} onClose={closeDialog} onMutate={mutate} />

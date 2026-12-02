@@ -17,6 +17,8 @@ const date = z.iso.date().refine((value) => value >= "1900-01-01" && value <= "9
 const localDateTime = z.iso.datetime({ local: true })
   .refine((value) => !value.endsWith("Z") && date.safeParse(value.slice(0, 10)).success);
 const shiftRange = z.object({ start: localDateTime, end: localDateTime });
+const clockRange = z.object({ start: z.iso.time({ precision: -1 }), end: z.iso.time({ precision: -1 }) });
+export const WEEKLY_SHIFT_WEEKS = 12;
 export const managementMutationSchema = z.discriminatedUnion("operation", [
   z.object({
     operation: z.literal("saveResource"),
@@ -44,6 +46,16 @@ export const managementMutationSchema = z.discriminatedUnion("operation", [
     staffId: id,
     range: shiftRange,
     breaks: z.array(shiftRange).max(100),
+  }),
+  z.object({
+    operation: z.literal("saveWeeklyShift"),
+    staffId: id,
+    monday: date,
+    days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
+    range: clockRange,
+    breaks: z.array(clockRange).max(100),
+    originalStart: clockRange.shape.start.optional(),
+    repeat: z.boolean(),
   }),
   z.object({
     operation: z.literal("addTimeOff"),

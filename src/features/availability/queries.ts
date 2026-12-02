@@ -5,6 +5,16 @@ import type { ManagementMutation } from "./schema";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 type MutationResult = { id: string | null; code: string | null };
+export type WeeklyShiftRow = TimeRange & { original_start?: string; breaks: TimeRange[] };
+
+export async function writeWeeklyStaffShifts(
+  supabase: Supabase, tenantId: string, staffId: string, shifts: WeeklyShiftRow[],
+): Promise<MutationResult> {
+  const { data, error } = await supabase.rpc("save_weekly_staff_shifts", {
+    p_tenant_id: tenantId, p_staff_id: staffId, p_shifts: shifts,
+  });
+  return { id: data, code: error ? error.code || "INTERNAL" : null };
+}
 
 export async function writeStaffShift(
   supabase: Supabase, tenantId: string, staffId: string, id: string | undefined, range: TimeRange, breaks: TimeRange[],

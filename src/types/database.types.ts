@@ -2118,6 +2118,10 @@ type DatabaseCore = {
         };
         Returns: string;
       };
+      save_weekly_staff_shifts: {
+        Args: { p_staff_id: string; p_tenant_id: string; p_shifts: Json };
+        Returns: string;
+      };
       missing_required_documents: {
         Args: { _application_id: string }
         Returns: { code: string; label: string }[]

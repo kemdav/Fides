@@ -8,10 +8,12 @@ import { fail, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import type { createClient } from "@/lib/supabase/server";
 import type { TenantData } from "@/lib/supabase/queries";
-import { readAvailabilityMetrics, readManagement, readSchedule, writeClosure, writeResource, writeStaffLeave, writeStaffShift } from "./queries";
+import { readAvailabilityMetrics, readManagement, readSchedule, writeClosure, writeResource, writeStaffLeave, writeStaffShift, writeWeeklyStaffShifts } from "./queries";
+import type { WeeklyShiftRow } from "./queries";
 import type { ScheduleRows } from "./queries";
 import type { ScheduleCellView, ScheduleView, ShiftRange } from "./schedule-model";
 import type { ManagementMutation, ScheduleFilter } from "./schema";
+import { WEEKLY_SHIFT_WEEKS } from "./schema";
 import type { AvailabilityManagementView, BusinessClosure } from "./management-model";
 
 type HoursFallback = Pick<TenantData, "hours_mon_fri" | "hours_sat" | "hours_sun">;
@@ -134,6 +136,39 @@ function toEditableRange(row: StoredRange): ShiftRange {
   return { start: local(row.starts_at), end: local(row.ends_at) };
 }
 
+function weeklyShiftRows(input: Extract<ManagementMutation, { operation: "saveWeeklyShift" }>): ActionResult<WeeklyShiftRow[]> {
+  const monday = new Date(`${input.monday}T00:00:00Z`);
+  if (monday.getUTCDay() !== 1 || input.range.start === input.range.end) {
+    return fail("VALIDATION", "Choose a valid week and enter different shift start and end times.");
+  }
+  const dateAt = (offset: number) => {
+    const date = new Date(monday);
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+  };
+  const rows: WeeklyShiftRow[] = [];
+  for (let week = 0; week < (input.repeat ? WEEKLY_SHIFT_WEEKS : 1); week++) {
+    for (const day of new Set(input.days)) {
+      const offset = week * 7 + day;
+      const startDate = dateAt(offset);
+      const instant = (time: string) => `${time < input.range.start ? dateAt(offset + 1) : startDate}T${time}+08:00`;
+      const range = {
+        starts_at: new Date(instant(input.range.start)).toISOString(),
+        ends_at: new Date(instant(input.range.end)).toISOString(),
+      };
+      const breaks = input.breaks.map(({ start, end }) => ({
+        starts_at: new Date(instant(start)).toISOString(),
+        ends_at: new Date(instant(end)).toISOString(),
+      }));
+      if (breaks.some(({ starts_at, ends_at }) => starts_at >= ends_at || starts_at < range.starts_at || ends_at > range.ends_at)) {
+        return fail("VALIDATION", "Each break must start and end within the shift.");
+      }
+      rows.push({ ...range, original_start: input.originalStart ? `${startDate}T${input.originalStart}+08:00` : undefined, breaks });
+    }
+  }
+  return ok(rows);
+}
+
 export async function mutateManagement(
   supabase: Supabase, access: TenantAccess, input: ManagementMutation,
 ): Promise<ActionResult<void>> {
@@ -141,6 +176,12 @@ export async function mutateManagement(
 
   let result: Awaited<ReturnType<typeof writeClosure>>;
   switch (input.operation) {
+    case "saveWeeklyShift": {
+      const rows = weeklyShiftRows(input);
+      if (!rows.ok) return rows;
+      result = await writeWeeklyStaffShifts(supabase, access.tenantId, input.staffId, rows.value);
+      break;
+    }
     case "saveShift": {
       const range = toStoredRange(input.range);
       const breaks = input.breaks.map(toStoredRange);
@@ -180,6 +221,7 @@ export async function mutateManagement(
   if (result.code === "23505") return fail("CONFLICT", "An active resource already uses this name.");
   if (result.code === "23503") return fail("VALIDATION", input.operation === "addTimeOff" ? "This staff member is unavailable." : "One or more linked services are unavailable.");
   if (result.code === "22023") return fail("VALIDATION", "Check the shift and break times.");
+  if (result.code === "23P01") return fail("CONFLICT", "A selected date overlaps another shift. Choose a different time or working day.");
   if (result.code === "42501") return fail("FORBIDDEN", "You do not have permission to make this change.");
   if (result.code === "P0002" || (!result.code && !result.id)) return fail("NOT_FOUND", "This record is no longer available.");
   if (result.code) return fail("INTERNAL", "The change could not be saved. Please try again.");

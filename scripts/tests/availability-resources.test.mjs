@@ -91,4 +91,26 @@ test("availability writes enforce roles, validate tenant scope, and save atomica
     .eq("tenant_id", tenantId).eq("id", shiftId).single());
   assert.equal(Date.parse(unchangedShift.ends_at), Date.parse(shift.p_ends_at));
   assert.equal(unchangedShift.breaks.length, 1);
+
+  const datedShifts = [
+    { starts_at: "2027-01-05T01:00:00Z", ends_at: "2027-01-05T10:00:00Z", breaks: [] },
+    { starts_at: "2027-01-12T01:00:00Z", ends_at: "2027-01-12T10:00:00Z", breaks: [] },
+  ];
+  const batch = { p_tenant_id: tenantId, p_staff_id: staffId, p_shifts: datedShifts };
+  assert.ok((await anonymous.rpc("save_weekly_staff_shifts", batch)).error);
+  assert.equal((await receptionist.rpc("save_weekly_staff_shifts", batch)).error?.code, "42501");
+  assert.equal((await owner.rpc("save_weekly_staff_shifts", { ...batch, p_tenant_id: randomUUID() })).error?.code, "42501");
+  await must(owner.rpc("save_weekly_staff_shifts", batch));
+  await must(owner.rpc("save_weekly_staff_shifts", batch));
+
+  const conflict = await owner.rpc("save_weekly_staff_shifts", {
+    ...batch,
+    p_shifts: [
+      { starts_at: "2027-01-06T01:00:00Z", ends_at: "2027-01-06T10:00:00Z", breaks: [] },
+      { starts_at: "2027-01-12T02:00:00Z", ends_at: "2027-01-12T10:00:00Z", breaks: [] },
+    ],
+  });
+  assert.equal(conflict.error?.code, "23P01");
+  const afterBatch = await must(owner.from("shifts").select("id").eq("tenant_id", tenantId).eq("staff_id", staffId));
+  assert.equal(afterBatch.length, 3);
 });
