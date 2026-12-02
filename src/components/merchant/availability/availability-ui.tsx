@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { createContext, useContext, useId, useRef } from "react";
 import type { ReactNode, SubmitEventHandler } from "react";
 import { Icon } from "@/components/admin/icon";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ export const surfaceClass = "min-w-0 rounded-xl! border border-hairline p-0!";
 export const tableHeaderClass = "border-b border-hairline bg-mist text-xs font-semibold uppercase tracking-wide text-muted";
 export const tableRowClass = "transition-colors hover:bg-mist";
 export const labelClass = "mb-1.5 block text-sm font-semibold text-ink";
+export const AvailabilitySavingContext = createContext(false);
 
 type RowAction = { label: string; onSelect: () => void };
 
@@ -48,6 +49,7 @@ export function AvailabilityDialog({ title, description, onClose, onSubmit, foot
   wide?: boolean;
 }): React.JSX.Element {
   const titleId = useId();
+  const saving = useContext(AvailabilitySavingContext);
   const body = (
     <>
       <div className="space-y-4 px-4 py-5 sm:px-6">{children}</div>
@@ -55,7 +57,7 @@ export function AvailabilityDialog({ title, description, onClose, onSubmit, foot
     </>
   );
   return (
-    <Modal open onClose={onClose} unstyled labelledBy={titleId}
+    <Modal open={!saving} onClose={onClose} unstyled labelledBy={titleId}
       className={cn("max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto overscroll-contain rounded-xl border border-hairline bg-white text-ink shadow-sheet", wide ? "max-w-3xl" : "max-w-2xl")}>
       <header className="flex items-start justify-between gap-3 border-b border-hairline px-4 py-4 sm:px-6 sm:py-5">
         <div className="min-w-0">
@@ -98,8 +100,9 @@ export function AvailabilityConfirmation({ title, description, action, warning, 
   onClose: () => void;
 }): React.JSX.Element {
   const titleId = useId();
+  const saving = useContext(AvailabilitySavingContext);
   return (
-    <Modal open onClose={onClose} unstyled labelledBy={titleId}
+    <Modal open={!saving} onClose={onClose} unstyled labelledBy={titleId}
       className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[400px] overflow-y-auto rounded-2xl border border-hairline bg-white px-7 py-8 text-center text-ink shadow-sheet">
       <Icon name="alert" className={cn("mx-auto mb-4 size-12", warning ? "text-warn-fg" : "text-danger")} />
       <h2 id={titleId} className="text-xl font-semibold">{title}</h2>

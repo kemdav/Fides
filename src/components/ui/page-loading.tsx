@@ -8,11 +8,11 @@ import { getInitials } from "@/lib/utils";
  * Full page loading screen. Inside a business's pages it shows that business: its logo (or
  * initials) and name, in its own colours. Everywhere else it shows Fides.
  */
-export function PageLoading({ label = "Loading…", labelId }: { label?: string; labelId?: string } = {}) {
+export function PageLoading({ label = "Loading…", contained = false }: { label?: string; contained?: boolean } = {}) {
   const tenant = useOptionalTenant();
 
   return (
-    <main className="flex min-h-dvh w-full flex-col items-center justify-center gap-5 bg-powder px-4 text-center" aria-busy="true">
+    <main className={`flex w-full flex-col items-center justify-center gap-5 bg-powder px-4 text-center ${contained ? "flex-1 py-8" : "min-h-dvh"}`} aria-busy="true">
       {tenant ? (
         <>
           {tenant.logo_url ? (
@@ -31,7 +31,7 @@ export function PageLoading({ label = "Loading…", labelId }: { label?: string;
       )}
       <div role="status" className="flex items-center gap-3 text-base/6 font-semibold text-muted">
         <Spinner className="text-burnt" />
-        <span id={labelId}>{label}</span>
+        <span>{label}</span>
       </div>
     </main>
   );

@@ -15,7 +15,7 @@ import {
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { SuccessFeedbackModal } from "@/components/merchant/services/confirmation-modals";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
+import { PageLoading } from "@/components/ui/page-loading";
 import { SelectField } from "@/components/ui/select-field";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
 import type { ManilaWeekDay } from "@/lib/date-utils";
@@ -38,7 +38,7 @@ import {
   ClosureList,
   ResourceList,
 } from "./availability-management";
-import { surfaceClass } from "./availability-ui";
+import { AvailabilitySavingContext, surfaceClass } from "./availability-ui";
 import { ResourceEditor } from "./resource-editor";
 import { ScheduleTable } from "./schedule-table";
 import { StaffShiftEditor, StaffTimeOffEditor } from "./staff-availability-editor";
@@ -166,8 +166,8 @@ export function AvailabilityView({
         userName={userName}
         userRole={userRole}
       />
-      <div className="relative min-w-0 flex-1 lg:h-dvh lg:overflow-y-auto">
-        <PageContent>
+      <div className="relative flex min-w-0 flex-1 flex-col lg:h-dvh lg:overflow-y-auto">
+        {saving ? <PageLoading contained label="Saving availability…" /> : <PageContent>
           <PageHeading
             title="Availability & resources"
             description="Manage recurring shifts, temporary closures, and the resources services need."
@@ -351,9 +351,10 @@ export function AvailabilityView({
             onManageResources={() => setDialog({ type: "resources" })}
             onManageClosures={() => setDialog({ type: "closures" })}
           /> : <p role="alert" className="text-sm text-danger">{management.error}</p>}
-        </PageContent>
+        </PageContent>}
       </div>
 
+      <AvailabilitySavingContext value={saving}>
       {dialog?.type === "dated-shift" && (
         <StaffShiftEditor member={dialog.member} staff={schedule.ok ? schedule.value.staff : [dialog.member]}
           week={scheduleWeek} monday={tableMonday} mutationError={mutationError} onClose={closeDialog} onMutate={mutate} />
@@ -409,8 +410,8 @@ export function AvailabilityView({
           onMutate={mutate}
         />
       )}
-      {saving && <MascotLoadingDialog merchant label="Saving availability…" />}
-      {dialog?.type === "success" && (
+      </AvailabilitySavingContext>
+      {!saving && dialog?.type === "success" && (
         <SuccessFeedbackModal
           isOpen
           title={dialog.title}
