@@ -12,7 +12,7 @@ const initialState: AdminLoginState = { status: "idle", email: "" };
 type View = "login" | "forgot";
 
 const codeProblems: Partial<Record<AdminLoginState["status"], { title: string; text: string }>> = {
-  "mfa-invalid": { title: "That code is not right", text: "Check the 6 digits in your authenticator app and try again. The code changes every 30 seconds." },
+  "mfa-invalid": { title: "That code is not right", text: "Check the 6 digits in your authenticator app, or the recovery code, and try again. The app code changes every 30 seconds." },
   "mfa-expired": { title: "Your sign-in timed out", text: "Go back and sign in again." },
 };
 
@@ -27,7 +27,8 @@ function CodeStep({ email }: { email: string }) {
         <form action={action} noValidate aria-busy={pending} className="flex flex-col gap-4">
           {problem ? <AuthBanner title={problem.title}>{problem.text}</AuthBanner> : null}
           {locked ? <AuthBanner tone="warning" title="Too many attempts">Please wait a few minutes before trying again.</AuthBanner> : null}
-          <AuthField id="code" name="code" label="Authentication code" placeholder="123456" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" autoFocus required disabled={pending || locked} />
+          <AuthField id="code" name="code" label="Authentication code" placeholder="123456" autoComplete="one-time-code" maxLength={24} autoFocus required disabled={pending || locked} />
+          <p className="-mt-2 text-xs leading-[18px] text-muted">Lost your phone? Enter one of your recovery codes instead. It turns two-step verification off so you can set it up again.</p>
           <AuthSubmit loading={pending} loadingLabel="Checking…" disabled={locked}>Verify</AuthSubmit>
         </form>
         <form action={adminLogout}>

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { changePasswordAction, confirmMfaAction, disableMfaAction, startMfaAction, updateProfileAction } from "@/app/actions/admin-account";
+import { changePasswordAction, confirmMfaAction, disableMfaAction, newRecoveryCodesAction, startMfaAction, updateProfileAction } from "@/app/actions/admin-account";
 import { Button } from "@/components/ui/button";
 import type { TotpSetup } from "@/features/admin-account/queries";
 import type { ActionResult, FieldErrors } from "@/lib/result";
@@ -24,7 +24,7 @@ function Feedback({ note }: { note: Note }) {
 }
 
 /** runs one form's action and reports what happened. a thrown request never leaves the form silent */
-function useSubmit(run: () => Promise<ActionResult<null>>, onDone?: () => void) {
+function useSubmit<T>(run: () => Promise<ActionResult<T>>, onDone?: (value: T) => void) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -38,7 +38,7 @@ function useSubmit(run: () => Promise<ActionResult<null>>, onDone?: () => void) 
       const result = await run();
       if (result.ok) {
         setNote({ tone: "ok", text: result.message ?? "Saved." });
-        onDone?.();
+        onDone?.(result.value);
       } else {
         setFieldErrors(result.fieldErrors ?? {});
         setNote({ tone: "error", text: result.error });
@@ -118,7 +118,40 @@ function PasswordForm() {
   );
 }
 
-function SecondStepForm({ enabled }: { enabled: boolean }) {
+/** the recovery codes, shown once. they are not stored in a readable form */
+function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(codes.join("\n"));
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm leading-6">
+        Save these recovery codes somewhere safe, such as a password manager. Each works once, and you will not see them again. If you lose your phone, a recovery code signs you in and turns two-step verification off so you can set it up again.
+      </p>
+      <ul className="grid grid-cols-2 gap-2 rounded-lg bg-mist p-3 font-mono text-sm font-semibold sm:grid-cols-5">
+        {codes.map((code) => (
+          <li key={code}>{code}</li>
+        ))}
+      </ul>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button type="button" variant="secondary" size="form" onClick={() => void copy()}>
+          {copied ? "Copied" : "Copy codes"}
+        </Button>
+        <Button type="button" variant="brand" size="form" onClick={onDone}>
+          I saved them
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function SecondStepForm({ enabled, recoveryLeft }: { enabled: boolean; recoveryLeft: number }) {
   const router = useRouter();
   const [setup, setSetup] = useState<TotpSetup | null>(null);
   const [code, setCode] = useState("");
@@ -126,15 +159,25 @@ function SecondStepForm({ enabled }: { enabled: boolean }) {
   const [turningOff, setTurningOff] = useState(false);
   const [starting, setStarting] = useState(false);
   const [startNote, setStartNote] = useState<Note>(null);
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [renewing, setRenewing] = useState(false);
   const done = () => {
     setSetup(null);
     setCode("");
     setPassword("");
     setTurningOff(false);
+    setRenewing(false);
     router.refresh();
   };
-  const confirm = useSubmit(() => confirmMfaAction({ factorId: setup?.factorId ?? "", code }), done);
+  const confirm = useSubmit(() => confirmMfaAction({ factorId: setup?.factorId ?? "", code }), (value) => {
+    setCodes(value.recoveryCodes);
+    done();
+  });
   const disable = useSubmit(() => disableMfaAction({ currentPassword: password }), done);
+  const renew = useSubmit(() => newRecoveryCodesAction({ currentPassword: password }), (value) => {
+    setCodes(value.recoveryCodes);
+    done();
+  });
 
   async function begin() {
     setStarting(true);
@@ -166,7 +209,9 @@ function SecondStepForm({ enabled }: { enabled: boolean }) {
             : "Add a code from an authenticator app (Google Authenticator, Authy, 1Password) to your sign-in, so a stolen password is not enough."}
         </p>
 
-        {setup ? (
+        {codes ? (
+          <RecoveryCodes codes={codes} onDone={() => setCodes(null)} />
+        ) : setup ? (
           <form onSubmit={confirm.submit} noValidate className="flex flex-col gap-4">
             <p className="text-sm leading-6">Scan this code with your authenticator app, or enter the key by hand. Then type the 6 digits the app shows.</p>
             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
@@ -187,6 +232,20 @@ function SecondStepForm({ enabled }: { enabled: boolean }) {
               </Button>
             </div>
           </form>
+        ) : renewing ? (
+          <form onSubmit={renew.submit} noValidate className="flex flex-col gap-4">
+            <p className="text-sm leading-6">New codes replace the ones you have now, which stop working.</p>
+            <TextField label="Current password" required type="password" value={password} onChange={setPassword} error={renew.fieldErrors.currentPassword} autoComplete="current-password" maxLength={200} />
+            <Feedback note={renew.note} />
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="secondary" size="form" onClick={() => setRenewing(false)} disabled={renew.busy}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="brand" size="form" disabled={renew.busy || !password}>
+                {renew.busy ? "Making codes…" : "Make new codes"}
+              </Button>
+            </div>
+          </form>
         ) : turningOff ? (
           <form onSubmit={disable.submit} noValidate className="flex flex-col gap-4">
             <TextField label="Current password" required type="password" value={password} onChange={setPassword} error={disable.fieldErrors.currentPassword} autoComplete="current-password" maxLength={200} />
@@ -203,11 +262,21 @@ function SecondStepForm({ enabled }: { enabled: boolean }) {
         ) : (
           <>
             <Feedback note={startNote ?? (enabled ? confirm.note : disable.note)} />
-            <div className="flex sm:justify-end">
+            {enabled ? (
+              <p className="text-xs leading-[18px] text-muted">
+                Recovery codes: {recoveryLeft} left.{recoveryLeft <= 2 ? " Make new ones soon." : ""}
+              </p>
+            ) : null}
+            <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
               {enabled ? (
-                <Button variant="secondary" size="form" onClick={() => setTurningOff(true)} className="max-sm:w-full">
-                  Turn off
-                </Button>
+                <>
+                  <Button variant="secondary" size="form" onClick={() => setRenewing(true)} className="max-sm:w-full">
+                    New recovery codes
+                  </Button>
+                  <Button variant="secondary" size="form" onClick={() => setTurningOff(true)} className="max-sm:w-full">
+                    Turn off
+                  </Button>
+                </>
               ) : (
                 <Button variant="brand" size="form" onClick={() => void begin()} disabled={starting} className="max-sm:w-full">
                   {starting ? "Starting…" : "Set up"}
@@ -221,14 +290,19 @@ function SecondStepForm({ enabled }: { enabled: boolean }) {
   );
 }
 
-export function AccountScreen({ name, email, secondStep }: { name: string; email: string; secondStep: boolean }) {
+export function AccountScreen({ name, email, secondStep, recoveryLeft, recovered }: { name: string; email: string; secondStep: boolean; recoveryLeft: number; recovered: boolean }) {
   return (
     <PageContent>
       <PageHeading eyebrow="ADMINISTRATION" title="Your account" description="Update your name and keep your sign-in secure." />
       <div className="grid max-w-3xl gap-5">
+        {recovered ? (
+          <p role="status" className="rounded-lg bg-warn-bg p-3 text-sm leading-6 text-warn-fg">
+            You signed in with a recovery code, so two-step verification is now off. Turn it back on below to protect your account.
+          </p>
+        ) : null}
         <ProfileForm name={name} email={email} />
         <PasswordForm />
-        <SecondStepForm enabled={secondStep} />
+        <SecondStepForm enabled={secondStep} recoveryLeft={recoveryLeft} />
       </div>
     </PageContent>
   );

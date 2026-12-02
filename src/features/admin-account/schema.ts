@@ -10,7 +10,9 @@ const sixDigits = z.string().trim().regex(/^[0-9]{6}$/, "Enter the 6 digits from
 export const startMfaInput = z.strictObject({});
 export const confirmMfaInput = z.strictObject({ factorId: z.string().min(1).max(100), code: sixDigits });
 export const disableMfaInput = z.strictObject({ currentPassword: z.string().min(1, "Enter your current password.").max(200) });
-export const signInCodeInput = z.object({ code: sixDigits });
+export const newRecoveryCodesInput = z.strictObject({ currentPassword: z.string().min(1, "Enter your current password.").max(200) });
+/** six digits from the app, or a recovery code */
+export const signInCodeInput = z.object({ code: z.string().trim().min(6, "Enter your code.").max(24, "Enter your code.") });
 
 export const passwordInput = z
   .strictObject({

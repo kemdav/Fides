@@ -6,7 +6,7 @@ import { z } from "zod";
 import { signInCodeInput } from "@/features/admin-account/schema";
 import { completePasswordReset, requestResetCode, ResetError } from "@/lib/auth/password-reset";
 import { registrationPasswordRules } from "@/lib/registration/schema";
-import { verifySignIn } from "@/features/admin-account/service";
+import { signInWithRecoveryCode, verifySignIn } from "@/features/admin-account/service";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
@@ -73,10 +73,17 @@ export async function adminVerifyCode(previous: AdminLoginState, formData: FormD
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { status: "mfa-expired", email };
-  if (!(await verifySignIn(parsed.data.code))) return { status: "mfa-invalid", email };
-
+  // six digits come from the app. anything else is tried as a recovery code, which turns the second step off
+  if (/^[0-9]{6}$/.test(parsed.data.code)) {
+    if (!(await verifySignIn(parsed.data.code))) return { status: "mfa-invalid", email };
+    revalidatePath("/", "layout");
+    redirect("/admin");
+  }
+  if (!(await signInWithRecoveryCode(user.id, parsed.data.code))) return { status: "mfa-invalid", email };
+  // the session still lists the authenticator that was just removed, so it is renewed before it is used
+  await supabase.auth.refreshSession();
   revalidatePath("/", "layout");
-  redirect("/admin");
+  redirect("/admin/account?recovered=1");
 }
 
 export async function adminLogout(): Promise<void> {

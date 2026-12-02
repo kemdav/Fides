@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient as createDetachedClient } from "@supabase/supabase-js";
+import { createClient as createDetachedClient, type SupabaseClient } from "@supabase/supabase-js";
 import { toDataURL } from "qrcode";
 import { publicEnv } from "@/lib/env";
 import type { AdminClient } from "@/lib/supabase/admin";
@@ -70,4 +70,48 @@ export async function removeFactor(factorId: string): Promise<void> {
   const supabase = await createClient();
   const { error } = await supabase.auth.mfa.unenroll({ factorId });
   if (error) throw new Error(`could not turn off the second step: ${error.status ?? "failed"}`);
+}
+
+// the generated types lack the recovery table, so it is reached through a loose client
+const loose = (admin: AdminClient): SupabaseClient => admin;
+
+export async function replaceRecoveryCodes(admin: AdminClient, userId: string, hashes: string[]): Promise<void> {
+  const cleared = await loose(admin).from("admin_recovery_codes").delete().eq("user_id", userId);
+  if (cleared.error) throw new Error(`could not clear recovery codes: ${cleared.error.message}`);
+  const { error } = await loose(admin).from("admin_recovery_codes").insert(hashes.map((code_hash) => ({ user_id: userId, code_hash })));
+  if (error) throw new Error(`could not save recovery codes: ${error.message}`);
+}
+
+export async function countRecoveryCodes(admin: AdminClient, userId: string): Promise<number> {
+  const { count, error } = await loose(admin).from("admin_recovery_codes").select("id", { count: "exact", head: true }).eq("user_id", userId).is("used_at", null);
+  if (error) throw new Error(`could not count recovery codes: ${error.message}`);
+  return count ?? 0;
+}
+
+/** true when the code was unused. it cannot be used twice */
+export async function spendRecoveryCode(admin: AdminClient, userId: string, hash: string): Promise<boolean> {
+  const { data, error } = await loose(admin)
+    .from("admin_recovery_codes")
+    .update({ used_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .eq("code_hash", hash)
+    .is("used_at", null)
+    .select("id");
+  if (error) throw new Error(`could not use the recovery code: ${error.message}`);
+  return (data?.length ?? 0) > 0;
+}
+
+export async function deleteRecoveryCodes(admin: AdminClient, userId: string): Promise<void> {
+  const { error } = await loose(admin).from("admin_recovery_codes").delete().eq("user_id", userId);
+  if (error) throw new Error(`could not clear recovery codes: ${error.message}`);
+}
+
+/** removes the authenticator for an account without needing its code */
+export async function deleteAllFactors(admin: AdminClient, userId: string): Promise<void> {
+  const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
+  if (error) throw new Error(`could not list factors: ${error.status ?? "failed"}`);
+  for (const factor of data?.factors ?? []) {
+    const removed = await admin.auth.admin.mfa.deleteFactor({ userId, id: factor.id });
+    if (removed.error) throw new Error(`could not remove a factor: ${removed.error.status ?? "failed"}`);
+  }
 }
