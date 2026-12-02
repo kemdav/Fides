@@ -64,6 +64,8 @@ import {
   voidInvoice,
   type ReceiptLink,
 } from "@/features/billing/admin/service";
+import { searchInput, type SearchHit } from "@/features/search/model";
+import { searchAdmin } from "@/features/search/service";
 import type { AdminAttention } from "@/features/notifications/model";
 import { drainMailQuietly, loadAdminAttention } from "@/features/notifications/service";
 import type { ReviewPage } from "@/features/verification/model";
@@ -227,6 +229,10 @@ export async function rejectPaymentAction(input: unknown): Promise<ActionResult<
   return adminAction("reject-payment", rejectPaymentInput, input, ({ submissionId, reason }, admin) =>
     decided(rejectPayment(submissionId, reason, admin)).then(sendQueuedMail)
   );
+}
+
+export async function searchAction(input: unknown): Promise<ActionResult<SearchHit[]>> {
+  return adminAction("search", searchInput, input, async ({ query }) => ({ value: await searchAdmin(query) }));
 }
 
 export async function attentionAction(): Promise<ActionResult<AdminAttention>> {

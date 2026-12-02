@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AdminAccount } from "./admin-account";
 import type { AdminAttention } from "@/features/notifications/model";
 import { AdminNav } from "./admin-nav";
+import { AdminSearch } from "./admin-search";
 import { AdminNotifications } from "./admin-notifications";
 import { AdminTopbar } from "./admin-topbar";
 
@@ -23,6 +24,7 @@ export function AdminShell({ identity, attention, children }: { identity: AdminI
           <AdminNav orientation="vertical" />
         </div>
         <div className="mt-auto flex shrink-0 flex-col gap-2 border-t border-hairline pt-3">
+          <AdminSearch variant="row" />
           <AdminNotifications initial={attention} variant="row" />
           <AdminAccount identity={identity} />
         </div>

@@ -5,6 +5,7 @@ import type { AdminAttention } from "@/features/notifications/model";
 import { AdminAccount } from "./admin-account";
 import { AdminNav } from "./admin-nav";
 import { AdminNotifications } from "./admin-notifications";
+import { AdminSearch } from "./admin-search";
 
 type AdminIdentity = {
   name: string;
@@ -18,6 +19,7 @@ export function AdminTopbar({ identity, attention }: { identity: AdminIdentity; 
       brand={<p className="font-display text-4xl leading-[1.2] text-burnt">Fides.</p>}
       headerExtra={
         <div className="flex min-w-0 items-center gap-2">
+          <AdminSearch variant="icon" />
           <AdminNotifications initial={attention} variant="icon" />
           <div className="hidden min-w-0 md:block">
             <AdminAccount identity={identity} />
