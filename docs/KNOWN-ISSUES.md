@@ -15,7 +15,7 @@ How to read this:
 | --- | --- |
 | `npm run typecheck` | Clean (with `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride` on) |
 | `npm run lint` | 0 errors, 0 warnings, and now type-aware: no floating or misused promises, no unnecessary assertions, no non-null `!`, no `any`, no `@ts-ignore`, `import type` enforced |
-| `npm test` | 117 passing. `npm run test:db`: 63 passing against the local database |
+| `npm test` | 117 passing. `npm run test:db`: 65 passing against the local database |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run typecheck:strict` (adds `noUncheckedIndexedAccess`) | 130 errors, tracked in issue T1 |
 
@@ -30,7 +30,7 @@ These need the Supabase database password and Vercel access. Do the database fir
 | --- | --- | --- |
 | H1 | Back up the hosted database (schema and data). | Keep the files out of the repo: they hold personal data. |
 | H2 | Record the access fix applied by hand: `supabase migration repair --status applied 20261126140000`. | Do this before any push. |
-| H3 | Apply the 17 migrations this branch needs, in order: `20261126150000`, `20261126160000`, `20261127100000`, `20261127100100`, `20261127110000`, `20261127110100`, `20261129070517`, `20261129070518`, `20261129100614` (needs the `pg_cron` extension), `20261129154438`, `20261129162458`, `20261129173105`, `20261129191450`, `20261202073154` (billing, needs `pg_cron`), `20261202124145` (mail outbox), `20261202131600` (support inbox), `20261202143100` (change requests for business details). | Check `supabase db push --dry-run` first. Stop if it lists anything else. The code on `main` does not work without all of them. |
+| H3 | Apply the 19 migrations this branch needs, in order: `20261126150000`, `20261126160000`, `20261127100000`, `20261127100100`, `20261127110000`, `20261127110100`, `20261129070517`, `20261129070518`, `20261129100614` (needs the `pg_cron` extension), `20261129154438`, `20261129162458`, `20261129173105`, `20261129191450`, `20261202073154` (billing, needs `pg_cron`), `20261202124145` (mail outbox), `20261202131600` (support inbox), `20261202143100` (change requests for business details), `20261202152200` (support retention, needs `pg_cron`), `20261202152300` (admin recovery codes). | Check `supabase db push --dry-run` first. Stop if it lists anything else. The code on `main` does not work without all of them. |
 | H4 | Create the hosted admin account: `npm run admin:create` (see [ENVIRONMENT](ENVIRONMENT.md)). | Point it at the hosted project for that one run. |
 | H5 | In Vercel, set `REDIS_URL` (a managed Redis, `rediss://`) and `NEXT_PUBLIC_SITE_URL`, check the Supabase keys and email variables, then redeploy. | New variables apply only after a redeploy. |
 | H6 | After deploying, check `/api/health`, the admin sign-in and one test registration with its email. | |
@@ -85,7 +85,7 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | S3 | RLS and grant checks cover admin access and the main client write paths (`npm run test:db`). Tenant A versus tenant B reads and the walk-in RPC guards are still untested. | P2 | M | Extend `scripts/tests/`. |
 | S4 | The in-memory rate-limit fallback is per process during a Redis outage. | P2 | S | Production startup requires `REDIS_URL`. Monitor Redis availability so an outage does not extend per-process fallback. |
 | S5 | `GET /api/tenant/website-settings` and the storefront services route use the service-role client for public reads. Intentional, but each should be reviewed for exactly the columns returned. | P3 | S | |
-| S6 | Contact forms (global and storefront) send mail or insert rows with no spam challenge beyond the honeypot and rate limit. | P3 | S | Consider a captcha if abuse appears. |
+| S6 | The storefront contact forms have only a honeypot and a rate limit. The global contact form also needs a signed time stamp that a person takes a few seconds to earn. Neither has a captcha. | P3 | S | Consider a captcha if abuse appears. |
 
 ## 4. Testing
 
@@ -141,8 +141,6 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 | ID | Still to build | Sev | Effort |
 | --- | --- | --- | --- |
 | AD3 | Plan leftovers: the locations limit is shown on plan changes only, because there is no multi-branch feature yet; the public booking flow does not create appointments yet, so when it does it must handle the `ONLINE_BOOKING_LIMIT` database error. | P2 | M |
-| AD7 | A lost authenticator is recovered by another administrator or by deleting the factor in `auth.mfa_factors`. There is no self-service recovery code. | P3 | M | Add recovery codes if admins start locking themselves out. |
-| AD8 | Support messages stay in the inbox until someone archives them, and there is no rule for deleting old ones. They hold names and email addresses. | P3 | S | Decide how long to keep them, then delete on a schedule. |
 
 ## 9. Suggested order of work
 
