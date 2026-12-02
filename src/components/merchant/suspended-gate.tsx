@@ -26,11 +26,14 @@ export function SuspendedGate({
   slug,
   businessName,
   isOwner,
+  billingRestricted,
   children,
 }: {
   slug: string;
   businessName: string;
   isOwner: boolean;
+  /** restricted by the billing job for an unpaid invoice or an ended plan */
+  billingRestricted: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -38,7 +41,11 @@ export function SuspendedGate({
 
   if (isOwner && pathname.endsWith("/dashboard/settings/subscription")) {
     return (
-      <NoticeContext.Provider value={`${businessName} is suspended. Only billing is available until it is reactivated.`}>
+      <NoticeContext.Provider value={
+          billingRestricted
+            ? `${businessName} is restricted because a payment is overdue or the plan ended. Pay the open invoice and send your proof of payment: access returns once we verify it.`
+            : `${businessName} is suspended. Only billing is available until it is reactivated.`
+        }>
         {children}
       </NoticeContext.Provider>
     );
@@ -47,9 +54,11 @@ export function SuspendedGate({
   return (
     <main className="grid min-h-dvh place-items-center bg-powder px-4 py-8 text-ink">
       <section className="flex w-full max-w-md flex-col gap-4 rounded-2xl border border-line bg-white p-6 shadow-lg sm:p-8">
-        <h1 className="font-display text-[28px] leading-tight">This account is suspended</h1>
+        <h1 className="font-display text-[28px] leading-tight">{billingRestricted ? "This account is restricted" : "This account is suspended"}</h1>
         <p className="break-words text-sm leading-relaxed text-muted">
-          {isOwner
+          {isOwner && billingRestricted
+            ? `${businessName} cannot make changes and its website is hidden until the open invoice is paid. Open billing, pay it and send your proof of payment.`
+            : isOwner
             ? `${businessName} cannot make changes and its website is hidden. You can still open billing to settle payments or ask to be reactivated.`
             : `${businessName} is suspended. Please contact the business owner.`}
         </p>

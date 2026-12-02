@@ -89,6 +89,8 @@ export interface SubscriptionPaymentSubmission {
   receiptStoragePath: string | null;
   receiptFileName: string | null;
   status: PaymentSubmissionStatus;
+  /** why an administrator turned the proof down */
+  reviewerNotes: string | null;
   submittedAt: string;
 }
 
