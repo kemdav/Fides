@@ -203,7 +203,6 @@ export async function activityExportAction(input: unknown): Promise<ActionResult
   }));
 }
 
-// billing
 
 export async function proofPageAction(input: unknown): Promise<ActionResult<ProofPage>> {
   return adminAction("proof-page", proofPageInput, input, async ({ page, ...filters }) => ({ value: await loadProofPage({ ...filters, page }) }));

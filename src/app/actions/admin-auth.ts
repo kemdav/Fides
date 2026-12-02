@@ -74,7 +74,7 @@ export async function adminVerifyCode(previous: AdminLoginState, formData: FormD
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { status: "mfa-expired", email };
-  // six digits come from the app. anything else is tried as a recovery code, which turns the second step off
+  // six digits come from the app. anything else is tried as a recovery code
   if (/^[0-9]{6}$/.test(parsed.data.code)) {
     if (!(await verifySignIn(parsed.data.code))) return { status: "mfa-invalid", email };
     revalidatePath("/", "layout");
