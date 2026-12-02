@@ -62,7 +62,7 @@ export const tenantExportInput = z.strictObject(tenantFilters);
 
 const activityFilters = {
   query: z.string().max(80),
-  category: z.enum(["all", "verification", "account", "pricing"]),
+  category: z.enum(["all", "verification", "account", "pricing", "billing"]),
   range: z.enum(["all", "today", "yesterday", "week", "month"]),
 };
 
@@ -71,3 +71,30 @@ export const activityPageInput = z.strictObject({ ...activityFilters, page: page
 export const activityExportInput = z.strictObject(activityFilters);
 
 export const documentLinkInput = z.strictObject({ documentId: id, download: z.boolean() });
+
+const proofFilters = {
+  query: z.string().max(80),
+  status: z.enum(["pending_verification", "verified", "rejected", "all"]),
+};
+const invoiceFilters = {
+  query: z.string().max(80),
+  status: z.enum(["all", "unpaid", "overdue", "paid", "void"]),
+};
+
+export const proofPageInput = z.strictObject({ ...proofFilters, page: pageNumber });
+export const invoicePageInput = z.strictObject({ ...invoiceFilters, page: pageNumber });
+export const invoiceExportInput = z.strictObject(invoiceFilters);
+
+export const verifyPaymentInput = z.strictObject({
+  submissionId: id,
+  /** centavos actually received */
+  amountCents: z.number().int().min(1, "Enter the amount received.").max(100_000_000, "That amount is too large."),
+});
+export const rejectPaymentInput = z.strictObject({ submissionId: id, reason });
+export const receiptLinkInput = z.strictObject({ submissionId: id, download: z.boolean() });
+export const voidInvoiceInput = z.strictObject({ invoiceId: id, reason });
+export const extendInvoiceInput = z.strictObject({
+  invoiceId: id,
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date."),
+  reason,
+});

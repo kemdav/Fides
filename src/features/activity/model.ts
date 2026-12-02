@@ -9,6 +9,7 @@ export const categoryOptions = [
   { value: "verification", label: "Verification" },
   { value: "account", label: "Account access" },
   { value: "pricing", label: "Pricing" },
+  { value: "billing", label: "Billing" },
 ] as const;
 
 export const rangeOptions = [
@@ -28,7 +29,7 @@ export type ActivityEvent = {
   business: string;
   actor: string;
   action: string;
-  category: "verification" | "account" | "pricing";
+  category: "verification" | "account" | "pricing" | "billing";
   at: string;
   before: string;
   after: string;

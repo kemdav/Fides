@@ -9,6 +9,14 @@ import {
   applicationInput,
   changePlanInput,
   documentLinkInput,
+  extendInvoiceInput,
+  invoiceExportInput,
+  invoicePageInput,
+  proofPageInput,
+  receiptLinkInput,
+  rejectPaymentInput,
+  verifyPaymentInput,
+  voidInvoiceInput,
   rejectApplicationInput,
   remindersInput,
   requestChangesInput,
@@ -42,6 +50,18 @@ import {
   loadTenantPage,
   sendRenewalReminders,
 } from "@/features/tenants/service";
+import type { InvoiceItem, InvoicePage, ProofPage } from "@/features/billing/admin/model";
+import {
+  createReceiptLink,
+  extendInvoiceDue,
+  loadInvoiceExport,
+  loadInvoicePage,
+  loadProofPage,
+  rejectPayment,
+  verifyPayment,
+  voidInvoice,
+  type ReceiptLink,
+} from "@/features/billing/admin/service";
 import type { ReviewPage } from "@/features/verification/model";
 import { loadReviewPage } from "@/features/verification/service";
 import { planActiveInput, planInput } from "@/features/plans/schema";
@@ -165,4 +185,46 @@ export async function activityExportAction(input: unknown): Promise<ActionResult
   return adminAction("activity-export", activityExportInput, input, async (filters) => ({
     value: await loadActivityExport(filters),
   }));
+}
+
+// billing
+
+export async function proofPageAction(input: unknown): Promise<ActionResult<ProofPage>> {
+  return adminAction("proof-page", proofPageInput, input, async ({ page, ...filters }) => ({ value: await loadProofPage({ ...filters, page }) }));
+}
+
+export async function invoicePageAction(input: unknown): Promise<ActionResult<InvoicePage>> {
+  return adminAction("invoice-page", invoicePageInput, input, async ({ page, ...filters }) => ({ value: await loadInvoicePage({ ...filters, page }) }));
+}
+
+export async function invoiceExportAction(input: unknown): Promise<ActionResult<{ invoices: InvoiceItem[]; total: number }>> {
+  return adminAction("invoice-export", invoiceExportInput, input, async (filters) => ({ value: await loadInvoiceExport(filters) }));
+}
+
+export async function receiptLinkAction(input: unknown): Promise<ActionResult<ReceiptLink>> {
+  return adminAction("receipt-link", receiptLinkInput, input, async ({ submissionId, download }) => ({
+    value: await createReceiptLink(submissionId, download),
+  }));
+}
+
+export async function verifyPaymentAction(input: unknown): Promise<ActionResult<DecisionValue>> {
+  return adminAction("verify-payment", verifyPaymentInput, input, ({ submissionId, amountCents }, admin) =>
+    decided(verifyPayment(submissionId, amountCents, admin))
+  );
+}
+
+export async function rejectPaymentAction(input: unknown): Promise<ActionResult<DecisionValue>> {
+  return adminAction("reject-payment", rejectPaymentInput, input, ({ submissionId, reason }, admin) =>
+    decided(rejectPayment(submissionId, reason, admin))
+  );
+}
+
+export async function voidInvoiceAction(input: unknown): Promise<ActionResult<DecisionValue>> {
+  return adminAction("void-invoice", voidInvoiceInput, input, ({ invoiceId, reason }, admin) => decided(voidInvoice(invoiceId, reason, admin)));
+}
+
+export async function extendInvoiceAction(input: unknown): Promise<ActionResult<DecisionValue>> {
+  return adminAction("extend-invoice", extendInvoiceInput, input, ({ invoiceId, dueDate, reason }, admin) =>
+    decided(extendInvoiceDue(invoiceId, dueDate, reason, admin))
+  );
 }
