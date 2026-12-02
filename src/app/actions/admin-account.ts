@@ -30,7 +30,7 @@ export async function changePasswordAction(input: unknown): Promise<ActionResult
 export async function startMfaAction(): Promise<ActionResult<TotpSetup>> {
   return adminAction("start-mfa", startMfaInput, {}, async (_input, admin) => {
     if (await limitByClient("admin-mfa-setup", { limit: 10, windowMs: 15 * MINUTES }, admin.id)) throw new ServiceError("Too many attempts. Please wait a few minutes and try again.", 429);
-    return { value: await startSecondStep() };
+    return { value: await startSecondStep(admin) };
   });
 }
 

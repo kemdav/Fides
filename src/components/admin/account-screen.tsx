@@ -219,6 +219,9 @@ function SecondStepForm({ enabled, recoveryLeft }: { enabled: boolean; recoveryL
               <div className="min-w-0">
                 <p className="text-xs text-muted">Setup key</p>
                 <p className="break-all font-mono text-sm font-semibold">{setup.secret}</p>
+                <a href={setup.uri} className="mt-2 inline-block text-sm font-semibold text-burnt hover:text-burnt-dark hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 md:hidden">
+                  Open in your authenticator app
+                </a>
               </div>
             </div>
             <TextField label="6-digit code" required value={code} onChange={setCode} error={confirm.fieldErrors.code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} />

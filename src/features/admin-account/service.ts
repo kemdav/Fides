@@ -38,8 +38,8 @@ export function secondStepEnabled(): Promise<boolean> {
   return hasVerifiedFactor();
 }
 
-export function startSecondStep(): Promise<TotpSetup> {
-  return startEnrollment();
+export function startSecondStep(admin: AdminIdentity): Promise<TotpSetup> {
+  return startEnrollment(admin.email);
 }
 
 // no 0, O, 1 or I, so a code copied by hand is hard to mistype

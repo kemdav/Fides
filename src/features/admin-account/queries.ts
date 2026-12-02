@@ -30,7 +30,7 @@ export async function endOtherSessions(): Promise<void> {
   if (error) throw new Error(`could not end other sessions: ${error.status ?? "failed"}`);
 }
 
-export type TotpSetup = { factorId: string; qrCode: string; secret: string };
+export type TotpSetup = { factorId: string; qrCode: string; secret: string; /** opens the authenticator app on a phone */ uri: string };
 
 async function totpFactors() {
   const supabase = await createClient();
@@ -44,15 +44,16 @@ export async function hasVerifiedFactor(): Promise<boolean> {
 }
 
 /** a new authenticator setup. an abandoned earlier one is cleared first */
-export async function startEnrollment(): Promise<TotpSetup> {
+export async function startEnrollment(email: string): Promise<TotpSetup> {
   const supabase = await createClient();
   for (const factor of await totpFactors()) {
     if (factor.status === "unverified") await supabase.auth.mfa.unenroll({ factorId: factor.id });
   }
-  const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: `Fides admin ${crypto.randomUUID().slice(0, 8)}` });
+  // the issuer and the name are what the authenticator app lists the entry under: Fides, with the admin's email
+  const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", issuer: "Fides", friendlyName: email });
   if (error || !data) throw new Error(`could not start the setup: ${error?.status ?? "failed"}`);
   // a png the page can show as an ordinary image
-  return { factorId: data.id, qrCode: await toDataURL(data.totp.uri, { margin: 1, width: 320 }), secret: data.totp.secret };
+  return { factorId: data.id, qrCode: await toDataURL(data.totp.uri, { margin: 1, width: 320 }), secret: data.totp.secret, uri: data.totp.uri };
 }
 
 /** true when the six digits were right. this also raises the session to the second level */
