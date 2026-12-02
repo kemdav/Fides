@@ -2244,7 +2244,7 @@ export type AppRole = DatabaseCore["public"]["Enums"]["app_role"];
 export type TenantStatus = DatabaseCore["public"]["Enums"]["tenant_status"];
 export type ApplicationStatus = "pending" | "changes_requested" | "approved" | "rejected" | "suspended";
 export type PlanCode = "starter" | "professional" | "business";
-export type ActivityCategory = "verification" | "account" | "pricing";
+export type ActivityCategory = "verification" | "account" | "pricing" | "billing";
 
 export type TenantRow = DatabaseCore["public"]["Tables"]["tenants"]["Row"];
 export type ProfileRow = DatabaseCore["public"]["Tables"]["profiles"]["Row"];
