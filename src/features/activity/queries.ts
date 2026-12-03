@@ -1,7 +1,7 @@
 import "server-only";
 import type { AdminClient } from "@/lib/supabase/admin";
 import { matchAny } from "@/lib/search";
-import type { CategoryFilter } from "./model";
+import { filterRules, type CategoryFilter } from "./model";
 
 // the api returns at most 1000 rows per request
 const PAGE = 1000;
@@ -10,7 +10,12 @@ type LogFilter = { term: string; category: CategoryFilter; from: string | null; 
 
 function logQuery(admin: AdminClient, filter: LogFilter, head: boolean) {
   let query = admin.from("admin_activity_log").select("*", { count: "exact", head });
-  if (filter.category !== "all") query = query.eq("category", filter.category);
+  if (filter.category !== "all") {
+    const rule = filterRules[filter.category];
+    if (rule.category) query = query.eq("category", rule.category);
+    if (rule.actions) query = query.in("action", rule.actions);
+    for (const action of rule.exceptActions ?? []) query = query.neq("action", action);
+  }
   if (filter.from) query = query.gte("created_at", filter.from);
   if (filter.before) query = query.lt("created_at", filter.before);
   if (filter.term) query = query.or(matchAny(["business_name", "actor", "action"], filter.term));

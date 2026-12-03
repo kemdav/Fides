@@ -1,7 +1,7 @@
 import "server-only";
 import type { AdminClient } from "@/lib/supabase/admin";
 import { matchAny } from "@/lib/search";
-import type { TenantStatusFilter } from "./model";
+import type { TenantSort, TenantStatusFilter } from "./model";
 
 // ids travel in the url, so they are sent in batches
 const BATCH = 100;
@@ -20,7 +20,7 @@ async function inBatches<T>(values: string[], load: (batch: string[]) => Promise
   return results.flatMap((result) => rows(result, what));
 }
 
-export type ListFilter = { term: string; status: TenantStatusFilter; plan: string; renewal: { from: string; before: string } };
+export type ListFilter = { term: string; status: TenantStatusFilter; plan: string; sort: TenantSort; renewal: { from: string; before: string } };
 
 function listQuery(admin: AdminClient, { term, status, plan, renewal }: ListFilter, head: boolean) {
   let query = admin.from("admin_tenant_list").select("application_id, business_name, next_billing", { count: "exact", head });
@@ -46,7 +46,16 @@ export async function countTenants(admin: AdminClient, filter: ListFilter): Prom
 
 /** application ids, newest approval first */
 export async function readTenantIds(admin: AdminClient, filter: ListFilter, first: number, last: number): Promise<string[]> {
-  const query = listQuery(admin, filter, false).order("approved_at", { ascending: false }).order("application_id").range(first, last);
+  const ordered = listQuery(admin, filter, false);
+  const sorted =
+    filter.sort === "oldest"
+      ? ordered.order("approved_at", { ascending: true })
+      : filter.sort === "name"
+        ? ordered.order("business_name", { ascending: true })
+        : filter.sort === "billing"
+          ? ordered.order("next_billing", { ascending: true, nullsFirst: false })
+          : ordered.order("approved_at", { ascending: false });
+  const query = sorted.order("application_id").range(first, last);
   return rows(await query, "tenants").flatMap((row) => (row.application_id ? [row.application_id] : []));
 }
 

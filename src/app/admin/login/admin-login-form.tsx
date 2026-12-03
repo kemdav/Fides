@@ -1,50 +1,50 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { adminLogin, type AdminLoginState } from "@/app/actions/admin-auth";
+import { adminLogin, adminLogout, adminVerifyCode, type AdminLoginState } from "@/app/actions/admin-auth";
 import { AdminAuthShell } from "@/components/auth/admin-auth-shell";
 import { AuthBanner, AuthCard, AuthField, AuthFootnote, AuthPasswordField, AuthSubmit, authButtonClass } from "@/components/auth/auth-ui";
 import { cn } from "@/lib/utils";
-import { Icon } from "@/components/admin/icon";
+import { AdminResetFlow } from "./admin-reset-flow";
 
 const initialState: AdminLoginState = { status: "idle", email: "" };
 
-type View = "login" | "forgot" | "sent";
+type View = "login" | "forgot";
+
+const codeProblems: Partial<Record<AdminLoginState["status"], { title: string; text: string }>> = {
+  "mfa-invalid": { title: "That code is not right", text: "Check the 6 digits in your authenticator app, or the recovery code, and try again. The app code changes every 30 seconds." },
+  "mfa-expired": { title: "Your sign-in timed out", text: "Go back and sign in again." },
+};
+
+/** the second step for an account with two-step verification */
+function CodeStep({ email }: { email: string }) {
+  const [state, action, pending] = useActionState(adminVerifyCode, { status: "mfa", email } satisfies AdminLoginState);
+  const problem = codeProblems[state.status];
+  const locked = state.status === "rate-limited";
+  return (
+    <AdminAuthShell>
+      <AuthCard eyebrow="Fides admin" title="Enter your code" description="Open your authenticator app and enter the 6-digit code for Fides.">
+        <form action={action} noValidate aria-busy={pending} className="flex flex-col gap-4">
+          {problem ? <AuthBanner title={problem.title}>{problem.text}</AuthBanner> : null}
+          {locked ? <AuthBanner tone="warning" title="Too many attempts">Please wait a few minutes before trying again.</AuthBanner> : null}
+          <AuthField id="code" name="code" label="Authentication code" placeholder="123456" autoComplete="one-time-code" maxLength={24} autoFocus required disabled={pending || locked} />
+          <p className="-mt-2 text-xs leading-[18px] text-muted">Lost your phone? Enter one of your recovery codes instead. Each one works once.</p>
+          <AuthSubmit loading={pending} loadingLabel="Checking…" disabled={locked}>Verify</AuthSubmit>
+        </form>
+        <form action={adminLogout}>
+          <button type="submit" className="w-fit cursor-pointer rounded text-xs text-burnt hover:text-burnt-dark hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">Use a different account</button>
+        </form>
+      </AuthCard>
+    </AdminAuthShell>
+  );
+}
 
 export function AdminLoginForm() {
   const [state, action, pending] = useActionState(adminLogin, initialState);
   const [view, setView] = useState<View>("login");
 
-  if (view !== "login") {
-    return (
-      <AdminAuthShell eyebrow={view === "forgot" ? "Administration" : undefined}>
-        {view === "forgot" ? (
-          <AuthCard eyebrow="Fides admin" title="Reset your password" description="Enter your administrator email to receive a password reset link." className="gap-[18px]">
-            <button type="button" onClick={() => setView("login")} className="-ml-3 -mt-1 inline-flex w-fit cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold text-burnt hover:text-burnt-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
-              <Icon name="arrow-left" weight="medium" className="size-4" /> Back to login
-            </button>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                setView("sent");
-              }}
-              className="flex flex-col gap-4"
-            >
-              <AuthField id="reset-email" name="email" type="email" label="Email address" placeholder="admin@fides.app" autoComplete="email" required />
-              <AuthSubmit>Send reset link</AuthSubmit>
-            </form>
-            <AuthFootnote>Authorized administrators only.</AuthFootnote>
-          </AuthCard>
-        ) : (
-          <AuthCard title="Check your email" description="If an eligible account exists, you’ll receive a link to reset your password. Check your inbox and spam folder." className="max-w-[480px] p-6 sm:p-8">
-            <button type="button" onClick={() => setView("login")} className={authButtonClass}>
-              Back to sign in
-            </button>
-          </AuthCard>
-        )}
-      </AdminAuthShell>
-    );
-  }
+  if (state.status === "mfa") return <CodeStep email={state.email} />;
+  if (view === "forgot") return <AdminResetFlow onBack={() => setView("login")} />;
 
   const locked = state.status === "rate-limited";
   const invalid = state.status === "invalid";

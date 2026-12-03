@@ -10,8 +10,9 @@ import { sendChangesRequestedEmail } from "@/lib/mail/emails";
 import { ALL_DOCUMENTS, DOCUMENT_BUCKET, documentByteLimit, documentTitle, type DocumentKey } from "@/lib/registration/options";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
 import { LINK_DAYS, UPDATE_PATH } from "./constants";
+import { BUSINESS_FIELDS, businessFieldLabel, businessValueProblem, type BusinessFieldKey } from "./fields";
 import { hashLinkToken, linkState, newLink } from "./link";
-import { findOpenRequest, findRequestByHash, readApplicant, readDocumentPaths } from "./queries";
+import { findOpenRequest, findRequestByHash, readApplicant, readBusinessValues, readDocumentPaths } from "./queries";
 
 type Result = { message: string; warning?: string };
 
@@ -19,6 +20,9 @@ const DECISION_ERRORS: Record<string, [message: string, status: number]> = {
   APPLICATION_NOT_FOUND: ["This application no longer exists.", 404],
   APPLICATION_NOT_PENDING: ["Only pending applications can be sent back.", 409],
   DOCUMENT_UNKNOWN: ["One of those documents is not recognised.", 400],
+  FIELD_UNKNOWN: ["One of those business details is not recognised.", 400],
+  NOTHING_REQUESTED: ["Choose at least one document or business detail.", 400],
+  DETAILS_MISMATCH: ["Fill in every detail on the list, and only those.", 400],
   LINK_INVALID: ["This link has expired or was already used.", 409],
   DOCUMENTS_MISMATCH: ["Upload every document on the list, and only those.", 400],
 };
@@ -32,13 +36,14 @@ function failed(error: { message: string }, fallback: string): never {
 
 type Applicant = NonNullable<Awaited<ReturnType<typeof readApplicant>>>;
 
-async function emailLink(applicant: Applicant, token: string, documentTypes: string[], note: string | null): Promise<boolean> {
+async function emailLink(applicant: Applicant, token: string, documentTypes: string[], businessFields: string[], note: string | null): Promise<boolean> {
   try {
     await sendChangesRequestedEmail({
       to: applicant.email,
       ownerName: applicant.ownerName,
       businessName: applicant.businessName,
       documents: documentTypes.map(documentTitle),
+      details: businessFields.map(businessFieldLabel),
       note,
       url: `${publicEnv.siteUrl.replace(/\/$/, "")}${UPDATE_PATH}?token=${token}`,
       days: LINK_DAYS,
@@ -51,7 +56,7 @@ async function emailLink(applicant: Applicant, token: string, documentTypes: str
   }
 }
 
-export async function requestChanges(applicationId: string, documentTypes: string[], note: string | null, actor: AdminActor): Promise<Result> {
+export async function requestChanges(applicationId: string, documentTypes: string[], businessFields: string[], note: string | null, actor: AdminActor): Promise<Result> {
   const admin = createAdminClient();
   const applicant = await readApplicant(admin, applicationId);
   if (!applicant) throw new ServiceError("This application no longer exists.", 404);
@@ -62,14 +67,21 @@ export async function requestChanges(applicationId: string, documentTypes: strin
     p_actor_id: actor.id,
     p_actor_name: actor.displayName,
     p_document_types: documentTypes,
+    p_business_fields: businessFields,
     p_note: note,
     p_token_hash: link.tokenHash,
     p_expires_at: link.expiresAt,
   });
   if (error) failed(error, "Could not send the application back.");
 
-  const message = `${applicant.businessName} was asked to upload ${documentTypes.length === 1 ? "a document" : "documents"} again.`;
-  return (await emailLink(applicant, link.token, documentTypes, note))
+  const asked = [
+    documentTypes.length ? `upload ${documentTypes.length === 1 ? "a document" : "documents"} again` : null,
+    businessFields.length ? "correct their business details" : null,
+  ]
+    .filter(Boolean)
+    .join(" and ");
+  const message = `${applicant.businessName} was asked to ${asked}.`;
+  return (await emailLink(applicant, link.token, documentTypes, businessFields, note))
     ? { message: `${message} They were emailed a link that works for ${LINK_DAYS} days.` }
     : { message, warning: "The email could not be sent. Use \"Send a new link\" to try again." };
 }
@@ -88,7 +100,7 @@ async function sendFreshLink(admin: AdminClient, applicationId: string): Promise
   if (error) failed(error, "Could not create a new link.");
   if (!renewed) throw new ServiceError("There is no open request for this application.", 409);
 
-  if (await emailLink(applicant, link.token, current.document_types, current.note)) return true;
+  if (await emailLink(applicant, link.token, current.document_types, current.business_fields, current.note)) return true;
   const { error: restoreError } = await admin.rpc("renew_change_link", {
     p_application_id: applicationId,
     p_token_hash: current.token_hash,
@@ -113,6 +125,7 @@ export type UpdateRequestView =
       note: string | null;
       expiresAt: string;
       documents: { key: DocumentKey; title: string; hint: string; maxBytes: number }[];
+      fields: { key: BusinessFieldKey; label: string; value: string; max: number }[];
     }
   | { state: "expired" }
   | { state: "invalid" };
@@ -129,8 +142,10 @@ async function lookUp(admin: AdminClient, token: string) {
 
 /** what the holder of a link may see: the business name and what to upload, nothing else */
 export async function openUpdateRequest(token: string): Promise<UpdateRequestView> {
-  const { request, applicant, state } = await lookUp(createAdminClient(), token);
+  const admin = createAdminClient();
+  const { request, applicant, state } = await lookUp(admin, token);
   if (state !== "open" || !request || !applicant) return { state: state === "expired" ? "expired" : "invalid" };
+  const current = request.business_fields.length ? await readBusinessValues(admin, request.application_id) : null;
   return {
     state: "open",
     businessName: applicant.businessName,
@@ -142,6 +157,12 @@ export async function openUpdateRequest(token: string): Promise<UpdateRequestVie
       title,
       hint,
       maxBytes: documentByteLimit(key),
+    })),
+    fields: BUSINESS_FIELDS.filter((field) => request.business_fields.includes(field.key)).map((field) => ({
+      key: field.key,
+      label: field.label,
+      max: field.max,
+      value: String(current?.[field.key] ?? ""),
     })),
   };
 }
@@ -156,10 +177,26 @@ export async function renewExpiredLink(token: string): Promise<void> {
   }
 }
 
-export async function submitUpdate(token: string, documents: Record<string, { path: string; name: string }>): Promise<void> {
+export async function submitUpdate(
+  token: string,
+  documents: Record<string, { path: string; name: string }>,
+  business: Partial<Record<BusinessFieldKey, string>>
+): Promise<void> {
   const admin = createAdminClient();
   const { request, state } = await lookUp(admin, token);
   if (state !== "open" || !request) throw new ServiceError("This link has expired or was already used.", 409);
+
+  const asked = request.business_fields;
+  const given = Object.keys(business);
+  if (given.length !== asked.length || !asked.every((key) => given.includes(key))) throw new ServiceError("Fill in every detail on the list.", 422);
+  const details: Record<string, string> = {};
+  for (const { key } of BUSINESS_FIELDS) {
+    if (!asked.includes(key)) continue;
+    const value = (business[key] ?? "").trim();
+    const problem = businessValueProblem(key, value);
+    if (problem) throw new ServiceError(`${businessFieldLabel(key)}: ${problem}`, 422);
+    details[key] = value;
+  }
 
   const wanted = requestedDocuments(request.document_types);
   const staged = await loadStagedDocuments(JSON.stringify(documents), wanted);
@@ -187,7 +224,7 @@ export async function submitUpdate(token: string, documents: Record<string, { pa
       });
     }
 
-    const { error } = await admin.rpc("submit_application_changes", { p_token_hash: request.token_hash, p_documents: rows });
+    const { error } = await admin.rpc("submit_application_changes", { p_token_hash: request.token_hash, p_documents: rows, p_business: details });
     if (error) failed(error, "Could not save your documents. Please try again.");
   } catch (error) {
     if (added.length) await bucket.remove(added);

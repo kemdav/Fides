@@ -570,6 +570,13 @@
     line-height: 1.125rem;
     color: var(--color-muted);
   }
+  /* a cell marked data-actions holds its buttons without a heading beside them */
+  .stack-table tbody td[data-actions][data-label]:not([data-label=""]):not(:first-child) {
+    display: block;
+  }
+  .stack-table tbody td[data-actions][data-label]:not([data-label=""]):not(:first-child)::before {
+    content: none;
+  }
   .stack-table tbody a {
     display: inline-flex;
     min-height: 2.75rem;

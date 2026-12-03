@@ -51,9 +51,9 @@ export function TenantDetailScreen({ tenant, plans, now }: { tenant: TenantDetai
         eyebrow={tenant.reference}
         title={tenant.name}
         description={`${tenant.businessType} · approved ${formatDay(tenant.approvedAt)}`}
+        badge={<StatusPill tone={tenant.access === "active" ? "success" : "danger"}>{tenant.access === "active" ? "Active" : "Suspended"}</StatusPill>}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <StatusPill tone={tenant.access === "active" ? "success" : "danger"}>{tenant.access === "active" ? "Active" : "Suspended"}</StatusPill>
             <Button size="form" variant="secondary" onClick={() => actions.openPlan(tenant)}>
               Change plan
             </Button>
