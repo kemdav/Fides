@@ -5,6 +5,17 @@ import { currentPlanCode, defaultPlanCode, FALLBACK_TIERS, limitLines, toPublicP
 const plans = FALLBACK_TIERS.map(toPublicPlan);
 
 describe("public plan catalog", () => {
+  it("defines the three canonical tiers with PHP pricing", () => {
+    assert.deepEqual(
+      plans.map(({ code, name, price }) => ({ code, name, price })),
+      [
+        { code: "basic", name: "Basic", price: 499 },
+        { code: "business", name: "Business", price: 1499 },
+        { code: "enterprise", name: "Enterprise", price: 2999 },
+      ]
+    );
+  });
+
   it("words the enforced limits, with unlimited for an empty one", () => {
     assert.deepEqual(limitLines({ staff: 15, appointments: 1000, branches: 1 }), ["Up to 15 staff accounts", "Up to 1,000 bookings a month", "1 location"]);
     assert.deepEqual(limitLines({ staff: null, appointments: null, branches: 5 }), ["Unlimited staff accounts", "Unlimited bookings", "5 locations"]);
