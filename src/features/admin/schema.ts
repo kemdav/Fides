@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { businessFieldKeys } from "../application-updates/fields.ts";
 
 // input for every admin operation. pure module: forms may import it too.
 
@@ -34,9 +35,12 @@ export const requestChangesInput = z.strictObject({
   applicationId: id,
   documents: z
     .array(z.string().regex(/^[a-z][a-z0-9_]{1,59}$/, "Choose a valid document."))
-    .min(1, "Select at least one document.")
     .max(20, "Select 20 documents or fewer."),
+  businessFields: z.array(z.enum(businessFieldKeys)).max(businessFieldKeys.length).default([]),
   note: z.string().trim().max(REASON_MAX, `Keep the message under ${REASON_MAX} characters.`),
+}).refine((input) => input.documents.length + input.businessFields.length > 0, {
+  path: ["documents"],
+  message: "Choose at least one document or business detail.",
 });
 
 const pageNumber = z.number().int().min(1).max(100000);
@@ -54,6 +58,7 @@ const tenantFilters = {
   query: z.string().max(80),
   status: z.enum(["all", "active", "suspended", "renewing"]),
   plan: z.string().max(40),
+  sort: z.enum(["newest", "oldest", "name", "billing"]).default("newest"),
 };
 
 export const tenantPageInput = z.strictObject({ ...tenantFilters, page: pageNumber });
@@ -62,7 +67,7 @@ export const tenantExportInput = z.strictObject(tenantFilters);
 
 const activityFilters = {
   query: z.string().max(80),
-  category: z.enum(["all", "verification", "account", "pricing"]),
+  category: z.enum(["all", "approvals", "rejections", "suspensions", "plans", "tiers", "billing", "security"]),
   range: z.enum(["all", "today", "yesterday", "week", "month"]),
 };
 
@@ -71,3 +76,34 @@ export const activityPageInput = z.strictObject({ ...activityFilters, page: page
 export const activityExportInput = z.strictObject(activityFilters);
 
 export const documentLinkInput = z.strictObject({ documentId: id, download: z.boolean() });
+
+const proofFilters = {
+  query: z.string().max(80),
+  status: z.enum(["pending_verification", "verified", "rejected", "all"]),
+};
+const invoiceFilters = {
+  query: z.string().max(80),
+  status: z.enum(["all", "unpaid", "overdue", "paid", "void"]),
+};
+
+export const proofPageInput = z.strictObject({ ...proofFilters, page: pageNumber });
+export const invoicePageInput = z.strictObject({ ...invoiceFilters, page: pageNumber });
+export const invoiceExportInput = z.strictObject(invoiceFilters);
+
+const supportStatus = z.enum(["new", "answered", "archived"]);
+export const supportPageInput = z.strictObject({ query: z.string().trim().max(80).default(""), status: z.enum(["new", "answered", "archived", "all"]).default("new"), page: pageNumber });
+export const supportStatusInput = z.strictObject({ id, status: supportStatus });
+
+export const verifyPaymentInput = z.strictObject({
+  submissionId: id,
+  /** centavos actually received */
+  amountCents: z.number().int().min(1, "Enter the amount received.").max(100_000_000, "That amount is too large."),
+});
+export const rejectPaymentInput = z.strictObject({ submissionId: id, reason });
+export const receiptLinkInput = z.strictObject({ submissionId: id, download: z.boolean() });
+export const voidInvoiceInput = z.strictObject({ invoiceId: id, reason });
+export const extendInvoiceInput = z.strictObject({
+  invoiceId: id,
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date."),
+  reason,
+});

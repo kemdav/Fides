@@ -38,11 +38,14 @@ export function MerchantSidebarNotifications({
   workspace,
   canViewPayments,
   onNavigate,
+  compact = false,
 }: {
   dashboardPath: string;
   workspace: string;
   canViewPayments: boolean;
   onNavigate: () => void;
+  /** a bell on its own for the phone header, instead of the sidebar row */
+  compact?: boolean;
 }): JSX.Element {
   const readStatus = useSyncExternalStore(subscribeToReadStatus, readSnapshot, () => null);
   const readIds = readStatus?.split(",") ?? [];
@@ -53,7 +56,7 @@ export function MerchantSidebarNotifications({
     : [];
 
   return (
-    <SidebarNotifications alerts={alerts} showCount={readStatus !== null}
+    <SidebarNotifications alerts={alerts} showCount={readStatus !== null} compact={compact}
       onMarkAll={() => markRead(alerts.filter((alert) => alert.unread).map((alert) => alert.id))}
       renderAlert={(alert, { body, className, close }) => (
         <Link href={dashboardDetailHref(dashboardPath, alert.kind, alert.recordId)} prefetch={false}

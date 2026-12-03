@@ -21,6 +21,28 @@ export type TierRow = {
 
 const BUILDS_ON = /^Everything in (.+)$/i;
 
+export type TierLimits = { staff: number | null; appointments: number | null; branches: number | null };
+
+const countText = (value: number | null, up: (n: string) => string, none: string) => (value === null ? none : up(value.toLocaleString("en-PH")));
+
+/** the limits the plan enforces, worded for the pricing page so the bullets cannot disagree with them */
+export function limitLines(limits: TierLimits): string[] {
+  return [
+    countText(limits.staff, (n) => `Up to ${n} staff accounts`, "Unlimited staff accounts"),
+    countText(limits.appointments, (n) => `Up to ${n} bookings a month`, "Unlimited bookings"),
+    limits.branches === null ? "Unlimited locations" : `${limits.branches.toLocaleString("en-PH")} ${limits.branches === 1 ? "location" : "locations"}`,
+  ];
+}
+
+/** the limit lines go right after an "Everything in X" line, or first when there is none */
+export function withLimits(row: TierRow, limits: TierLimits | undefined): TierRow {
+  if (!limits) return row;
+  const [first, ...rest] = row.features;
+  return first !== undefined && BUILDS_ON.test(first)
+    ? { ...row, features: [first, ...limitLines(limits), ...rest] }
+    : { ...row, features: [...limitLines(limits), ...row.features] };
+}
+
 /** A tier whose first feature is "Everything in X" shows that as a heading, not as a bullet. */
 export function toPublicPlan(row: TierRow): PublicPlan {
   const [first, ...rest] = row.features;

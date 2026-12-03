@@ -110,6 +110,8 @@ const serverEnvSchema = z
     MAIL_TRANSPORT: z.enum(["resend", "edge", "smtp"]).optional(),
     FIDES_EMAIL_FUNCTION_SECRET: z.string().min(16).optional(),
     PASSWORD_RESET_SECRET: z.string().min(16).optional(),
+    // lets a scheduler call /api/cron/mail to send queued billing email
+    CRON_SECRET: z.string().min(16).optional(),
     REDIS_URL: z.url({ protocol: /^rediss?$/ }).optional(),
     SMTP_HOST: z.string().min(1).optional(),
     SMTP_PORT: z.string().optional(),

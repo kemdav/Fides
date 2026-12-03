@@ -18,6 +18,7 @@ type SidebarContent = (close: () => void, mobile: boolean) => ReactNode;
 
 type SidebarProps = {
   mobileBrand: ReactNode;
+  mobileHeaderExtra?: ReactNode;
   brand: ReactNode;
   children: SidebarContent;
   footer: SidebarContent;
@@ -25,10 +26,10 @@ type SidebarProps = {
 
 function keepDesktopSidebarOpen(): void {}
 
-export function DashboardSidebar({ mobileBrand, brand, children, footer }: SidebarProps): JSX.Element {
+export function DashboardSidebar({ mobileBrand, mobileHeaderExtra, brand, children, footer }: SidebarProps): JSX.Element {
   return (
     <>
-      <MobileMenu brand={mobileBrand}>
+      <MobileMenu brand={mobileBrand} headerExtra={mobileHeaderExtra}>
         {(close) => (
           <>
             {children(close, true)}

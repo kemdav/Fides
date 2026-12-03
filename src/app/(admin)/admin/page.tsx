@@ -10,6 +10,7 @@ import { UserDistribution } from "@/components/admin/overview/user-distribution"
 import { PageContent, PageHeading } from "@/components/admin/primitives";
 import { loadReviewPage, loadReviewStats } from "@/features/verification/service";
 import { loadOverviewActivity } from "@/features/activity/service";
+import { countPaymentsToReview } from "@/features/billing/admin/service";
 import { loadTenantSummary } from "@/features/tenants/service";
 import { requireAdminPortal } from "@/lib/admin/access";
 import { buttonClasses } from "@/components/ui/button";
@@ -22,11 +23,12 @@ export const metadata: Metadata = {
 
 export default async function AdminPage() {
   await requireAdminPortal();
-  const [queue, stats, tenants, activity] = await Promise.all([
+  const [queue, stats, tenants, activity, paymentsToReview] = await Promise.all([
     loadReviewPage({ tab: "pending", query: "", sort: "oldest", page: 1 }),
     loadReviewStats(),
     loadTenantSummary(),
     loadOverviewActivity(),
+    countPaymentsToReview(),
   ]);
 
   return (
@@ -65,7 +67,7 @@ export default async function AdminPage() {
         <OverviewQueue initial={queue} />
         <div className="flex flex-col gap-5">
           <PhoneCollapse title="Recent decisions"><RecentDecisions events={activity.recent} now={activity.now} /></PhoneCollapse>
-          <AccountFollowUp data={tenants} />
+          <AccountFollowUp data={tenants} paymentsToReview={paymentsToReview} />
         </div>
       </div>
     </PageContent>

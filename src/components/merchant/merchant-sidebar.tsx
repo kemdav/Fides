@@ -153,16 +153,22 @@ export function MerchantSidebar({
   return (
     <DashboardSidebar
       mobileBrand={<p className={dashboardMobileBrandClasses}>{businessName}</p>}
+      mobileHeaderExtra={
+        <div className="ml-auto shrink-0">
+          <MerchantSidebarNotifications dashboardPath={dashboardPath} workspace={workspace}
+            canViewPayments={canManageBookings(role)} onNavigate={() => undefined} compact />
+        </div>
+      }
       brand={<h1 className={cn(merchantNameTypography, "text-burnt")}>{businessName}</h1>}
-      footer={(close) => (
+      footer={(close, mobile) => (
         <DashboardSidebarFooter
           variant="merchant"
           onNavigate={close}
           profile={{ href: accountPath, active: accountActive, name: displayName, subtitle: profileSubtitle }}
-          notifications={
+          notifications={mobile ? null : (
             <MerchantSidebarNotifications dashboardPath={dashboardPath} workspace={workspace}
               canViewPayments={canManageBookings(role)} onNavigate={close} />
-          }
+          )}
           logout={<MerchantSidebarLogout workspace={workspace} />}
         />
       )}>

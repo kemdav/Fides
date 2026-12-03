@@ -34,12 +34,13 @@ export type SidebarAlert = {
 type SidebarNotificationsProps<Alert extends SidebarAlert> = {
   alerts: readonly Alert[];
   showCount?: boolean;
+  compact?: boolean;
   onMarkAll: () => void;
   renderAlert: (alert: Alert, options: { className: string; body: ReactNode; close: () => void }) => ReactNode;
 };
 
 export function SidebarNotifications<Alert extends SidebarAlert>({
-  alerts, showCount = true, onMarkAll, renderAlert,
+  alerts, showCount = true, compact = false, onMarkAll, renderAlert,
 }: SidebarNotificationsProps<Alert>): JSX.Element {
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -48,6 +49,7 @@ export function SidebarNotifications<Alert extends SidebarAlert>({
   const [modalOpen, setModalOpen] = useState(false);
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
   const unread = alerts.filter((alert) => alert.unread);
+  const showUnreadCount = showCount && unread.length > 0;
   const visibleAlerts = filter === "Unread" ? unread : alerts;
 
   useLayoutEffect(() => {
@@ -107,16 +109,24 @@ export function SidebarNotifications<Alert extends SidebarAlert>({
   return (
     <>
       <Button ref={triggerRef} variant="ghost" popoverTarget={id} aria-haspopup="dialog" aria-expanded={popoverOpen || modalOpen}
-        className="w-full justify-start gap-3 rounded-[9px] px-3 text-sm font-semibold text-body aria-expanded:bg-mist aria-expanded:text-ink"
+        aria-label={compact ? (showUnreadCount ? `Notifications, ${unread.length} unread` : "Notifications") : undefined}
+        className={compact
+          ? "relative size-11 shrink-0 rounded-lg p-0! text-burnt aria-expanded:bg-mist"
+          : "w-full justify-start gap-3 rounded-[9px] px-3 text-sm font-semibold text-body aria-expanded:bg-mist aria-expanded:text-ink"}
         onClick={(event) => {
           if (!window.matchMedia(desktopQuery).matches) {
             event.preventDefault();
             setModalOpen(true);
           }
         }}>
-        <Icon name="bell" className="size-5" />
-        <span>Notifications</span>
-        {showCount && unread.length > 0 && (
+        <Icon name="bell" weight={compact ? "fill" : "regular"} className="size-5" />
+        {!compact && <span>Notifications</span>}
+        {compact && showUnreadCount && (
+          <span aria-hidden="true" className="absolute right-1.5 top-1.5 grid min-w-4 place-items-center rounded-full bg-burnt px-1 text-xs font-semibold leading-4 text-on-burnt">
+            {unread.length}
+          </span>
+        )}
+        {!compact && showUnreadCount && (
           <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-blush px-1.5 py-0.5 text-xs font-semibold text-ink">
             {unread.length}<span className="sr-only"> unread</span>
           </span>

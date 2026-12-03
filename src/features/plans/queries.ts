@@ -1,11 +1,7 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { AdminClient } from "@/lib/supabase/admin";
 import type { PlanInput } from "./schema";
-
-// the generated types lack the newer functions, so those calls use an untyped client and parse the result
-const untyped = (admin: AdminClient): SupabaseClient => admin;
 
 const RUNNING = ["trialing", "active", "past_due"] as const;
 const BATCH = 100;
@@ -36,7 +32,7 @@ export async function callSavePlan(
   newCode: string | null,
   actor: { id: string; displayName: string }
 ) {
-  return untyped(admin).rpc("save_plan", {
+  return admin.rpc("save_plan", {
     p_code: input.code ?? null,
     p_new_code: newCode,
     p_name: input.name,
@@ -57,7 +53,7 @@ export async function callSavePlan(
 export const savedPlan = z.object({ code: z.string(), old_price_cents: z.number().nullable() });
 
 export async function callSetPlanActive(admin: AdminClient, code: string, active: boolean, actor: { id: string; displayName: string }) {
-  return untyped(admin).rpc("set_plan_active", { p_code: code, p_active: active, p_actor_id: actor.id, p_actor_name: actor.displayName });
+  return admin.rpc("set_plan_active", { p_code: code, p_active: active, p_actor_id: actor.id, p_actor_name: actor.displayName });
 }
 
 /** who pays for a plan now and will be billed again, with what the notice needs */
