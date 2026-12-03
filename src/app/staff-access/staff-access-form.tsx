@@ -4,15 +4,17 @@ import { useState, type ReactElement } from "react";
 import { accessStaffWorkspaceAction } from "@/app/actions/staff-invitations";
 import { Icon } from "@/components/admin/icon";
 import { AuthCard, AuthPasswordField, AuthSubmit } from "@/components/auth/auth-ui";
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { staffPasswordRequirements, staffPasswordSchema } from "@/lib/merchant/staff-password";
 import { cn } from "@/lib/utils";
 
-export function StaffAccessForm({ token, invitedEmail, staffName, roleLabel, expiration }: {
+export function StaffAccessForm({ token, invitedEmail, staffName, roleLabel, expiration, businessLogoUrl }: {
   token: string;
   invitedEmail: string;
   staffName: string;
   roleLabel: string;
   expiration: string;
+  businessLogoUrl: string | null;
 }): ReactElement {
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -21,7 +23,7 @@ export function StaffAccessForm({ token, invitedEmail, staffName, roleLabel, exp
   const showPasswordRequirements = password.length > 0;
   const metPasswordRequirements = staffPasswordRequirements.filter(({ passes }) => passes(password)).length;
   const passwordsDoNotMatch = confirmation.length > 0 && password !== confirmation;
-  const feedback = passwordsDoNotMatch ? "These passwords don’t match. Check your confirmation." : error;
+  const feedback = passwordsDoNotMatch ? "Passwords don’t match. Please try again." : error;
 
   async function submit(form: FormData): Promise<void> {
     if (busy) return;
@@ -44,7 +46,7 @@ export function StaffAccessForm({ token, invitedEmail, staffName, roleLabel, exp
   }
 
   return (
-    <AuthCard plain className="max-w-md gap-6" headerClassName="items-center gap-2 text-center"
+    <AuthCard plain className="max-w-md gap-3" headerClassName="items-center gap-2 text-center"
       title="Create your staff account" description="Choose a password to join your workspace.">
       <dl className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl border border-line bg-mist p-4 text-sm sm:p-5">
         <div className="min-w-0">
@@ -65,10 +67,10 @@ export function StaffAccessForm({ token, invitedEmail, staffName, roleLabel, exp
         </div>
       </dl>
 
-      <form action={submit} className="flex flex-col gap-6" aria-busy={busy}>
+      <form action={submit} className="flex flex-col gap-3" aria-busy={busy}>
         <input type="hidden" name="invite" value={token} />
         <input type="hidden" name="intent" value="create" />
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           <AuthPasswordField id="staff-password" name="password" label="Create password"
             autoComplete="new-password" placeholder="Enter your password" value={password}
             onChange={(event) => {
@@ -111,25 +113,20 @@ export function StaffAccessForm({ token, invitedEmail, staffName, roleLabel, exp
           aria-invalid={passwordsDoNotMatch}
           aria-describedby={feedback ? "staff-password-feedback" : undefined}
           minLength={8} required disabled={busy} />
-        <div
-          id="staff-password-feedback"
-          role={feedback ? "alert" : undefined}
-          aria-live="polite"
-          aria-hidden={!feedback}
-          className={cn(
-            "-my-6 flex min-h-6 items-center gap-1.5 rounded-md px-2 text-xs leading-4",
-            feedback ? "bg-danger-bg text-danger-text" : "invisible"
-          )}
-        >
-          {feedback && (
-            <>
-              <Icon name="alert" className="size-3.5 shrink-0" />
-              <span>{feedback}</span>
-            </>
-          )}
-        </div>
-        <AuthSubmit loading={busy} loadingLabel="Creating account">Create account and accept</AuthSubmit>
+        {feedback && (
+          <div
+            id="staff-password-feedback"
+            role="alert"
+            aria-live="polite"
+            className="flex items-center gap-2 rounded-lg border border-danger/20 bg-danger-bg p-3 text-sm leading-5 text-danger-text"
+          >
+            <Icon name="alert" className="size-4 shrink-0" />
+            <span className="font-medium">{feedback}</span>
+          </div>
+        )}
+        <AuthSubmit disabled={busy}>Create account and accept</AuthSubmit>
       </form>
+      {busy && <MascotLoadingDialog label="Creating your staff account…" businessLogoUrl={businessLogoUrl} />}
     </AuthCard>
   );
 }

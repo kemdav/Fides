@@ -82,7 +82,7 @@ export default async function StaffAccessPage({ searchParams }: {
       <CustomerAuthShell businessName={tenant.name} homeHref={`/${tenant.slug}`}>
         <StaffAccessForm key={token} token={token} invitedEmail={invitation.email}
           staffName={invitation.full_name} roleLabel={staffRoleLabels[workspaceRole(invitation.role) ?? "staff"]}
-          expiration={expiration} />
+          expiration={expiration} businessLogoUrl={tenant.logo_url} />
       </CustomerAuthShell>
     </div>
   );
