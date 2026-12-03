@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DatePicker } from "@/components/ui/date-picker";
+import { hasSelectionChanged, useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { inputClasses } from "@/components/ui/input";
 import type { ApprovedLeave, ManagementMutation, ScheduleView, ShiftRange } from "@/features/availability";
 import { WEEKLY_SHIFT_WEEKS } from "@/features/availability/schema";
@@ -65,11 +66,17 @@ function WeeklyFields({ member, staff, monday, mutationError, onClose, onMutate,
   onPatternChange: (value: string) => void;
 }): React.JSX.Element {
   const occupied = new Set(patterns.flatMap(({ days }) => days));
-  const [days, setDays] = useState(pattern?.days ?? defaultDays.filter((day) => !occupied.has(day)));
-  const [range, setRange] = useState(pattern?.range ?? { start: "09:00", end: "18:00" });
-  const [breaks, setBreaks] = useState(pattern?.breaks.length ? pattern.breaks : [emptyBreak]);
+  const initialDays = pattern?.days ?? defaultDays.filter((day) => !occupied.has(day));
+  const initialRange = pattern?.range ?? { start: "09:00", end: "18:00" };
+  const initialBreaks = pattern?.breaks ?? [];
+  const [days, setDays] = useState(initialDays);
+  const [range, setRange] = useState(initialRange);
+  const [breaks, setBreaks] = useState(initialBreaks.length ? initialBreaks : [emptyBreak]);
   const [repeat, setRepeat] = useState(true);
   const [error, setError] = useState("");
+  const dirty = hasSelectionChanged(days, initialDays) || range.start !== initialRange.start || range.end !== initialRange.end ||
+    JSON.stringify(breaks.filter(({ start, end }) => start || end)) !== JSON.stringify(initialBreaks) || !repeat;
+  const { requestClose, confirmation } = useDiscardChanges(dirty, onClose);
   const patternOptions = patterns.map(({ days: patternDays, range: hours }, index) => ({
     value: String(index),
     label: `${weekdays.filter((_, day) => patternDays.includes(String(day))).map(({ value }) => value).join(", ")} · ${hours.start}–${hours.end}`,
@@ -77,7 +84,8 @@ function WeeklyFields({ member, staff, monday, mutationError, onClose, onMutate,
   if (occupied.size < dayOptions.length) patternOptions.push({ value: "new", label: "Add working days" });
 
   return (
-    <AvailabilityDialog title="Edit recurring shift" description={`${member.name} · Weekly working hours`} onClose={onClose}
+    <>
+    <AvailabilityDialog title="Edit recurring shift" description={`${member.name} · Weekly working hours`} onClose={requestClose}
       onSubmit={(event) => {
         event.preventDefault();
         if (!days.length && !pattern) return setError("Select at least one working day.");
@@ -89,7 +97,7 @@ function WeeklyFields({ member, staff, monday, mutationError, onClose, onMutate,
           original: pattern ? { range: pattern.range, days: pattern.days.map(Number) } : undefined,
         });
       }}
-      footer={<DialogButtons onCancel={onClose} submit="Save shift" />}>
+      footer={<DialogButtons onCancel={requestClose} submit="Save shift" />}>
       <FormError message={error || mutationError} />
       <ShiftPatternFields staff={staff.map(({ id, name }) => ({ value: id, label: name }))} staffId={staffId} onStaffChange={onStaffChange}
         patterns={patternOptions} patternId={patternIndex} onPatternChange={onPatternChange}
@@ -113,6 +121,8 @@ function WeeklyFields({ member, staff, monday, mutationError, onClose, onMutate,
       <Checkbox label={`Repeat every week for ${WEEKLY_SHIFT_WEEKS} weeks`} checked={repeat} onChange={setRepeat} />
       <p className="text-xs leading-5 text-muted">Unchecking a day removes that shift pattern for the period you save.</p>
     </AvailabilityDialog>
+    {confirmation}
+    </>
   );
 }
 
@@ -122,15 +132,20 @@ export function StaffTimeOffEditor({ member, monday, leave, mutationError, onClo
 }): React.JSX.Element {
   const [startDate, setStartDate] = useState(leave?.startDate ?? monday);
   const [endDate, setEndDate] = useState(leave?.endDate ?? monday);
+  const [reason, setReason] = useState(leave?.reason ?? "");
+  const { requestClose, confirmation } = useDiscardChanges(
+    startDate !== (leave?.startDate ?? monday) || endDate !== (leave?.endDate ?? monday) || reason !== (leave?.reason ?? ""),
+    onClose,
+  );
   return (
-    <AvailabilityDialog title={leave ? "Edit approved leave" : "Add time off"} description={`Full-day approved leave for ${member.name}.`} onClose={onClose}
+    <>
+    <AvailabilityDialog title={leave ? "Edit approved leave" : "Add time off"} description={`Full-day approved leave for ${member.name}.`} onClose={requestClose}
       onSubmit={(event) => {
         event.preventDefault();
-        const reason = String(new FormData(event.currentTarget).get("reason") ?? "");
         const fields = { staffId: member.id, startDate, endDate, reason };
         onMutate(leave ? { operation: "editTimeOff", id: leave.id, ...fields } : { operation: "addTimeOff", ...fields });
       }}
-      footer={<DialogButtons onCancel={onClose} submit="Save time off" />}>
+      footer={<DialogButtons onCancel={requestClose} submit="Save time off" />}>
       <FormError message={mutationError} />
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
@@ -147,8 +162,10 @@ export function StaffTimeOffEditor({ member, monday, leave, mutationError, onClo
       </div>
       <label className="block">
         <span className={labelClass}>Reason (optional)</span>
-        <textarea className={inputClasses(false, true)} name="reason" defaultValue={leave?.reason} maxLength={200} rows={2} />
+        <textarea className={inputClasses(false, true)} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={200} rows={2} />
       </label>
     </AvailabilityDialog>
+    {confirmation}
+    </>
   );
 }

@@ -8,6 +8,7 @@ import { requestStaffEmailChangeAction } from "@/app/actions/staff-email-change"
 import { TextField } from "@/components/admin/fields";
 import { Icon } from "@/components/admin/icon";
 import { Modal } from "@/components/ui/modal";
+import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { StaffSuccessDialog } from "./staff-confirmation-dialog";
 
 function StaffEditDialog({ title, children, onClose, busy = false }: {
@@ -61,6 +62,7 @@ export function StaffEmailChangeDialog({ name, tenantId, staffId, currentEmail, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const { requestClose, confirmation } = useDiscardChanges(Boolean(email.trim()), onClose, busy);
 
   async function send() {
     setBusy(true);
@@ -83,7 +85,8 @@ export function StaffEmailChangeDialog({ name, tenantId, staffId, currentEmail, 
   }
 
   return (
-    <StaffEditDialog title="Request email change" onClose={onClose} busy={busy}>
+    <>
+    <StaffEditDialog title="Request email change" onClose={requestClose} busy={busy}>
       <form className="space-y-4" onSubmit={(event) => {
         event.preventDefault();
         if (currentEmail && !busy) void send();
@@ -109,12 +112,14 @@ export function StaffEmailChangeDialog({ name, tenantId, staffId, currentEmail, 
         )}
         {error && <p role="alert" className="text-xs text-danger">{error}</p>}
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" size="xs" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant="secondary" size="xs" onClick={requestClose} disabled={busy}>Cancel</Button>
           <Button variant="brand" size="xs" type="submit" disabled={busy || !currentEmail || !email.trim()}>
             Send verification email
           </Button>
         </div>
       </form>
     </StaffEditDialog>
+    {confirmation}
+    </>
   );
 }

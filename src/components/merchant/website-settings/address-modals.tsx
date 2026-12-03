@@ -4,6 +4,7 @@ import * as React from "react";
 import { subdomainSchema } from "@/lib/validations/website-settings";
 import { updateTenantSubdomainAction } from "@/app/actions/website-settings";
 import { Modal } from "@/components/ui/modal";
+import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { Icon } from "@/components/admin/icon";
 import { buttonClasses } from "@/components/ui/button";
 
@@ -43,6 +44,7 @@ function ChangeAddressDialogContent({
   const [subdomain, setSubdomain] = React.useState(currentSubdomain);
   const [error, setError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const { requestClose, confirmation } = useDiscardChanges(subdomain.trim() !== currentSubdomain, onClose, isSubmitting);
 
   const handleConfirm = async () => {
     const cleaned = subdomain.trim().toLowerCase();
@@ -77,7 +79,8 @@ function ChangeAddressDialogContent({
   };
 
   return (
-    <Modal open onClose={onClose} labelledBy="change-address-title" unstyled className="w-[calc(100%-1rem)] max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-hairline overflow-visible text-ink">
+    <>
+    <Modal open onClose={requestClose} labelledBy="change-address-title" unstyled className="w-[calc(100%-1rem)] max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-hairline overflow-visible text-ink">
         {/* Centered Yellow Warning Icon */}
         <div className="w-10 h-10 rounded-full bg-warn-bg text-warn-fg flex items-center justify-center mx-auto mb-3">
           <Icon name="alert" className="w-6 h-6" />
@@ -133,7 +136,7 @@ function ChangeAddressDialogContent({
         <div className="mt-6 flex items-center justify-center gap-3">
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             className={buttonClasses({ variant: "outline", size: "xs" })}
           >
             Close
@@ -148,6 +151,8 @@ function ChangeAddressDialogContent({
           </button>
         </div>
       </Modal>
+    {confirmation}
+    </>
   );
 }
 

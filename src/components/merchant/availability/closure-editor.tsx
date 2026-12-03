@@ -4,9 +4,15 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { inputClasses } from "@/components/ui/input";
 import { defaultShift } from "./availability-data";
 import type { BusinessClosure, ManagementMutation } from "@/features/availability";
+import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { AvailabilityConfirmation, AvailabilityDialog, DialogButtons, FormError, labelClass } from "./availability-ui";
 import { TimeField } from "./time-field";
 import { Checkbox } from "@/components/ui/checkbox";
+
+const emptyClosure: BusinessClosure = {
+  id: "",
+  allDay: true, startDate: "", endDate: "", startTime: defaultShift.start, endTime: defaultShift.end, reason: "",
+};
 
 export function ClosureEditor({ block, mutationError, onClose, onMutate }: {
   block?: BusinessClosure;
@@ -14,12 +20,19 @@ export function ClosureEditor({ block, mutationError, onClose, onMutate }: {
   onClose: () => void;
   onMutate: (input: ManagementMutation) => void;
 }): React.JSX.Element {
-  const [draft, setDraft] = useState<BusinessClosure>(() => block ?? ({
-    id: "",
-    allDay: true, startDate: "", endDate: "", startTime: defaultShift.start, endTime: defaultShift.end, reason: "",
-  }));
+  const original = block ?? emptyClosure;
+  const [draft, setDraft] = useState(original);
   const [error, setError] = useState("");
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<"discard" | "remove" | null>(null);
+
+  function requestClose() {
+    const changed = draft.startDate !== original.startDate || draft.endDate !== original.endDate ||
+      draft.allDay !== original.allDay || draft.reason.trim() !== original.reason.trim() ||
+      (!draft.allDay && (draft.startTime !== original.startTime || draft.endTime !== original.endTime));
+    if (changed) setConfirm("discard");
+    else onClose();
+  }
+
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft.startDate || !draft.endDate) return setError("Select a start date and an end date.");
@@ -31,29 +44,33 @@ export function ClosureEditor({ block, mutationError, onClose, onMutate }: {
     onMutate({ ...draft, operation: "saveClosure", id: block?.id });
   }
 
-  if (block && confirm) {
+  if (confirm === "discard") {
+    return <DiscardChangesDialog onKeepEditing={() => setConfirm(null)} onDiscard={onClose} />;
+  }
+
+  if (block && confirm === "remove") {
     return <AvailabilityConfirmation title="Remove this closure?"
       description="The blocked time will become available again, subject to staff and resource availability."
-      error={mutationError} onClose={() => setConfirm(false)}
+      error={mutationError} onClose={() => setConfirm(null)}
       action={{ label: "Remove closure", onSelect: () => onMutate({ operation: "removeClosure", id: block.id }) }} />;
   }
 
   return (
     <AvailabilityDialog title={block ? "Edit business closure" : "Add business closure"}
-      description="Block bookings for the whole business during these dates." onClose={onClose} onSubmit={save}
-      footer={<DialogButtons onCancel={onClose} submit={block ? "Save changes" : "Save closure"}
-        destructive={block ? { label: "Remove closure", onSelect: () => setConfirm(true) } : undefined} />}>
+      description="Block bookings for the whole business during these dates." onClose={requestClose} onSubmit={save}
+      footer={<DialogButtons onCancel={requestClose} submit={block ? "Save changes" : "Save closure"}
+        destructive={block ? { label: "Remove closure", onSelect: () => setConfirm("remove") } : undefined} />}>
       <FormError message={error || mutationError} />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="min-w-0">
           <label className={labelClass} htmlFor="availability-block-start">Start date</label>
-          <DatePicker id="availability-block-start" ariaLabel="Start date" value={draft.startDate} onChange={(startDate) => setDraft({
+          <DatePicker id="availability-block-start" ariaLabel="Start date" dateFormat="long" value={draft.startDate} onChange={(startDate) => setDraft({
             ...draft, startDate, endDate: draft.endDate >= startDate ? draft.endDate : startDate,
           })} />
         </div>
         <div className="min-w-0">
           <label className={labelClass} htmlFor="availability-block-end">End date</label>
-          <DatePicker id="availability-block-end" ariaLabel="End date" value={draft.endDate} min={draft.startDate || undefined}
+          <DatePicker id="availability-block-end" ariaLabel="End date" dateFormat="long" value={draft.endDate} min={draft.startDate || undefined}
             onChange={(endDate) => setDraft({ ...draft, endDate })} />
         </div>
       </div>

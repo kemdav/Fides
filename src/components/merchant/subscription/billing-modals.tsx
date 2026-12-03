@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { DatePicker } from "@/components/ui";
 import {
   SUPPLIER_BILLING_INFO,
@@ -72,6 +73,7 @@ export function BillingDetailsModal({
     postalCode !== profile.postalCode ||
     tin !== profile.tin ||
     branchCode !== profile.branchCode;
+  const { requestClose, confirmation } = useDiscardChanges(isDirty, onClose, submitting);
 
   const isValid =
     billingName.trim().length >= 2 &&
@@ -98,9 +100,10 @@ export function BillingDetailsModal({
   };
 
   return (
+    <>
     <ModalShell
       open={open}
-      onClose={onClose}
+      onClose={requestClose}
       title="Billing details"
       subtitle="Invoice contact can differ from the owner's login account."
       maxWidthClass="max-w-[600px]"
@@ -108,7 +111,7 @@ export function BillingDetailsModal({
         <>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             disabled={submitting}
             className={buttonClasses({ variant: "outline", size: "dialog", className: "min-w-[110px]" })}
           >
@@ -266,6 +269,8 @@ export function BillingDetailsModal({
         </div>
       </div>
     </ModalShell>
+    {open && confirmation}
+    </>
   );
 }
 
@@ -296,11 +301,15 @@ export function InvoiceDeliveryPreferencesModal({
   const [ccEmail, setCcEmail] = React.useState(initialCcEmail);
   const [remindersEnabled, setRemindersEnabled] =
     React.useState(initialReminders);
+  const { requestClose, confirmation } = useDiscardChanges(
+    ccEmail !== initialCcEmail || remindersEnabled !== initialReminders, onClose, submitting,
+  );
 
   return (
+    <>
     <ModalShell
       open={open}
-      onClose={onClose}
+      onClose={requestClose}
       title="Invoice delivery preferences"
       maxWidthClass="max-w-[580px]"
       footer={
@@ -360,6 +369,8 @@ export function InvoiceDeliveryPreferencesModal({
         </div>
       </div>
     </ModalShell>
+    {open && confirmation}
+    </>
   );
 }
 

@@ -5,6 +5,7 @@ import { inputClasses } from "@/components/ui/input";
 import { SelectField } from "@/components/ui/select-field";
 import { resourceTypes } from "./availability-data";
 import type { ManagementMutation, SharedResource as Resource } from "@/features/availability";
+import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { AvailabilityConfirmation, AvailabilityDialog, DialogButtons, FormError, labelClass } from "./availability-ui";
 
 export function ResourceEditor({ resource, services, mutationError, onClose, onMutate }: {
@@ -19,7 +20,16 @@ export function ResourceEditor({ resource, services, mutationError, onClose, onM
   const [capacity, setCapacity] = useState(String(resource?.capacity ?? 1));
   const [serviceIds, setServiceIds] = useState(resource?.serviceIds ?? []);
   const [error, setError] = useState("");
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<"discard" | "archive" | null>(null);
+
+  function requestClose() {
+    const originalServices = resource?.serviceIds ?? [];
+    const changed = name.trim() !== (resource?.name ?? "").trim() ||
+      type !== (resource?.type ?? "chair") || Number(capacity) !== (resource?.capacity ?? 1) ||
+      serviceIds.length !== originalServices.length || serviceIds.some((id) => !originalServices.includes(id));
+    if (changed) setConfirm("discard");
+    else onClose();
+  }
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,18 +42,22 @@ export function ResourceEditor({ resource, services, mutationError, onClose, onM
     onMutate({ operation: "saveResource", id: resource?.id, name: trimmedName, type, capacity: count, serviceIds });
   }
 
-  if (resource && confirm) {
+  if (confirm === "discard") {
+    return <DiscardChangesDialog onKeepEditing={() => setConfirm(null)} onDiscard={onClose} />;
+  }
+
+  if (resource && confirm === "archive") {
     return <AvailabilityConfirmation title="Archive resource?" warning
       description="New bookings can no longer be assigned to this pool. Existing bookings are retained."
-      error={mutationError} onClose={() => setConfirm(false)}
+      error={mutationError} onClose={() => setConfirm(null)}
       action={{ label: "Archive resource", onSelect: () => onMutate({ operation: "archiveResource", id: resource.id }) }} />;
   }
 
   return (
     <AvailabilityDialog title={resource ? "Edit shared resource" : "Add shared resource"}
-      description="Link a room, chair, or piece of equipment to eligible services." onClose={onClose} onSubmit={save}
-      footer={<DialogButtons onCancel={onClose} submit="Save resource"
-        destructive={resource ? { label: "Archive resource", onSelect: () => setConfirm(true) } : undefined} />}>
+      description="Link a room, chair, or piece of equipment to eligible services." onClose={requestClose} onSubmit={save}
+      footer={<DialogButtons onCancel={requestClose} submit="Save resource"
+        destructive={resource ? { label: "Archive resource", onSelect: () => setConfirm("archive") } : undefined} />}>
       <FormError message={error || mutationError} />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="min-w-0">

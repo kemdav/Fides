@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Icon } from "@/components/admin/icon";
+import { hasSelectionChanged, useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { AvailabilityDialog, DialogButtons, FormError } from "./availability-ui";
 import { closingDay, defaultShift, weekdays } from "./availability-data";
 import type { Shift, StaffSchedule, Weekday } from "./availability-data";
@@ -49,6 +50,13 @@ function ShiftFields({ member, staff, onChangeStaff, onSave, onClose }: {
   const [shift, setShift] = useState(first?.shift ?? defaultShift);
   const [error, setError] = useState("");
   const pattern = patterns[Number(patternId)];
+  const initial = pattern?.shift ?? defaultShift;
+  const { requestClose, confirmation } = useDiscardChanges(
+    hasSelectionChanged(days, pattern?.days ?? []) ||
+    shift.start !== initial.start || shift.end !== initial.end ||
+    shift.breakStart !== initial.breakStart || shift.breakEnd !== initial.breakEnd,
+    onClose,
+  );
   const options = patterns.map(({ days: patternDays }, index) => ({ value: String(index), label: patternDays.join(", ") }));
   if (openDays.some(({ value }) => !member.shifts[value])) options.push({ value: "new", label: "Add working days" });
 
@@ -67,8 +75,9 @@ function ShiftFields({ member, staff, onChangeStaff, onSave, onClose }: {
   }
 
   return (
-    <AvailabilityDialog title="Edit recurring shift" description={`${member.name} · Weekly working hours`} onClose={onClose}
-      onSubmit={save} footer={<DialogButtons onCancel={onClose} submit="Save shift" />}>
+    <>
+    <AvailabilityDialog title="Edit recurring shift" description={`${member.name} · Weekly working hours`} onClose={requestClose}
+      onSubmit={save} footer={<DialogButtons onCancel={requestClose} submit="Save shift" />}>
       <FormError message={error} />
       <ShiftPatternFields staff={staff.map(({ id, name }) => ({ value: id, label: name }))} staffId={member.id} onStaffChange={onChangeStaff}
         patterns={options} patternId={patternId} onPatternChange={(next) => {
@@ -94,5 +103,7 @@ function ShiftFields({ member, staff, onChangeStaff, onSave, onClose }: {
         <span>Repeats every week. Select No break in both break fields for a continuous shift. Use Add time off for dated leave.</span>
       </p>
     </AvailabilityDialog>
+    {confirmation}
+    </>
   );
 }

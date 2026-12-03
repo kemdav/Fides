@@ -10,6 +10,7 @@ import { Icon } from "@/components/admin/icon";
 import { DatePicker, inputClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { Modal } from "@/components/ui/modal";
+import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { buttonClasses } from "@/components/ui/button";
 
@@ -763,20 +764,13 @@ export function EditCustomerModal({
         </form>
       </ModalShell>
 
-      <ConfirmActionModal
-        isOpen={showDiscardConfirm}
-        tone="danger"
-        title="Discard unsaved changes?"
-        description="Your unsaved customer edits will be lost. This cannot be undone. The last saved details will remain in effect."
-        cancelLabel="Keep editing"
-        confirmLabel="Discard changes"
-        confirmTone="danger"
-        onCancel={() => setShowDiscardConfirm(false)}
-        onConfirm={() => {
+      {showDiscardConfirm && <DiscardChangesDialog
+        onKeepEditing={() => setShowDiscardConfirm(false)}
+        onDiscard={() => {
           setShowDiscardConfirm(false);
           onClose();
         }}
-      />
+      />}
     </>
   );
 }

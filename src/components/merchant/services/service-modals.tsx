@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { hasSelectionChanged, useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import * as React from "react";
 import { useSyncOnChange } from "@/lib/use-sync-on-change";
 import { CheckboxDropdown } from "@/components/admin/checkbox-dropdown";
@@ -29,6 +30,7 @@ function CatalogFormDialog({
   submitLabel,
   error,
   isLoading,
+  dirty,
   onClose,
   onSubmit,
   onDelete,
@@ -39,6 +41,7 @@ function CatalogFormDialog({
   submitLabel: string;
   error: string | null;
   isLoading: boolean;
+  dirty: boolean;
   onClose: () => void;
   onSubmit: React.FormEventHandler<HTMLFormElement>;
   onDelete?: () => void;
@@ -46,11 +49,13 @@ function CatalogFormDialog({
 }) {
   const titleId = React.useId();
   const descriptionId = React.useId();
+  const { requestClose, confirmation } = useDiscardChanges(dirty, onClose, isLoading);
 
   return (
+    <>
     <Modal
       open
-      onClose={onClose}
+      onClose={requestClose}
       unstyled
       labelledBy={titleId}
       className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-[14px] border border-line bg-white text-ink shadow-2xl"
@@ -60,7 +65,7 @@ function CatalogFormDialog({
             <h2 id={titleId} className="font-display text-[26px] leading-[34px] text-ink">{title}</h2>
             <p id={descriptionId} className="mt-1 text-sm text-muted">{description}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex size-8 shrink-0 items-center justify-center rounded-lg text-glyph transition-colors hover:bg-mist hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
+          <button type="button" onClick={requestClose} disabled={isLoading} aria-label="Close" className="flex size-8 shrink-0 items-center justify-center rounded-lg text-glyph transition-colors hover:bg-mist hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
             <Icon name="close" className="size-5" />
           </button>
         </header>
@@ -76,7 +81,7 @@ function CatalogFormDialog({
                 Delete
               </Button>
             )}
-            <Button variant="secondary" size="form" disabled={isLoading} onClick={onClose}>
+            <Button variant="secondary" size="form" disabled={isLoading} onClick={requestClose}>
               Cancel
             </Button>
             <Button variant="brand" size="form" type="submit" disabled={isLoading}>
@@ -85,6 +90,8 @@ function CatalogFormDialog({
           </footer>
         </form>
     </Modal>
+    {confirmation}
+    </>
   );
 }
 
@@ -203,6 +210,12 @@ export function ServiceFormModal({
       submitLabel={isEdit ? "Save changes" : "Add service"}
       error={error}
       isLoading={isLoading}
+      dirty={name !== (initialService?.name ?? "") || description !== (initialService?.description ?? "") ||
+        durationMinutes !== (initialService?.durationMinutes ?? 60) || bufferMinutes !== (initialService?.bufferMinutes ?? 0) ||
+        pricePesos !== (initialService ? initialService.priceCents / 100 : 850) ||
+        categoryId !== (initialService ? initialService.categoryId : categories[0]?.id ?? null) ||
+        hasSelectionChanged(selectedStaffIds, initialService ? initialService.assignedStaffIds ?? [] : staff.map(({ id }) => id)) ||
+        active !== (initialService?.active ?? true)}
       onClose={onClose}
       onSubmit={handleSubmit}
       onDelete={initialService && onDelete ? () => onDelete(initialService) : undefined}
@@ -458,6 +471,11 @@ export function PackageFormModal({
       submitLabel={isEdit ? "Save changes" : "Create Package"}
       error={error}
       isLoading={isLoading}
+      dirty={name !== (initialPackage?.name ?? "") || description !== (initialPackage?.description ?? "") ||
+        pricePesos !== (initialPackage ? initialPackage.priceCents / 100 : 1200) ||
+        durationMinutes !== (initialPackage?.durationMinutes ?? (availableServices.slice(0, 2).reduce((sum, service) => sum + service.durationMinutes, 0) || 90)) ||
+        hasSelectionChanged(selectedServiceIds, initialPackage ? initialPackage.bundledServiceIds ?? [] : availableServices.slice(0, 2).map(({ id }) => id)) ||
+        active !== (initialPackage?.active ?? true)}
       onClose={onClose}
       onSubmit={handleSubmit}
       onDelete={initialPackage && onDelete ? () => onDelete(initialPackage) : undefined}
@@ -693,6 +711,12 @@ export function AddonFormModal({
       submitLabel={isEdit ? "Save changes" : "Add Add-on"}
       error={error}
       isLoading={isLoading}
+      dirty={name !== (initialAddon?.name ?? "") || description !== (initialAddon?.description ?? "") ||
+        pricePesos !== (initialAddon ? initialAddon.priceCents / 100 : 250) ||
+        durationMinutes !== (initialAddon?.durationMinutes ?? 15) ||
+        applyToAll !== !initialAddon?.linkedServiceIds.length ||
+        (!applyToAll && hasSelectionChanged(applicableServiceIds, initialAddon?.linkedServiceIds ?? [])) ||
+        active !== (initialAddon?.active ?? true)}
       onClose={onClose}
       onSubmit={handleSubmit}
       onDelete={initialAddon && onDelete ? () => onDelete(initialAddon) : undefined}

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { buttonClasses } from "@/components/ui/button";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { hasSelectionChanged, useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import Image from "next/image";
 import { saveStaffProfileAction } from "@/app/actions/staff";
 import { fieldOutlineClasses, TextField } from "@/components/admin/fields";
@@ -66,6 +67,12 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
   const [dialog, setDialog] = useState<"availability" | "email" | null>(null);
   const previewUrl = selectedPhoto?.url;
   const photoUrl = previewUrl ?? staff.imageUrl;
+  const dirty = name !== staff.fullName || title !== staff.title || phone !== editablePhone(staff.phone) ||
+    bio !== staff.bio || role !== staff.role || selectedPhoto !== null ||
+    (isServiceStaff && (hasSelectionChanged(selectedServices, staff.serviceIds) ||
+      commission !== (staff.commissionValue ? staff.commissionType : "none") ||
+      value !== (staff.commissionValue ? String(staff.commissionValue) : "")));
+  const { requestClose, confirmation } = useDiscardChanges(dirty, onClose, saving);
 
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
@@ -94,7 +101,7 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
 
   return (
     <>
-      <Modal open unstyled onClose={() => { if (!saving) onClose(); }} labelledBy="manage-staff-title"
+      <Modal open unstyled onClose={requestClose} labelledBy="manage-staff-title"
         className="m-auto w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-[14px] border border-line bg-white p-0 text-ink shadow-2xl backdrop:backdrop-blur-xs">
         <form onSubmit={(event) => {
           event.preventDefault();
@@ -105,7 +112,7 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
               <h2 id="manage-staff-title" className="font-display text-[26px] leading-[34px] text-ink">Manage staff member</h2>
               <p className="mt-1 text-sm text-muted">{staff.fullName} · {staff.roleLabel}</p>
             </div>
-            <button type="button" aria-label="Close" disabled={saving} onClick={onClose}
+            <button type="button" aria-label="Close" disabled={saving} onClick={requestClose}
               className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-burnt/10 focus-visible:outline-burnt">
               <Icon name="close" className="size-5" />
             </button>
@@ -249,11 +256,12 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
 
           <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-hairline bg-mist px-4 py-4 sm:px-6">
             {error && <p role="alert" className="w-full rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-dark">{error}</p>}
-            <Button variant="secondary" size="xs" onClick={onClose} disabled={saving}>Cancel</Button>
+            <Button variant="secondary" size="xs" onClick={requestClose} disabled={saving}>Cancel</Button>
             <Button variant="brand" size="xs" type="submit" disabled={saving}>Save changes</Button>
           </footer>
         </form>
       </Modal>
+      {confirmation}
       {dialog === "availability" && (
         <StaffAvailabilityDialog name={staff.fullName} availability={staff.availability}
           href={`${basePath}/dashboard/availability?${new URLSearchParams({ staff: staff.id })}`}

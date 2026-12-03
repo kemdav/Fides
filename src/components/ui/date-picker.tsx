@@ -23,10 +23,11 @@ function parseIso(value: string): Parts | null {
 
 const key = (p: Parts) => p.y * 10000 + p.m * 100 + p.d;
 
-export function formatDisplayDate(value: string): string {
+export function formatDisplayDate(value: string, format: "short" | "long" = "short"): string {
   const parsed = parseIso(value);
   if (!parsed) return "";
-  return `${parsed.d} ${MONTHS[parsed.m]?.slice(0, 3) ?? ""} ${parsed.y}`;
+  const month = MONTHS[parsed.m] ?? "";
+  return format === "long" ? `${month} ${parsed.d}, ${parsed.y}` : `${parsed.d} ${month.slice(0, 3)} ${parsed.y}`;
 }
 
 /**
@@ -45,6 +46,7 @@ export function DatePicker({
   placeholder = "Select date",
   describedBy,
   ariaLabel = "Choose date",
+  dateFormat = "short",
   compact = false,
   disabled = false,
   className,
@@ -61,6 +63,7 @@ export function DatePicker({
   placeholder?: string;
   describedBy?: string;
   ariaLabel?: string;
+  dateFormat?: "short" | "long";
   compact?: boolean;
   disabled?: boolean;
   className?: string;
@@ -158,7 +161,7 @@ export function DatePicker({
             : cn(inputClasses(invalid), "flex cursor-pointer items-center justify-between gap-2 text-left")
         }
       >
-        <span className={cn("truncate", !value && "text-subtle")}>{value ? formatDisplayDate(value) : placeholder}</span>
+        <span className={cn("truncate", !value && "text-subtle")}>{value ? formatDisplayDate(value, dateFormat) : placeholder}</span>
         <Icon name="calendar" className={cn("shrink-0 text-glyph", compact ? "size-4" : "size-5")} />
       </button>
 
