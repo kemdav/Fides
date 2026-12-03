@@ -55,7 +55,7 @@ export function buttonClasses({
   return cn(
     "inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[color,background-color,box-shadow,scale,filter] duration-300 ease-out",
     "active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glyph focus-visible:ring-offset-2",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2",
     "disabled:pointer-events-none disabled:opacity-50",
     variantClasses[variant],
     sizeClasses[size],

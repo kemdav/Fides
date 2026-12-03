@@ -90,7 +90,7 @@ function ShiftFields({ member, staff, onChangeStaff, onSave, onClose }: {
         <legend className={labelClass}>Working days</legend>
         <div className="flex flex-wrap gap-2">
           {openDays.map(({ value, label }) => (
-            <label key={value} className="flex min-h-10 min-w-12 items-center justify-center rounded-md border border-line px-2 text-sm has-checked:border-burnt has-checked:bg-blush has-checked:font-semibold has-focus-visible:ring-2 has-focus-visible:ring-burnt has-disabled:cursor-default has-disabled:opacity-50">
+            <label key={value} className="flex min-h-10 min-w-12 items-center justify-center rounded-md border border-line px-2 text-sm has-checked:border-burnt has-checked:bg-brand-tint has-checked:font-semibold has-focus-visible:ring-2 has-focus-visible:ring-focus has-disabled:cursor-default has-disabled:opacity-50">
               <input type="checkbox" className="sr-only" aria-label={label} checked={days.includes(value)}
                 disabled={Boolean(member.shifts[value] && !pattern?.days.includes(value))}
                 onChange={(event) => setDays((current) => event.target.checked ? [...current, value] : current.filter((day) => day !== value))} />

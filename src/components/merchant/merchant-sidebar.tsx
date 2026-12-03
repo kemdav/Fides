@@ -17,6 +17,7 @@ import { demoWorkspaceSlug } from "./inquiries/inquiry-fixtures";
 import { useInquiries } from "./inquiries/inquiry-state";
 import { MerchantSidebarLogout } from "./merchant-sidebar-logout";
 import { MerchantSidebarNotifications } from "./merchant-sidebar-notifications";
+import { UnreadCountBadge } from "./unread-count-badge";
 
 interface MerchantSidebarProps {
   businessName?: string;
@@ -131,7 +132,7 @@ export function MerchantSidebar({
         aria-current={active ? "page" : undefined}
         onClick={onNavigate}
         className={cn(
-          "flex min-h-[clamp(32px,4.2vh,40px)] items-center gap-3 whitespace-nowrap rounded-[9px] px-3 py-1.5 text-sm font-semibold leading-[21px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt",
+          "flex min-h-[clamp(32px,4.2vh,40px)] items-center gap-3 whitespace-nowrap rounded-[9px] px-3 py-1.5 text-sm font-semibold leading-[21px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
           active ? "bg-sky/45 text-burnt" : "text-body hover:bg-mist",
         )}
       >
@@ -142,9 +143,7 @@ export function MerchantSidebar({
         />
         {item.label}
         {item.suffix === "/inquiries" && unreadInquiries > 0 && (
-          <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-blush px-1.5 py-0.5 text-xs font-semibold text-burnt-dark">
-            {unreadInquiries}<span className="sr-only"> unread</span>
-          </span>
+          <UnreadCountBadge count={unreadInquiries} />
         )}
       </Link>
     );
@@ -186,7 +185,7 @@ export function MerchantSidebar({
           onClick={onNavigate}
           aria-current={accountActive ? "page" : undefined}
           className={cn(
-            "flex min-w-0 flex-1 items-center gap-2.5 rounded-[9px] px-2 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
+            "flex min-w-0 flex-1 items-center gap-2.5 rounded-[9px] px-2 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
             accountActive ? "bg-sky/45 text-burnt-dark" : "text-ink hover:bg-mist",
           )}
         >

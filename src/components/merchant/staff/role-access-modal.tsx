@@ -38,7 +38,7 @@ export function RoleAccessModal({ onClose }: { onClose: () => void }) {
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-burnt/10 focus-visible:outline-burnt"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-burnt/10 focus-visible:outline-focus"
           >
             <Icon name="close" className="size-5" />
           </button>
@@ -48,7 +48,7 @@ export function RoleAccessModal({ onClose }: { onClose: () => void }) {
           role="region"
           aria-label="Permissions by role"
           tabIndex={0}
-          className="min-h-0 overflow-auto outline-offset-[-2px] focus-visible:outline-burnt"
+          className="min-h-0 overflow-auto outline-offset-[-2px] focus-visible:outline-focus"
         >
           <table className="w-full min-w-[38rem] table-fixed border-separate border-spacing-0 text-sm text-body">
             <colgroup>

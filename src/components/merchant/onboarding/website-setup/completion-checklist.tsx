@@ -7,7 +7,7 @@ export type CompletionItem = {
   issue?: string;
 } & ({ step: SetupStep } | { href: string });
 
-const rowClass = "group flex w-full items-start gap-3 rounded-lg px-2 py-3 text-left transition-colors hover:bg-mist focus-visible:outline-2 focus-visible:outline-burnt";
+const rowClass = "group flex w-full items-start gap-3 rounded-lg px-2 py-3 text-left transition-colors hover:bg-mist focus-visible:outline-2 focus-visible:outline-focus";
 
 export function CompletionChecklist({ items, onStep }: { items: CompletionItem[]; onStep: (step: SetupStep) => void }) {
   return (

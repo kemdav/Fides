@@ -9,6 +9,7 @@ import { dashboardDetailHref } from "@/lib/merchant/dashboard-detail-links";
 import { cn } from "@/lib/utils";
 import { demoNotifications, demoWorkspaceSlug } from "./merchant-notification-records";
 import type { WorkspaceNotification } from "./merchant-notification-records";
+import { UnreadCountBadge } from "./unread-count-badge";
 import styles from "./merchant-sidebar-notifications.module.css";
 
 const readKey = "fides:bella-vita:mock-notifications:read";
@@ -90,7 +91,7 @@ function NotificationsContent({
       <div className="flex gap-2 border-b border-hairline px-4 pb-3">
         {filters.map((option) => (
           <Button key={option} variant="ghost" aria-pressed={filter === option} onClick={() => setFilter(option)}
-            className="rounded-full px-3 text-xs font-semibold text-muted aria-pressed:bg-blush aria-pressed:text-burnt-dark aria-pressed:hover:bg-blush">
+            className="rounded-full px-3 text-xs font-semibold text-muted aria-pressed:bg-brand-tint aria-pressed:text-burnt-dark aria-pressed:hover:bg-brand-tint">
             {option}
           </Button>
         ))}
@@ -105,9 +106,9 @@ function NotificationsContent({
                   close();
                 }}
                 onNavigate={onNavigate}
-                className="flex items-start gap-3 px-4 py-3 hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt">
+                className="flex items-start gap-3 px-4 py-3 hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">
                 <span className={cn("grid size-9 shrink-0 place-items-center rounded-full",
-                  alert.unread ? "bg-blush text-burnt-dark" : "bg-mist text-muted")}>
+                  alert.unread ? "bg-brand-tint text-burnt-dark" : "bg-mist text-muted")}>
                   <Icon name={alert.icon} className="size-[18px]" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -232,16 +233,14 @@ export function MerchantSidebarNotifications({
           }
         }}>
         <Icon name="bell" weight={compact ? "fill" : "regular"} className="size-5" />
-        {compact ? null : <span>Notifications</span>}
+        {!compact && <span>Notifications</span>}
         {compact && readStatus !== null && unread.length > 0 && (
           <span aria-hidden="true" className="absolute right-1.5 top-1.5 grid min-w-4 place-items-center rounded-full bg-burnt px-1 text-xs font-semibold leading-4 text-on-burnt">
             {unread.length}
           </span>
         )}
         {!compact && readStatus !== null && unread.length > 0 && (
-          <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-blush px-1.5 py-0.5 text-xs font-semibold text-burnt-dark">
-            {unread.length}<span className="sr-only"> unread</span>
-          </span>
+          <UnreadCountBadge count={unread.length} />
         )}
       </Button>
       <div ref={panelRef} id={id} popover="auto" role="dialog" aria-labelledby={`${id}-desktop-title`}

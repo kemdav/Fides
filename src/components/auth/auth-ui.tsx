@@ -114,7 +114,7 @@ export function AuthSubmit({ loading = false, loadingLabel = "Signing in…", ch
 
 export function AuthTextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="cursor-pointer rounded text-xs text-burnt hover:text-burnt-dark hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
+    <Link href={href} className="cursor-pointer rounded text-xs text-burnt hover:text-burnt-dark hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
       {children}
     </Link>
   );

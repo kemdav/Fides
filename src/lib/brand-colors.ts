@@ -3,6 +3,15 @@ import type { CSSProperties } from "react";
 export const merchantNameTypography =
   "break-words font-display text-[clamp(24px,3.2vh,32px)] leading-[clamp(29px,4vh,38px)] tracking-tight";
 
+export const DEFAULT_BRAND_COLORS = {
+  mainColor: "#FFFFEB",
+  secondaryColor: "#ADD8E6",
+  accentColor: "#C35000",
+};
+
+export type EditableBrandColors = typeof DEFAULT_BRAND_COLORS;
+export type BrandColors = { [Color in keyof EditableBrandColors]: string | null };
+
 export function normalizeBrandColor(value: string | null, fallback: string): string {
   const color = value?.trim();
   if (!color || !/^#(?:[a-f\d]{3}|[a-f\d]{6})$/i.test(color)) return fallback;
@@ -55,7 +64,8 @@ function readableHighlight(color: string, accent: string): string {
 }
 
 type TenantColorStyle = CSSProperties & Partial<Record<
-  "--color-powder" | "--color-sky" | "--color-burnt" | "--color-burnt-dark" | "--color-on-burnt" | "--accent-text",
+  "--color-powder" | "--color-sky" | "--color-burnt" | "--color-burnt-dark" | "--color-on-burnt" | "--accent-text" |
+  "--color-brand-tint" | "--color-selected" | "--color-sky-deep" | "--color-auth-sky" | "--color-auth-cream" | "--brand-focus",
   string
 >>;
 
@@ -63,7 +73,6 @@ type TenantColorStyle = CSSProperties & Partial<Record<
 const INK = "#09101d";
 const MUTED = "#545d69";
 const WHITE = "#ffffff";
-const DEFAULT_ACCENT = "#c35000";
 
 /**
  * Applies a business's colours without repainting its brand:
@@ -77,27 +86,43 @@ export function tenantColorStyle(
   secondary: string | null,
   accent: string | null,
 ): TenantColorStyle {
-  const mainColor = normalizeBrandColor(main, "").toLowerCase();
-  const secondaryColor = normalizeBrandColor(secondary, "").toLowerCase();
-  const accentColor = normalizeBrandColor(accent, "").toLowerCase();
+  const mainColor = normalizeBrandColor(main, "");
+  const secondaryColor = normalizeBrandColor(secondary, "");
+  const accentColor = normalizeBrandColor(accent, "");
+  if (!mainColor && !secondaryColor && !accentColor) return {};
 
-  const page = mainColor ? ensureContrast(mainColor, "#ffffff", [MUTED]) : "";
-  const accentText = accentColor ? ensureContrast(accentColor, "#000000", [WHITE, ...(page ? [page] : [])]) : "";
-  const highlight = secondaryColor ? readableHighlight(secondaryColor, accentText || DEFAULT_ACCENT) : "";
+  const page = ensureContrast((mainColor || DEFAULT_BRAND_COLORS.mainColor).toLowerCase(), WHITE, [MUTED]);
+  const secondaryFill = (secondaryColor || DEFAULT_BRAND_COLORS.secondaryColor).toLowerCase();
+  const accentFill = (accentColor || DEFAULT_BRAND_COLORS.accentColor).toLowerCase();
+  const accentTint = mix(accentFill, WHITE, 0.88);
+  const authSecondary = mix(secondaryFill, WHITE, 0.72);
+  const authPrimary = mix(page, WHITE, 0.3);
+  const accentText = ensureContrast(accentFill, "#000000", [WHITE, page, accentTint, authSecondary, authPrimary]);
+  const highlight = readableHighlight(secondaryFill, accentText);
+  const onAccent = readableForeground(accentFill, page);
+  const hover = mix(accentFill, colorLuminance(onAccent) > colorLuminance(accentFill) ? "#000000" : WHITE, 0.15);
 
   return {
-    ...(page ? { "--color-powder": page } : {}),
-    ...(highlight ? { "--color-sky": highlight } : {}),
-    ...(accentColor ? { "--color-burnt": accentColor, "--color-burnt-dark": accentColor, "--accent-text": accentText } : {}),
-    ...(page || accentColor ? { "--color-on-burnt": readableForeground(accentColor || DEFAULT_ACCENT, page || WHITE) } : {}),
+    "--color-powder": page,
+    "--color-sky": highlight,
+    "--color-burnt": accentFill,
+    "--color-burnt-dark": hover,
+    "--color-on-burnt": onAccent,
+    "--accent-text": accentText,
+    "--color-brand-tint": accentTint,
+    "--color-selected": mix(highlight, WHITE, 0.55),
+    "--color-sky-deep": mix(secondaryFill, "#000000", 0.2),
+    "--color-auth-sky": authSecondary,
+    "--color-auth-cream": authPrimary,
+    "--brand-focus": accentText,
   };
 }
 
 /** plain values for the website previews, which paint colours themselves */
 export function brandPalette(main: string, secondary: string, accent: string) {
-  const page = normalizeBrandColor(main, "#ffffeb");
-  const section = normalizeBrandColor(secondary, "#add8e6");
-  const fill = normalizeBrandColor(accent, DEFAULT_ACCENT);
+  const page = normalizeBrandColor(main, DEFAULT_BRAND_COLORS.mainColor);
+  const section = normalizeBrandColor(secondary, DEFAULT_BRAND_COLORS.secondaryColor);
+  const fill = normalizeBrandColor(accent, DEFAULT_BRAND_COLORS.accentColor);
   return {
     main: ensureContrast(page.toLowerCase(), "#ffffff", [MUTED]),
     secondary: section,
