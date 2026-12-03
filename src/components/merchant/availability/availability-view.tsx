@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { updateAvailabilityAction } from "@/app/actions/availability";
-import type { AvailabilityManagementView, AvailabilityMetrics, BusinessClosure, ManagementMutation, ScheduleView, SharedResource } from "@/features/availability";
+import type { ApprovedLeave, AvailabilityManagementView, AvailabilityMetrics, BusinessClosure, ManagementMutation, ScheduleView, SharedResource } from "@/features/availability";
 import { Icon } from "@/components/admin/icon";
 import { MetricCard } from "@/components/admin/metric-card";
 import {
@@ -35,6 +35,7 @@ import {
 import type { StaffSchedule, TimeBlock } from "./availability-data";
 import {
   AvailabilityManagement,
+  AvailabilityRecordDetails,
   ClosureList,
   ResourceList,
 } from "./availability-management";
@@ -53,7 +54,10 @@ type Dialog =
   | { type: ReturnTo }
   | { type: "shift"; staffId?: string }
   | { type: "dated-shift" | "staff-leave"; member: ScheduleView["staff"][number] }
+  | { type: "edit-leave"; leave: ApprovedLeave; returnTo: "closures" }
   | { type: "resource"; resource?: SharedResource; returnTo?: "resources" }
+  | { type: "view-resource"; resource: SharedResource }
+  | { type: "view-closure"; block: BusinessClosure }
   | {
       type: "closure";
       block?: BusinessClosure;
@@ -79,6 +83,7 @@ const savedMessages = {
   saveShift: ["Shift saved", "The shift and breaks are reflected in the schedule."],
   saveWeeklyShift: ["Shift saved", "The working hours and breaks are reflected in the schedule."],
   addTimeOff: ["Time off saved", "Approved leave is reflected in the schedule."],
+  editTimeOff: ["Time off saved", "Approved leave is reflected in the schedule."],
 } as const;
 
 function replaceById<T extends { id: string }>(items: T[], updated: T): T[] {
@@ -350,66 +355,77 @@ export function AvailabilityView({
             upcoming={management.value.upcoming}
             onManageResources={() => setDialog({ type: "resources" })}
             onManageClosures={() => setDialog({ type: "closures" })}
+            onOpenResource={(resource) => setDialog({ type: canEdit ? "resource" : "view-resource", resource })}
+            onOpenClosure={(block) => setDialog({ type: canEdit ? "closure" : "view-closure", block })}
           /> : <p role="alert" className="text-sm text-danger">{management.error}</p>}
         </PageContent>}
       </div>
 
       <AvailabilitySavingContext value={saving}>
-      {dialog?.type === "dated-shift" && (
-        <StaffShiftEditor member={dialog.member} staff={schedule.ok ? schedule.value.staff : [dialog.member]}
-          week={scheduleWeek} monday={tableMonday} mutationError={mutationError} onClose={closeDialog} onMutate={mutate} />
-      )}
-      {dialog?.type === "staff-leave" && (
-        <StaffTimeOffEditor member={dialog.member} monday={tableMonday} mutationError={mutationError} onClose={closeDialog} onMutate={mutate} />
-      )}
-      {dialog?.type === "shift" && (
-        <ShiftEditor
-          staff={staff}
-          initialStaffId={dialog.staffId}
-          onClose={closeDialog}
-          onSave={(member: StaffSchedule) => {
-            setStaff((current) => replaceById(current, member));
-            finish(
-              "Weekly shift saved",
-              "Recurring working hours and breaks are updated.",
-            );
-          }}
-        />
-      )}
-      {dialog?.type === "resources" && data && (
-        <ResourceList
-          resources={data.resources}
-          services={data.services}
-          onClose={closeDialog}
-          onAdd={canEdit ? () => setDialog({ type: "resource", returnTo: "resources" }) : undefined}
-          onEdit={canEdit ? (resource) => setDialog({ type: "resource", resource, returnTo: "resources" }) : undefined}
-        />
-      )}
-      {dialog?.type === "resource" && data && (
-        <ResourceEditor
-          resource={dialog.resource}
-          services={data.services}
-          mutationError={mutationError}
-          onClose={closeDialog}
-          onMutate={mutate}
-        />
-      )}
-      {dialog?.type === "closures" && data && (
-        <ClosureList
-          blocks={data.closures}
-          onClose={closeDialog}
-          onAdd={canEdit ? () => setDialog({ type: "closure", returnTo: "closures" }) : undefined}
-          onEdit={canEdit ? (block) => setDialog({ type: "closure", block, returnTo: "closures" }) : undefined}
-        />
-      )}
-      {dialog?.type === "closure" && (
-        <ClosureEditor
-          block={dialog.block}
-          mutationError={mutationError}
-          onClose={closeDialog}
-          onMutate={mutate}
-        />
-      )}
+        {(dialog?.type === "view-resource" || dialog?.type === "view-closure") && data && (
+          <AvailabilityRecordDetails selection={dialog} services={data.services} onClose={closeDialog} />
+        )}
+        {dialog?.type === "dated-shift" && (
+          <StaffShiftEditor member={dialog.member} staff={schedule.ok ? schedule.value.staff : [dialog.member]}
+            week={scheduleWeek} monday={tableMonday} mutationError={mutationError} onClose={closeDialog} onMutate={mutate} />
+        )}
+        {dialog?.type === "staff-leave" && (
+          <StaffTimeOffEditor member={dialog.member} monday={tableMonday} mutationError={mutationError} onClose={closeDialog} onMutate={mutate} />
+        )}
+        {dialog?.type === "edit-leave" && (
+          <StaffTimeOffEditor member={{ id: dialog.leave.staffId, name: dialog.leave.staffName }} leave={dialog.leave}
+            monday={tableMonday} mutationError={mutationError} onClose={closeDialog} onMutate={mutate} />
+        )}
+        {dialog?.type === "shift" && (
+          <ShiftEditor
+            staff={staff}
+            initialStaffId={dialog.staffId}
+            onClose={closeDialog}
+            onSave={(member: StaffSchedule) => {
+              setStaff((current) => replaceById(current, member));
+              finish(
+                "Weekly shift saved",
+                "Recurring working hours and breaks are updated.",
+              );
+            }}
+          />
+        )}
+        {dialog?.type === "resources" && data && (
+          <ResourceList
+            resources={data.resources}
+            services={data.services}
+            onClose={closeDialog}
+            onAdd={canEdit ? () => setDialog({ type: "resource", returnTo: "resources" }) : undefined}
+            onEdit={canEdit ? (resource) => setDialog({ type: "resource", resource, returnTo: "resources" }) : undefined}
+          />
+        )}
+        {dialog?.type === "resource" && data && (
+          <ResourceEditor
+            resource={dialog.resource}
+            services={data.services}
+            mutationError={mutationError}
+            onClose={closeDialog}
+            onMutate={mutate}
+          />
+        )}
+        {dialog?.type === "closures" && data && (
+          <ClosureList
+            blocks={data.closures}
+            leaves={data.leaves}
+            onClose={closeDialog}
+            onAdd={canEdit ? () => setDialog({ type: "closure", returnTo: "closures" }) : undefined}
+            onEdit={canEdit ? (block) => setDialog({ type: "closure", block, returnTo: "closures" }) : undefined}
+            onEditLeave={canEdit ? (leave) => setDialog({ type: "edit-leave", leave, returnTo: "closures" }) : undefined}
+          />
+        )}
+        {dialog?.type === "closure" && (
+          <ClosureEditor
+            block={dialog.block}
+            mutationError={mutationError}
+            onClose={closeDialog}
+            onMutate={mutate}
+          />
+        )}
       </AvailabilitySavingContext>
       {!saving && dialog?.type === "success" && (
         <SuccessFeedbackModal

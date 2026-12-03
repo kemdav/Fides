@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DatePicker } from "@/components/ui/date-picker";
 import { inputClasses } from "@/components/ui/input";
-import type { ManagementMutation, ScheduleView, ShiftRange } from "@/features/availability";
+import type { ApprovedLeave, ManagementMutation, ScheduleView, ShiftRange } from "@/features/availability";
 import { WEEKLY_SHIFT_WEEKS } from "@/features/availability/schema";
 import type { ManilaWeekDay } from "@/lib/date-utils";
 import { weekdays } from "./availability-data";
@@ -116,15 +116,19 @@ function WeeklyFields({ member, staff, monday, mutationError, onClose, onMutate,
   );
 }
 
-export function StaffTimeOffEditor({ member, monday, mutationError, onClose, onMutate }: EditorProps): React.JSX.Element {
-  const [startDate, setStartDate] = useState(monday);
-  const [endDate, setEndDate] = useState(monday);
+export function StaffTimeOffEditor({ member, monday, leave, mutationError, onClose, onMutate }: Omit<EditorProps, "member"> & {
+  member: Pick<StaffRow, "id" | "name">;
+  leave?: ApprovedLeave;
+}): React.JSX.Element {
+  const [startDate, setStartDate] = useState(leave?.startDate ?? monday);
+  const [endDate, setEndDate] = useState(leave?.endDate ?? monday);
   return (
-    <AvailabilityDialog title="Add time off" description={`Record full-day approved leave for ${member.name}.`} onClose={onClose}
+    <AvailabilityDialog title={leave ? "Edit approved leave" : "Add time off"} description={`Full-day approved leave for ${member.name}.`} onClose={onClose}
       onSubmit={(event) => {
         event.preventDefault();
         const reason = String(new FormData(event.currentTarget).get("reason") ?? "");
-        onMutate({ operation: "addTimeOff", staffId: member.id, startDate, endDate, reason });
+        const fields = { staffId: member.id, startDate, endDate, reason };
+        onMutate(leave ? { operation: "editTimeOff", id: leave.id, ...fields } : { operation: "addTimeOff", ...fields });
       }}
       footer={<DialogButtons onCancel={onClose} submit="Save time off" />}>
       <FormError message={mutationError} />
@@ -143,7 +147,7 @@ export function StaffTimeOffEditor({ member, monday, mutationError, onClose, onM
       </div>
       <label className="block">
         <span className={labelClass}>Reason (optional)</span>
-        <textarea className={inputClasses(false, true)} name="reason" maxLength={200} rows={2} />
+        <textarea className={inputClasses(false, true)} name="reason" defaultValue={leave?.reason} maxLength={200} rows={2} />
       </label>
     </AvailabilityDialog>
   );

@@ -119,6 +119,10 @@ export async function loadManagement(supabase: Supabase, access: TenantAccess): 
       id, name, type, capacity, archived: !active, serviceIds: service_resources.map((link) => link.service_id),
     })),
     closures,
+    leaves: rows.leaves.map((row) => ({
+      id: row.id, staffId: row.staff_id, staffName: row.staff_members?.full_name ?? "Staff member",
+      startDate: row.starts_on, endDate: row.ends_on, reason: row.reason ?? "",
+    })),
     upcoming: closures.filter(({ id }) => upcomingIds.has(id)),
   });
 }
@@ -206,6 +210,7 @@ export async function mutateManagement(
       break;
     }
     case "addTimeOff":
+    case "editTimeOff":
       if (input.startDate > input.endDate) return fail("VALIDATION", "The end date must be on or after the start date.");
       result = await writeStaffLeave(supabase, access.tenantId, input);
       break;

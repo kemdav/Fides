@@ -27,12 +27,14 @@ export async function writeStaffShift(
 }
 
 export async function writeStaffLeave(
-  supabase: Supabase, tenantId: string, input: Extract<ManagementMutation, { operation: "addTimeOff" }>,
+  supabase: Supabase, tenantId: string, input: Extract<ManagementMutation, { operation: "addTimeOff" | "editTimeOff" }>,
 ): Promise<MutationResult> {
-  const { data, error } = await supabase.from("leaves").insert({
-    tenant_id: tenantId, staff_id: input.staffId, starts_on: input.startDate, ends_on: input.endDate,
-    approved: true, reason: input.reason || null,
-  }).select("id").single();
+  const table = supabase.from("leaves");
+  const values = { starts_on: input.startDate, ends_on: input.endDate, reason: input.reason || null };
+  const write = input.operation === "editTimeOff"
+    ? table.update(values).eq("tenant_id", tenantId).eq("id", input.id).eq("staff_id", input.staffId).eq("approved", true)
+    : table.insert({ ...values, tenant_id: tenantId, staff_id: input.staffId, approved: true });
+  const { data, error } = await write.select("id").maybeSingle();
   return { id: data?.id ?? null, code: error ? error.code || "INTERNAL" : null };
 }
 type ManagementRows = {
@@ -41,6 +43,9 @@ type ManagementRows = {
   })[];
   services: Pick<Tables<"services">, "id" | "name">[];
   closures: Pick<Tables<"business_closures">, "id" | "starts_at" | "ends_at" | "reason">[];
+  leaves: (Pick<Tables<"leaves">, "id" | "staff_id" | "starts_on" | "ends_on" | "reason"> & {
+    staff_members: Pick<Tables<"staff_members">, "full_name"> | null;
+  })[];
 };
 
 const MANAGEMENT_BATCH_SIZE = 500;
@@ -58,7 +63,7 @@ async function readManagementRows<T>(
 }
 
 export async function readManagement(supabase: Supabase, tenantId: string): Promise<ManagementRows | null> {
-  const [resources, services, closures] = await Promise.all([
+  const [resources, services, closures, leaves] = await Promise.all([
     readManagementRows((first, last) => supabase.from("resources")
       .select("id, name, type, capacity, active, service_resources(service_id)")
       .eq("tenant_id", tenantId).order("active", { ascending: false }).order("name").order("id").range(first, last)),
@@ -66,9 +71,11 @@ export async function readManagement(supabase: Supabase, tenantId: string): Prom
       .eq("tenant_id", tenantId).order("name").order("id").range(first, last)),
     readManagementRows((first, last) => supabase.from("business_closures").select("id, starts_at, ends_at, reason")
       .eq("tenant_id", tenantId).order("starts_at").order("id").range(first, last)),
+    readManagementRows((first, last) => supabase.from("leaves").select("id, staff_id, starts_on, ends_on, reason, staff_members!leaves_staff_fkey(full_name)")
+      .eq("tenant_id", tenantId).eq("approved", true).order("starts_on").order("id").range(first, last)),
   ]);
-  if (!resources || !services || !closures) return null;
-  return { resources, services, closures };
+  if (!resources || !services || !closures || !leaves) return null;
+  return { resources, services, closures, leaves };
 }
 
 export async function writeResource(

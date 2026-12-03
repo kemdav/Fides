@@ -19,6 +19,7 @@ const localDateTime = z.iso.datetime({ local: true })
 const shiftRange = z.object({ start: localDateTime, end: localDateTime });
 const clockRange = z.object({ start: z.iso.time({ precision: -1 }), end: z.iso.time({ precision: -1 }) });
 const workingDays = z.array(z.number().int().min(0).max(6)).max(7);
+const timeOffFields = { staffId: id, startDate: date, endDate: date, reason: z.string().trim().max(200) };
 export const WEEKLY_SHIFT_WEEKS = 12;
 export const managementMutationSchema = z.discriminatedUnion("operation", [
   z.object({
@@ -58,13 +59,8 @@ export const managementMutationSchema = z.discriminatedUnion("operation", [
     original: z.object({ range: clockRange, days: workingDays.min(1) }).optional(),
     repeat: z.boolean(),
   }),
-  z.object({
-    operation: z.literal("addTimeOff"),
-    staffId: id,
-    startDate: date,
-    endDate: date,
-    reason: z.string().trim().max(200),
-  }),
+  z.object({ operation: z.literal("addTimeOff"), ...timeOffFields }),
+  z.object({ operation: z.literal("editTimeOff"), id, ...timeOffFields }),
 ]);
 
 export type ManagementMutation = z.infer<typeof managementMutationSchema>;

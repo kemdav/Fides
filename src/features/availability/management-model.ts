@@ -19,9 +19,19 @@ export type BusinessClosure = {
   reason: string;
 };
 
+export type ApprovedLeave = {
+  id: string;
+  staffId: string;
+  staffName: string;
+  startDate: string;
+  endDate: string;
+  reason: string;
+};
+
 export type AvailabilityManagementView = {
   resources: SharedResource[];
   services: { id: string; name: string }[];
   closures: BusinessClosure[];
+  leaves: ApprovedLeave[];
   upcoming: BusinessClosure[];
 };
