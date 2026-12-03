@@ -1,5 +1,6 @@
 "use client";
 
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { Button } from "@/components/ui/button";
 import { buttonClasses } from "@/components/ui/button";
 import Link from "next/link";
@@ -120,6 +121,7 @@ export function StaffEmailChangeDialog({ name, tenantId, staffId, currentEmail, 
       </form>
     </StaffEditDialog>
     {confirmation}
+    {busy && <MascotLoadingDialog label="Sending email change request…" />}
     </>
   );
 }

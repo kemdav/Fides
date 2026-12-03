@@ -1,5 +1,6 @@
 "use client";
 
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { Button } from "@/components/ui/button";
 import { buttonClasses } from "@/components/ui/button";
 import Link from "next/link";
@@ -262,6 +263,7 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
         </form>
       </Modal>
       {confirmation}
+      {saving && <MascotLoadingDialog label="Saving staff changes…" />}
       {dialog === "availability" && (
         <StaffAvailabilityDialog name={staff.fullName} availability={staff.availability}
           href={`${basePath}/dashboard/availability?${new URLSearchParams({ staff: staff.id })}`}

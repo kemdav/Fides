@@ -1,5 +1,6 @@
 "use client";
 
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { loadStaffScheduleAction } from "@/app/actions/staff-schedule";
@@ -102,6 +103,7 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
   };
 
   return (
+    <>
     <Modal open unstyled onClose={onClose} labelledBy="staff-schedule-title"
       className="m-auto w-[calc(100%-1rem)] max-w-6xl overflow-hidden rounded-xl border border-hairline bg-white text-ink shadow-2xl sm:w-[calc(100%-2rem)]">
       <div className="flex max-h-[94dvh] flex-col">
@@ -157,7 +159,6 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
             </section>
           )}
 
-          {data === undefined && <p role="status" className="rounded-lg bg-mist p-5 text-sm text-muted">Loading schedule…</p>}
           {data === null && (
             <div className="rounded-lg bg-mist p-5 text-sm">
               <p role="alert">The schedule could not be loaded.</p>
@@ -224,5 +225,7 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
         </div>
       </div>
     </Modal>
+    {data === undefined && <MascotLoadingDialog label="Loading staff schedule…" />}
+    </>
   );
 }

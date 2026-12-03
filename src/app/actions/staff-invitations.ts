@@ -9,6 +9,7 @@ import { publicEnv } from "@/lib/env";
 import { staffInvitationMessage } from "@/lib/mail/emails";
 import { isSmtpMailConfigured, sendSmtpMail } from "@/lib/mail/mailer";
 import { getStaffInvitation, hashStaffInvitation } from "@/lib/merchant/staff-invitations";
+import { staffPasswordSchema } from "@/lib/merchant/staff-password";
 import { tenantLoginPath } from "@/lib/tenant/login-path";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { isTenantOpen, SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
@@ -212,15 +213,16 @@ export async function accessStaffWorkspaceAction(form: FormData): Promise<{ erro
 
   if (createAccount) {
     if (!invitation) return { error: "An invitation is required to create a staff account." };
-    if (password.length < 8) return { error: "Choose a password with at least 8 characters." };
+    const validatedPassword = staffPasswordSchema.safeParse(password);
+    if (!validatedPassword.success) return { error: validatedPassword.error.issues[0]?.message ?? "Check your password requirements." };
     if (password !== form.get("confirmPassword")) return { error: "The passwords do not match." };
     const { error } = await admin.auth.admin.createUser({
       email: email.data, password, email_confirm: true,
       app_metadata: { role: "staff" }, user_metadata: { full_name: invitation.full_name },
     });
     if (error) return { error: error.code === "email_exists" || error.code === "user_already_exists"
-      ? "An account already exists for this email. Choose Sign in and accept."
-      : "The account could not be created. Try another password or sign in if you already have an account." };
+      ? "An account already exists for this email. Contact your workspace admin for help accepting your invitation."
+      : "The account could not be created. Try another password." };
   }
 
   const supabase = await createClient();

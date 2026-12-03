@@ -15,7 +15,7 @@ import {
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { SuccessFeedbackModal } from "@/components/merchant/services/confirmation-modals";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { PageLoading } from "@/components/ui/page-loading";
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { SelectField } from "@/components/ui/select-field";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
 import type { ManilaWeekDay } from "@/lib/date-utils";
@@ -172,7 +172,7 @@ export function AvailabilityView({
         userRole={userRole}
       />
       <div className="relative flex min-w-0 flex-1 flex-col lg:h-dvh lg:overflow-y-auto">
-        {saving ? <PageLoading contained label="Saving availability…" /> : <PageContent>
+        <PageContent>
           <PageHeading
             title="Availability & resources"
             description="Manage recurring shifts, temporary closures, and the resources services need."
@@ -358,7 +358,7 @@ export function AvailabilityView({
             onOpenResource={(resource) => setDialog({ type: canEdit ? "resource" : "view-resource", resource })}
             onOpenClosure={(block) => setDialog({ type: canEdit ? "closure" : "view-closure", block })}
           /> : <p role="alert" className="text-sm text-danger">{management.error}</p>}
-        </PageContent>}
+        </PageContent>
       </div>
 
       <AvailabilitySavingContext value={saving}>
@@ -427,6 +427,7 @@ export function AvailabilityView({
           />
         )}
       </AvailabilitySavingContext>
+      {(saving || weekPending) && <MascotLoadingDialog label={saving ? "Saving availability…" : "Loading availability…"} />}
       {!saving && dialog?.type === "success" && (
         <SuccessFeedbackModal
           isOpen
