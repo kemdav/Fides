@@ -47,6 +47,7 @@ const submissionRow = z.object({
   receipt_storage_path: z.string().nullable(),
   receipt_file_name: z.string().nullable(),
   status: z.enum(["pending_verification", "verified", "rejected"]),
+  reviewer_notes: z.string().nullable(),
   submitted_at: z.string(),
 });
 
@@ -57,7 +58,7 @@ async function withSubmissions(supabase: SupabaseClient, tenantId: string, rows:
   if (!rows.length) return [];
   const { data, error } = await supabase
     .from("subscription_payment_submissions")
-    .select("id, invoice_id, bank_transfer_reference, transfer_date, amount_cents, receipt_storage_path, receipt_file_name, status, submitted_at")
+    .select("id, invoice_id, bank_transfer_reference, transfer_date, amount_cents, receipt_storage_path, receipt_file_name, status, reviewer_notes, submitted_at")
     .eq("tenant_id", tenantId)
     .in(
       "invoice_id",
@@ -101,6 +102,7 @@ async function withSubmissions(supabase: SupabaseClient, tenantId: string, rows:
             receiptStoragePath: submission.receipt_storage_path,
             receiptFileName: submission.receipt_file_name,
             status: submission.status,
+            reviewerNotes: submission.reviewer_notes,
             submittedAt: submission.submitted_at,
           }
         : null,

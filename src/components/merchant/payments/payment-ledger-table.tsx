@@ -1,4 +1,4 @@
-import * as React from "react";
+import type * as React from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatPeso } from "@/lib/payments";
 import { cn } from "@/lib/utils";

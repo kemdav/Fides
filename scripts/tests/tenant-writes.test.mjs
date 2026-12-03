@@ -109,7 +109,7 @@ test("every business table is either protected or deliberately exempt", async ()
     .map(([name]) => name);
   assert.ok(tables.length > 20);
   // read-only list views join several tables, so nothing can be written through them
-  const views = ["customer_registry", "appointment_list", "report_ledger"];
+  const views = ["customer_registry", "appointment_list", "report_ledger", "admin_invoice_list", "admin_payment_queue"];
 
   await setStatus("suspended");
   try {

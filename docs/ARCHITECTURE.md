@@ -264,7 +264,10 @@ Types are part of the architecture: a layer boundary is only real if the types a
 - A new price applies from each subscriber's next invoice, and subscribers are emailed. Plans are archived, never deleted.
 - Plan changes by an admin: upgrades and trial changes apply at once, a downgrade of a paid period waits for renewal (`pg_cron` applies it hourly).
 - Approval does not publish the business website. The owner publishes it.
-- Billing is manual bank transfer verified by an admin, with generated invoices and reminders. No payment gateway.
+- Billing is manual bank transfer verified by an admin. No payment gateway. Prices include 12% VAT. The database issues every invoice (`issue_invoice`, numbered `INV-YYYY-nnnnn`); an owner cannot create one.
+- Renewal invoices are issued 7 days before the period ends and are due at its end. The hourly job `run_billing` marks overdue invoices, ends cancelled plans and expired trials, and restricts an account automatically 7 days after an invoice is due (a cancelled plan is restricted when it ends). It uses the suspended state but marks it with `billing_restricted_at`, so a full payment lifts only a billing restriction, never a manual suspension. An administrator who reactivates by hand gets 7 days before the job can restrict again.
+- An admin confirms the amount actually received. A partial payment keeps the invoice open, and a rejected proof shows its reason to the owner. `verify_payment`, `reject_payment`, `void_invoice` and `extend_invoice_due` each write the activity log.
+- Billing email goes through the outbox `mail_outbox`: database triggers queue one row per event (invoice issued, payment verified or rejected, restriction warning, account restricted or restored, plan price change). `drainMail` in `features/notifications` sends them, claims each row so two senders never send twice, retries with growing waits (5, 15, 45, 135 minutes) and after 5 failures gives up and writes an "Email not delivered" line to the activity log. Admin decisions drain right after the response; `GET /api/cron/mail` (secret `CRON_SECRET`) drains on a schedule. The admin bell is not stored: it counts the open queues (verification, payments to review, overdue invoices).
 - Admin decisions that change several tables are one database function each.
 
 ## 7. Data layer rules

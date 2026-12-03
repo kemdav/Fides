@@ -145,11 +145,14 @@ export function MerchantSidebarNotifications({
   workspace,
   canViewPayments,
   onNavigate,
+  compact = false,
 }: {
   dashboardPath: string;
   workspace: string;
   canViewPayments: boolean;
   onNavigate: () => void;
+  /** a bell on its own for the phone header, instead of the sidebar row */
+  compact?: boolean;
 }): JSX.Element {
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -219,16 +222,24 @@ export function MerchantSidebarNotifications({
   return (
     <>
       <Button ref={triggerRef} variant="ghost" popoverTarget={id} aria-haspopup="dialog" aria-expanded={popoverOpen || modalOpen}
-        className="w-full justify-start gap-3 rounded-[9px] px-3 text-sm font-semibold text-body aria-expanded:bg-mist aria-expanded:text-burnt-dark"
+        aria-label={compact ? (unread.length > 0 ? `Notifications, ${unread.length} unread` : "Notifications") : undefined}
+        className={compact
+          ? "relative size-11 shrink-0 rounded-lg p-0! text-burnt aria-expanded:bg-mist"
+          : "w-full justify-start gap-3 rounded-[9px] px-3 text-sm font-semibold text-body aria-expanded:bg-mist aria-expanded:text-burnt-dark"}
         onClick={(event) => {
           if (!window.matchMedia(desktopQuery).matches) {
             event.preventDefault();
             setModalOpen(true);
           }
         }}>
-        <Icon name="bell" className="size-5" />
-        <span>Notifications</span>
-        {readStatus !== null && unread.length > 0 && (
+        <Icon name="bell" weight={compact ? "fill" : "regular"} className="size-5" />
+        {!compact && <span>Notifications</span>}
+        {compact && readStatus !== null && unread.length > 0 && (
+          <span aria-hidden="true" className="absolute right-1.5 top-1.5 grid min-w-4 place-items-center rounded-full bg-burnt px-1 text-xs font-semibold leading-4 text-on-burnt">
+            {unread.length}
+          </span>
+        )}
+        {!compact && readStatus !== null && unread.length > 0 && (
           <UnreadCountBadge count={unread.length} />
         )}
       </Button>
