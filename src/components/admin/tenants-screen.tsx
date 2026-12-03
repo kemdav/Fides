@@ -14,9 +14,11 @@ import {
   formatDay,
   formatMoney,
   isRenewingSoon,
+  sortOptions,
   tenantsCsv,
   type TenantItem,
   type TenantPage,
+  type TenantSort,
   type TenantStatusFilter,
 } from "@/features/tenants/model";
 import { downloadCsv } from "@/lib/csv";
@@ -101,13 +103,14 @@ export function TenantsScreen({ initial, initialFilter = "all" }: { initial: Ten
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<TenantStatusFilter>(initialFilter);
   const [plan, setPlan] = useState("all");
+  const [sort, setSort] = useState<TenantSort>("newest");
   const [page, setPage] = useState(1);
   // whole rows are kept, because a selection survives turning the page
   const [picked, setPicked] = useState<TenantItem[]>([]);
   const [exporting, setExporting] = useState(false);
   const [exportNote, setExportNote] = useState<string | null>(null);
   const searchId = useId();
-  const { data, loading, error } = useServerPage(initial, { query, status, plan, page }, tenantPageAction);
+  const { data, loading, error } = useServerPage(initial, { query, status, plan, sort, page }, tenantPageAction);
   const { rows, plans, now, counts } = data;
   const actions = useTenantActions(plans, now);
 
@@ -151,7 +154,7 @@ export function TenantsScreen({ initial, initialFilter = "all" }: { initial: Ten
       return;
     }
     setExporting(true);
-    const result = await tenantExportAction({ query, status, plan }).catch(() => null);
+    const result = await tenantExportAction({ query, status, plan, sort }).catch(() => null);
     setExporting(false);
     if (!result?.ok) {
       setExportNote(result?.error ?? "The export did not finish. Please try again.");
@@ -239,6 +242,7 @@ export function TenantsScreen({ initial, initialFilter = "all" }: { initial: Ten
               options={[{ value: "all", label: "All plans" }, ...plans.map((entry) => ({ value: entry.code, label: entry.name }))]}
               className="w-full sm:w-[160px]"
             />
+            <Select label="Sort businesses" labelClassName="sr-only" value={sort} onChange={(value) => changeFilter(() => setSort(value))} options={sortOptions} className="w-full sm:w-[190px]" />
           </div>
         </div>
 

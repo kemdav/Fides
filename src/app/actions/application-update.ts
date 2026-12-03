@@ -19,11 +19,11 @@ export async function submitApplicationUpdateAction(input: unknown): Promise<Act
     return fail("RATE_LIMITED", "Too many attempts. Please try again later.");
   }
   const parsed = submitUpdateInput.safeParse(input);
-  if (!parsed.success) return fail("VALIDATION", "Upload every document on the list and try again.");
+  if (!parsed.success) return fail("VALIDATION", "Check every document and detail on the list and try again.");
   try {
     // no revalidatePath: it would re-render this page, which would then see a used link and replace
     // the confirmation. admin pages are rendered fresh on every visit anyway.
-    await submitUpdate(parsed.data.token, parsed.data.documents);
+    await submitUpdate(parsed.data.token, parsed.data.documents, parsed.data.business);
     return ok(undefined);
   } catch (error) {
     return failure("application-update.submit", error);

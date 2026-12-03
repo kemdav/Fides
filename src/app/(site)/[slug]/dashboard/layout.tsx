@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ReactNode } from "react";
 import { SuspendedGate } from "@/components/merchant/suspended-gate";
 import { getTenantBySlug } from "@/lib/supabase/queries";
@@ -22,8 +23,20 @@ export default async function DashboardLayout({ children, params }: { children: 
     .maybeSingle();
   if (!membership) return children;
 
+  // a restriction the billing job applied, so the owner is told what to pay instead of who to call
+  // the generated types predate this column
+  const untyped: SupabaseClient = supabase;
+  const { data: subscription } = await untyped
+    .from("subscriptions")
+    .select("billing_restricted_at")
+    .eq("tenant_id", tenant.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const billingRestricted = Boolean(subscription?.billing_restricted_at);
+
   return (
-    <SuspendedGate slug={slug} businessName={tenant.name} isOwner={membership.role === "owner"}>
+    <SuspendedGate slug={slug} businessName={tenant.name} isOwner={membership.role === "owner"} billingRestricted={billingRestricted}>
       {children}
     </SuspendedGate>
   );

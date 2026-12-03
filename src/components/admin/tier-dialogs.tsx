@@ -111,7 +111,7 @@ export function PlanFormDialog({
         <TextBox label="Description" rows={2} value={draft.description} onChange={(value) => set("description", value)} error={errors.description} />
         <TextBox
           label="Features on the pricing page"
-          hint="One per line. Start with “Everything in Basic” to build on another plan."
+          hint="One per line. Start with “Everything in Basic” to build on another plan. The limits below are added to the pricing page for you, so do not repeat them."
           rows={5}
           value={draft.features}
           onChange={(value) => set("features", value)}

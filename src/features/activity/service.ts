@@ -1,4 +1,6 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { logError } from "@/lib/log";
 import { manilaMidnight } from "@/lib/manila";
 import { readPaged } from "@/lib/paging";
 import { searchTerm } from "@/lib/search";
@@ -62,4 +64,21 @@ export async function loadOverviewActivity(): Promise<OverviewActivity> {
     countUsers(admin),
   ]);
   return { now, week: weekActivity(verification, now), recent: decisions.map(toEvent), users };
+}
+
+/** puts one line in the audit log for an administrator's own sign-in, sign-out or security change. it never blocks what the admin was doing */
+export async function logAdminEvent(userId: string, action: string, reason: string = ""): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const { data } = await admin.from("platform_admins").select("display_name").eq("user_id", userId).maybeSingle();
+    const { error } = await (admin as SupabaseClient).rpc("log_admin_event", {
+      p_actor_id: userId,
+      p_actor_name: data?.display_name ?? "Administrator",
+      p_action: action,
+      p_reason: reason,
+    });
+    if (error) logError("activity.event", error);
+  } catch (error) {
+    logError("activity.event", error);
+  }
 }

@@ -2191,7 +2191,7 @@ type DatabaseCore = {
         Returns: string
       }
       request_application_changes: {
-        Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_document_types: string[]; p_note: string | null; p_token_hash: string; p_expires_at: string }
+        Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_document_types: string[]; p_business_fields: string[]; p_note: string | null; p_token_hash: string; p_expires_at: string }
         Returns: undefined
       }
       renew_change_link: {
@@ -2199,7 +2199,7 @@ type DatabaseCore = {
         Returns: boolean
       }
       submit_application_changes: {
-        Args: { p_token_hash: string; p_documents: Json }
+        Args: { p_token_hash: string; p_documents: Json; p_business: Json }
         Returns: string
       }
       change_tenant_plan: {
@@ -2309,7 +2309,7 @@ export type AppRole = DatabaseCore["public"]["Enums"]["app_role"];
 export type TenantStatus = DatabaseCore["public"]["Enums"]["tenant_status"];
 export type ApplicationStatus = "pending" | "changes_requested" | "approved" | "rejected" | "suspended";
 export type PlanCode = "starter" | "professional" | "business";
-export type ActivityCategory = "verification" | "account" | "pricing";
+export type ActivityCategory = "verification" | "account" | "pricing" | "billing" | "security";
 
 export type TenantRow = DatabaseCore["public"]["Tables"]["tenants"]["Row"];
 export type ProfileRow = DatabaseCore["public"]["Tables"]["profiles"]["Row"];
@@ -2343,6 +2343,7 @@ export type ApplicationChangeRequestRow = {
   id: string;
   application_id: string;
   document_types: string[];
+  business_fields: string[];
   note: string | null;
   token_hash: string;
   expires_at: string;

@@ -2,9 +2,9 @@ import "server-only";
 import type { AdminActor } from "@/lib/admin/identity";
 import { ServiceError } from "@/lib/applications/errors";
 import { logError } from "@/lib/log";
-import { sendPlanPriceEmail } from "@/lib/mail/emails";
 import { isMailConfigured } from "@/lib/mail/mailer";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
+import { queueMail } from "@/features/notifications/service";
 import { formatDay, formatMoney } from "@/features/tenants/model";
 import { planCodeFrom, type Plan, type PlanList } from "./model";
 import { callSavePlan, callSetPlanActive, countSubscribers, readBilledSubscribers, readTiers, savedPlan } from "./queries";
@@ -54,35 +54,38 @@ export async function loadPlans(): Promise<PlanList> {
 
 /** the new price starts with the next invoice, so subscribers are told beforehand */
 async function announcePrice(admin: AdminClient, code: string, planName: string, oldPrice: number, newPrice: number): Promise<Result> {
-  const { subscriptions, applications, businesses } = await readBilledSubscribers(admin, code);
+  const { subscriptions, applications } = await readBilledSubscribers(admin, code);
   const subscriptionOf = new Map(subscriptions.map((row) => [row.tenant_id, row]));
-  const nameOf = new Map(businesses.map((row) => [row.application_id, row.business_name]));
-  let sent = 0;
+  const stamp = Date.now();
+  let queued = 0;
   let failed = 0;
   for (const app of applications) {
-    const subscription = app.tenant_id ? subscriptionOf.get(app.tenant_id) : undefined;
+    if (!app.tenant_id) continue;
+    const subscription = subscriptionOf.get(app.tenant_id);
     const next = subscription?.status === "trialing" ? subscription.trial_ends_at : subscription?.current_period_end;
     try {
-      await sendPlanPriceEmail({
-        to: app.email,
-        ownerName: app.full_name,
-        businessName: nameOf.get(app.id) ?? app.full_name,
-        planName,
-        oldPrice: formatMoney(oldPrice),
-        newPrice: formatMoney(newPrice),
-        from: next && Date.parse(next) > Date.now() ? formatDay(next) : null,
+      const added = await queueMail({
+        tenantId: app.tenant_id,
+        kind: "plan_price",
+        key: `plan_price:${code}:${stamp}:${app.tenant_id}`,
+        payload: {
+          plan: planName,
+          old_price: formatMoney(oldPrice),
+          new_price: formatMoney(newPrice),
+          from: next && Date.parse(next) > Date.now() ? formatDay(next) : null,
+        },
       });
-      sent += 1;
+      if (added) queued += 1;
     } catch (error) {
       failed += 1;
       logError("plans.price-notice", error);
     }
   }
   return {
-    message: sent
-      ? `${sent} ${sent === 1 ? "subscriber was" : "subscribers were"} told the new price starts with their next invoice.`
+    message: queued
+      ? `${queued} ${queued === 1 ? "subscriber is" : "subscribers are"} being told the new price starts with their next invoice.`
       : "The new price starts with each subscriber's next invoice.",
-    warning: failed ? `${failed} price ${failed === 1 ? "notice" : "notices"} could not be sent.` : undefined,
+    warning: failed ? `${failed} price ${failed === 1 ? "notice" : "notices"} could not be queued.` : undefined,
   };
 }
 
