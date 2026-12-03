@@ -1,5 +1,6 @@
 import type { SidebarAlert } from "@/components/ui/sidebar-notifications";
 import { combineDateAndTimeManila, formatTimeManila, getManilaDateKey, MANILA_TIMEZONE } from "@/lib/date-utils";
+import type { TenantContextValue } from "@/providers/tenant-provider";
 
 const firstName = "Bea";
 export const previewCustomer = { firstName, name: `${firstName} Flores`, role: "Customer" };
@@ -10,10 +11,19 @@ export const previewServices = [
   { name: "Scalp and hair treatment", specialist: "Jessa Cruz", duration: 60, price: 1650 },
 ] as const;
 
+export const previewAddOns = [
+  { name: "Aromatherapy Essential Oil", duration: 15, price: 250 },
+  { name: "Hot Stone Enhancement", duration: 20, price: 450 },
+  { name: "Scalp & Shoulder Relief", duration: 15, price: 300 },
+  { name: "Hydrating Eye Mask", duration: 10, price: 200 },
+] as const;
+
 export type PreviewService = (typeof previewServices)[number];
+export type PreviewAddOn = (typeof previewAddOns)[number];
 export type PreviewBooking = {
   id: string;
   service: PreviewService;
+  addOns?: readonly PreviewAddOn[];
   startsAt: string;
   status: "Confirmed" | "Pending approval" | "Cancelled";
 };
@@ -42,6 +52,11 @@ const dayFormat = new Intl.DateTimeFormat("en-US", {
 const moneyFormat = new Intl.NumberFormat("en-PH", {
   style: "currency", currency: "PHP", maximumFractionDigits: 0,
 });
+const previewBookingWindowDays = 14;
+const previewSlotTimes = ["10:00", "11:30", "14:00", "16:00"];
+
+type PreviewBookingDay = { day: string; slots: string[] };
+type PreviewOpeningHours = Pick<TenantContextValue, "hours_mon_fri" | "hours_sat" | "hours_sun">;
 
 function previewDate(day: string, offset: number, time: string): string {
   const anchor = new Date(`${day}T12:00:00+08:00`);
@@ -59,6 +74,39 @@ export function formatPreviewAppointment(startsAt: string): string {
 
 export function formatPreviewPrice(price: number): string {
   return moneyFormat.format(price);
+}
+
+export function getPreviewBookingEstimate(service: PreviewService, addOns: readonly PreviewAddOn[] = []): {
+  duration: number;
+  price: number;
+} {
+  return addOns.reduce<{ duration: number; price: number }>((total, addOn) => ({
+    duration: total.duration + addOn.duration,
+    price: total.price + addOn.price,
+  }), { duration: service.duration, price: service.price });
+}
+
+export function getPreviewBookingDays(referenceDay: string, bookings: readonly PreviewBooking[], {
+  hours_mon_fri, hours_sat, hours_sun,
+}: PreviewOpeningHours): PreviewBookingDay[] {
+  const today = getManilaDateKey();
+  const anchor = referenceDay > today ? referenceDay : today;
+  const reserved = new Set(bookings.filter((booking) => booking.status !== "Cancelled").map((booking) => booking.startsAt));
+  const days: PreviewBookingDay[] = [];
+
+  for (let offset = 1; offset <= previewBookingWindowDays; offset += 1) {
+    const noon = new Date(previewDate(anchor, offset, "12:00"));
+    const weekday = noon.getUTCDay();
+    const hours = weekday === 0 ? hours_sun?.trim() || "Closed" : weekday === 6 ? hours_sat : hours_mon_fri;
+    if (/^closed\b/i.test(hours?.trim() ?? "")) continue;
+
+    const day = getManilaDateKey(noon);
+    const slots = previewSlotTimes.map((time) => combineDateAndTimeManila(day, time).startsAt)
+      .filter((startsAt) => !reserved.has(startsAt));
+    if (slots.length > 0) days.push({ day, slots });
+  }
+
+  return days;
 }
 
 export function previewTimeOptions(referenceDay: string, booking?: PreviewBooking): string[] {

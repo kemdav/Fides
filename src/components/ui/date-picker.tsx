@@ -40,6 +40,7 @@ export function DatePicker({
   onChange,
   min,
   max,
+  isDateDisabled,
   minYear,
   invalid = false,
   placeholder = "Select date",
@@ -56,6 +57,8 @@ export function DatePicker({
   min?: string;
   /** Latest selectable date (ISO yyyy-mm-dd). */
   max?: string;
+  /** Disable individual dates within the selectable range. */
+  isDateDisabled?: (value: string) => boolean;
   minYear?: number;
   invalid?: boolean;
   placeholder?: string;
@@ -227,17 +230,19 @@ export function DatePicker({
               <div role="grid" aria-label={`${MONTHS[cursor.m]} ${cursor.y}`} className="grid grid-cols-7 gap-y-0.5 text-center">
                 {cells.map((day, index) => {
                   if (day === null) return <span key={`blank-${index}`} />;
-                  const blocked = outOfRange(cursor.y, cursor.m, day);
+                  const iso = toIsoDate(cursor.y, cursor.m, day);
+                  const blocked = outOfRange(cursor.y, cursor.m, day) || isDateDisabled?.(iso);
                   const isSelected = selected?.y === cursor.y && selected.m === cursor.m && selected.d === day;
                   return (
                     <button
                       key={day}
                       type="button"
                       role="gridcell"
+                      aria-label={formatDisplayDate(iso)}
                       disabled={blocked}
                       aria-selected={isSelected}
                       onClick={() => {
-                        onChange(toIsoDate(cursor.y, cursor.m, day));
+                        onChange(iso);
                         close();
                         buttonRef.current?.focus();
                       }}

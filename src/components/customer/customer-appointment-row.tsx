@@ -4,13 +4,14 @@ import type { JSX } from "react";
 import { Icon } from "@/components/admin/icon";
 import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
 import { useCustomerDashboard } from "./customer-dashboard-shell";
-import { formatPreviewAppointment, formatPreviewPrice } from "./customer-preview-data";
+import { formatPreviewAppointment, formatPreviewPrice, getPreviewBookingEstimate } from "./customer-preview-data";
 import type { PreviewBooking } from "./customer-preview-data";
 import { CustomerRowActions } from "./customer-row-actions";
 
 export function CustomerAppointmentRow({ booking }: { booking: PreviewBooking }): JSX.Element {
   const { openDialog } = useCustomerDashboard();
   const confirmed = booking.status === "Confirmed";
+  const estimate = getPreviewBookingEstimate(booking.service, booking.addOns);
 
   return (
     <li className="@container px-4 py-5 sm:px-6">
@@ -29,9 +30,9 @@ export function CustomerAppointmentRow({ booking }: { booking: PreviewBooking })
               <span>{formatPreviewAppointment(booking.startsAt)}</span>
             </time>
             <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
-              <span>{booking.service.duration} min</span>
+              <span>{estimate.duration} min</span>
               <span className="border-l border-line pl-2 font-semibold text-ink tabular-nums">
-                {formatPreviewPrice(booking.service.price)}
+                {formatPreviewPrice(estimate.price)}
               </span>
             </span>
           </div>

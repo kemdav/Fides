@@ -9,7 +9,7 @@ import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModa
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerBookingTimeForm } from "./customer-booking-time-form";
 import type { CustomerDialog } from "./customer-dashboard-shell";
-import { formatPreviewAppointment, formatPreviewPrice, manilaTimeLabel } from "./customer-preview-data";
+import { formatPreviewAppointment, formatPreviewPrice, getPreviewBookingEstimate, manilaTimeLabel } from "./customer-preview-data";
 import type { PreviewBooking } from "./customer-preview-data";
 import { CustomerReceiptDetails } from "./customer-receipt-details";
 import styles from "./customer-receipt.module.css";
@@ -139,12 +139,15 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
 }
 
 function BookingSummary({ booking }: { booking: PreviewBooking }): JSX.Element {
+  const estimate = getPreviewBookingEstimate(booking.service, booking.addOns);
+  const addOnNames = booking.addOns?.map(({ name }) => name).join(", ");
   const fields = [
     { label: "Service", value: booking.service.name },
     { label: "Specialist", value: booking.service.specialist },
     { label: "Schedule", value: <time dateTime={booking.startsAt}>{formatPreviewAppointment(booking.startsAt)}</time>, detail: manilaTimeLabel },
-    { label: "Duration", value: booking.service.duration + " minutes" },
-    { label: "Total", value: formatPreviewPrice(booking.service.price) },
+    { label: "Duration", value: `${estimate.duration} minutes` },
+    { label: "Total", value: formatPreviewPrice(estimate.price) },
+    ...(addOnNames ? [{ label: "Add-ons", value: addOnNames }] : []),
   ];
 
   return (
