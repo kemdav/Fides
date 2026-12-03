@@ -10,7 +10,6 @@ export type TenantContextValue = {
   business_name: string;
   slug: string;
   status: string;
-  isStorefrontPublic: boolean;
   logo_url: string | null;
   brand_color: string | null;
   accentColor: string | null;

@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { tenantColorStyle } from "@/lib/brand-colors";
 import { getTenantBySlug } from "@/lib/supabase/queries";
 import { getStorefrontTenant } from "@/lib/storefront";
-import { isSitePublic } from "@/lib/storefront/visibility";
 import {
   TenantProvider,
   type TenantContextValue,
@@ -72,7 +71,6 @@ export default async function TenantLayout({
     business_name: businessName,
     slug: tenant.slug,
     status: tenant.status,
-    isStorefrontPublic: isSitePublic(tenant.status, tenant.is_published),
     logo_url: tenant.logo_url,
     brand_color: tenant.brand_color,
     accentColor,

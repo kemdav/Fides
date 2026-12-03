@@ -53,6 +53,7 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
       {dialog && (
         <>
           <DashboardModalHeader key={"header-" + dialog.kind} titleId={id} title={alert?.title ?? titles[dialog.kind]} onClose={onClose}
+            className={dialog.kind === "receipt" ? "print:hidden" : undefined}
             badge={dialog.kind === "booking" && <AppointmentStatusPill status={dialog.booking.status} />}
             description={alert ? (
               <>

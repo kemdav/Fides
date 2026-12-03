@@ -31,7 +31,7 @@ export function DashboardModal({ children, onSubmit, busy, className, ...props }
 }
 
 export function DashboardModalHeader({
-  titleId, title, description, badge, onClose, closeLabel = "Close dialog", busy,
+  titleId, title, description, badge, onClose, closeLabel = "Close dialog", busy, className,
 }: {
   titleId: string;
   title: string;
@@ -40,9 +40,10 @@ export function DashboardModalHeader({
   onClose: () => void;
   closeLabel?: string;
   busy?: boolean;
+  className?: string;
 }): JSX.Element {
   return (
-    <header className="flex shrink-0 items-start justify-between gap-3 px-4 pb-3 pt-5 sm:px-6">
+    <header className={cn("flex shrink-0 items-start justify-between gap-3 px-4 pb-3 pt-5 sm:px-6", className)}>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h2 id={titleId} className="wrap-anywhere font-display text-2xl leading-tight sm:text-[30px]">{title}</h2>

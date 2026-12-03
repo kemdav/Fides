@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
 import type { IconName } from "@/components/admin/icon";
-import { DashboardSidebar, dashboardMobileBrandClasses, dashboardNavLinkClasses, dashboardNavListClasses } from "@/components/ui/dashboard-sidebar";
+import { DashboardSidebar, dashboardMobileBrandClasses, dashboardNavListClasses } from "@/components/ui/dashboard-sidebar";
 import { DashboardSidebarFooter, DashboardSidebarLogoutButton } from "@/components/ui/dashboard-sidebar-footer";
 import { SidebarNotifications } from "@/components/ui/sidebar-notifications";
 import { merchantNameTypography } from "@/lib/brand-colors";
@@ -37,21 +37,24 @@ export function CustomerSidebar({ alerts, onMarkAll, onAlert, onLogout }: {
     <DashboardSidebar
       mobileBrand={<TenantBrand mobile />}
       brand={<TenantBrand />}
-      footer={(close, mobile) => (
+      footer={(closeMenu) => (
         <DashboardSidebarFooter
-          variant={mobile ? "merchant" : "customer"}
           profile={{ href: accountHref, active: pathname === accountHref, name: previewCustomer.name, subtitle: previewCustomer.role }}
-          onNavigate={close}
+          onNavigate={closeMenu}
           notifications={
             <SidebarNotifications alerts={alerts} onMarkAll={onMarkAll}
               renderAlert={(alert, { body, className, close }) => (
                 <button type="button" className={className} onClick={() => {
                   close();
+                  closeMenu();
                   onAlert(alert);
                 }}>{body}</button>
               )} />
           }
-          logout={<DashboardSidebarLogoutButton onClick={onLogout} />}
+          logout={<DashboardSidebarLogoutButton onClick={() => {
+            closeMenu();
+            onLogout();
+          }} />}
         />
       )}>
       {(close, mobile) => (
@@ -61,7 +64,7 @@ export function CustomerSidebar({ alerts, onMarkAll, onAlert, onLogout }: {
             const active = pathname === href;
             return (
               <Link key={href} href={href} aria-current={active ? "page" : undefined} onClick={close}
-                className={mobile ? dashboardNavLinkClasses(active) : cn(
+                className={cn(
                   "flex min-h-10 items-center gap-3 rounded-[9px] px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-glyph",
                   active ? "bg-blush text-ink" : "text-body hover:bg-mist",
                 )}>

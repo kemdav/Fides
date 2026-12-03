@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import type { JSX, ReactNode } from "react";
-import { notFound, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
 import { PageContent } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
@@ -41,12 +41,6 @@ export function CustomerDashboardShell({ referenceDay, children }: {
   referenceDay: string;
   children: ReactNode;
 }): JSX.Element {
-  const tenant = useTenant();
-  if (!tenant.isStorefrontPublic) notFound();
-  return <CustomerDashboardState key={tenant.slug} referenceDay={referenceDay}>{children}</CustomerDashboardState>;
-}
-
-function CustomerDashboardState({ referenceDay, children }: { referenceDay: string; children: ReactNode }): JSX.Element {
   const tenant = useTenant();
   const router = useRouter();
   const [data, setData] = useState(() => createPreviewData(referenceDay));
