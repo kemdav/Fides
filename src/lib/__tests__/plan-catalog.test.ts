@@ -14,6 +14,8 @@ describe("public plan catalog", () => {
         { code: "enterprise", name: "Enterprise", price: 2999 },
       ]
     );
+  });
+
   it("words the enforced limits, with unlimited for an empty one", () => {
     assert.deepEqual(limitLines({ staff: 15, appointments: 1000, branches: 1 }), ["Up to 15 staff accounts", "Up to 1,000 bookings a month", "1 location"]);
     assert.deepEqual(limitLines({ staff: null, appointments: null, branches: 5 }), ["Unlimited staff accounts", "Unlimited bookings", "5 locations"]);
