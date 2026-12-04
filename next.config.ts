@@ -9,6 +9,7 @@ const allowLocalImages =
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
 
   // Never advertise the framework version.
   poweredByHeader: false,

@@ -2,6 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { resolveTenantAccess } from "@/lib/merchant/access";
+import { categoryMutationSchema, changeCategory, saveService, saveServiceSchema } from "@/features/services";
+import type { SavedService } from "@/features/services";
+import { fail } from "@/lib/result";
+import type { ActionResult as CatalogResult } from "@/lib/result";
 import type {
   ActionResult,
   CreateAddonInput,
@@ -24,6 +29,7 @@ async function revalidateServicePaths(tenantSlug?: string) {
   }
   revalidatePath("/[slug]", "page");
   revalidatePath("/[slug]/services", "page");
+  revalidatePath("/[slug]/book", "page");
   revalidatePath("/[slug]/dashboard/services", "page");
   revalidatePath("/[slug]/dashboard", "layout");
 }
@@ -95,153 +101,30 @@ async function verifyMerchantPermission(tenantId: string) {
 // Service CRUD Actions
 // ─────────────────────────────────────────────────────────────────────────────
 
-export async function createServiceAction(
-  input: CreateServiceInput
-): Promise<ActionResult<{ id: string }>> {
-  const check = await verifyMerchantPermission(input.tenantId);
-  if (!check.authorized || !check.supabase) {
-    return { success: false, error: check.error || "Unauthorized" };
-  }
-  const supabase = check.supabase;
+export async function saveServiceAction(raw: unknown): Promise<CatalogResult<SavedService>> {
+  const parsed = saveServiceSchema.safeParse(raw);
+  if (!parsed.success) return fail("VALIDATION", parsed.error.issues[0]?.message ?? "Check the service details.");
 
-  const trimmedName = input.name?.trim();
-  if (!trimmedName) {
-    return { success: false, error: "Service title is required." };
-  }
-  if (input.durationMinutes <= 0) {
-    return { success: false, error: "Duration must be greater than 0 minutes." };
-  }
-  if (input.priceCents < 0) {
-    return { success: false, error: "Price cannot be negative." };
-  }
+  const supabase = await createClient();
+  const access = await resolveTenantAccess(supabase, parsed.data.tenantId);
+  if (!access || !["owner", "admin"].includes(access.role)) return fail("FORBIDDEN", "Merchant admin access is required.");
 
-  // Verify staff members belong to tenant
-  const staffIds = input.staffIds || [];
-  if (staffIds.length > 0) {
-    const { data: validStaff } = await supabase
-      .from("staff_members")
-      .select("id")
-      .eq("tenant_id", input.tenantId)
-      .in("id", staffIds);
-
-    const validSet = new Set(validStaff?.map((s) => s.id) || []);
-    for (const sid of staffIds) {
-      if (!validSet.has(sid)) {
-        return { success: false, error: "Invalid staff member assignment." };
-      }
-    }
-  }
-
-  const slug = slugify(trimmedName);
-
-  const { data: service, error: serviceError } = await supabase
-    .from("services")
-    .insert({
-      tenant_id: input.tenantId,
-      name: trimmedName,
-      slug,
-      description: input.description?.trim() || null,
-      duration_minutes: input.durationMinutes,
-      buffer_minutes: input.bufferMinutes ?? 0,
-      price_cents: input.priceCents,
-      category_id: input.categoryId || null,
-      active: input.active ?? true,
-      is_archived: false,
-    })
-    .select("id")
-    .single();
-
-  if (serviceError || !service) {
-    return { success: false, error: serviceError?.message || "Failed to create service." };
-  }
-
-  // Insert assigned staff
-  if (staffIds.length > 0) {
-    const staffSkills = staffIds.map((sid) => ({
-      tenant_id: input.tenantId,
-      service_id: service.id,
-      staff_id: sid,
-    }));
-    await supabase.from("staff_service_skills").insert(staffSkills);
-  }
-
-  await revalidateServicePaths(check.slug);
-  return { success: true, message: "Service created successfully.", data: { id: service.id } };
+  const result = await saveService(supabase, { ...parsed.data, tenantId: access.tenantId });
+  if (result.ok) await revalidateServicePaths();
+  return result;
 }
 
-export async function updateServiceAction(
-  input: UpdateServiceInput
-): Promise<ActionResult> {
-  const check = await verifyMerchantPermission(input.tenantId);
-  if (!check.authorized || !check.supabase) {
-    return { success: false, error: check.error || "Unauthorized" };
-  }
-  const supabase = check.supabase;
+export async function changeServiceCategoryAction(raw: unknown): Promise<CatalogResult<void>> {
+  const parsed = categoryMutationSchema.safeParse(raw);
+  if (!parsed.success) return fail("VALIDATION", parsed.error.issues[0]?.message ?? "Check the category details.");
 
-  const trimmedName = input.name?.trim();
-  if (!trimmedName) {
-    return { success: false, error: "Service title is required." };
-  }
-  if (input.durationMinutes <= 0) {
-    return { success: false, error: "Duration must be greater than 0 minutes." };
-  }
-  if (input.priceCents < 0) {
-    return { success: false, error: "Price cannot be negative." };
-  }
+  const supabase = await createClient();
+  const access = await resolveTenantAccess(supabase, parsed.data.tenantId);
+  if (!access || !["owner", "admin"].includes(access.role)) return fail("FORBIDDEN", "Merchant admin access is required.");
 
-  const staffIds = input.staffIds || [];
-  if (staffIds.length > 0) {
-    const { data: validStaff } = await supabase
-      .from("staff_members")
-      .select("id")
-      .eq("tenant_id", input.tenantId)
-      .in("id", staffIds);
-
-    const validSet = new Set(validStaff?.map((s) => s.id) || []);
-    for (const sid of staffIds) {
-      if (!validSet.has(sid)) {
-        return { success: false, error: "Invalid staff member assignment." };
-      }
-    }
-  }
-
-  const { error: updateError } = await supabase
-    .from("services")
-    .update({
-      name: trimmedName,
-      description: input.description?.trim() || null,
-      duration_minutes: input.durationMinutes,
-      buffer_minutes: input.bufferMinutes ?? 0,
-      price_cents: input.priceCents,
-      category_id: input.categoryId || null,
-      ...(typeof input.active === "boolean" ? { active: input.active } : {}),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", input.id)
-    .eq("tenant_id", input.tenantId);
-
-  if (updateError) {
-    return { success: false, error: updateError.message || "Failed to update service." };
-  }
-
-  // Sync staff members
-  await supabase
-    .from("staff_service_skills")
-    .delete()
-    .eq("service_id", input.id)
-    .eq("tenant_id", input.tenantId);
-
-  if (staffIds.length > 0) {
-    const staffSkills = staffIds.map((sid) => ({
-      tenant_id: input.tenantId,
-      service_id: input.id,
-      staff_id: sid,
-    }));
-    await supabase.from("staff_service_skills").insert(staffSkills);
-  }
-
-  await revalidateServicePaths(check.slug);
-  return { success: true, message: "Service updated successfully." };
+  const result = await changeCategory(supabase, { ...parsed.data, tenantId: access.tenantId });
+  if (result.ok) await revalidateServicePaths();
+  return result;
 }
 
 export async function toggleServiceStatusAction(
