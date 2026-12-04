@@ -10,12 +10,14 @@ import type { RowActionMenuItem } from "@/components/admin/row-action-menu";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
+import { CustomerReviewAction } from "../customer-review-experience";
 import type { CustomerDialog } from "./customer-dialogs";
 import {
   bookingEnd, bookingEstimate, bookingPayment, formatBookingTime, formatPreviewPrice, longDayFormat,
   previewAddOns, previewBranch, previewPackages, previewServices, statusTones,
 } from "./customer-preview-data";
 import type { PreviewBooking } from "./customer-preview-data";
+import { toReviewVisit } from "./customer-review-visit";
 
 const dayOfMonth = new Intl.DateTimeFormat("en-PH", { timeZone: MANILA_TIMEZONE, day: "numeric" });
 const monthAndYear = new Intl.DateTimeFormat("en-PH", { timeZone: MANILA_TIMEZONE, month: "short", year: "numeric" });
@@ -55,11 +57,8 @@ function bookingActions(booking: PreviewBooking, businessName: string, open: (di
       };
     case "Completed":
       return {
-        primary: { label: "Book again", onClick: book },
-        secondary: [
-          { label: "View details", onClick: details },
-          ...(booking.receipt ? [{ label: "View receipt", onClick: () => open({ kind: "receipt", booking }) }] : []),
-        ],
+        primary: { label: "Book again", icon: "calendar", onClick: book },
+        secondary: [],
       };
     case "Cancelled":
       return { primary: { label: "Book again", onClick: book }, secondary: [{ label: "View cancellation details", onClick: details }] };
@@ -87,6 +86,7 @@ export function CustomerAppointmentRow({ booking, businessName, onOpen }: {
   const payment = bookingPayment(booking);
   const { primary, secondary } = bookingActions(booking, businessName, onOpen);
   const confirmed = booking.status === "Confirmed";
+  const completed = booking.status === "Completed";
   const menuLabel = `More actions for ${booking.reference}`;
   const fields: { label: string; icon: IconName; value: string }[] = [
     { label: "Time & duration", icon: "clock", value: `${formatBookingTime(booking)} · ${duration} min` },
@@ -136,10 +136,27 @@ export function CustomerAppointmentRow({ booking, businessName, onOpen }: {
 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-hairline pt-3">
         <Button variant="brand" size="xs" aria-haspopup="dialog" onClick={primary.onClick}
-          className="min-w-0 flex-1 @min-[28rem]:flex-none">
+          className={completed ? "gap-1.5!" : "min-w-0 flex-1 @min-[28rem]:flex-none"}>
           {primary.icon && <Icon name={primary.icon} className="size-4 shrink-0" />}
           <span className="whitespace-normal">{primary.label}</span>
         </Button>
+        {completed && (
+          <>
+            {booking.receipt && (
+              <Button variant="ghost" size="xs" aria-haspopup="dialog" className="gap-1.5! px-2.5! text-muted! hover:text-burnt!"
+                onClick={() => onOpen({ kind: "receipt", booking })}>
+                <Icon name="document" className="size-4 shrink-0" /> View receipt
+              </Button>
+            )}
+            <Button variant="ghost" size="xs" aria-haspopup="dialog" className="gap-1.5! px-2.5! text-muted! hover:text-burnt!"
+              onClick={() => onOpen({ kind: "details", booking })}>
+              <Icon name="eye" className="size-4 shrink-0" /> View details
+            </Button>
+            <div className="ml-auto flex shrink-0">
+              <CustomerReviewAction visit={toReviewVisit(booking)} />
+            </div>
+          </>
+        )}
         {confirmed ? (
           <Button variant="outline" size="xs" aria-haspopup="dialog" onClick={() => onOpen({ kind: "reschedule", booking })}>Reschedule</Button>
         ) : secondary.map((item) => {

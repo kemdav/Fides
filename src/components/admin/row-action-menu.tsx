@@ -26,10 +26,11 @@ export interface RowActionMenuProps {
   isOpen: boolean;
   onClose: () => void;
   anchorEl: HTMLElement | null;
+  portalContainer?: HTMLElement;
   items: RowActionMenuItem[];
 }
 
-export function RowActionMenu({ label, isOpen, onClose, anchorEl, items }: RowActionMenuProps) {
+export function RowActionMenu({ label, isOpen, onClose, anchorEl, portalContainer, items }: RowActionMenuProps) {
   const menuRef = React.useRef<HTMLDivElement>(null);
   const visibleItems = items.filter((item) => !item.disabled);
 
@@ -136,7 +137,7 @@ export function RowActionMenu({ label, isOpen, onClose, anchorEl, items }: RowAc
         );
       })}
     </div>,
-    document.body,
+    portalContainer ?? document.body,
   );
 }
 

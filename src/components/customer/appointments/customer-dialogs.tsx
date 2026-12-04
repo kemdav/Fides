@@ -5,15 +5,19 @@ import { useId, useState } from "react";
 import type { JSX } from "react";
 import { StatusPill } from "@/components/admin/primitives";
 import { AppointmentCheckInCode } from "@/components/merchant/appointments/appointment-check-in-code";
+import { ReviewStars } from "@/components/reviews/review-presentation";
+import { useReviews } from "@/components/reviews/reviews-context";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
 import { formatTimeManila } from "@/lib/date-utils";
+import { CustomerReviewAction } from "../customer-review-experience";
 import { CustomerBookingTimeForm } from "./customer-booking-time-form";
 import {
   bookingEstimate, bookingPayment, cancellationTerms, formatBookingSchedule, formatPreviewPrice, longDayFormat,
   manilaTimeLabel, previewAddOns, previewBranch, previewPackages, previewServices, statusTones,
 } from "./customer-preview-data";
 import type { BookingSelection, Cancellation, PreviewBooking } from "./customer-preview-data";
+import { toReviewVisit } from "./customer-review-visit";
 
 export type CustomerDialog =
   | { kind: "book"; booking?: PreviewBooking }
@@ -110,6 +114,7 @@ function BookingDetails({ booking, slug, onOpen, onClose }: {
   onClose: () => void;
 }): JSX.Element {
   const packageItem = booking.packageId ? previewPackages[booking.packageId] : undefined;
+  const review = useReviews()?.reviews.find((item) => item.appointmentId === booking.reference);
   const { duration } = bookingEstimate(booking);
   const payment = bookingPayment(booking);
   const fields = [
@@ -156,6 +161,16 @@ function BookingDetails({ booking, slug, onOpen, onClose }: {
           </section>
         )}
 
+        {booking.status === "Completed" && review && (
+          <section aria-label="Your review" className="space-y-2 rounded-lg bg-brand-tint/40 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold">Your review</h3>
+              <ReviewStars rating={review.rating} />
+            </div>
+            {review.comment && <p className="whitespace-pre-wrap wrap-anywhere text-sm leading-6 text-body">{review.comment}</p>}
+          </section>
+        )}
+
         <section className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-semibold text-ink">Price breakdown</h3>
@@ -183,8 +198,12 @@ function BookingDetails({ booking, slug, onOpen, onClose }: {
       </DashboardModalBody>
       <DashboardModalFooter className="max-sm:[&>*]:flex-1">
         <Link href={`/${slug}/contact`} className={buttonClasses({ variant: "outline", size: "dialog", className: "sm:mr-auto" })}>Contact business</Link>
-        {booking.status === "Completed" && booking.receipt && (
-          <Button variant="brand" size="dialog" onClick={() => onOpen({ kind: "receipt", booking })}>View receipt</Button>
+        {booking.status === "Completed" && (
+          <>
+            <Button variant="outline" size="dialog" onClick={() => onOpen({ kind: "book", booking })}>Book again</Button>
+            {booking.receipt && <Button variant="outline" size="dialog" onClick={() => onOpen({ kind: "receipt", booking })}>View receipt</Button>}
+            <CustomerReviewAction visit={toReviewVisit(booking)} size="dialog" />
+          </>
         )}
         <Button variant="secondary" size="dialog" onClick={onClose}>Close</Button>
       </DashboardModalFooter>
