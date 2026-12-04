@@ -166,7 +166,7 @@ Local databases initialized from the legacy numbered migrations can also lack th
 
 Removed bottom-right success toasts from catalog, appointment, and walk-in actions. Existing confirmation dialogs and error messages still provide feedback.
 
-Local databases initialized from the legacy numbered migrations can lack the catalog columns needed by Services. The existing `20261122141500_service_management.sql` migration restores the Services, Packages, and Add-ons columns without a database reset.
+Local databases initialized from the legacy numbered migrations can lack the catalog columns needed by Services. The existing `20261122141500_service_management.sql` migration restores the Services, Packages, and Add-ons columns without a database reset. The service categories and photos migration adds the photo column, a tenant-scoped public photo bucket, and catalog mutations. Apply it before deploying the Services UI.
 
 Staff account setup uses the workspace sign-in layout and shows five clearly worded password requirements with visual progress once typing begins. Password-mismatch feedback appears as a padded alert only when needed; the creation loader uses the business logo when available, while the header retains the workspace name. Unavailable invitations use the shared workspace sign-in layout with static next-step guidance. Account creation validates all five rules on the server.
 

@@ -47,3 +47,106 @@ export async function removePhoto(db: Db, tenantId: string, url: string): Promis
     await bucket.remove([path]);
   }
 }
+
+export async function getCatalogRows(supabase: Db, tenantId: string) {
+  // 3. Parallel Database Queries for Tenant Catalog & Staff
+  const [
+    servicesResult,
+    packagesResult,
+    addonsResult,
+    staffResult,
+    categoriesResult,
+  ] = await Promise.all([
+    supabase
+      .from("services")
+      .select(`
+        id,
+        tenant_id,
+        name,
+        slug,
+        description,
+        image_url,
+        duration_minutes,
+        buffer_minutes,
+        price_cents,
+        active,
+        is_archived,
+        category_id,
+        created_at,
+        updated_at,
+        service_categories (id, name, slug),
+        staff_service_skills (
+          staff_id,
+          staff_members (id, full_name, title, image_url)
+        )
+      `)
+      .eq("tenant_id", tenantId)
+      .order("created_at", { ascending: false }),
+
+    supabase
+      .from("packages")
+      .select(`
+        id,
+        tenant_id,
+        name,
+        slug,
+        description,
+        price_cents,
+        duration_minutes,
+        active,
+        is_archived,
+        created_at,
+        updated_at,
+        package_items (
+          quantity,
+          services (id, name, price_cents, duration_minutes)
+        )
+      `)
+      .eq("tenant_id", tenantId)
+      .order("created_at", { ascending: false }),
+
+    supabase
+      .from("service_addons")
+      .select(`
+        id,
+        tenant_id,
+        name,
+        description,
+        duration_minutes,
+        price_cents,
+        active,
+        is_archived,
+        created_at,
+        updated_at,
+        service_addon_links (service_id)
+      `)
+      .eq("tenant_id", tenantId)
+      .order("created_at", { ascending: false }),
+
+    supabase
+      .from("staff_members")
+      .select("id, full_name, title, image_url")
+      .eq("tenant_id", tenantId)
+      .eq("active", true)
+      .order("sort_order", { ascending: true }),
+
+    supabase
+      .from("service_categories")
+      .select("id, name, slug, active")
+      .eq("tenant_id", tenantId)
+      .order("sort_order", { ascending: true })
+      .order("id"),
+  ]);
+
+  return { servicesResult, packagesResult, addonsResult, staffResult, categoriesResult };
+}
+
+export async function findCatalogTenant(supabase: Db, slug: string) {
+  const { data } = await supabase.from("tenants").select("id, name").eq("slug", slug).maybeSingle();
+  return data;
+}
+
+export async function findCatalogProfile(supabase: Db, userId: string) {
+  const { data } = await supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle();
+  return data;
+}

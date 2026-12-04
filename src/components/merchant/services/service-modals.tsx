@@ -1,5 +1,7 @@
 "use client";
 
+import type { SaveServiceInput } from "@/features/services/schema";
+import { ServicePhotoField } from "./service-photo-field";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { hasSelectionChanged, useDiscardChanges } from "@/components/ui/discard-changes-dialog";
@@ -102,17 +104,7 @@ function CatalogFormDialog({
 interface ServiceFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: {
-    id?: string;
-    name: string;
-    description: string;
-    durationMinutes: number;
-    bufferMinutes: number;
-    priceCents: number;
-    categoryId: string | null;
-    staffIds: string[];
-    active: boolean;
-  }) => Promise<void>;
+  onSubmit: (data: Omit<SaveServiceInput, "tenantId">) => Promise<string | null>;
   onArchive?: (service: ServiceDTO) => void;
   onDelete?: (service: ServiceDTO) => void;
   initialService?: ServiceDTO | null;
@@ -133,6 +125,7 @@ export function ServiceFormModal({
 }: ServiceFormModalProps) {
   const isEdit = Boolean(initialService);
 
+  const [photo, setPhoto] = React.useState<File | null>();
   const [name, setName] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [durationMinutes, setDurationMinutes] = React.useState(60);
@@ -163,6 +156,7 @@ export function ServiceFormModal({
       setSelectedStaffIds(staff.map((s) => s.id));
       setActive(true);
     }
+    setPhoto(undefined);
     setError(null);
   });
 
@@ -184,7 +178,8 @@ export function ServiceFormModal({
     }
 
     setError(null);
-    await onSubmit({
+    const saveError = await onSubmit({
+      photo,
       id: initialService?.id,
       name: name.trim(),
       description: description.trim(),
@@ -195,6 +190,7 @@ export function ServiceFormModal({
       staffIds: selectedStaffIds,
       active,
     });
+    if (saveError) setError(saveError);
   };
 
   const allStaffSelected = staff.every((member) => selectedStaffIds.includes(member.id));
@@ -210,7 +206,7 @@ export function ServiceFormModal({
       submitLabel={isEdit ? "Save changes" : "Add service"}
       error={error}
       isLoading={isLoading}
-      dirty={name !== (initialService?.name ?? "") || description !== (initialService?.description ?? "") ||
+      dirty={photo !== undefined || name !== (initialService?.name ?? "") || description !== (initialService?.description ?? "") ||
         durationMinutes !== (initialService?.durationMinutes ?? 60) || bufferMinutes !== (initialService?.bufferMinutes ?? 0) ||
         pricePesos !== (initialService ? initialService.priceCents / 100 : 850) ||
         categoryId !== (initialService ? initialService.categoryId : categories[0]?.id ?? null) ||
@@ -221,7 +217,7 @@ export function ServiceFormModal({
       onDelete={initialService && onDelete ? () => onDelete(initialService) : undefined}
     >
       <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
-        <div className={categories.length === 0 ? "sm:col-span-2" : undefined}>
+        <div>
           <label htmlFor="service-name" className={fieldLabelClass}>
             Service title <span className="text-burnt">*</span>
           </label>
@@ -235,19 +231,22 @@ export function ServiceFormModal({
             className={`${fieldClass} px-3`}
           />
         </div>
-        {categories.length > 0 && (
-          <Listbox
-            id="service-category"
-            label="Category"
-            value={categoryId ?? ""}
-            onChange={(id) => setCategoryId(id || null)}
-            options={[
-              { value: "", label: "Uncategorized" },
-              ...categories.map((category) => ({ value: category.id, label: category.name })),
-            ]}
-          />
-        )}
+        <Listbox
+          id="service-category"
+          label="Category"
+          value={categoryId ?? ""}
+          onChange={(id) => setCategoryId(id || null)}
+          options={[
+            { value: "", label: "Uncategorized" },
+            ...(initialService?.categoryId && !categories.some(({ id }) => id === initialService.categoryId)
+              ? [{ value: initialService.categoryId, label: `${initialService.categoryName ?? "Category"} (archived)` }]
+              : []),
+            ...categories.map((category) => ({ value: category.id, label: category.name })),
+          ]}
+        />
       </div>
+
+      <ServicePhotoField existingUrl={initialService?.imageUrl} photo={photo} onChange={setPhoto} disabled={isLoading} />
 
       {/* Description */}
       <div>

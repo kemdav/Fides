@@ -1,5 +1,6 @@
 "use client";
 
+import type { SaveServiceInput } from "@/features/services/schema";
 import { Button } from "@/components/ui/button";
 import * as React from "react";
 import { useSyncOnChange } from "@/lib/use-sync-on-change";
@@ -16,7 +17,6 @@ import {
   archiveServiceAction,
   createAddonAction,
   createPackageAction,
-  createServiceAction,
   deleteAddonAction,
   deletePackageAction,
   deleteServiceAction,
@@ -28,7 +28,7 @@ import {
   unarchiveServiceAction,
   updateAddonAction,
   updatePackageAction,
-  updateServiceAction,
+  saveServiceAction,
 } from "@/app/actions/services";
 import type {
   AddonDTO,
@@ -48,6 +48,8 @@ import {
   DeleteModal,
   SuccessFeedbackModal,
 } from "./confirmation-modals";
+import { CategoryManager } from "./category-manager";
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { Modal } from "@/components/ui/modal";
 import { FilterButton } from "@/components/ui/filter-button";
 import { MetricGrid } from "@/components/ui/metric-grid";
@@ -72,6 +74,7 @@ export interface ServicesViewProps {
   initialAddons?: AddonDTO[];
   staff?: StaffOptionDTO[];
   categories?: ServiceCategoryDTO[];
+  canManageCategories?: boolean;
 }
 
 type TabKey = "services" | "packages" | "addons" | "archived";
@@ -314,9 +317,13 @@ export function ServicesView({
   initialPackages = EMPTY_PACKAGES,
   initialAddons = EMPTY_ADDONS,
   staff = EMPTY_STAFF,
-  categories = EMPTY_CATEGORIES,
+  categories: allCategories = EMPTY_CATEGORIES,
+  canManageCategories = false,
 }: ServicesViewProps) {
   // ─── State ─────────────────────────────────────────────────────────────────
+  const categories = React.useMemo(() => allCategories.filter((category) => category.active), [allCategories]);
+  const [categoryManagerOpen, setCategoryManagerOpen] = React.useState(false);
+  const [savingService, setSavingService] = React.useState(false);
   const [services, setServices] = React.useState<ServiceDTO[]>(initialServices);
   const [packages, setPackages] = React.useState<PackageDTO[]>(initialPackages);
   const [addons, setAddons] = React.useState<AddonDTO[]>(initialAddons);
@@ -335,7 +342,8 @@ export function ServicesView({
   const [activeTab, setActiveTab] = React.useState<TabKey>("services");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<StatusFilter>("all");
-  const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
+  const [selectedCategory, setCategoryFilter] = React.useState("all");
+  const categoryFilter = categories.some(({ id }) => id === selectedCategory) ? selectedCategory : "all";
   const [activeMenu, setActiveMenu] = React.useState<{
     id: string;
     items: ActionMenuItem[];
@@ -588,114 +596,22 @@ export function ServicesView({
     }
   };
 
-  const handleSaveService = async (data: {
-    id?: string;
-    name: string;
-    description: string;
-    durationMinutes: number;
-    bufferMinutes: number;
-    priceCents: number;
-    categoryId: string | null;
-    staffIds: string[];
-    active: boolean;
-  }) => {
-    setIsSubmitting(true);
-    if (data.id) {
-      // Update
-      const res = await updateServiceAction({
-        id: data.id,
-        tenantId,
-        name: data.name,
-        description: data.description,
-        durationMinutes: data.durationMinutes,
-        bufferMinutes: data.bufferMinutes,
-        priceCents: data.priceCents,
-        categoryId: data.categoryId,
-        staffIds: data.staffIds,
-        active: data.active,
+  const handleSaveService = async (data: Omit<SaveServiceInput, "tenantId">): Promise<string | null> => {
+    setSavingService(true);
+    try {
+      const result = await saveServiceAction({ ...data, tenantId });
+      if (!result.ok) return result.error;
+      setServiceModalOpen(false);
+      setEditingService(null);
+      setSuccessModal({
+        title: data.id ? "Service updated" : "Service created",
+        description: `Changes to “${data.name}” have been saved.`,
       });
-      setIsSubmitting(false);
-
-      if (res.success) {
-        setServices((prev) =>
-          prev.map((s) => {
-            if (s.id !== data.id) return s;
-            const assignedStaff = staff.filter((st) => data.staffIds.includes(st.id));
-            const category = categories.find((c) => c.id === data.categoryId);
-            return {
-              ...s,
-              name: data.name,
-              description: data.description,
-              durationMinutes: data.durationMinutes,
-              bufferMinutes: data.bufferMinutes,
-              priceCents: data.priceCents,
-              priceFormatted: `₱${(data.priceCents / 100).toLocaleString("en-PH")}`,
-              categoryId: data.categoryId,
-              categoryName: category?.name || null,
-              assignedStaff,
-              assignedStaffIds: data.staffIds,
-              active: data.active,
-            };
-          })
-        );
-        setServiceModalOpen(false);
-        setEditingService(null);
-        setSuccessModal({
-          title: "Service updated",
-          description: `Changes to “${data.name}” have been saved.`,
-        });
-      } else {
-        showError(res.error);
-      }
-    } else {
-      // Create
-      const res = await createServiceAction({
-        tenantId,
-        name: data.name,
-        description: data.description,
-        durationMinutes: data.durationMinutes,
-        bufferMinutes: data.bufferMinutes,
-        priceCents: data.priceCents,
-        categoryId: data.categoryId,
-        staffIds: data.staffIds,
-        active: data.active,
-      });
-      setIsSubmitting(false);
-
-      if (!res.success) {
-        showError(res.error);
-        return;
-      }
-
-      if (res.data) {
-        const assignedStaff = staff.filter((st) => data.staffIds.includes(st.id));
-        const category = categories.find((c) => c.id === data.categoryId);
-        const newService: ServiceDTO = {
-          id: res.data.id,
-          tenantId,
-          name: data.name,
-          slug: data.name.toLowerCase().replace(/\s+/g, "-"),
-          description: data.description,
-          durationMinutes: data.durationMinutes,
-          bufferMinutes: data.bufferMinutes,
-          priceCents: data.priceCents,
-          priceFormatted: `₱${(data.priceCents / 100).toLocaleString("en-PH")}`,
-          active: data.active,
-          isArchived: false,
-          categoryId: data.categoryId,
-          categoryName: category?.name || null,
-          assignedStaff,
-          assignedStaffIds: data.staffIds,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-        setServices((prev) => [newService, ...prev]);
-        setServiceModalOpen(false);
-        setSuccessModal({
-          title: "Service created",
-          description: `“${data.name}” has been added to your service catalog.`,
-        });
-      }
+      return null;
+    } catch {
+      return "Could not save the service. Try again.";
+    } finally {
+      setSavingService(false);
     }
   };
 
@@ -1198,6 +1114,9 @@ export function ServicesView({
             description="Build your service menu, bundles, and optional add-ons."
             actions={
               <div className="flex flex-wrap items-center gap-2">
+                {canManageCategories && (
+                  <Button variant="secondary" size="form" onClick={() => setCategoryManagerOpen(true)}>Manage categories</Button>
+                )}
                 <Button variant="brand" size="form"
                   onClick={() => {
                     setEditingService(null);
@@ -1909,6 +1828,8 @@ export function ServicesView({
 
       {/* ─── Modals ─────────────────────────────────────────────────────────── */}
 
+      {categoryManagerOpen && <CategoryManager tenantId={tenantId} categories={allCategories} onClose={() => setCategoryManagerOpen(false)} />}
+
       {/* Add / Edit Service Modal */}
       <ServiceFormModal
         isOpen={serviceModalOpen}
@@ -1928,8 +1849,10 @@ export function ServicesView({
         initialService={editingService}
         categories={categories}
         staff={staff}
-        isLoading={isSubmitting}
+        isLoading={savingService}
       />
+
+      {savingService && <MascotLoadingDialog label="Saving service…" />}
 
       {/* Add / Edit Package Modal */}
       <PackageFormModal

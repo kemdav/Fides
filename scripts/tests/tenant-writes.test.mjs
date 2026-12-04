@@ -127,3 +127,75 @@ test("every business table is either protected or deliberately exempt", async ()
     await setStatus("active");
   }
 });
+
+test("category and photo changes stay within the merchant catalog", async () => {
+  const anonymous = createClient(url, publishable, options);
+  const category = (operation, fields = {}) => owner.rpc("manage_service_category", {
+    p_tenant_id: tenantId, p_operation: operation, ...fields,
+  });
+
+  const otherTenant = randomUUID();
+  assert.ok((await anonymous.rpc("manage_service_category", {
+    p_tenant_id: tenantId, p_operation: "create", p_name: "Anonymous category",
+  })).error);
+  assert.ok((await category("create", { p_tenant_id: otherTenant, p_name: "Foreign category" })).error);
+
+  await must(category("create", { p_name: "Hair" }));
+  await must(category("create", { p_name: "Nails" }));
+  const categories = () => must(owner.from("service_categories").select("id, name, active")
+    .eq("tenant_id", tenantId).order("sort_order").order("id"));
+  const [hair, nails] = await categories();
+  assert.equal(hair.name, "Hair");
+  assert.equal(nails.name, "Nails");
+  await must(category("rename", { p_id: nails.id, p_name: "Nail care" }));
+  await must(category("up", { p_id: nails.id }));
+  assert.deepEqual((await categories()).map(({ name }) => name), ["Nail care", "Hair"]);
+
+  const photo = new Blob([Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aK7sAAAAASUVORK5CYII=",
+    "base64",
+  )], { type: "image/png" });
+  const bucket = owner.storage.from("service-photos");
+  const path = `${tenantId}/${randomUUID()}.png`;
+  assert.ok((await bucket.upload(`${otherTenant}/${randomUUID()}.png`, photo)).error);
+  await setStatus("suspended");
+  try {
+    assert.ok((await bucket.upload(path, photo)).error);
+  } finally {
+    await setStatus("active");
+  }
+  await must(bucket.upload(path, photo));
+  const imageUrl = bucket.getPublicUrl(path).data.publicUrl;
+  const fields = {
+    p_tenant_id: tenantId, p_id: null, p_name: "Photo service", p_description: null,
+    p_duration_minutes: 30, p_buffer_minutes: 0, p_price_cents: 100, p_category_id: hair.id,
+    p_active: true, p_staff_ids: [], p_image_url: imageUrl, p_replace_image: true,
+  };
+  let savedId;
+  try {
+    assert.ok((await anonymous.rpc("save_catalog_service", fields)).error);
+    const saved = await must(owner.rpc("save_catalog_service", fields).single());
+    savedId = saved.id;
+    assert.equal(saved.image_url, imageUrl);
+    const download = await fetch(imageUrl);
+    assert.ok(download.ok);
+    await download.arrayBuffer();
+
+    await must(category("archive", { p_id: hair.id }));
+    assert.equal((await categories()).find(({ id }) => id === hair.id).active, false);
+    assert.equal((await owner.rpc("save_catalog_service", fields)).error?.code, "22023");
+    const updated = await must(owner.rpc("save_catalog_service", {
+      ...fields, p_id: savedId, p_image_url: null,
+    }).single());
+    assert.equal(updated.image_url, null);
+    assert.equal(updated.previous_image_url, imageUrl);
+    const serviceRow = await must(owner.from("services").select("category_id").eq("id", savedId).single());
+    assert.equal(serviceRow.category_id, hair.id);
+    await must(category("restore", { p_id: hair.id }));
+    assert.equal((await categories()).find(({ id }) => id === hair.id).active, true);
+  } finally {
+    if (savedId) await service.from("services").delete().eq("id", savedId);
+    await must(bucket.remove([path]));
+    await service.from("service_categories").delete().in("id", [hair.id, nails.id]);
+  }
+});

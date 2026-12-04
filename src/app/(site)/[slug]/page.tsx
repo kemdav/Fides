@@ -8,10 +8,7 @@ import {
   StorefrontAbout,
   StorefrontFooter,
 } from "@/components/storefront";
-import {
-  getStorefrontNav,
-  ALL_SERVICES,
-} from "@/components/storefront/storefront-data";
+import { getStorefrontNav } from "@/components/storefront/storefront-data";
 import {
   getStorefrontHomeData,
   toStorefrontServiceCard,
@@ -67,14 +64,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
   const businessName = tenant.displayName?.trim() || tenant.name;
   const nav = getStorefrontNav(slug);
 
-  // Map DB services to card format, fall back to demo data if no services exist
-  const services =
-    featuredServices.length > 0
-      ? featuredServices.map((s) => toStorefrontServiceCard(s, slug))
-      : ALL_SERVICES.slice(0, 3).map((service) => ({
-          ...service,
-          href: `/${slug}/book?service=${encodeURIComponent(service.name)}`,
-        }));
+  const services = featuredServices.map((service) => toStorefrontServiceCard(service, slug));
 
   const heroHeading = tenant.headline || "A little time for yourself.";
   const heroSubtitle =
@@ -109,7 +99,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
           imageAlt={`${businessName} booking on a mobile phone`}
         />
 
-        {tenant.showFeaturedServices && (
+        {tenant.showFeaturedServices && services.length > 0 && (
           <FeaturedServices
             services={services}
             viewAllHref={`/${slug}/services`}

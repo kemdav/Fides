@@ -1,4 +1,10 @@
 alter table public.services add column image_url text;
+alter table public.services add constraint services_photo_path_check check (
+  image_url is null or image_url ~ (
+    '^https?://[a-zA-Z0-9.:-]+/storage/v1/object/public/service-photos/' || tenant_id::text ||
+    '/[0-9a-f-]{36}[.](jpg|png|webp)$'
+  )
+);
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('service-photos', 'service-photos', true, 3145728, array['image/jpeg', 'image/png', 'image/webp']);
@@ -54,7 +60,6 @@ declare
   v_category public.service_categories;
   v_neighbor uuid;
 begin
-  perform public.assert_tenant_operator(p_tenant_id);
   -- serialize category changes so concurrent moves always use the current order.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_tenant_id::text, 0));
 
@@ -88,12 +93,11 @@ begin
     select sort_order into v_category.sort_order from public.service_categories where tenant_id = p_tenant_id and id = p_id;
     select id into v_neighbor from public.service_categories where tenant_id = p_tenant_id and active
       and sort_order = v_category.sort_order + case when p_operation = 'up' then -1 else 1 end;
-    if found then
-      update public.service_categories set sort_order = case when id = p_id
+    if not found then return; end if;
+    update public.service_categories set sort_order = case when id = p_id
         then v_category.sort_order + case when p_operation = 'up' then -1 else 1 end
         else v_category.sort_order end
       where tenant_id = p_tenant_id and id in (p_id, v_neighbor);
-    end if;
   else
     raise exception 'Invalid category operation' using errcode = '22023';
   end if;
@@ -118,7 +122,6 @@ declare
   v_service public.services;
   v_previous_url text;
 begin
-  perform public.assert_tenant_operator(p_tenant_id);
   if p_id is not null then
     select * into v_service from public.services s where s.tenant_id = p_tenant_id and s.id = p_id for update;
     if not found then raise exception 'Service not found' using errcode = 'P0002'; end if;
