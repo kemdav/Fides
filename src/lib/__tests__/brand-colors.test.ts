@@ -28,7 +28,7 @@ describe("brand colours are kept and text stays readable", () => {
     it(name, () => {
       const style = tenantColorStyle(main, secondary, accent);
       assert.equal(style["--color-burnt"], accent, "the accent is never repainted");
-      reads(style["--color-on-burnt"], style["--color-burnt"], "text on an accent fill");
+      assert.equal(style["--color-on-burnt"], "var(--color-main)", "accent-filled controls inherit the main colour");
       reads(style["--accent-text"], "#ffffff", "accent text on white");
       reads(style["--accent-text"], style["--color-powder"], "accent text on the page");
       reads(MUTED, style["--color-powder"], "grey text on the page");
@@ -37,11 +37,14 @@ describe("brand colours are kept and text stays readable", () => {
       reads(style["--accent-text"], style["--color-brand-tint"], "accent text in the unread badge");
       reads(style["--brand-focus"], style["--color-auth-sky"], "focus ring on the auth gradient");
       reads(style["--accent-text"], style["--color-auth-cream"], "accent text on the auth gradient");
-      reads(style["--color-on-burnt"], style["--color-burnt-dark"], "text on a hovered accent fill");
+      const hover = style["--color-burnt-dark"];
+      assert.ok(hover);
+      assert.ok(contrastRatio(main, hover) >= contrastRatio(main, accent), "hover preserves or improves contrast with the configured main colour");
 
       const palette = brandPalette(main, secondary, accent);
       assert.deepEqual([palette.accent, palette.secondary], [accent, secondary], "previews show the chosen colours");
-      reads(palette.onAccent, palette.accent, "preview button label");
+      assert.equal(style["--color-main"], main);
+      assert.equal(palette.onAccent, main, "preview button labels use the selected main colour");
       reads(palette.onSecondary, palette.secondary, "preview section heading");
     });
   }
@@ -49,6 +52,13 @@ describe("brand colours are kept and text stays readable", () => {
   it("leaves colours that already work exactly as chosen", () => {
     const style = tenantColorStyle("#ffffeb", "#add8e6", "#994000");
     assert.deepEqual([style["--color-powder"], style["--color-sky"], style["--color-burnt"], style["--accent-text"]], ["#ffffeb", "#add8e6", "#994000", "#994000"]);
+  });
+
+  it("keeps the configured main colour on filled buttons even when the page background is lightened", () => {
+    const style = tenantColorStyle("#202030", null, "#ff8800");
+    assert.notEqual(style["--color-powder"], "#202030");
+    assert.equal(style["--color-main"], "#202030");
+    assert.equal(brandPalette("#202030", "#add8e6", "#ff8800").onAccent, "#202030");
   });
 
   it("changes nothing when a business has no colours", () => {

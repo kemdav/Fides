@@ -1,5 +1,6 @@
 "use client";
 
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { Button } from "@/components/ui/button";
 import * as React from "react";
 import Link from "next/link";
@@ -128,6 +129,7 @@ export function StaffView({
   const [isRoleAccessOpen, setIsRoleAccessOpen] = React.useState(false);
   const [editTarget, setEditTarget] = React.useState<ManagedStaff | null>(null);
   const [loadingEditId, setLoadingEditId] = React.useState<string | null>(null);
+  const [removing, setRemoving] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState<StaffItem | null>(null);
   const [statusTarget, setStatusTarget] = React.useState<StaffItem | null>(null);
   const [inviteAction, setInviteAction] = React.useState<{ row: StaffItem; type: InvitationAction } | null>(null);
@@ -249,7 +251,8 @@ export function StaffView({
   };
 
   const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || removing) return;
+    setRemoving(true);
     const target = deleteTarget;
     setDeleteTarget(null);
     const prevItems = items;
@@ -262,6 +265,8 @@ export function StaffView({
     } catch (err: unknown) {
       setItems(prevItems);
       showToast(err instanceof Error ? err.message : "Failed to remove.");
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -629,7 +634,6 @@ export function StaffView({
       )}
 
       {/* ── Edit Staff Modal ───────────────────────────────────────────────── */}
-      {loadingEditId && <p role="status" className="sr-only">Loading staff details…</p>}
       {editTarget && tenantId && (
         <ManageStaffModal
           key={editTarget.id}
@@ -698,6 +702,9 @@ export function StaffView({
           </>
         ) : null}
       </Modal>
+      {loadingEditId && <MascotLoadingDialog label="Loading staff details…" />}
+      {removing && <MascotLoadingDialog label="Removing staff member…" />}
+      {runningInviteAction && <MascotLoadingDialog label={inviteAction?.type === "resend" ? "Sending invitation…" : "Updating invitation…"} />}
     </div>
   );
 }

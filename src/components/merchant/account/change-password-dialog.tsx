@@ -90,4 +90,3 @@ export function ChangePasswordDialog({ onClose, onConfirm }: { onClose: () => vo
     </AccountPreviewDialog>
   );
 }
-

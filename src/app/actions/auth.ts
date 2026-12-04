@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { getAccountAccess } from "@/lib/applications/service";
 import { AUTH_ERROR_MESSAGES, mapAuthError } from "@/lib/auth/error-handler";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
+import { isWorkspaceSlug, tenantLoginPath } from "@/lib/tenant/login-path";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loginFieldErrors, loginSchema, safeRedirect, type LoginFieldErrors } from "@/lib/validations/auth";
@@ -140,5 +141,5 @@ export async function logout(formData?: FormData): Promise<void> {
   }
 
   revalidatePath("/", "layout");
-  redirect(typeof workspace === "string" && /^[a-z0-9-]{1,80}$/.test(workspace) ? `/login?workspace=${workspace}` : "/login");
+  redirect(isWorkspaceSlug(workspace) ? tenantLoginPath(workspace) : "/login");
 }

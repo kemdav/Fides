@@ -1,46 +1,42 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { useState } from "react";
-import { fieldOutlineClasses, TextField } from "@/components/admin/fields";
-import { PasswordInput } from "@/components/ui/password-input";
+import { useState, type ReactElement } from "react";
 import { accessStaffWorkspaceAction } from "@/app/actions/staff-invitations";
+import { Icon } from "@/components/admin/icon";
+import { AuthCard, AuthPasswordField, AuthSubmit } from "@/components/auth/auth-ui";
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
+import { staffPasswordRequirements, staffPasswordSchema } from "@/lib/merchant/staff-password";
+import { cn } from "@/lib/utils";
 
-export function StaffAccessForm({ token, workspace, invitedEmail }: {
-  token: string; workspace: string; invitedEmail?: string;
-}) {
-  const [create, setCreate] = useState(Boolean(invitedEmail));
-  const [workspaceSlug, setWorkspaceSlug] = useState(workspace);
-  const [email, setEmail] = useState("");
+export function StaffAccessForm({ token, invitedEmail, staffName, roleLabel, expiration, businessLogoUrl }: {
+  token: string;
+  invitedEmail: string;
+  staffName: string;
+  roleLabel: string;
+  expiration: string;
+  businessLogoUrl: string | null;
+}): ReactElement {
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const passwordClass = `${fieldOutlineClasses} h-11 w-full px-3 text-sm text-ink disabled:bg-mist`;
-  const title = create ? "Create your staff account" : invitedEmail ? "Sign in to accept the invitation" : "Sign in to your staff workspace";
-  const description = create
-    ? "Choose a password for the email address below. Creating your account also accepts the invitation and opens your staff workspace."
-    : invitedEmail
-      ? "Use the password for your existing Fides account. Signing in with the invited email accepts the invitation and opens your staff workspace."
-      : "Enter your workspace and the email and password you use for staff access.";
-  const submitLabel = create ? "Create account and accept" : invitedEmail ? "Sign in and accept" : "Sign in";
+  const showPasswordRequirements = password.length > 0;
+  const metPasswordRequirements = staffPasswordRequirements.filter(({ passes }) => passes(password)).length;
+  const passwordsDoNotMatch = confirmation.length > 0 && password !== confirmation;
+  const feedback = passwordsDoNotMatch ? "Passwords don’t match. Please try again." : error;
 
-  function selectMode(nextCreate: boolean) {
-    if (busy || create === nextCreate) return;
-    setCreate(nextCreate);
-    setPassword("");
-    setConfirmation("");
-    setError("");
-  }
-
-  async function submit(form: FormData) {
-    if (create && password !== confirmation) {
-      setError("The passwords do not match.");
+  async function submit(form: FormData): Promise<void> {
+    if (busy) return;
+    const result = staffPasswordSchema.safeParse(password);
+    if (!result.success) {
+      setError(result.error.issues[0]?.message ?? "Check your password requirements.");
+      return;
+    }
+    if (password !== confirmation) {
       return;
     }
     setBusy(true);
     setError("");
-    form.set("intent", create ? "create" : "sign-in");
     try {
       const result = await accessStaffWorkspaceAction(form);
       if (result?.error) setError(result.error);
@@ -50,63 +46,87 @@ export function StaffAccessForm({ token, workspace, invitedEmail }: {
   }
 
   return (
-    <section aria-labelledby="staff-access-heading" className="min-w-0 px-6 py-7 sm:px-10 md:py-10">
-      <header className="space-y-2">
-        <h1 id="staff-access-heading" className="font-display text-3xl leading-tight sm:text-4xl">{title}</h1>
-        <p className="text-sm leading-relaxed text-muted">{description}</p>
-      </header>
-
-      {invitedEmail && (
-        <div role="group" aria-label="How to accept this invitation" className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-mist p-1">
-          {[
-            { create: true, label: "Create account" },
-            { create: false, label: "I already have an account" },
-          ].map((option) => (
-            <button key={option.label} type="button" aria-pressed={create === option.create} disabled={busy}
-              onClick={() => selectMode(option.create)}
-              className={`rounded-lg px-2 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 sm:px-3 ${create === option.create ? "bg-white text-burnt-dark shadow-sm" : "text-muted hover:text-ink"}`}>
-              {option.label}
-            </button>
-          ))}
+    <AuthCard plain className="max-w-md gap-3" headerClassName="items-center gap-2 text-center"
+      title="Create your staff account" description="Choose a password to join your workspace.">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl border border-line bg-mist p-4 text-sm sm:p-5">
+        <div className="min-w-0">
+          <dt className="text-xs text-muted">Name</dt>
+          <dd className="break-words font-semibold text-ink">{staffName}</dd>
         </div>
-      )}
+        <div>
+          <dt className="text-xs text-muted">Staff role</dt>
+          <dd className="font-semibold text-ink">{roleLabel}</dd>
+        </div>
+        <div className="col-span-2 min-w-0">
+          <dt className="text-xs text-muted">Email address</dt>
+          <dd className="break-words font-semibold text-ink">{invitedEmail}</dd>
+        </div>
+        <div className="col-span-2">
+          <dt className="text-xs text-muted">Invitation expires</dt>
+          <dd className="font-semibold text-ink">{expiration}</dd>
+        </div>
+      </dl>
 
-      <form action={submit} className="mt-6 space-y-4" aria-busy={busy}>
+      <form action={submit} className="flex flex-col gap-3" aria-busy={busy}>
         <input type="hidden" name="invite" value={token} />
-        {!invitedEmail && (
-          <TextField name="workspace" label="Workspace slug" autoComplete="off" placeholder="bella-vita"
-            value={workspaceSlug} onChange={setWorkspaceSlug} required disabled={busy} />
-        )}
-        {invitedEmail ? (
-          <dl className="space-y-2">
-            <dt className="text-sm font-semibold">Invited email address</dt>
-            <dd className="break-all rounded-lg bg-mist px-3 py-3 text-sm text-ink">{invitedEmail}</dd>
-          </dl>
-        ) : (
-          <TextField label="Email address" type="email" name="email"
-            autoComplete="username" value={email} onChange={setEmail} required disabled={busy} />
-        )}
-        <div className="space-y-2">
-          <label htmlFor="staff-password" className="block text-sm font-semibold">{create ? "Create password" : "Password"}</label>
-          <PasswordInput key={create ? "create" : "sign-in"} id="staff-password" name="password"
-            autoComplete={create ? "new-password" : "current-password"} value={password}
-            onChange={(event) => setPassword(event.target.value)} inputClassName={passwordClass}
-            aria-describedby={create ? "staff-password-help" : undefined} minLength={create ? 8 : undefined} required disabled={busy} />
-          {create && <p id="staff-password-help" className="text-xs text-muted">Use at least 8 characters.</p>}
+        <input type="hidden" name="intent" value="create" />
+        <div className="flex flex-col gap-2">
+          <AuthPasswordField id="staff-password" name="password" label="Create password"
+            autoComplete="new-password" placeholder="Enter your password" value={password}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setError("");
+            }}
+            aria-describedby={showPasswordRequirements ? "staff-password-help" : undefined}
+            minLength={8} required disabled={busy} />
+          {showPasswordRequirements && (
+            <div className="space-y-2 rounded-lg bg-mist px-3 py-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <p id="staff-password-rules-title" className="text-xs font-semibold text-ink">Password requirements</p>
+                <span className="shrink-0 text-xs text-muted">{metPasswordRequirements} of {staffPasswordRequirements.length} complete</span>
+              </div>
+              <ul id="staff-password-help" aria-labelledby="staff-password-rules-title" className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs leading-4">
+                {staffPasswordRequirements.map(({ label, passes }, index) => {
+                  const met = passes(password);
+                  return (
+                    <li key={label} className={cn("flex min-w-0 items-center gap-2", met ? "text-success" : "text-muted",
+                      index === staffPasswordRequirements.length - 1 && "col-span-2")}>
+                      <span role="img" aria-label={met ? "Requirement met" : "Requirement not met"}
+                        className={cn("grid size-4 shrink-0 place-items-center rounded-full",
+                        met ? "bg-success text-white" : "border border-outline/60")}>
+                        {met && <Icon name="check" className="size-2.5" />}
+                      </span>
+                      <span className="min-w-0">{label}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </div>
-        {create && (
-          <div className="space-y-2">
-            <label htmlFor="staff-password-confirmation" className="block text-sm font-semibold">Confirm password</label>
-            <PasswordInput id="staff-password-confirmation" name="confirmPassword" fieldLabel="password confirmation"
-              autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)}
-              inputClassName={passwordClass} minLength={8} required disabled={busy} />
+        <AuthPasswordField id="staff-password-confirmation" name="confirmPassword" label="Confirm password"
+          autoComplete="new-password" placeholder="Enter your password again" value={confirmation}
+          onChange={(event) => {
+            setConfirmation(event.target.value);
+            setError("");
+          }}
+          aria-invalid={passwordsDoNotMatch}
+          aria-describedby={feedback ? "staff-password-feedback" : undefined}
+          minLength={8} required disabled={busy} />
+        {feedback && (
+          <div
+            id="staff-password-feedback"
+            role="alert"
+            aria-live="polite"
+            className="flex items-center gap-2 rounded-lg border border-danger/20 bg-danger-bg p-3 text-sm leading-5 text-danger-text"
+          >
+            <Icon name="alert" className="size-4 shrink-0" />
+            <span className="font-medium">{feedback}</span>
           </div>
         )}
-        {error && <p role="alert" className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">{error}</p>}
-        <Button variant="brand" size="form" type="submit" className="w-full" disabled={busy}>
-          {submitLabel}
-        </Button>
+        <AuthSubmit disabled={busy}>Create account and accept</AuthSubmit>
       </form>
-    </section>
+      {busy && <MascotLoadingDialog label="Creating your staff account…" businessLogoUrl={businessLogoUrl} />}
+    </AuthCard>
   );
 }

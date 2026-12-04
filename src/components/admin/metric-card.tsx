@@ -42,9 +42,8 @@ export function MetricCard({
   valueSuffix,
 }: MetricCardProps) {
   const className = cn(
-    "flex min-w-0 flex-col overflow-hidden rounded-[10px] p-4 text-left shadow-card-sm sm:min-h-[184px] sm:gap-3 sm:p-6",
-    "max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1",
-    featured ? "bg-burnt text-on-burnt" : "bg-white text-ink",
+    "flex min-w-0 flex-col gap-2 overflow-hidden rounded-[10px] p-3 text-left shadow-card-sm sm:min-h-[184px] sm:gap-3 sm:p-6",
+    featured ? "bg-burnt text-main" : "bg-white text-ink",
     (href || onClick) && interactiveRing,
   );
 
@@ -57,7 +56,7 @@ export function MetricCard({
             weight={iconWeight ?? (featured ? "fill" : "regular")}
             className={cn(
               "size-5 shrink-0",
-              featured ? "text-on-burnt" : "text-glyph",
+              featured ? "text-main" : "text-glyph",
             )}
           />
         ) : null}
@@ -67,16 +66,16 @@ export function MetricCard({
       </div>
       <div
         className={cn(
-          "flex items-center gap-2",
-          typeof value === "number" ? "h-9" : "min-h-9",
+          "flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap",
+          typeof value === "number" ? "min-h-8 sm:h-9" : "min-h-9",
         )}
       >
         <p
           className={cn(
-            "font-semibold",
+            "min-w-0 wrap-anywhere font-semibold",
             typeof value === "number"
-              ? "text-2xl leading-8 sm:text-[32px] sm:leading-9"
-              : "break-all text-xl leading-7 sm:text-2xl 2xl:text-[28px]",
+              ? "text-xl leading-7 sm:text-[32px] sm:leading-9"
+              : "text-xl leading-7 sm:text-2xl 2xl:text-[28px]",
           )}
         >
           {valuePrefix}
@@ -86,7 +85,7 @@ export function MetricCard({
         {badge}
       </div>
       {miniChart ? (
-        <div className="mt-auto flex items-center gap-2 max-sm:col-span-2 sm:min-h-10 sm:gap-5">
+        <div className="mt-auto flex items-center gap-2 sm:min-h-10 sm:gap-5">
           <div
             className="hidden h-8 shrink-0 items-end gap-1 sm:flex sm:h-10 sm:gap-1.5"
             aria-hidden
@@ -108,8 +107,8 @@ export function MetricCard({
           </div>
           <p
             className={cn(
-              "min-w-0 flex-1 text-xs leading-[13px] sm:text-[13px] sm:leading-[14px]",
-              featured ? "text-on-burnt" : "text-muted",
+              "min-w-0 flex-1 wrap-anywhere text-xs leading-[13px] sm:text-[13px] sm:leading-[14px]",
+              featured ? "text-main" : "text-muted",
             )}
           >
             {caption}
@@ -126,8 +125,8 @@ export function MetricCard({
         <>
           <p
             className={cn(
-              "wrap-anywhere text-[13px] leading-[18px] max-sm:col-span-2",
-              featured ? "text-on-burnt" : "text-muted",
+              "wrap-anywhere text-[13px] leading-[18px]",
+              featured ? "text-main" : "text-muted",
             )}
           >
             {caption}
@@ -143,14 +142,14 @@ export function MetricCard({
             <div
               className={cn(
                 "mt-auto flex h-[5px] overflow-hidden rounded-[3px] max-sm:hidden",
-                featured ? "bg-on-burnt/20" : "bg-mist",
+                featured ? "bg-main/20" : "bg-mist",
               )}
               aria-hidden
             >
               <div
                 className={cn(
                   "h-[5px] rounded-[3px]",
-                  featured ? "bg-on-burnt" : "bg-burnt",
+                  featured ? "bg-main" : "bg-burnt",
                 )}
                 style={{ width: `${progress}%` }}
               />

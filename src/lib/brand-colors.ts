@@ -64,7 +64,7 @@ function readableHighlight(color: string, accent: string): string {
 }
 
 type TenantColorStyle = CSSProperties & Partial<Record<
-  "--color-powder" | "--color-sky" | "--color-burnt" | "--color-burnt-dark" | "--color-on-burnt" | "--accent-text" |
+  "--color-main" | "--color-powder" | "--color-sky" | "--color-burnt" | "--color-burnt-dark" | "--color-on-burnt" | "--accent-text" |
   "--color-brand-tint" | "--color-selected" | "--color-sky-deep" | "--color-auth-sky" | "--color-auth-cream" | "--brand-focus",
   string
 >>;
@@ -76,7 +76,7 @@ const WHITE = "#ffffff";
 
 /**
  * Applies a business's colours without repainting its brand:
- * - the accent fills buttons and badges exactly as chosen, with whatever text colour reads on it
+ * - foregrounds on accent fills use the exact configured main colour
  * - accent used as small text takes the nearest readable shade, only if the exact one fails
  * - the page keeps the main colour unless text could not be read on it
  * - highlights (selected rows, hovers) are light tints of the secondary colour
@@ -99,15 +99,16 @@ export function tenantColorStyle(
   const authPrimary = mix(page, WHITE, 0.3);
   const accentText = ensureContrast(accentFill, "#000000", [WHITE, page, accentTint, authSecondary, authPrimary]);
   const highlight = readableHighlight(secondaryFill, accentText);
-  const onAccent = readableForeground(accentFill, page);
+  const onAccent = mainColor || readableForeground(accentFill, page);
   const hover = mix(accentFill, colorLuminance(onAccent) > colorLuminance(accentFill) ? "#000000" : WHITE, 0.15);
 
   return {
+    "--color-main": mainColor || DEFAULT_BRAND_COLORS.mainColor,
     "--color-powder": page,
     "--color-sky": highlight,
     "--color-burnt": accentFill,
     "--color-burnt-dark": hover,
-    "--color-on-burnt": onAccent,
+    "--color-on-burnt": mainColor ? "var(--color-main)" : onAccent,
     "--accent-text": accentText,
     "--color-brand-tint": accentTint,
     "--color-selected": mix(highlight, WHITE, 0.55),
@@ -128,7 +129,7 @@ export function brandPalette(main: string, secondary: string, accent: string) {
     secondary: section,
     onSecondary: readableForeground(section, INK),
     accent: fill,
-    onAccent: readableForeground(fill, WHITE),
+    onAccent: page,
     accentText: ensureContrast(fill.toLowerCase(), "#000000", [WHITE]),
   };
 }

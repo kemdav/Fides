@@ -2114,6 +2114,32 @@ type DatabaseCore = {
       };
     };
     Functions: {
+      save_shared_resource: {
+        Args: {
+          p_capacity: number;
+          p_name: string;
+          p_resource_id?: string;
+          p_service_ids: string[];
+          p_tenant_id: string;
+          p_type: Database["public"]["Enums"]["resource_type"];
+        };
+        Returns: string;
+      };
+      save_staff_shift: {
+        Args: {
+          p_breaks: Json;
+          p_ends_at: string;
+          p_shift_id?: string;
+          p_staff_id: string;
+          p_starts_at: string;
+          p_tenant_id: string;
+        };
+        Returns: string;
+      };
+      save_weekly_staff_shifts: {
+        Args: { p_staff_id: string; p_tenant_id: string; p_shifts: Json };
+        Returns: string;
+      };
       missing_required_documents: {
         Args: { _application_id: string }
         Returns: { code: string; label: string }[]

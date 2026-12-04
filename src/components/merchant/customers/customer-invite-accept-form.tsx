@@ -54,7 +54,7 @@ export function CustomerInviteAcceptForm({
           <div className="mt-6">
             <Link
               href={`/${preview.tenantSlug}`}
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-burnt px-5 text-sm font-semibold text-on-burnt hover:bg-burnt-dark"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-burnt px-5 text-sm font-semibold text-main hover:bg-burnt-dark"
             >
               Visit {preview.businessName ?? "Storefront"}
             </Link>
@@ -83,7 +83,7 @@ export function CustomerInviteAcceptForm({
         <div className="mt-6 flex justify-center gap-3">
           <Link
             href={`/${completed.tenantSlug}`}
-            className="inline-flex h-10 items-center justify-center rounded-lg bg-burnt px-5 text-sm font-semibold text-on-burnt hover:bg-burnt-dark"
+            className="inline-flex h-10 items-center justify-center rounded-lg bg-burnt px-5 text-sm font-semibold text-main hover:bg-burnt-dark"
           >
             Visit {completed.businessName}
           </Link>
