@@ -20,7 +20,11 @@ export function ServiceWorkerRegister() {
       });
     };
 
-    window.addEventListener("load", register);
+    if (document.readyState === "complete") {
+      register();
+      return;
+    }
+    window.addEventListener("load", register, { once: true });
     return () => window.removeEventListener("load", register);
   }, []);
 

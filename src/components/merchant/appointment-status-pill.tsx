@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, JSX } from "react";
 import { StatusPill } from "@/components/admin/primitives";
 
 type Tone = ComponentProps<typeof StatusPill>["tone"];
@@ -20,8 +20,8 @@ export function statusText(status: AppointmentStatusLabel): string {
   return status === "Check In" ? "Checked in" : status;
 }
 
-export function AppointmentStatusPill({ status }: { status: AppointmentStatusLabel }) {
-  return <StatusPill tone={labelTones[status] ?? "neutral"}>{statusText(status)}</StatusPill>;
+export function AppointmentStatusPill({ status, className }: { status: AppointmentStatusLabel; className?: string }): JSX.Element {
+  return <StatusPill tone={labelTones[status] ?? "neutral"} className={className}>{statusText(status)}</StatusPill>;
 }
 
 /** Same pill for raw database statuses (customer profile visit history). */

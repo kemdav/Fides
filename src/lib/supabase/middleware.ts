@@ -1,10 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { publicEnv } from "@/lib/env";
-import { TENANT_HEADER } from "@/lib/tenant/constants";
+import { RESERVED_SUBDOMAINS, TENANT_HEADER } from "@/lib/tenant/constants";
 import { resolveTenantFromHostname } from "@/lib/tenant/get-tenant";
-
-const PROTECTED_ROUTE_PREFIXES = ["/dashboard"];
+import { isWorkspaceSlug, tenantLoginPath, workspaceSlugFromDashboardPath } from "@/lib/tenant/login-path";
 
 function redirectWithCookies(url: URL, base: NextResponse, request: NextRequest, clearAuthCookies = false) {
   const response = NextResponse.redirect(url);
@@ -20,6 +19,13 @@ function redirectWithCookies(url: URL, base: NextResponse, request: NextRequest,
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
   const host = request.headers.get("host") ?? "";
   const resolved = resolveTenantFromHostname(host);
+  const pathname = request.nextUrl.pathname;
+  const isDefaultDashboard = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  if (isWorkspaceSlug(resolved.slug) && (pathname === "/login" || isDefaultDashboard)) {
+    const destination = request.nextUrl.clone();
+    destination.pathname = `/${resolved.slug}${pathname}`;
+    return NextResponse.redirect(destination);
+  }
   const tenantSlug = resolved.slug ?? request.headers.get(TENANT_HEADER) ?? null;
 
   const requestHeaders = new Headers(request.headers);
@@ -30,8 +36,9 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
 
   if (!publicEnv.supabaseUrl || !publicEnv.supabaseKey) return response;
 
-  const pathname = request.nextUrl.pathname;
-  const isProtected = PROTECTED_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const pathSlug = workspaceSlugFromDashboardPath(pathname);
+  const dashboardTenant = pathSlug && !RESERVED_SUBDOMAINS.has(pathSlug) ? pathSlug : undefined;
+  const isProtected = Boolean(dashboardTenant || isDefaultDashboard);
   if (!isProtected && !request.cookies.getAll().some((cookie) => cookie.name.startsWith("sb-"))) return response;
 
   const supabase = createServerClient(publicEnv.supabaseUrl, publicEnv.supabaseKey, {
@@ -54,8 +61,8 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   } = await supabase.auth.getUser();
 
   if ((!user || error) && isProtected) {
-    const loginUrl = new URL("/login", request.url);
-    const returnTo = pathname === "/dashboard/onboarding" ? pathname + request.nextUrl.search : pathname;
+    const loginUrl = new URL(dashboardTenant ? tenantLoginPath(dashboardTenant) : "/login", request.url);
+    const returnTo = pathname + request.nextUrl.search;
     loginUrl.searchParams.set("redirect", returnTo);
     return redirectWithCookies(loginUrl, response, request, true);
   }

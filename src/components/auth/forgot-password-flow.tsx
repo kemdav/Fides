@@ -19,7 +19,9 @@ const secondary = buttonClasses({ variant: "secondary", size: "form" });
  * 1) "Did you really forget your password?" confirmation  2) enter the 4-character emailed code
  * 3) choose a new password  4) reload the login page.
  */
-export function ForgotPasswordFlow({ open, initialEmail, onClose }: { open: boolean; initialEmail: string; onClose: () => void }) {
+export function ForgotPasswordFlow({ open, initialEmail, onClose, signInPath = "/login" }: {
+  open: boolean; initialEmail: string; onClose: () => void; signInPath?: string;
+}) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("confirm");
   const [email, setEmail] = useState(initialEmail);
@@ -87,7 +89,7 @@ export function ForgotPasswordFlow({ open, initialEmail, onClose }: { open: bool
       if (!result.ok) return setError(result.error);
       setStep("done");
       // Reload the login page so the user can sign in with the new password.
-      window.setTimeout(() => router.push("/login?message=" + encodeURIComponent("Your password has been updated. Please log in with your new password.")), 1200);
+      window.setTimeout(() => router.push(`${signInPath}?message=` + encodeURIComponent("Your password has been updated. Please log in with your new password.")), 1200);
     });
   }
 

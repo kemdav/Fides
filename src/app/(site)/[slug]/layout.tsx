@@ -1,8 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { tenantColorStyle } from "@/lib/brand-colors";
+import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
 import { getTenantBySlug } from "@/lib/supabase/queries";
 import { getStorefrontTenant } from "@/lib/storefront";
+import { TenantBranding } from "@/providers/tenant-branding";
 import {
   TenantProvider,
   type TenantContextValue,
@@ -61,6 +62,7 @@ export default async function TenantLayout({
   }
 
   const businessName = tenant.display_name?.trim() || tenant.name;
+  const accentColor = tenant.accent_color || theme?.accentColor || null;
 
   const tenantContextValue: TenantContextValue = {
     id: tenant.id,
@@ -72,6 +74,7 @@ export default async function TenantLayout({
     status: tenant.status,
     logo_url: tenant.logo_url,
     brand_color: tenant.brand_color,
+    accentColor,
     display_name: tenant.display_name,
     about: tenant.about,
     phone: tenant.phone,
@@ -84,27 +87,32 @@ export default async function TenantLayout({
     hours_sat: tenant.hours_sat,
     hours_sun: tenant.hours_sun,
     show_opening_hours: tenant.show_opening_hours,
+    show_contact_details: theme?.showContactDetails ?? true,
   };
 
   const fonts = getTypographyFonts(theme?.typography);
 
-  const themeStyle = {
+  const typography = {
     "--font-display": fonts.display,
     "--font-ovo": fonts.display,
     "--font-sans": fonts.body,
     "--font-mulish": fonts.body,
     fontFamily: fonts.body,
-    ...tenantColorStyle(
-      tenant.brand_color || theme?.brandColor || null,
-      tenant.secondary_color,
-      tenant.accent_color || theme?.accentColor || null,
-    ),
   } as CSSProperties;
 
   return (
-    <div className="min-h-dvh bg-powder text-ink" style={themeStyle}>
+    <TenantBranding
+      key={tenant.id}
+      tenantId={tenant.id}
+      publishedColors={{
+        mainColor: tenant.brand_color || theme?.brandColor || DEFAULT_BRAND_COLORS.mainColor,
+        secondaryColor: tenant.secondary_color || DEFAULT_BRAND_COLORS.secondaryColor,
+        accentColor: accentColor || DEFAULT_BRAND_COLORS.accentColor,
+      }}
+      typography={typography}
+    >
       <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
       <TenantProvider tenant={tenantContextValue}>{children}</TenantProvider>
-    </div>
+    </TenantBranding>
   );
 }

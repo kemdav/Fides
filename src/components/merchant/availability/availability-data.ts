@@ -1,4 +1,5 @@
 import type { ManilaWeekDay } from "@/lib/date-utils";
+import type { SharedResource } from "@/features/availability";
 
 export type Weekday = ManilaWeekDay["day"];
 export type Shift = { start: string; end: string; breakStart: string; breakEnd: string };
@@ -30,32 +31,14 @@ export const services = [
 
 export const resourceTypes = [
   { value: "chair", label: "Styling chair" }, { value: "room", label: "Treatment room" },
-  { value: "equipment", label: "Equipment" }, { value: "other", label: "Other" },
+  { value: "equipment", label: "Equipment" }, { value: "vehicle", label: "Vehicle" }, { value: "other", label: "Other" },
 ] as const;
 
-export const resourceHours = [
-  { value: "business", label: "Business hours" }, { value: "appointment", label: "By appointment" },
-] as const;
-
-export type Resource = {
-  id: string;
-  name: string;
-  type: (typeof resourceTypes)[number]["value"];
-  hours: (typeof resourceHours)[number]["value"];
-  capacity: number;
-  serviceIds: string[];
-  archived: boolean;
-};
-
-export const blockTypes = [
-  { value: "leave", label: "Staff leave" }, { value: "break", label: "Temporary break" },
-  { value: "holiday", label: "Business holiday" }, { value: "closure", label: "Business closure" },
-  { value: "resource", label: "Resource closure" },
-] as const;
+export type Resource = SharedResource;
 
 export type TimeBlock = {
   id: string;
-  kind: (typeof blockTypes)[number]["value"];
+  kind: "leave" | "break" | "holiday" | "closure" | "resource";
   target: string;
   startDate: string;
   endDate: string;
@@ -82,15 +65,4 @@ export const initialStaff: StaffSchedule[] = [
   { id: "miguel", name: "Miguel Tan", serviceId: "color", shifts: { Mon: standardShift, Tue: earlyShift, Wed: lateShift, Fri: standardShift, Sat: weekendShift } },
   { id: "lia", name: "Lia Ramos", serviceId: "massage", shifts: { Tue: lateShift, Wed: lateShift, Thu: shortShift, Fri: lateShift, Sat: weekendShift } },
   { id: "chloe", name: "Chloe Lim", serviceId: "facial", shifts: { Mon: shortShift, Tue: standardShift, Wed: earlyShift, Thu: shortShift, Fri: shortShift, Sat: weekendShift } },
-];
-
-export const initialResources: Resource[] = [
-  { id: "chair-a", name: "Chair A", type: "chair", hours: "business", capacity: 1, serviceIds: ["haircut"], archived: false },
-  { id: "chair-b", name: "Chair B", type: "chair", hours: "business", capacity: 1, serviceIds: ["color", "haircut"], archived: false },
-  { id: "treatment-room", name: "Treatment room", type: "room", hours: "business", capacity: 1, serviceIds: ["massage", "facial"], archived: false },
-];
-
-export const initialBlocks: TimeBlock[] = [
-  { id: "all-saints", kind: "holiday", target: allTargets, startDate: "2026-11-01", endDate: "2026-11-01", allDay: true, startTime: "09:00", endTime: "18:00", reason: "All Saints' Day" },
-  { id: "sofia-leave", kind: "leave", target: "sofia", startDate: "2026-11-03", endDate: "2026-11-03", allDay: true, startTime: "09:00", endTime: "18:00", reason: "Approved personal leave" },
 ];

@@ -34,7 +34,7 @@ export function SearchInput({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-lg border border-transparent bg-mist px-4 py-3 transition-colors focus-within:border-burnt/50 focus-within:ring-2 focus-within:ring-burnt/20",
+        "flex items-center gap-3 rounded-lg border border-transparent bg-mist px-4 py-3 transition-colors focus-within:border-burnt/50 focus-within:ring-2 focus-within:ring-focus",
         className
       )}
     >
@@ -52,7 +52,7 @@ export function SearchInput({
           type="button"
           aria-label="Clear search"
           onClick={() => clearSearch(input.current)}
-          className="grid size-8 shrink-0 place-items-center rounded-md text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+          className="grid size-8 shrink-0 place-items-center rounded-md text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           <Icon name="close" className="size-4" />
         </button>

@@ -14,6 +14,7 @@ Restart `npm run dev` after any change.
 | `SUPABASE_SECRET_KEY` | yes (server) | Service-role key. Server only, never expose it to the browser. |
 | `REDIS_URL` | production | Redis connection for rate limiting (below). |
 | `MAIL_TRANSPORT`, `SMTP_*`, `MAIL_FROM_*` | for email | Transactional email. See the email section in the README. |
+| `CRON_SECRET` | production | At least 16 characters. A scheduler calls `GET /api/cron/mail` with `Authorization: Bearer <CRON_SECRET>` every few minutes to send queued billing email (invoice issued, restriction warning and the rest). Without it the route answers 404, and only decisions made in the admin portal send mail. |
 | `RESEND_API_KEY` | optional | Only if you switch the mailer to Resend. |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_CONCIERGE_TIMEOUT_MS` | optional | AI concierge. |
 
@@ -50,5 +51,10 @@ Login, admin login, password reset, staff access and email verification, custome
 | Who | Login | Password |
 | --- | --- | --- |
 | Bella Vita owner | `owner@bellavita.com` | `Password123!` |
+| Platform administrator | `admin@fides.app` | `Password123!` |
+| Second administrator | `ops@fides.app` | `Password123!` |
+| Demo business owners | for example `katrina@luminailbar.ph`, `imelda@sunrisewellness.ph` | `Password123!` |
+
+The seed also adds sixteen demo businesses in every state an administrator meets: active, renewing, overdue, restricted, suspended, cancelling, in a trial, pending, awaiting changes and rejected, with billing history, payments waiting for review, support messages and an audit trail. To open their uploaded documents in the verification screen, run `npm run seed:documents` once after a reset. It uploads a placeholder PDF for each.
 
 Local-only passwords. Never reuse them anywhere real.

@@ -1524,6 +1524,7 @@ type DatabaseCore = {
       };
       subscriptions: {
         Row: {
+          add_on_branches: number;
           created_at: string;
           current_period_end: string | null;
           current_period_start: string | null;
@@ -1538,10 +1539,16 @@ type DatabaseCore = {
           admin_scheduled_tier_id: string | null;
           admin_scheduled_at: string | null;
           cancel_at_period_end: boolean;
+          cancellation_reason: string | null;
+          cancelled_at: string | null;
           reactivation_requested_at: string | null;
+          renewal_reminder_days: number[];
+          renewal_reminders_enabled: boolean;
+          trial_conversion_scheduled: boolean;
         };
         ComputedFields: never;
         Insert: {
+          add_on_branches?: number;
           created_at?: string;
           current_period_end?: string | null;
           current_period_start?: string | null;
@@ -1556,9 +1563,15 @@ type DatabaseCore = {
           admin_scheduled_tier_id?: string | null;
           admin_scheduled_at?: string | null;
           cancel_at_period_end?: boolean;
+          cancellation_reason?: string | null;
+          cancelled_at?: string | null;
           reactivation_requested_at?: string | null;
+          renewal_reminder_days?: number[];
+          renewal_reminders_enabled?: boolean;
+          trial_conversion_scheduled?: boolean;
         };
         Update: {
+          add_on_branches?: number;
           created_at?: string;
           current_period_end?: string | null;
           current_period_start?: string | null;
@@ -1573,7 +1586,12 @@ type DatabaseCore = {
           admin_scheduled_tier_id?: string | null;
           admin_scheduled_at?: string | null;
           cancel_at_period_end?: boolean;
+          cancellation_reason?: string | null;
+          cancelled_at?: string | null;
           reactivation_requested_at?: string | null;
+          renewal_reminder_days?: number[];
+          renewal_reminders_enabled?: boolean;
+          trial_conversion_scheduled?: boolean;
         };
         Relationships: [
           {
@@ -2111,6 +2129,32 @@ type DatabaseCore = {
       };
     };
     Functions: {
+      save_shared_resource: {
+        Args: {
+          p_capacity: number;
+          p_name: string;
+          p_resource_id?: string;
+          p_service_ids: string[];
+          p_tenant_id: string;
+          p_type: Database["public"]["Enums"]["resource_type"];
+        };
+        Returns: string;
+      };
+      save_staff_shift: {
+        Args: {
+          p_breaks: Json;
+          p_ends_at: string;
+          p_shift_id?: string;
+          p_staff_id: string;
+          p_starts_at: string;
+          p_tenant_id: string;
+        };
+        Returns: string;
+      };
+      save_weekly_staff_shifts: {
+        Args: { p_staff_id: string; p_tenant_id: string; p_shifts: Json };
+        Returns: string;
+      };
       missing_required_documents: {
         Args: { _application_id: string }
         Returns: { code: string; label: string }[]
@@ -2231,7 +2275,7 @@ type DatabaseCore = {
         Returns: string
       }
       request_application_changes: {
-        Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_document_types: string[]; p_note: string | null; p_token_hash: string; p_expires_at: string }
+        Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_document_types: string[]; p_business_fields: string[]; p_note: string | null; p_token_hash: string; p_expires_at: string }
         Returns: undefined
       }
       renew_change_link: {
@@ -2239,7 +2283,7 @@ type DatabaseCore = {
         Returns: boolean
       }
       submit_application_changes: {
-        Args: { p_token_hash: string; p_documents: Json }
+        Args: { p_token_hash: string; p_documents: Json; p_business: Json }
         Returns: string
       }
       change_tenant_plan: {
@@ -2266,6 +2310,53 @@ type DatabaseCore = {
           price_cents: number;
           similarity: number;
         }[];
+      };
+      ensure_tenant_subscription_workspace: {
+        Args: { p_tenant_id: string };
+        Returns: undefined;
+      };
+      save_plan: {
+        Args: {
+          p_actor_id: string;
+          p_actor_name: string;
+          p_appointment_limit: number | null;
+          p_branch_limit: number | null;
+          p_code: string | null;
+          p_commissions: boolean;
+          p_custom_domain: boolean;
+          p_description: string;
+          p_eyebrow: string;
+          p_features: string[];
+          p_name: string;
+          p_new_code: string | null;
+          p_price_cents: number;
+          p_staff_limit: number | null;
+        };
+        Returns: Json;
+      };
+      set_plan_active: {
+        Args: { p_active: boolean; p_actor_id: string; p_actor_name: string; p_code: string };
+        Returns: undefined;
+      };
+      tenant_appointments_in_month: {
+        Args: { p_at?: string; p_tenant_id: string };
+        Returns: number;
+      };
+      tenant_can_book_online: {
+        Args: { p_at?: string; p_tenant_id: string };
+        Returns: boolean;
+      };
+      tenant_has_feature: {
+        Args: { p_feature: string; p_tenant_id: string };
+        Returns: boolean;
+      };
+      tenant_plan_id: {
+        Args: { p_tenant_id: string };
+        Returns: string | null;
+      };
+      tenant_plan_limit: {
+        Args: { p_feature: string; p_tenant_id: string };
+        Returns: number | null;
       };
     };
     Enums: {
@@ -2302,7 +2393,7 @@ export type AppRole = DatabaseCore["public"]["Enums"]["app_role"];
 export type TenantStatus = DatabaseCore["public"]["Enums"]["tenant_status"];
 export type ApplicationStatus = "pending" | "changes_requested" | "approved" | "rejected" | "suspended";
 export type PlanCode = "starter" | "professional" | "business";
-export type ActivityCategory = "verification" | "account" | "pricing";
+export type ActivityCategory = "verification" | "account" | "pricing" | "billing" | "security";
 
 export type TenantRow = DatabaseCore["public"]["Tables"]["tenants"]["Row"];
 export type ProfileRow = DatabaseCore["public"]["Tables"]["profiles"]["Row"];
@@ -2336,6 +2427,7 @@ export type ApplicationChangeRequestRow = {
   id: string;
   application_id: string;
   document_types: string[];
+  business_fields: string[];
   note: string | null;
   token_hash: string;
   expires_at: string;

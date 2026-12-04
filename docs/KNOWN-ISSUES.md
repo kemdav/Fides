@@ -15,7 +15,7 @@ How to read this:
 | --- | --- |
 | `npm run typecheck` | Clean (with `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride` on) |
 | `npm run lint` | 0 errors, 0 warnings, and now type-aware: no floating or misused promises, no unnecessary assertions, no non-null `!`, no `any`, no `@ts-ignore`, `import type` enforced |
-| `npm test` | 95 passing. `npm run test:db`: 43 passing against the local database |
+| `npm test` | 117 passing. `npm run test:db`: 66 passing against the local database |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run typecheck:strict` (adds `noUncheckedIndexedAccess`) | 130 errors, tracked in issue T1 |
 
@@ -30,14 +30,15 @@ These need the Supabase database password and Vercel access. Do the database fir
 | --- | --- | --- |
 | H1 | Back up the hosted database (schema and data). | Keep the files out of the repo: they hold personal data. |
 | H2 | Record the access fix applied by hand: `supabase migration repair --status applied 20261126140000`. | Do this before any push. |
-| H3 | Apply the migrations `main` needs: `20261126150000`, `20261126160000`, `20261127100000`, `20261127100100`, `20261127110000`, `20261127110100`, `20261129070517`, `20261129070518`. | Check `supabase db push --dry-run` first. Stop if it lists anything else. |
+| H3 | Apply the 20 migrations this branch needs, in order: `20261126150000`, `20261126160000`, `20261127100000`, `20261127100100`, `20261127110000`, `20261127110100`, `20261129070517`, `20261129070518`, `20261129100614` (needs the `pg_cron` extension), `20261129154438`, `20261129162458`, `20261129173105`, `20261129191450`, `20261202073154` (billing, needs `pg_cron`), `20261202124145` (mail outbox), `20261202131600` (support inbox), `20261202143100` (change requests for business details), `20261202152200` (support retention, needs `pg_cron`), `20261202152300` (admin recovery codes), `20261202183000` (security events in the audit log). | Check `supabase db push --dry-run` first. Stop if it lists anything else. The code on `main` does not work without all of them. |
 | H4 | Create the hosted admin account: `npm run admin:create` (see [ENVIRONMENT](ENVIRONMENT.md)). | Point it at the hosted project for that one run. |
 | H5 | In Vercel, set `REDIS_URL` (a managed Redis, `rediss://`) and `NEXT_PUBLIC_SITE_URL`, check the Supabase keys and email variables, then redeploy. | New variables apply only after a redeploy. |
 | H6 | After deploying, check `/api/health`, the admin sign-in and one test registration with its email. | |
 | H7 | Look for customers saved with the made-up address `ana.reyes@email.com`. | The booking form on `main` added it to "existing customer" bookings. Fixed on `admin-tenants`. |
-| H8 | When `admin-tenants` is merged, apply its migrations with the code: `20261129100614` (needs the `pg_cron` extension), `20261129154438`, `20261129162458`, `20261129173105`, `20261129191450`. | The code does not work without them. |
+| H8 | Schedule the mail sender: set `CRON_SECRET` (16+ characters) in Vercel and have a scheduler call `GET /api/cron/mail` with `Authorization: Bearer <CRON_SECRET>` every 5 minutes (Vercel cron needs a paid plan for that rate; any external scheduler works). | Without it only mail queued by an admin decision or a plan price change is sent. Invoice, warning and restriction mail waits. |
+| H9 | Turn on TOTP multi-factor in the hosted Supabase project (Authentication, Multi-Factor) so admins can use two-step verification. | Locally, set `enroll_enabled` and `verify_enabled` to `true` under `[auth.mfa.totp]` in your own `supabase/config.toml` (it is skip-worktree here) and restart the stack. Then each admin turns it on at `/admin/account`. |
 
-Also overdue: S1 (old Gmail app password) and S10 (old test account password) below.
+The live site runs `main`, which now includes the plan, list and report code, so the database must be updated before anything else works. Also overdue: S1 (old Gmail app password) and S10 (old test account password) below.
 
 ---
 
@@ -79,13 +80,12 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | --- | --- | --- | --- | --- |
 | S1 | The old Gmail app password is still in git history. | P1 | S | Revoke it in the Google account (history rewrite is optional). |
 | S8 | **The hosted database does not have the admin migrations yet.** The access hotfix (`20261126140000`) was applied by hand and verified on 2026-11-28, and the checks for earlier misuse returned no rows, but it is not recorded in the hosted migration history. | P1 | S | H1 to H3 above, and the release steps in [SECURITY](SECURITY.md). |
-| S9 | An owner can still set any amount on a reactivation invoice they create. | P2 | S | Generate invoices only on the server (AD4). |
 | S10 | A test account script with an email and password was committed under `supabase/snippets/`. It is untracked now but stays in git history. Change that password anywhere the account exists. | P1 | S | |
-| S2 | Admin accounts have no password reset screen and no MFA. "Forgot password" on `/admin/login` is design only, and the Figma MFA and "unauthorized role" states are not wired. | P2 | M | Both are available now that admins use Supabase Auth. AD7. |
+| S2 | The Figma "unauthorized role" state on the admin login is not wired: a valid account that is not an administrator gets the same message as a wrong password, on purpose. | P3 | S | Decide whether to tell them. |
 | S3 | RLS and grant checks cover admin access and the main client write paths (`npm run test:db`). Tenant A versus tenant B reads and the walk-in RPC guards are still untested. | P2 | M | Extend `scripts/tests/`. |
 | S4 | The in-memory rate-limit fallback is per process during a Redis outage. | P2 | S | Production startup requires `REDIS_URL`. Monitor Redis availability so an outage does not extend per-process fallback. |
 | S5 | `GET /api/tenant/website-settings` and the storefront services route use the service-role client for public reads. Intentional, but each should be reviewed for exactly the columns returned. | P3 | S | |
-| S6 | Contact forms (global and storefront) send mail or insert rows with no spam challenge beyond the honeypot and rate limit. | P3 | S | Consider a captcha if abuse appears. |
+| S6 | The storefront contact forms have only a honeypot and a rate limit. The global contact form also needs a signed time stamp that a person takes a few seconds to earn. Neither has a captcha. | P3 | S | Consider a captcha if abuse appears. |
 
 ## 4. Testing
 
@@ -113,17 +113,20 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | --- | --- | --- | --- | --- |
 | F1 | `AdminModal` is a thin wrapper kept for admin dialog widths and the title id. Could become a `size` prop on the shared `Modal`. | `components/admin/admin-modal.tsx` | P3 | S |
 | F2 | `ui/CheckIcon` (two-colour disc and tick) has no single-colour Solar equivalent. | `components/ui/check-icon.tsx` | P3 | S |
-| F3 | Literal colours that are intentional or art: email HTML, `themeColor`, OpenGraph image, tenant brand defaults, colour-picker and preview colours, fox and laptop SVGs. 17 one-off `shadow-[...rgb()]` values. | various | P3 | S |
+| F3 | Literal colours remain in email HTML, `themeColor`, OpenGraph images, brand defaults, colour-picker swatches, mascot and laptop artwork, and one-off shadows. Tenant workspace and customer UI accents use the shared branding palette. | various | P3 | S |
 | F5 | The register flow still owns its step layout. The upload and summary steps share document categories. Browser drafts save form details only. The larger step layout is still a candidate for extraction. | `src/app/register/**` | P3 | L |
 | F6 | `book-settings` icon is a Solar notebook plus gear composed by hand (no single Solar icon). `shield` is only partly Solar. | `admin/icon-data.ts` | P3 | S |
 | F7 | `loading.tsx` exists only for the merchant dashboard and admin. Other data pages, including storefront pages, have none. | `src/app/**` | P3 | S |
-| F8 | Accessibility pass not done: keyboard order in dialogs with nested dropdowns, screen reader labels on icon-only buttons, colour contrast on `subtle` text over tinted cards. The merchant sidebar footer has accessible names and focus states for its new controls, and its notification transitions respect reduced motion. | whole app | P2 | M |
+| F8 | Accessibility pass not done: keyboard order in dialogs with nested dropdowns, screen reader labels on icon-only buttons, colour contrast on `subtle` text over tinted cards. Merchant editors share a discard confirmation with initial focus on Keep editing. The merchant sidebar footer and mobile notification bell have accessible names and visible focus states. Notification transitions respect reduced motion. | whole app | P2 | M |
 | F9 | Add Business Verification under Website / Account Settings. Group deferred documents under Invoicing & BIR Tax Exports (ATP/PTU, service invoices, registered books), Public Storefront & Online Payouts (address proof, barangay clearance, community tax certificate, zoning clearance, fire safety certificate), and Staff Health & Regulated Services (LGU health cards, pathogen and sterilization training). Apply each group's requirements when enabling the associated capability. | `src/lib/registration/document-requirements.ts` | P2 | L |
 | F10 | Bella Vita notification detail links use sample data. The Inquiries inbox (CPG-224) opens the matching fixture via `openInquiry` and stores status and notes in the browser session. Live storefront inquiries and notifications are pending integration. | `src/components/merchant/merchant-notification-records.ts` | P3 | S |
 | F11 | Pages under a business stream their loading screen, so an unpublished or suspended website now answers 200 (with the not-found page and noindex) instead of 404. An unknown business still answers 404. | `app/(site)/[slug]` | P3 | S |
 | F12 | The BIR books are internal summaries, not an accredited format. References are payment references (no official receipt or invoice numbering), refunded and voided payments are left out rather than shown as reversals, discounts are not itemised, and the Sales Journal splits VAT at the current rate. Have an accountant confirm the layout before relying on it for filing. | `features/reports`, `report_ledger` | P1 | L |
 | F13 | The new booking form's "Required resource" and "Optional add-ons" are fixed lists keyed to demo service names, and neither choice is saved. | `components/merchant/new-appointment-modal.tsx` | P2 | M |
 | F14 | The appointments list shows phone bookings as "Online" (reports count them as phone). | `lib/date-utils.ts` `mapDbSourceToUi` | P3 | S |
+| F15 | Availability and Staff & Permissions use the shared full-screen loading dialog for pending operations. The Availability weekly table supports dated shifts, breaks, and approved leave. The table editor saves working-day changes together, including unchecked days. Weekly repeat applies to 12 weeks of dated shifts. Resource and upcoming closure rows open edit or read-only details based on permissions, and both editors confirm before discarding unsaved changes. The Closures & Approved Leave dialog lists and edits both record types. The calendar still uses demo staff shifts, and indefinite recurring templates need persistence. Resource capacity and service links are stored, but booking allocation and resource-specific hours and closures still need implementation. | `components/merchant/availability` | P2 | M |
+| F16 | Merchant My Account previews profile and photo edits, password changes, 2FA, recovery codes, session sign-out, and primary and supporting documents in the browser. The preview resets when the account screen reloads. Production persistence and auth await integration. | `src/components/merchant/account/**` | P2 | L |
+| F17 | Customer Overview shares the merchant KPI cards, row action menu, and appointment dialog layout. Pending appointments show booking details, and check-in passes are available for confirmed bookings. The server checks storefront visibility before rendering the portal. Active navigation links and placeholder icons use the tenant brand tint on mobile and desktop. The business title links to the storefront. Opening a notification closes the mobile menu and shows the linked sample booking or receipt. Printed sample receipts have a Payment receipt heading and omit the dialog controls. The booking preview offers a calendar dropdown, a separate time field, mock add-ons, and a live estimate. Booking changes last while the tenant portal is open. Services, My Bookings, Receipts, and My Account are scaffolded. The Next.js dev indicator is disabled globally to keep dashboard controls visible. | `src/app/(site)/[slug]/customer/**` | P3 | L |
 
 ## 7. Documentation and process
 
@@ -140,11 +143,7 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 
 | ID | Still to build | Sev | Effort |
 | --- | --- | --- | --- |
-| AD1 | Verification leftovers: "request changes" covers documents only (applicants cannot correct business details). | P3 | M |
-| AD3 | Plan leftovers: the locations limit is shown and checked on plan changes only, because there is no multi-branch feature yet; the pricing page bullets are free text and are not tied to what is enforced; the public booking flow does not create appointments yet, so when it does it must handle the `ONLINE_BOOKING_LIMIT` database error. | P2 | M |
-| AD4 | Billing: payment proof review, renewal and overdue invoices, owner-requested plan changes and cancellations (only admin-scheduled downgrades are applied), trial expiry. Nothing advances a billing period yet. A changed plan price applies from the next invoice, which nothing issues automatically yet. | P1 | L |
-| AD5 | Scheduler, admin notification bell, merchant email for every decision with retry. Price change notices are sent during the save, without retry. | P2 | M |
-| AD7 | Admin profile, password reset and MFA, support inbox, global search. | P2 | M |
+| AD3 | Plan leftovers: the locations limit is shown on plan changes only, because there is no multi-branch feature yet; the public booking flow does not create appointments yet, so when it does it must handle the `ONLINE_BOOKING_LIMIT` database error. | P2 | M |
 
 ## 9. Suggested order of work
 
@@ -153,6 +152,33 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 3. **Type root cause:** T3 regenerate database types, then T2/T4 remove casts feature by feature.
 4. **Next features:** customers, booking settings, website settings (A1, A5, A9).
 5. **Hardening:** T1 `noUncheckedIndexedAccess`, S2 admin reset/MFA, Q2 e2e, F8 accessibility.
+
+### Fixed recently (for context)
+
+The tenant sign-in form tolerates attributes injected by browser extensions before hydration. Local booking requires the existing `20261129191450_plan_management.sql` migration for the booking-limit RPC.
+
+Customer registration and password recovery link to the branded workspace sign-in at `/[slug]/login`, which authenticates staff, tenant admins, owners, and linked customers. Storefront Book Now links open the same page with the customer signup link enabled. Customers land on the tenant booking page while a customer dashboard is pending. The platform admin portal and staff invitation acceptance keep their existing entry points.
+
+Offline QR check-in validates the queue record before saving it, confirms after local storage commits, and replays on reconnect or through Background Sync. Local write failures return to code entry with a retry message. A sync results dialog reports confirmed updates, rejected codes, and entries still awaiting a retry. Completed results stay on the device until acknowledged, including when sync finishes in the background.
+
+The Payments dashboard read now runs through a server-only service and queries after the shared tenant guard. Registration, invitation, and storefront entry points use the shared Redis limiter. Production validates Redis configuration at startup.
+
+Local databases initialized from the legacy numbered migrations can also lack the Payments dashboard columns. Applying the existing `20261124192400_payments_module.sql` migration restores payment details, appointment balances, and the VAT setting.
+
+Removed bottom-right success toasts from catalog, appointment, and walk-in actions. Existing confirmation dialogs and error messages still provide feedback.
+
+Local databases initialized from the legacy numbered migrations can lack the catalog columns needed by Services. The existing `20261122141500_service_management.sql` migration restores the Services, Packages, and Add-ons columns without a database reset.
+
+Staff account setup uses the workspace sign-in layout and shows five clearly worded password requirements with visual progress once typing begins. Password-mismatch feedback appears as a padded alert only when needed; the creation loader uses the business logo when available, while the header retains the workspace name. Unavailable invitations use the shared workspace sign-in layout with static next-step guidance. Account creation validates all five rules on the server.
+
+The tenant QR check-in placeholder moved from the sidebar to the booking toolbar on Overview and Appointments. The camera starts automatically and manual entry is available below the preview. QR check-in uses the same Appointment Details dialog as the appointment table, with a Back action to return to code entry.
+
+Orange-filled elements, including loading initials and selected appointment view controls, use the exact configured Main color for their foregrounds. Featured KPI progress fills and Website Settings previews use the same color.
+
+Unauthenticated account-request API removed; tenant checks added to walk-in and appointment-status actions; walk-in RPC guard
+(`assert_tenant_operator`, migration `rpc_tenant_guard`); rate limiting with Redis; patched `next`, `zod`,
+`nodemailer`; shared `Modal`, `Button`, field and icon components; token-based colours and shadows; 404, error and loading pages;
+all lint warnings; type-aware lint rules and three extra compiler flags enabled.
 
 ## 10. Rules for working through this list
 

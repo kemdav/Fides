@@ -15,7 +15,7 @@ export function FilterButton({
       aria-expanded={open}
       className={cn(
         "inline-flex h-11 items-center gap-2 rounded-lg border bg-white px-3 text-sm font-semibold text-ink transition-colors hover:bg-mist",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
         open || filtered ? "border-burnt" : "border-hairline",
         className
       )}

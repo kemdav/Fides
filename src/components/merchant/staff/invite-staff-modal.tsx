@@ -1,5 +1,6 @@
 "use client";
 
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { sendStaffInvitationAction } from "@/app/actions/staff-invitations";
@@ -8,7 +9,6 @@ import { Icon } from "@/components/admin/icon";
 import { Modal } from "@/components/ui/modal";
 import { Listbox } from "../new-appointment-modal";
 import { ServiceCheckboxDropdown, type StaffServiceOption } from "./service-checkbox-dropdown";
-import { Spinner } from "@/components/ui/spinner";
 
 interface InviteStaffModalProps {
   onClose: () => void;
@@ -54,6 +54,7 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
   }
 
   return (
+    <>
     <Modal
       open
       unstyled
@@ -74,7 +75,7 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
             aria-label="Close"
             onClick={onClose}
             disabled={sending}
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-burnt/10 focus-visible:outline-burnt"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-burnt/10 focus-visible:outline-focus"
           >
             <Icon name="close" className="size-5" />
           </button>
@@ -190,15 +191,9 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
           <Button variant="secondary" size="xs" onClick={onClose} disabled={sending}>Cancel</Button>
           <Button variant="brand" size="xs" type="submit" disabled={sending || atCapacity}>Send invitation</Button>
         </footer>
-        {sending && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[14px] bg-white/80 backdrop-blur-xs">
-            <div role="status" className="flex items-center gap-3 text-sm font-semibold text-muted">
-              <Spinner className="text-burnt" />
-              Sending invitation…
-            </div>
-          </div>
-        )}
       </form>
     </Modal>
+    {sending && <MascotLoadingDialog label="Sending invitation…" />}
+    </>
   );
 }

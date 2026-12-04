@@ -1,5 +1,6 @@
 "use client";
 
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { toggleStaffActiveAction } from "@/app/actions/staff";
@@ -34,6 +35,7 @@ export function StaffStatusDialog({ tenantId, staff, lastOwnerProtected = false,
   }
 
   return (
+    <>
     <StaffConfirmationDialog
       title={protectedOwner ? "Last owner protected" : `${action} staff member?`}
       tone={staff.active ? "warning" : undefined}
@@ -55,5 +57,7 @@ export function StaffStatusDialog({ tenantId, staff, lastOwnerProtected = false,
           </>
         )}
     </StaffConfirmationDialog>
+    {saving && <MascotLoadingDialog label={staff.active ? "Deactivating staff member…" : "Activating staff member…"} />}
+    </>
   );
 }

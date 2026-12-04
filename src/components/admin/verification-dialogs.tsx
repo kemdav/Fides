@@ -4,6 +4,7 @@ import { useEffect, useId, useState, type FormEvent, type ReactNode } from "reac
 import { documentLinkAction } from "@/app/actions/admin";
 import { REASON_MAX, REASON_MIN } from "@/features/admin/schema";
 import { LINK_DAYS } from "@/features/application-updates/constants";
+import { BUSINESS_FIELDS } from "@/features/application-updates/fields";
 import type { DocumentLink } from "@/lib/applications/service";
 import { cn } from "@/lib/utils";
 import { Icon } from "./icon";
@@ -196,28 +197,29 @@ export function RequestChangesDialog({
   busy: boolean;
   error: string | null;
   onClose: () => void;
-  onSend: (documentKeys: string[], note: string) => void;
+  onSend: (documentKeys: string[], businessFields: string[], note: string) => void;
 }) {
   const noteId = useId();
   const errorId = useId();
   const [selected, setSelected] = useState<string[]>(() => documents.filter((item) => item.missing).map((item) => item.key));
+  const [fields, setFields] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [showError, setShowError] = useState(false);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!selected.length) {
+    if (!selected.length && !fields.length) {
       setShowError(true);
       return;
     }
-    onSend(selected, note.trim());
+    onSend(selected, fields, note.trim());
   }
 
   return (
     <form onSubmit={submit} noValidate>
-      <FormCard title="Request updated documents" onClose={onClose}>
+      <FormCard title="Request changes" onClose={onClose}>
         <p className="text-sm leading-[21px] text-muted">
-          {business} is emailed a private link to upload these again. The link works once and expires in {LINK_DAYS} days.
+          {business} is emailed a private link to upload these documents again and correct these details. The link works once and expires in {LINK_DAYS} days.
         </p>
         <fieldset aria-describedby={showError ? errorId : undefined} className="flex flex-col gap-1">
           <legend className="mb-2 text-sm leading-[1.5] text-muted">Documents to upload again</legend>
@@ -233,9 +235,24 @@ export function RequestChangesDialog({
               className="w-full gap-3 py-1"
             />
           ))}
+        </fieldset>
+        <fieldset aria-describedby={showError ? errorId : undefined} className="flex flex-col gap-1">
+          <legend className="mb-2 text-sm leading-[1.5] text-muted">Business details to correct</legend>
+          {BUSINESS_FIELDS.map((field) => (
+            <Checkbox
+              key={field.key}
+              checked={fields.includes(field.key)}
+              onChange={(checked) => {
+                setFields((current) => (checked ? [...current, field.key] : current.filter((key) => key !== field.key)));
+                setShowError(false);
+              }}
+              label={<span className="text-muted">{field.label}</span>}
+              className="w-full gap-3 py-1"
+            />
+          ))}
           {showError ? (
             <p id={errorId} role="alert" className="text-xs leading-[18px] text-danger">
-              Select at least one document before sending the request.
+              Select at least one document or business detail before sending the request.
             </p>
           ) : null}
         </fieldset>

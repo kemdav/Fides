@@ -107,7 +107,7 @@ export function LiveSitePreview({ data, services = sampleServices, onExpand }: {
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" aria-label="Preview device" className="flex rounded-lg border border-hairline bg-mist p-0.5">
             {(["desktop", "mobile"] as const).map((item) => (
-              <button key={item} type="button" aria-pressed={device === item} className={`rounded-md px-2.5 py-1.5 text-xs font-semibold capitalize focus-visible:outline-2 focus-visible:outline-burnt ${device === item ? "bg-powder text-burnt shadow-xs" : "text-muted hover:text-ink"}`} onClick={() => setDevice(item)}>{item}</button>
+              <button key={item} type="button" aria-pressed={device === item} className={`rounded-md px-2.5 py-1.5 text-xs font-semibold capitalize focus-visible:outline-2 focus-visible:outline-focus ${device === item ? "bg-powder text-burnt shadow-xs" : "text-muted hover:text-ink"}`} onClick={() => setDevice(item)}>{item}</button>
             ))}
           </div>
           <StatusPill tone="warning">Draft preview</StatusPill>
@@ -117,10 +117,10 @@ export function LiveSitePreview({ data, services = sampleServices, onExpand }: {
         <Icon name="globe" className="size-3.5 shrink-0 text-glyph" />
         <span className="min-w-0 flex-1 truncate font-mono text-xs">{websiteAddress(data.subdomain)}</span>
         {onExpand && (
-          <button type="button" onClick={onExpand} className="shrink-0 rounded-sm text-xs font-semibold text-burnt underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-burnt">Full preview</button>
+          <button type="button" onClick={onExpand} className="shrink-0 rounded-sm text-xs font-semibold text-burnt underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus">Full preview</button>
         )}
       </div>
-      <div className="min-h-0 rounded-xl focus-visible:outline-2 focus-visible:outline-burnt lg:overflow-y-auto" tabIndex={0} role="region" aria-label="Storefront preview">
+      <div className="min-h-0 rounded-xl focus-visible:outline-2 focus-visible:outline-focus lg:overflow-y-auto" tabIndex={0} role="region" aria-label="Storefront preview">
         <SiteFrame data={data} device={device} services={services} />
       </div>
     </Surface>

@@ -4,7 +4,7 @@ import { updateAppointmentStatusAction } from "@/app/actions/appointments";
 import type { ActionResult } from "@/app/actions/appointments";
 import { createClient } from "@/lib/supabase/server";
 import { resolveTenantAccess } from "@/lib/merchant/access";
-import { checkInSchema, checkInCodeSchema } from "@/features/check-in/schema";
+import { checkInSchema, invalidCheckInCodeMessage } from "@/features/check-in/schema";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -29,9 +29,9 @@ export async function verifyCheckInCodeAction(input: {
   tenantId: string;
   code: string;
 }): Promise<ActionResult<AppointmentPreview>> {
-  const parsed = checkInCodeSchema.safeParse(input.code);
+  const parsed = checkInSchema.safeParse(input);
   if (!parsed.success) {
-    return { success: false, error: "Enter a valid appointment check-in code." };
+    return { success: false, error: invalidCheckInCodeMessage };
   }
 
   const supabase = await createClient();
@@ -40,20 +40,23 @@ export async function verifyCheckInCodeAction(input: {
   } = await supabase.auth.getUser();
   if (!user) return { success: false, error: "Authentication required." };
 
-  const access = await resolveTenantAccess(supabase, input.tenantId);
+  const access = await resolveTenantAccess(supabase, parsed.data.tenantId);
   if (!access) return { success: false, error: "Access denied." };
 
   const { data: appointment, error: fetchError } = await supabase
     .from("appointments")
     .select("id, status, starts_at, ends_at, total_cents, source, customer_id, staff_id")
-    .eq("id", parsed.data)
+    .eq("id", parsed.data.code)
     .eq("tenant_id", access.tenantId)
     .maybeSingle();
 
-  if (fetchError || !appointment) {
+  if (fetchError) {
+    return { success: false, error: "Could not verify the check-in code. Try again." };
+  }
+  if (!appointment) {
     return {
       success: false,
-      error: "No appointment found for this check-in code in this workspace.",
+      error: "No appointment matches this check-in code in this workspace. Check the code and try again.",
     };
   }
 
@@ -144,7 +147,7 @@ export async function checkInAppointmentAction(
   if (!parsed.success)
     return {
       success: false,
-      error: "Enter the full appointment check-in code.",
+      error: invalidCheckInCodeMessage,
     };
 
   const result = await updateAppointmentStatusAction({

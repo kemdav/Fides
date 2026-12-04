@@ -33,6 +33,15 @@ export type SubscriptionActionResult<T = unknown> =
   | { success: true; message: string; data?: T }
   | { success: false; error: string; fieldErrors?: Record<string, string> };
 
+const reactivationResult = z.object({ invoice_id: z.string(), invoice_number: z.string() });
+
+const PROOF_ERRORS: Record<string, string> = {
+  INVOICE_NOT_FOUND: "Invoice not found.",
+  INVOICE_CLOSED: "This invoice no longer accepts payments.",
+  AMOUNT_TOO_HIGH: "The amount is more than is still owed on this invoice.",
+  PROOF_PENDING: "A payment for this invoice is already waiting to be verified.",
+};
+
 const invoicePageInput = z.strictObject({ tenantId: z.guid(), page: z.number().int().min(1).max(100000) });
 
 interface ResolvedAccess {
@@ -83,26 +92,6 @@ function formatRoleLabel(role: string): string {
     default:
       return "Team member";
   }
-}
-
-function splitVatInclusive(totalCents: number): { subtotalCents: number; vatCents: number } {
-  const subtotalCents = Math.round(totalCents / 1.12);
-  return { subtotalCents, vatCents: totalCents - subtotalCents };
-}
-
-function composeAddress(profile: {
-  streetBarangay: string;
-  city: string;
-  province: string;
-  postalCode: string;
-}): string {
-  const parts = [profile.streetBarangay, profile.city, profile.province]
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const base = parts.join(", ");
-  return profile.postalCode.trim()
-    ? `${base} ${profile.postalCode.trim()}`.trim()
-    : base;
 }
 
 function mapTierOptions(
@@ -669,70 +658,23 @@ export async function requestReactivationAction(input: {
     return { success: false, error: "Only the business owner can reactivate a subscription." };
   }
 
-  const workspace = await getSubscriptionWorkspaceAction(resolved.access.tenantId);
-  if (!workspace.success || !workspace.data) {
-    return { success: false, error: "Could not load subscription details." };
-  }
-
-  const { subscription, billingProfile } = workspace.data;
-  const now = new Date();
-  const periodStart = now.toISOString();
-  const periodEndDate = new Date(now);
-  periodEndDate.setMonth(periodEndDate.getMonth() + 1);
-  periodEndDate.setDate(periodEndDate.getDate() - 1);
-  const dueDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-
-  const invoiceNumber = `INV-${now.getUTCFullYear()}-${String(Math.floor(100 + Math.random() * 899))}`;
-  const { subtotalCents, vatCents } = splitVatInclusive(subscription.priceCents);
-  const client = asUntypedClient(resolved.supabase);
-
-  const { data: createdInvoice, error: invError } = await client
-    .from("subscription_invoices")
-    .insert({
-      tenant_id: resolved.access.tenantId,
-      subscription_id: subscription.id,
-      tier_id: subscription.tierId,
-      invoice_number: invoiceNumber,
-      invoice_kind: "reactivation",
-      tier_name: subscription.tierName,
-      billing_period_start: periodStart,
-      billing_period_end: periodEndDate.toISOString(),
-      issued_at: now.toISOString(),
-      due_at: dueDate.toISOString(),
-      subtotal_cents: subtotalCents,
-      vat_cents: vatCents,
-      total_cents: subscription.priceCents,
-      amount_paid_cents: 0,
-      status: "unpaid",
-      billed_to_name: billingProfile.billingName,
-      billed_to_address: composeAddress(billingProfile),
-      billed_to_tin: billingProfile.tin || null,
-      billed_to_branch: billingProfile.branchCode || "000",
-      billed_to_email: billingProfile.billingEmail,
-    })
-    .select("id, invoice_number")
-    .single();
-
-  if (invError || !createdInvoice) {
+  // the database issues the invoice, so an owner cannot choose its amount
+  // generated types lack the newer functions, so the result is parsed below
+  const untyped: SupabaseClient = createAdminClient();
+  const { data, error } = await untyped.rpc("request_reactivation", { p_tenant_id: resolved.access.tenantId });
+  if (error) {
+    if (error.message === "NOT_ENDED") return { success: false, error: "Your subscription is still running." };
+    logError("billing.reactivation", error);
     return { success: false, error: "Could not generate reactivation invoice." };
   }
-
-  await client
-    .from("subscriptions")
-    .update({
-      reactivation_requested_at: now.toISOString(),
-    })
-    .eq("id", subscription.id)
-    .eq("tenant_id", resolved.access.tenantId);
+  const issued = reactivationResult.safeParse(data);
+  if (!issued.success) return { success: false, error: "Could not generate reactivation invoice." };
 
   revalidateSubscriptionPaths(resolved.access.tenantSlug);
   return {
     success: true,
     message: "Reactivation invoice issued.",
-    data: {
-      invoiceId: createdInvoice.id,
-      invoiceNumber: createdInvoice.invoice_number,
-    },
+    data: { invoiceId: issued.data.invoice_id, invoiceNumber: issued.data.invoice_number },
   };
 }
 
@@ -977,7 +919,7 @@ export async function submitInvoicePaymentDetailsAction(
     });
 
   if (insertError) {
-    return { success: false, error: "Could not record payment submission." };
+    return { success: false, error: PROOF_ERRORS[insertError.message] ?? "Could not record payment submission." };
   }
 
   const isPastDue =

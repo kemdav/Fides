@@ -25,7 +25,7 @@ export function SetupProgress({ step, completedSteps, onStep, disabled }: {
           type="button"
           aria-expanded={expanded}
           aria-controls={listId}
-          className="flex items-center gap-2 rounded-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-burnt lg:hidden"
+          className="flex items-center gap-2 rounded-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-focus lg:hidden"
           onClick={() => setExpanded(!expanded)}
         >
           {STEP_LABELS[step]}
@@ -60,7 +60,7 @@ export function SetupProgress({ step, completedSteps, onStep, disabled }: {
                   onStep(index as SetupStep);
                 }}
                 className={cn(
-                  "flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm leading-5 transition-colors focus-visible:outline-2 focus-visible:outline-burnt disabled:opacity-50",
+                  "flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm leading-5 transition-colors focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50",
                   current ? "bg-sky/40 font-semibold text-ink" : "text-body hover:bg-mist hover:text-ink",
                 )}
               >

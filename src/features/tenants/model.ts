@@ -37,7 +37,14 @@ export type PlanOption = { code: string; name: string; price: number };
 
 export type TenantCounts = { all: number; active: number; renewing: number; suspended: number };
 
-export type TenantFilters = { query: string; status: TenantStatusFilter; plan: string };
+export type TenantSort = "newest" | "oldest" | "name" | "billing";
+export const sortOptions: { value: TenantSort; label: string }[] = [
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "name", label: "Name A to Z" },
+  { value: "billing", label: "Next billing soonest" },
+];
+export type TenantFilters = { query: string; status: TenantStatusFilter; plan: string; sort: TenantSort };
 
 export type TenantPage = {
   now: string;

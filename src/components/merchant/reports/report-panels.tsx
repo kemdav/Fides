@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { MetricCard } from "@/components/admin/metric-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { MetricGrid } from "@/components/ui/metric-grid";
 import type { IconName } from "@/components/admin/icon";
 import { formatPeso } from "@/lib/payments";
 import { money, percentage, rangeLabel } from "./report-data";
@@ -19,9 +20,9 @@ type Metric = { label: string; value: string | number; caption: string; icon: Ic
 
 function Metrics({ metrics }: { metrics: readonly Metric[] }): ReactElement {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4 [&>div]:min-h-0 [&>div]:gap-2 [&>div]:rounded-xl [&>div]:border [&>div]:border-hairline [&>div]:p-3 sm:[&>div]:p-5 [&>div:first-child>p:last-child]:text-on-burnt">
+    <MetricGrid className="[&>div]:min-h-0 [&>div]:gap-2 [&>div]:rounded-xl [&>div]:border [&>div]:border-hairline [&>div]:p-3 sm:[&>div]:p-5">
       {metrics.map((metric, index) => <MetricCard key={metric.label} {...metric} featured={index === 0} />)}
-    </div>
+    </MetricGrid>
   );
 }
 
@@ -155,7 +156,7 @@ export function BusinessReport({ summary, sourceLabel }: { summary: Summary; sou
         <ReportCard title="Period benchmark" description={sourceLabel}>
           <p className="mt-4 text-[32px] leading-9 font-semibold text-body tabular-nums">{money(gross)}</p>
           <p className="mt-2 text-sm text-muted">Gross sales · {rangeLabel(range)}</p>
-          <div className="mt-4 rounded-lg bg-blush p-4 text-sm font-semibold text-body">
+          <div className="mt-4 rounded-lg bg-brand-tint p-4 text-sm font-semibold text-body">
             {counts.completed} completed appointments
           </div>
           <p className="mt-4 text-xs text-muted">Reporting timezone · Asia/Manila (UTC+8)</p>
