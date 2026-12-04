@@ -124,6 +124,7 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | F12 | The BIR books are internal summaries, not an accredited format. References are payment references (no official receipt or invoice numbering), refunded and voided payments are left out rather than shown as reversals, discounts are not itemised, and the Sales Journal splits VAT at the current rate. Have an accountant confirm the layout before relying on it for filing. | `features/reports`, `report_ledger` | P1 | L |
 | F13 | The new booking form's "Required resource" and "Optional add-ons" are fixed lists keyed to demo service names, and neither choice is saved. | `components/merchant/new-appointment-modal.tsx` | P2 | M |
 | F14 | The appointments list shows phone bookings as "Online" (reports count them as phone). | `lib/date-utils.ts` `mapDbSourceToUi` | P3 | S |
+| F15 | Bella Vita Studio's customer appointments page uses fixtures. Booking changes reset on reload, and check-in passes, receipts and refunds are simulated. Use `?state=error` to preview the retry state. | `/bella-vita/customer/appointments` | P3 | M |
 
 ## 7. Documentation and process
 
