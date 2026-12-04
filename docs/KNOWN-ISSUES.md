@@ -117,15 +117,16 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | F5 | The register flow still owns its step layout. The upload and summary steps share document categories. Browser drafts save form details only. The larger step layout is still a candidate for extraction. | `src/app/register/**` | P3 | L |
 | F6 | `book-settings` icon is a Solar notebook plus gear composed by hand (no single Solar icon). `shield` is only partly Solar. | `admin/icon-data.ts` | P3 | S |
 | F7 | `loading.tsx` exists only for the merchant dashboard and admin. Other data pages, including storefront pages, have none. | `src/app/**` | P3 | S |
-| F8 | Accessibility pass not done: keyboard order in dialogs with nested dropdowns, screen reader labels on icon-only buttons, colour contrast on `subtle` text over tinted cards. The merchant sidebar footer and mobile notification bell have accessible names and visible focus states. Notification transitions respect reduced motion. | whole app | P2 | M |
+| F8 | Accessibility pass not done: keyboard order in dialogs with nested dropdowns, screen reader labels on icon-only buttons, colour contrast on `subtle` text over tinted cards. Merchant editors share a discard confirmation with initial focus on Keep editing. The merchant sidebar footer and mobile notification bell have accessible names and visible focus states. Notification transitions respect reduced motion. | whole app | P2 | M |
 | F9 | Add Business Verification under Website / Account Settings. Group deferred documents under Invoicing & BIR Tax Exports (ATP/PTU, service invoices, registered books), Public Storefront & Online Payouts (address proof, barangay clearance, community tax certificate, zoning clearance, fire safety certificate), and Staff Health & Regulated Services (LGU health cards, pathogen and sterilization training). Apply each group's requirements when enabling the associated capability. | `src/lib/registration/document-requirements.ts` | P2 | L |
 | F10 | Bella Vita notification detail links use sample data. The Inquiries inbox (CPG-224) opens the matching fixture via `openInquiry` and stores status and notes in the browser session. Live storefront inquiries and notifications are pending integration. | `src/components/merchant/merchant-notification-records.ts` | P3 | S |
 | F11 | Pages under a business stream their loading screen, so an unpublished or suspended website now answers 200 (with the not-found page and noindex) instead of 404. An unknown business still answers 404. | `app/(site)/[slug]` | P3 | S |
 | F12 | The BIR books are internal summaries, not an accredited format. References are payment references (no official receipt or invoice numbering), refunded and voided payments are left out rather than shown as reversals, discounts are not itemised, and the Sales Journal splits VAT at the current rate. Have an accountant confirm the layout before relying on it for filing. | `features/reports`, `report_ledger` | P1 | L |
 | F13 | The new booking form's "Required resource" and "Optional add-ons" are fixed lists keyed to demo service names, and neither choice is saved. | `components/merchant/new-appointment-modal.tsx` | P2 | M |
 | F14 | The appointments list shows phone bookings as "Online" (reports count them as phone). | `lib/date-utils.ts` `mapDbSourceToUi` | P3 | S |
-| F15 | Customer Overview shares the merchant KPI cards, row action menu, and appointment dialog layout. Pending appointments show booking details, and check-in passes are available for confirmed bookings. The server checks storefront visibility before rendering the portal. Customer navigation uses the same active-link colours on mobile and desktop, and the business title links to the storefront. Opening a notification closes the mobile menu and shows the linked sample booking or receipt. Printed sample receipts have a Payment receipt heading and omit the dialog controls. The booking preview offers a calendar dropdown, a separate time field, mock add-ons, and a live estimate. Booking changes last while the tenant portal is open. Services, My Bookings, Receipts, and My Account are scaffolded. The Next.js dev indicator is disabled globally to keep dashboard controls visible. | `src/app/(site)/[slug]/customer/**` | P3 | L |
+| F15 | Availability and Staff & Permissions use the shared full-screen loading dialog for pending operations. The Availability weekly table supports dated shifts, breaks, and approved leave. The table editor saves working-day changes together, including unchecked days. Weekly repeat applies to 12 weeks of dated shifts. Resource and upcoming closure rows open edit or read-only details based on permissions, and both editors confirm before discarding unsaved changes. The Closures & Approved Leave dialog lists and edits both record types. The calendar still uses demo staff shifts, and indefinite recurring templates need persistence. Resource capacity and service links are stored, but booking allocation and resource-specific hours and closures still need implementation. | `components/merchant/availability` | P2 | M |
 | F16 | Merchant My Account previews profile and photo edits, password changes, 2FA, recovery codes, session sign-out, and primary and supporting documents in the browser. The preview resets when the account screen reloads. Production persistence and auth await integration. | `src/components/merchant/account/**` | P2 | L |
+| F17 | Customer Overview shares the merchant KPI cards, row action menu, and appointment dialog layout. Pending appointments show booking details, and check-in passes are available for confirmed bookings. The server checks storefront visibility before rendering the portal. Customer navigation uses the same active-link colours on mobile and desktop, and the business title links to the storefront. Opening a notification closes the mobile menu and shows the linked sample booking or receipt. Printed sample receipts have a Payment receipt heading and omit the dialog controls. The booking preview offers a calendar dropdown, a separate time field, mock add-ons, and a live estimate. Booking changes last while the tenant portal is open. Services, My Bookings, Receipts, and My Account are scaffolded. The Next.js dev indicator is disabled globally to keep dashboard controls visible. | `src/app/(site)/[slug]/customer/**` | P3 | L |
 
 ## 7. Documentation and process
 
@@ -151,6 +152,33 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 3. **Type root cause:** T3 regenerate database types, then T2/T4 remove casts feature by feature.
 4. **Next features:** customers, booking settings, website settings (A1, A5, A9).
 5. **Hardening:** T1 `noUncheckedIndexedAccess`, S2 admin reset/MFA, Q2 e2e, F8 accessibility.
+
+### Fixed recently (for context)
+
+The tenant sign-in form tolerates attributes injected by browser extensions before hydration. Local booking requires the existing `20261129191450_plan_management.sql` migration for the booking-limit RPC.
+
+Customer registration and password recovery link to the branded workspace sign-in at `/[slug]/login`, which authenticates staff, tenant admins, owners, and linked customers. Storefront Book Now links open the same page with the customer signup link enabled. Customers land on the tenant booking page while a customer dashboard is pending. The platform admin portal and staff invitation acceptance keep their existing entry points.
+
+Offline QR check-in validates the queue record before saving it, confirms after local storage commits, and replays on reconnect or through Background Sync. Local write failures return to code entry with a retry message. A sync results dialog reports confirmed updates, rejected codes, and entries still awaiting a retry. Completed results stay on the device until acknowledged, including when sync finishes in the background.
+
+The Payments dashboard read now runs through a server-only service and queries after the shared tenant guard. Registration, invitation, and storefront entry points use the shared Redis limiter. Production validates Redis configuration at startup.
+
+Local databases initialized from the legacy numbered migrations can also lack the Payments dashboard columns. Applying the existing `20261124192400_payments_module.sql` migration restores payment details, appointment balances, and the VAT setting.
+
+Removed bottom-right success toasts from catalog, appointment, and walk-in actions. Existing confirmation dialogs and error messages still provide feedback.
+
+Local databases initialized from the legacy numbered migrations can lack the catalog columns needed by Services. The existing `20261122141500_service_management.sql` migration restores the Services, Packages, and Add-ons columns without a database reset.
+
+Staff account setup uses the workspace sign-in layout and shows five clearly worded password requirements with visual progress once typing begins. Password-mismatch feedback appears as a padded alert only when needed; the creation loader uses the business logo when available, while the header retains the workspace name. Unavailable invitations use the shared workspace sign-in layout with static next-step guidance. Account creation validates all five rules on the server.
+
+The tenant QR check-in placeholder moved from the sidebar to the booking toolbar on Overview and Appointments. The camera starts automatically and manual entry is available below the preview. QR check-in uses the same Appointment Details dialog as the appointment table, with a Back action to return to code entry.
+
+Orange-filled elements, including loading initials and selected appointment view controls, use the exact configured Main color for their foregrounds. Featured KPI progress fills and Website Settings previews use the same color.
+
+Unauthenticated account-request API removed; tenant checks added to walk-in and appointment-status actions; walk-in RPC guard
+(`assert_tenant_operator`, migration `rpc_tenant_guard`); rate limiting with Redis; patched `next`, `zod`,
+`nodemailer`; shared `Modal`, `Button`, field and icon components; token-based colours and shadows; 404, error and loading pages;
+all lint warnings; type-aware lint rules and three extra compiler flags enabled.
 
 ## 10. Rules for working through this list
 

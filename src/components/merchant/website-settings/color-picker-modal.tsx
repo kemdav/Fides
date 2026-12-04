@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Modal } from "@/components/ui/modal";
+import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { normalizeBrandColor } from "@/lib/brand-colors";
 import { HEX_COLOR_REGEX } from "@/lib/validations/website-settings";
 import type { ColorType, ColorOption } from "./types";
@@ -100,6 +101,9 @@ function ColorPickerContent({
   const hexId = React.useId();
   const hexHelpId = React.useId();
   const validHex = formatHex(selectedHex);
+  const { requestClose, confirmation } = useDiscardChanges(
+    (validHex ?? selectedHex) !== (formatHex(currentColor) ?? currentColor), onClose,
+  );
   const config = COLOR_CONFIG[type];
 
   const updateColor = (value: string) => {
@@ -109,10 +113,11 @@ function ColorPickerContent({
   };
 
   return (
+    <>
     <Modal
       open
       unstyled
-      onClose={onClose}
+      onClose={requestClose}
       labelledBy={titleId}
       className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-line bg-white p-6 text-ink shadow-2xl backdrop:backdrop-blur-xs"
     >
@@ -203,7 +208,7 @@ function ColorPickerContent({
         <div className="mt-6 flex items-center justify-end gap-3 pt-3 border-t border-mist">
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             className={buttonClasses({ variant: "outline", size: "md" })}
           >
             Cancel
@@ -218,5 +223,7 @@ function ColorPickerContent({
         </div>
       </form>
     </Modal>
+    {confirmation}
+    </>
   );
 }

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Modal } from "@/components/ui/modal";
+import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { Icon } from "@/components/admin/icon";
 import { buttonClasses } from "@/components/ui/button";
 
@@ -264,41 +265,11 @@ export function DiscardModal({
   if (!isOpen) return null;
 
   return (
-    <Modal open onClose={onClose} labelledBy="discard-modal-title" unstyled className="w-[calc(100%-1rem)] max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-hairline text-center overflow-visible text-ink">
-        {/* Centered Red Icon */}
-        <div className="w-10 h-10 rounded-full bg-danger-bg text-danger flex items-center justify-center mx-auto mb-3">
-          <Icon name="alert" className="w-6 h-6" />
-        </div>
-
-        <h3
-          id="discard-modal-title"
-          className="text-base font-semibold text-ink"
-        >
-          Discard unpublished changes?
-        </h3>
-        <p className="mt-1 text-xs text-subtle leading-relaxed">
-          This returns you to the saved settings. Your currently published website is unaffected.
-        </p>
-
-        <div className="mt-6 flex items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className={buttonClasses({ variant: "outline", size: "xs" })}
-          >
-            Close
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onDiscard();
-              onClose();
-            }}
-            className={buttonClasses({ variant: "danger", size: "xs" })}
-          >
-            Discard changes
-          </button>
-        </div>
-      </Modal>
+    <DiscardChangesDialog title="Discard unpublished changes?"
+      description="This returns you to the saved settings. Your currently published website is unaffected."
+      onKeepEditing={onClose} onDiscard={() => {
+        onDiscard();
+        onClose();
+      }} />
   );
 }

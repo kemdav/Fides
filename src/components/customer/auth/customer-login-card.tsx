@@ -34,6 +34,12 @@ export type CustomerLoginCardProps = {
   className?: string;
   /** render without the white card surface (full-page layout) */
   plain?: boolean;
+  description?: string;
+  message?: string;
+  formError?: string;
+  onForgotPassword?: () => void;
+  showCustomerSignup?: boolean;
+  showRemember?: boolean;
 };
 
 const cardHeader = {
@@ -53,9 +59,14 @@ export function CustomerLoginCard({
   onBackToSignIn,
   className,
   plain = false,
+  description = `Sign in to book your next visit at ${businessName}.`,
+  message,
+  formError,
+  onForgotPassword,
+  showCustomerSignup = true,
+  showRemember = true,
 }: CustomerLoginCardProps): ReactElement {
   const [remember, setRemember] = useState(false);
-  const description = `Sign in to book your next visit at ${businessName}.`;
 
   if (status === "verification-sent") {
     return (
@@ -80,6 +91,8 @@ export function CustomerLoginCard({
   return (
     <AuthCard {...cardHeader} title="Welcome back" description={description} className={className} plain={plain}>
       <form action={action} onSubmit={onSubmit} noValidate aria-busy={submitting} className="flex flex-col gap-5">
+        {message && <p role="status" className="rounded-lg bg-info-bg p-3 text-sm text-info">{message}</p>}
+        {formError && <AuthBanner title="Couldn’t sign in">{formError}</AuthBanner>}
         {invalid ? (
           <AuthBanner title="Email or password is incorrect">
             Check your details and try again, or reset your password.
@@ -92,11 +105,12 @@ export function CustomerLoginCard({
         ) : null}
         {unverified ? (
           <AuthBanner tone="warning" title="Verify your email to continue">
-            Your email address hasn’t been verified yet. Check your inbox for the verification link, or send a new one.
+            Your email address hasn’t been verified yet. Check your inbox for the verification link.
           </AuthBanner>
         ) : null}
 
         <AuthField
+          suppressHydrationWarning
           id="customer-login-email"
           name="email"
           type="email"
@@ -109,6 +123,7 @@ export function CustomerLoginCard({
           error={errors?.email}
         />
         <AuthPasswordField
+          suppressHydrationWarning
           id="customer-login-password"
           name="password"
           autoComplete="current-password"
@@ -119,23 +134,27 @@ export function CustomerLoginCard({
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Checkbox
+          {showRemember && <Checkbox
             checked={remember}
             onChange={setRemember}
             label={<span className="text-xs text-subtle">Remember me</span>}
-          />
+          />}
           {/* the shared checkbox is controlled, so post its value like a native checkbox would */}
           {remember ? <input type="hidden" name="remember" value="on" /> : null}
-          <AuthTextLink href={forgotPasswordHref}>Forgot password?</AuthTextLink>
+          {onForgotPassword ? (
+            <button suppressHydrationWarning type="button" onClick={onForgotPassword} className="rounded text-xs font-semibold text-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
+              Forgot password?
+            </button>
+          ) : <AuthTextLink href={forgotPasswordHref}>Forgot password?</AuthTextLink>}
         </div>
 
         {locked ? (
-          <AuthSubmit disabled>Try again later</AuthSubmit>
+          <AuthSubmit suppressHydrationWarning disabled>Try again later</AuthSubmit>
         ) : (
-          <AuthSubmit loading={submitting}>{invalid ? "Try again" : "Sign in"}</AuthSubmit>
+          <AuthSubmit suppressHydrationWarning loading={submitting}>{invalid ? "Try again" : "Sign in"}</AuthSubmit>
         )}
 
-        {unverified ? (
+        {unverified && onResendVerification ? (
           <button
             type="button"
             onClick={onResendVerification}
@@ -146,9 +165,9 @@ export function CustomerLoginCard({
         ) : null}
       </form>
 
-      <AuthFootnote>
+      {showCustomerSignup && <AuthFootnote>
         New here? <AuthTextLink href={createAccountHref}>Create an account</AuthTextLink>
-      </AuthFootnote>
+      </AuthFootnote>}
     </AuthCard>
   );
 }

@@ -1792,15 +1792,15 @@ export function WebsiteSettingsView({
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3 shrink-0">
-              <Button variant="secondary" size="xs"
+            <div className="grid grid-cols-[minmax(0,1fr)_max-content_minmax(0,1fr)] gap-2 sm:shrink-0 sm:gap-3 max-sm:[&>button]:px-2 max-sm:[&>button]:leading-4 max-sm:[&>button]:whitespace-normal">
+              <Button variant="secondary" size="form"
                 type="button"
                 disabled={!hasChanges}
                 onClick={() => setIsDiscardOpen(true)}
               >
                 Discard changes
               </Button>
-              <Button variant="secondary" size="xs"
+              <Button variant="secondary" size="form"
                 type="button"
                 disabled={isSavingDraft}
                 onClick={handleSaveDraft}
