@@ -161,7 +161,7 @@ The tenant sign-in form tolerates attributes injected by browser extensions befo
 
 Customer registration and password recovery link to the branded workspace sign-in at `/[slug]/login`, which authenticates staff, tenant admins, owners, and linked customers. Storefront Book Now links open the same page with the customer signup link enabled. Customers land on the tenant booking page while a customer dashboard is pending. The platform admin portal and staff invitation acceptance keep their existing entry points.
 
-QR check-in uses the staff roster’s deactivation warning dialog for verification and confirmation errors. It distinguishes invalid codes, codes without a matching appointment, and failed lookups.
+Offline QR check-in validates the queue record before saving it, confirms after local storage commits, and replays on reconnect or through Background Sync. Local write failures return to code entry with a retry message. The sync API updates confirmed appointments and retains entries when it can retry. QR check-in uses the staff roster’s deactivation warning dialog for verification and confirmation errors. It distinguishes invalid codes, codes without a matching appointment, and failed lookups.
 
 The Payments dashboard read now runs through a server-only service and queries after the shared tenant guard. Registration, invitation, and storefront entry points use the shared Redis limiter. Production validates Redis configuration at startup.
 

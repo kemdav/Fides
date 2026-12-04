@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { checkInCodeSchema, invalidCheckInCodeMessage } from "@/features/check-in/schema";
+import type { CheckInSyncResult } from "@/features/check-in/schema";
 import { useOfflineCheckIn } from "@/lib/pwa/use-offline-check-in";
 import { QrCamera } from "./qr-camera";
 
@@ -28,6 +29,7 @@ export function QrCheckInButton({
   const [code, setCode] = useState("");
   const [scanned, setScanned] = useState(false);
   const [error, setError] = useState("");
+  const [syncNotice, setSyncNotice] = useState("");
   const [pending, setPending] = useState(false);
   const [step, setStep] = useState<Step>("code");
   const [appointmentId, setAppointmentId] = useState<string | null>(null);
@@ -37,14 +39,15 @@ export function QrCheckInButton({
   const codeInput = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
-  const { online, queueCheckIn, pending: queuedCount } = useOfflineCheckIn(
-    (results) => {
-      // when synced check-ins come back, refresh the page
-      if (results.some((r) => r.success)) {
-        router.refresh();
-      }
-    },
-  );
+  const onSynced = useCallback((results: CheckInSyncResult[]) => {
+    if (results.some((result) => result.success)) router.refresh();
+    const rejected = results.find((result) => !result.success && !result.retry);
+    if (rejected && !rejected.success) setSyncNotice(rejected.error);
+    const current = results.find((result) => result.appointmentId === appointmentId);
+    if (step === "queued" && current?.success) setStep("done");
+    if (step === "queued" && current && !current.success && !current.retry) setStep("code");
+  }, [appointmentId, router, step]);
+  const { online, queueCheckIn, pending: queuedCount } = useOfflineCheckIn(onSynced, tenantId);
 
   useEffect(() => {
     if (!open) return;
@@ -289,6 +292,12 @@ export function QrCheckInButton({
           )}
 
           {/* ── Queued (offline) confirmation ──────────────────────────── */}
+          {syncNotice && (
+            <div role="status" className="mb-4 flex items-start justify-between gap-3 rounded-lg bg-warn-bg p-3 text-sm text-body">
+              <span>{syncNotice}</span>
+              <Button variant="ghost" size="xs" onClick={() => setSyncNotice("")}>Dismiss</Button>
+            </div>
+          )}
           {step === "queued" && (
             <div className="space-y-4">
               <div className="flex items-start gap-3 rounded-lg bg-warn-bg/60 p-3">

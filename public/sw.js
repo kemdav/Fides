@@ -18,6 +18,7 @@ const PRECACHE_URLS = [OFFLINE_URL];
 const DB_NAME = "fides-check-in";
 const DB_VERSION = 1;
 const STORE = "pending";
+const SYNC_BATCH_SIZE = 50;
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -38,6 +39,8 @@ function getAllPending() {
     (db) =>
       new Promise((resolve, reject) => {
         const tx = db.transaction(STORE, "readonly");
+        tx.addEventListener("complete", () => db.close());
+        tx.addEventListener("abort", () => db.close());
         const req = tx.objectStore(STORE).getAll();
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -45,12 +48,19 @@ function getAllPending() {
   );
 }
 
-function removePending(id) {
+function saveSyncResult(id, result) {
   return openDb().then(
     (db) =>
       new Promise((resolve, reject) => {
         const tx = db.transaction(STORE, "readwrite");
-        tx.objectStore(STORE).delete(id);
+        tx.addEventListener("complete", () => db.close());
+        tx.addEventListener("abort", () => db.close());
+        const store = tx.objectStore(STORE);
+        const request = store.get(id);
+        request.onsuccess = () => {
+          const entry = request.result;
+          if (entry && !entry.result) store.put({ ...entry, result });
+        };
         tx.oncomplete = () => resolve();
         tx.onabort = () => reject(tx.error);
         tx.onerror = () => reject(tx.error);
@@ -110,34 +120,34 @@ self.addEventListener("sync", (event) => {
 });
 
 async function replayCheckIns() {
-  const entries = await getAllPending();
-  if (!entries.length) return;
+  const entries = (await getAllPending()).filter((entry) => !entry.result);
+  let retry = false;
+  for (let start = 0; start < entries.length; start += SYNC_BATCH_SIZE) {
+    const batch = entries.slice(start, start + SYNC_BATCH_SIZE);
+    const response = await fetch("/api/check-in/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ entries: batch }),
+      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(15_000) : undefined,
+    });
+    if (!response.ok) throw new Error("Check-in sync request failed.");
 
-  const response = await fetch("/api/check-in/sync", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ entries }),
-  });
-
-  if (!response.ok) {
-    throw new Error("Sync request failed — will retry.");
-  }
-
-  const { results } = await response.json();
-
-  // remove successfully synced entries
-  for (const result of results) {
-    if (result.success) {
-      const entry = entries.find((e) => e.appointmentId === result.appointmentId);
-      if (entry && entry.id !== undefined) {
-        await removePending(entry.id);
+    const { results } = await response.json();
+    const matched = [];
+    for (const [index, result] of results.entries()) {
+      const entry = batch[index];
+      if (entry?.tenantId !== result.tenantId || entry.appointmentId !== result.appointmentId) continue;
+      if ((result.success || result.retry === false) && entry.id !== undefined) {
+        await saveSyncResult(entry.id, result);
       }
+      if (!result.success && result.retry) retry = true;
+      matched.push(result);
+    }
+
+    const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of clients) {
+      client.postMessage({ type: "check-in-synced", results: matched });
     }
   }
-
-  // notify all clients so the UI can refresh
-  const clients = await self.clients.matchAll({ type: "window" });
-  for (const client of clients) {
-    client.postMessage({ type: "check-in-synced", results });
-  }
+  if (retry) throw new Error("Some check-ins are still waiting to sync.");
 }

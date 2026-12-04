@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   enqueueCheckIn,
-  pendingCount,
+  acknowledgeCheckInResults,
+  readCheckInQueue,
   replayQueue,
   requestBackgroundSync,
-  type SyncResult,
 } from "@/lib/pwa/check-in-queue";
+import type { PendingCheckIn } from "@/lib/pwa/check-in-queue";
+import type { CheckInSyncResult } from "@/features/check-in/schema";
 
 // ── online / offline reactive state ──────────────────────────────────────────
 
@@ -34,78 +36,90 @@ export function useOnlineStatus(): boolean {
 // ── offline check-in hook ────────────────────────────────────────────────────
 
 interface OfflineCheckIn {
-  /** True when the device is online. */
   online: boolean;
-  /** Queue a check-in for later sync (called when offline). */
   queueCheckIn: (tenantId: string, appointmentId: string) => Promise<void>;
-  /** Number of pending (un-synced) check-ins. */
   pending: number;
-  /** Manually trigger a sync (used as `online` event fallback). */
-  sync: () => Promise<SyncResult[]>;
+  outcomes: PendingCheckIn[];
+  syncError: string;
+  retrySync: () => void;
+  dismissOutcomes: () => void;
 }
 
-export function useOfflineCheckIn(onSynced?: (results: SyncResult[]) => void): OfflineCheckIn {
+export function useOfflineCheckIn(
+  onSynced?: (results: CheckInSyncResult[]) => void,
+  tenantId?: string,
+): OfflineCheckIn {
   const online = useOnlineStatus();
-  const [pending, setPending] = useState(0);
+  const [queue, setQueue] = useState<PendingCheckIn[]>([]);
+  const [syncError, setSyncError] = useState("");
+  const syncing = useRef(false);
+  const outcomes = queue.filter((entry) => entry.result);
+  const pending = queue.length - outcomes.length;
 
-  // refresh the pending count on mount and after any queue change
-  const refreshCount = useCallback(() => {
-    pendingCount().then(setPending).catch(() => setPending(0));
-  }, []);
+  const refreshQueue = useCallback(() => {
+    void readCheckInQueue(tenantId).then(setQueue).catch(() => {});
+  }, [tenantId]);
 
   useEffect(() => {
-    refreshCount();
-  }, [refreshCount]);
+    refreshQueue();
+  }, [refreshQueue]);
 
-  // listen for SW messages about completed syncs
   useEffect(() => {
-    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    if (!("serviceWorker" in navigator)) return;
 
-    function handler(event: MessageEvent) {
-      if (event.data?.type === "check-in-synced") {
-        refreshCount();
-        onSynced?.(event.data.results as SyncResult[]);
-      }
+    function handler(event: MessageEvent<{ type: string; results: CheckInSyncResult[] }>) {
+      if (event.data?.type !== "check-in-synced") return;
+      refreshQueue();
+      const results = event.data.results.filter((result) => !tenantId || result.tenantId === tenantId);
+      if (results.length) onSynced?.(results);
     }
 
     navigator.serviceWorker.addEventListener("message", handler);
     return () => navigator.serviceWorker.removeEventListener("message", handler);
-  }, [onSynced, refreshCount]);
-
-  // auto-sync when coming back online
-  useEffect(() => {
-    if (!online) return;
-    // small delay to let the network settle
-    const timer = setTimeout(() => {
-      replayQueue()
-        .then((results) => {
-          refreshCount();
-          if (results.length > 0) onSynced?.(results);
-        })
-        .catch(() => { /* will retry via background sync */ });
-    }, 1500);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally run only on online change
-  }, [online]);
-
-  const queueCheckIn = useCallback(
-    async (tenantId: string, appointmentId: string) => {
-      await enqueueCheckIn({
-        tenantId,
-        appointmentId,
-        queuedAt: new Date().toISOString(),
-      });
-      await requestBackgroundSync();
-      refreshCount();
-    },
-    [refreshCount],
-  );
+  }, [onSynced, refreshQueue, tenantId]);
 
   const sync = useCallback(async () => {
-    const results = await replayQueue();
-    refreshCount();
-    return results;
-  }, [refreshCount]);
+    if (syncing.current || !navigator.onLine) return;
+    syncing.current = true;
+    try {
+      const { results, error } = await replayQueue(tenantId);
+      const waiting = results.find((result) => !result.success && result.retry);
+      setSyncError(error ?? (waiting && !waiting.success ? waiting.error : ""));
+      if (results.length) onSynced?.(results);
+    } catch {
+      setSyncError("Check-in sync couldn’t finish. Your check-ins are still saved on this device.");
+    } finally {
+      syncing.current = false;
+      refreshQueue();
+    }
+  }, [onSynced, refreshQueue, tenantId]);
 
-  return { online, queueCheckIn, pending, sync };
+  const retrySync = useCallback(() => { void sync(); }, [sync]);
+
+  useEffect(() => {
+    if (!online || pending === 0) return;
+    const timer = window.setTimeout(retrySync, 500);
+    const retry = window.setInterval(retrySync, 15_000);
+    window.addEventListener("focus", retrySync);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearInterval(retry);
+      window.removeEventListener("focus", retrySync);
+    };
+  }, [online, pending, retrySync]);
+
+  const queueCheckIn = useCallback(async (workspaceId: string, appointmentId: string) => {
+    await enqueueCheckIn({ tenantId: workspaceId, appointmentId });
+    refreshQueue();
+    void requestBackgroundSync();
+  }, [refreshQueue]);
+
+  function dismissOutcomes() {
+    const ids = outcomes.flatMap((entry) => entry.id === undefined ? [] : [entry.id]);
+    if (!ids.length) return;
+    setQueue((entries) => entries.filter((entry) => entry.id === undefined || !ids.includes(entry.id)));
+    void acknowledgeCheckInResults(ids).catch(() => {}).finally(refreshQueue);
+  }
+
+  return { online, queueCheckIn, pending, outcomes, syncError, retrySync, dismissOutcomes };
 }
