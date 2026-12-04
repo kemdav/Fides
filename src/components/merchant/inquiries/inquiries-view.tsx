@@ -89,7 +89,7 @@ export function InquiriesView({
                       key={option}
                       variant="outline"
                       aria-pressed={filter === option}
-                      className="gap-1.5 rounded-full border-hairline px-2.5! text-xs! font-semibold text-body aria-pressed:border-burnt/30 aria-pressed:bg-blush aria-pressed:text-burnt-dark sm:px-3!"
+                      className="gap-1.5 rounded-full border-hairline px-2.5! text-xs! font-semibold text-body aria-pressed:border-burnt/30 aria-pressed:bg-brand-tint aria-pressed:text-burnt-dark sm:px-3!"
                       onClick={() => setFilter(option)}
                     >
                       {option}
@@ -132,7 +132,7 @@ export function InquiriesView({
               </>
             ) : (
               <div className="flex flex-col items-center gap-2 border-t border-hairline px-4 py-12 text-center">
-                <span className="grid size-10 place-items-center rounded-full bg-blush text-burnt-dark">
+                <span className="grid size-10 place-items-center rounded-full bg-brand-tint text-burnt-dark">
                   <Icon name="letter" className="size-5" />
                 </span>
                 <p className="font-semibold">

@@ -22,13 +22,14 @@ export function PasswordInput({ id, inputClassName, fieldLabel = "password", cla
     <div className={cn("relative", className)}>
       <input id={id} type={visible ? "text" : "password"} className={cn(inputClassName, "pr-12")} {...props} />
       <button
+        suppressHydrationWarning={props.suppressHydrationWarning}
         type="button"
         onClick={() => setVisible((value) => !value)}
         aria-pressed={visible}
         aria-controls={id}
         aria-label={visible ? `Hide ${fieldLabel}` : `Show ${fieldLabel}`}
         title={visible ? `Hide ${fieldLabel}` : `Show ${fieldLabel}`}
-        className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-glyph transition-colors hover:bg-burnt/10 hover:text-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+        className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-glyph transition-colors hover:bg-burnt/10 hover:text-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Icon name={visible ? "eye-off" : "eye"} className="size-5" />
       </button>

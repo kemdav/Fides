@@ -30,7 +30,7 @@ export function Checkbox({ checked, onChange, label, align = "center", className
           onChange={(event) => onChange(event.target.checked)}
           className={cn(
             "peer size-4 appearance-none rounded-[2px] border border-subtle bg-white checked:border-burnt checked:bg-burnt",
-            "aria-invalid:border-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+            "aria-invalid:border-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           )}
         />
         <Icon

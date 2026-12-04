@@ -1,5 +1,6 @@
 "use client";
 
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { Button } from "@/components/ui/button";
 import { buttonClasses } from "@/components/ui/button";
 import Link from "next/link";
@@ -8,6 +9,7 @@ import { requestStaffEmailChangeAction } from "@/app/actions/staff-email-change"
 import { TextField } from "@/components/admin/fields";
 import { Icon } from "@/components/admin/icon";
 import { Modal } from "@/components/ui/modal";
+import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { StaffSuccessDialog } from "./staff-confirmation-dialog";
 
 function StaffEditDialog({ title, children, onClose, busy = false }: {
@@ -34,7 +36,7 @@ function StaffEditDialog({ title, children, onClose, busy = false }: {
 export function StaffAvailabilityDialog({ name, availability, href, onClose }: {
   name: string;
   availability: string;
-  href?: string;
+  href: string;
   onClose: () => void;
 }) {
   return (
@@ -44,14 +46,7 @@ export function StaffAvailabilityDialog({ name, availability, href, onClose }: {
         Working hours, breaks, leave, and closures are managed in Availability. Assigned customer bookings belong in the appointment calendar.
       </p>
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
-        {href ? (
-          <Link className={buttonClasses({ variant: "brand", size: "xs" })} href={href}>Open availability</Link>
-        ) : (
-          <>
-            <p className="mr-auto text-xs text-muted">Availability is currently unavailable.</p>
-            <Button variant="brand" size="xs" disabled>Open availability</Button>
-          </>
-        )}
+        <Link className={buttonClasses({ variant: "brand", size: "xs" })} href={href} prefetch={false}>Open availability</Link>
       </div>
     </StaffEditDialog>
   );
@@ -68,6 +63,7 @@ export function StaffEmailChangeDialog({ name, tenantId, staffId, currentEmail, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const { requestClose, confirmation } = useDiscardChanges(Boolean(email.trim()), onClose, busy);
 
   async function send() {
     setBusy(true);
@@ -90,7 +86,8 @@ export function StaffEmailChangeDialog({ name, tenantId, staffId, currentEmail, 
   }
 
   return (
-    <StaffEditDialog title="Request email change" onClose={onClose} busy={busy}>
+    <>
+    <StaffEditDialog title="Request email change" onClose={requestClose} busy={busy}>
       <form className="space-y-4" onSubmit={(event) => {
         event.preventDefault();
         if (currentEmail && !busy) void send();
@@ -116,12 +113,15 @@ export function StaffEmailChangeDialog({ name, tenantId, staffId, currentEmail, 
         )}
         {error && <p role="alert" className="text-xs text-danger">{error}</p>}
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" size="xs" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant="secondary" size="xs" onClick={requestClose} disabled={busy}>Cancel</Button>
           <Button variant="brand" size="xs" type="submit" disabled={busy || !currentEmail || !email.trim()}>
             Send verification email
           </Button>
         </div>
       </form>
     </StaffEditDialog>
+    {confirmation}
+    {busy && <MascotLoadingDialog label="Sending email change request…" />}
+    </>
   );
 }

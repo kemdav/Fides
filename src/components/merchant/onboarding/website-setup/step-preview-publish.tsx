@@ -10,7 +10,7 @@ export function StepPreviewPublish({ items, onStep, verification }: {
   return (
     <div className="space-y-5">
       {verification !== "ready" && (
-        <div role="status" className="flex gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-warn-fg">
+        <div role="status" className="flex gap-2.5 rounded-lg border border-warn-fg/20 bg-warn-bg p-3 text-sm text-warn-fg">
           <Icon name="alert" className="mt-0.5 size-4" />
           <div><p className="font-semibold">{verification === "pending" ? "Verification pending" : "Publishing suspended"}</p><p className="mt-1">{verification === "pending" ? "Publishing becomes available once your business is verified." : "Publishing is paused for this workspace. You can still save your draft."}</p></div>
         </div>

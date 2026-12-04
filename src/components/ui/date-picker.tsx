@@ -23,10 +23,11 @@ function parseIso(value: string): Parts | null {
 
 const key = (p: Parts) => p.y * 10000 + p.m * 100 + p.d;
 
-export function formatDisplayDate(value: string): string {
+export function formatDisplayDate(value: string, format: "short" | "long" = "short"): string {
   const parsed = parseIso(value);
   if (!parsed) return "";
-  return `${parsed.d} ${MONTHS[parsed.m]?.slice(0, 3) ?? ""} ${parsed.y}`;
+  const month = MONTHS[parsed.m] ?? "";
+  return format === "long" ? `${month} ${parsed.d}, ${parsed.y}` : `${parsed.d} ${month.slice(0, 3)} ${parsed.y}`;
 }
 
 /**
@@ -40,11 +41,13 @@ export function DatePicker({
   onChange,
   min,
   max,
+  isDateDisabled,
   minYear,
   invalid = false,
   placeholder = "Select date",
   describedBy,
   ariaLabel = "Choose date",
+  dateFormat = "short",
   compact = false,
   disabled = false,
   className,
@@ -56,11 +59,14 @@ export function DatePicker({
   min?: string;
   /** Latest selectable date (ISO yyyy-mm-dd). */
   max?: string;
+  /** Disable individual dates within the selectable range. */
+  isDateDisabled?: (value: string) => boolean;
   minYear?: number;
   invalid?: boolean;
   placeholder?: string;
   describedBy?: string;
   ariaLabel?: string;
+  dateFormat?: "short" | "long";
   compact?: boolean;
   disabled?: boolean;
   className?: string;
@@ -152,13 +158,13 @@ export function DatePicker({
           compact
             ? cn(
                 "flex h-11 w-full items-center justify-between gap-2 rounded-lg border bg-white px-3.5 text-left text-sm text-body transition-colors",
-                "focus-visible:border-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 disabled:cursor-not-allowed disabled:opacity-50",
+                "focus-visible:border-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50",
                 open ? "border-burnt" : "border-hairline hover:border-outline"
               )
             : cn(inputClasses(invalid), "flex cursor-pointer items-center justify-between gap-2 text-left")
         }
       >
-        <span className={cn("truncate", !value && "text-subtle")}>{value ? formatDisplayDate(value) : placeholder}</span>
+        <span className={cn("truncate", !value && "text-subtle")}>{value ? formatDisplayDate(value, dateFormat) : placeholder}</span>
         <Icon name="calendar" className={cn("shrink-0 text-glyph", compact ? "size-4" : "size-5")} />
       </button>
 
@@ -176,7 +182,7 @@ export function DatePicker({
               type="button"
               onClick={() => setView((current) => (current === "days" ? "years" : "days"))}
               aria-live="polite"
-              className="flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-ink hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+              className="flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-ink hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               {MONTHS[cursor.m]} {cursor.y}
               <Icon name="chevron-down" className={cn("size-4 transition-transform", view === "years" && "rotate-180")} />
@@ -227,17 +233,19 @@ export function DatePicker({
               <div role="grid" aria-label={`${MONTHS[cursor.m]} ${cursor.y}`} className="grid grid-cols-7 gap-y-0.5 text-center">
                 {cells.map((day, index) => {
                   if (day === null) return <span key={`blank-${index}`} />;
-                  const blocked = outOfRange(cursor.y, cursor.m, day);
+                  const iso = toIsoDate(cursor.y, cursor.m, day);
+                  const blocked = outOfRange(cursor.y, cursor.m, day) || isDateDisabled?.(iso);
                   const isSelected = selected?.y === cursor.y && selected.m === cursor.m && selected.d === day;
                   return (
                     <button
                       key={day}
                       type="button"
                       role="gridcell"
+                      aria-label={formatDisplayDate(iso)}
                       disabled={blocked}
                       aria-selected={isSelected}
                       onClick={() => {
-                        onChange(toIsoDate(cursor.y, cursor.m, day));
+                        onChange(iso);
                         close();
                         buttonRef.current?.focus();
                       }}

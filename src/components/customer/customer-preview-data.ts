@@ -1,180 +1,162 @@
-import { combineDateAndTimeManila, formatTimeManila, MANILA_TIMEZONE } from "@/lib/date-utils";
-import type { PillTone } from "@/components/admin/primitives";
+import type { SidebarAlert } from "@/components/ui/sidebar-notifications";
+import { combineDateAndTimeManila, formatTimeManila, getManilaDateKey, MANILA_TIMEZONE } from "@/lib/date-utils";
+import type { TenantContextValue } from "@/providers/tenant-provider";
 
+const firstName = "Bea";
+export const previewCustomer = { firstName, name: `${firstName} Flores`, role: "Customer" };
 export const manilaTimeLabel = "Asia/Manila (UTC+8)";
-export const previewBranch = { name: "Cebu Main", address: "24 Mango Avenue, Cebu City, Cebu 6000" };
-
-export const appointmentGroups = [
-  { id: "upcoming", label: "Upcoming", statuses: ["Confirmed", "Pending approval"] },
-  { id: "past", label: "Past", statuses: ["Completed", "No-show"] },
-  { id: "closed", label: "Cancelled / Declined", statuses: ["Cancelled", "Declined"] },
+export const previewServices = [
+  { name: "Wellness massage", specialist: "Mika Reyes", duration: 60, price: 1450 },
+  { name: "Hydrating facial", specialist: "Ana Santos", duration: 45, price: 1250 },
+  { name: "Scalp and hair treatment", specialist: "Jessa Cruz", duration: 60, price: 1650 },
 ] as const;
 
-export type AppointmentGroup = (typeof appointmentGroups)[number];
-export type AppointmentStatus = AppointmentGroup["statuses"][number];
+export const previewAddOns = [
+  { name: "Aromatherapy Essential Oil", duration: 15, price: 250 },
+  { name: "Hot Stone Enhancement", duration: 20, price: 450 },
+  { name: "Scalp & Shoulder Relief", duration: 15, price: 300 },
+  { name: "Hydrating Eye Mask", duration: 10, price: 200 },
+] as const;
 
-export const statusTones: Record<AppointmentStatus, PillTone> = {
-  Confirmed: "success",
-  "Pending approval": "warning",
-  Completed: "neutral",
-  "No-show": "neutral",
-  Cancelled: "danger",
-  Declined: "danger",
-};
-
-export const previewServices = {
-  massage: { name: "Wellness Massage", duration: 60, price: 1450, staff: "Mika Reyes", rescheduleRequiresApproval: false },
-  facial: { name: "Hydrating Facial", duration: 45, price: 1250, staff: "Ana Santos", rescheduleRequiresApproval: true },
-  hair: { name: "Scalp and Hair Treatment", duration: 60, price: 1650, staff: "Jessa Cruz", rescheduleRequiresApproval: true },
-};
-
-export const previewPackages = {
-  renewal: { name: "Renewal Package", serviceId: "massage", duration: 15, price: 350 },
-};
-
-export const previewAddOns = {
-  aroma: { name: "Aromatherapy Essential Oil", duration: 15, price: 250 },
-  stone: { name: "Hot Stone Enhancement", duration: 20, price: 450 },
-  eye: { name: "Hydrating Eye Mask", duration: 10, price: 200 },
-};
-
-type ServiceId = keyof typeof previewServices;
-type PackageId = keyof typeof previewPackages;
-export type AddOnId = keyof typeof previewAddOns;
-export type BookingSelection = { serviceId: ServiceId; packageId?: PackageId; addOnIds: readonly AddOnId[] };
-export type BookingUpdate = { at: string; message: string };
-export type Cancellation = { reason: string; refund: number; fee: number };
-
-export type PreviewBooking = BookingSelection & {
-  reference: string;
+export type PreviewService = (typeof previewServices)[number];
+export type PreviewAddOn = (typeof previewAddOns)[number];
+export type PreviewBooking = {
+  id: string;
+  service: PreviewService;
+  addOns?: readonly PreviewAddOn[];
   startsAt: string;
-  staff?: string;
-  status: AppointmentStatus;
-  discount: number;
-  deposit: number;
-  paid: number;
-  updates: readonly BookingUpdate[];
-  cancellation?: Cancellation;
-  declineReason?: string;
-  receipt?: { number: string; method: string };
+  status: "Confirmed" | "Pending approval" | "Cancelled";
+};
+export type PreviewVisit = {
+  id: string;
+  service: PreviewService;
+  startsAt: string;
+  receiptNumber: string;
+  reference: string;
+  method: "GCash" | "Card";
+};
+export type PreviewAlert = SidebarAlert & (
+  | { kind: "booking"; recordId: string }
+  | { kind: "receipt"; recordId: string }
+);
+
+type PreviewData = {
+  bookings: PreviewBooking[];
+  visits: PreviewVisit[];
+  alerts: PreviewAlert[];
 };
 
-const dayFormat = new Intl.DateTimeFormat("en-PH", { timeZone: MANILA_TIMEZONE, month: "short", day: "numeric", year: "numeric" });
-export const longDayFormat = new Intl.DateTimeFormat("en-PH", { timeZone: MANILA_TIMEZONE, weekday: "long", month: "long", day: "numeric", year: "numeric" });
-const priceFormat = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", minimumFractionDigits: 0 });
+const dayFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: MANILA_TIMEZONE, month: "short", day: "numeric", year: "numeric",
+});
+const moneyFormat = new Intl.NumberFormat("en-PH", {
+  style: "currency", currency: "PHP", maximumFractionDigits: 0,
+});
+const previewBookingWindowDays = 14;
+const previewSlotTimes = ["10:00", "11:30", "14:00", "16:00"];
+
+type PreviewBookingDay = { day: string; slots: string[] };
+type PreviewOpeningHours = Pick<TenantContextValue, "hours_mon_fri" | "hours_sat" | "hours_sun">;
+
+function previewDate(day: string, offset: number, time: string): string {
+  const anchor = new Date(`${day}T12:00:00+08:00`);
+  anchor.setUTCDate(anchor.getUTCDate() + offset);
+  return combineDateAndTimeManila(getManilaDateKey(anchor), time).startsAt;
+}
+
+export function formatPreviewDay(startsAt: string): string {
+  return dayFormat.format(new Date(startsAt));
+}
+
+export function formatPreviewAppointment(startsAt: string): string {
+  return `${formatPreviewDay(startsAt)} · ${formatTimeManila(startsAt)}`;
+}
 
 export function formatPreviewPrice(price: number): string {
-  return priceFormat.format(price);
+  return moneyFormat.format(price);
 }
 
-export function dateFromKey(day: string): Date {
-  return new Date(`${day}T12:00:00+08:00`);
+export function getPreviewBookingEstimate(service: PreviewService, addOns: readonly PreviewAddOn[] = []): {
+  duration: number;
+  price: number;
+} {
+  return addOns.reduce<{ duration: number; price: number }>((total, addOn) => ({
+    duration: total.duration + addOn.duration,
+    price: total.price + addOn.price,
+  }), { duration: service.duration, price: service.price });
 }
 
-export function shiftDay(day: string, offset: number): string {
-  const date = dateFromKey(day);
-  date.setUTCDate(date.getUTCDate() + offset);
-  return date.toISOString().slice(0, 10);
-}
+export function getPreviewBookingDays(referenceDay: string, bookings: readonly PreviewBooking[], {
+  hours_mon_fri, hours_sat, hours_sun,
+}: PreviewOpeningHours): PreviewBookingDay[] {
+  const today = getManilaDateKey();
+  const anchor = referenceDay > today ? referenceDay : today;
+  const reserved = new Set(bookings.filter((booking) => booking.status !== "Cancelled").map((booking) => booking.startsAt));
+  const days: PreviewBookingDay[] = [];
 
-export function bookingEstimate(selection: BookingSelection, discount = 0): { total: number; duration: number } {
-  const service = previewServices[selection.serviceId];
-  const packageItem = selection.packageId ? previewPackages[selection.packageId] : undefined;
-  const items = selection.addOnIds.map((id) => previewAddOns[id]);
-  if (packageItem) items.push(packageItem);
-  return items.reduce(({ total, duration }, item) => ({ total: total + item.price, duration: duration + item.duration }), {
-    total: service.price - discount,
-    duration: service.duration,
-  });
-}
+  for (let offset = 1; offset <= previewBookingWindowDays; offset += 1) {
+    const noon = new Date(previewDate(anchor, offset, "12:00"));
+    const weekday = noon.getUTCDay();
+    const hours = weekday === 0 ? hours_sun?.trim() || "Closed" : weekday === 6 ? hours_sat : hours_mon_fri;
+    if (/^closed\b/i.test(hours?.trim() ?? "")) continue;
 
-export function bookingEnd(booking: PreviewBooking): Date {
-  return new Date(Date.parse(booking.startsAt) + bookingEstimate(booking).duration * 60_000);
-}
-
-export function formatBookingTime(booking: PreviewBooking): string {
-  return `${formatTimeManila(booking.startsAt)} – ${formatTimeManila(bookingEnd(booking))}`;
-}
-
-export function formatBookingSchedule(booking: PreviewBooking): string {
-  return `${dayFormat.format(new Date(booking.startsAt))} · ${formatBookingTime(booking)}`;
-}
-
-export function bookingPayment(booking: PreviewBooking): { label: string; tone: PillTone; due: number } {
-  const due = bookingEstimate(booking, booking.discount).total - booking.paid;
-  if (booking.cancellation?.refund) return { label: "Refund pending", tone: "info", due: 0 };
-  if (booking.cancellation?.fee) return { label: "Deposit retained", tone: "warning", due: 0 };
-  if (booking.status === "Cancelled" || booking.status === "Declined" || (booking.status === "No-show" && booking.paid === 0)) {
-    return { label: "No payment due", tone: "neutral", due: 0 };
+    const day = getManilaDateKey(noon);
+    const slots = previewSlotTimes.map((time) => combineDateAndTimeManila(day, time).startsAt)
+      .filter((startsAt) => !reserved.has(startsAt));
+    if (slots.length > 0) days.push({ day, slots });
   }
-  if (due <= 0) return { label: "Paid", tone: "success", due: 0 };
-  if (booking.paid > 0) return { label: "Deposit paid", tone: "info", due };
-  return { label: "Unpaid", tone: "neutral", due };
+
+  return days;
 }
 
-export function cancellationTerms(booking: PreviewBooking, now: number): Pick<Cancellation, "fee" | "refund"> {
-  const late = Date.parse(booking.startsAt) - now < 24 * 60 * 60 * 1000;
-  const fee = booking.status === "Confirmed" && late ? booking.deposit : 0;
-  return { fee, refund: booking.paid - fee };
-}
-
-export function availableBookingTimes(day: string, selection: BookingSelection, bookings: readonly PreviewBooking[], now: number): string[] {
-  if (!day || dateFromKey(day).getUTCDay() === 0) return [];
-  const occupied = bookings.filter(({ status }) => status === "Confirmed" || status === "Pending approval");
-  const duration = bookingEstimate(selection).duration * 60_000;
-  const closing = combineDateAndTimeManila(day, "18:00").startsAtDate.getTime();
-
-  return ["10:00", "11:30", "13:30", "15:00", "16:00"].map((time) => combineDateAndTimeManila(day, time).startsAt)
-    .filter((time) => {
-      const start = Date.parse(time);
-      return start > now && start + duration <= closing && occupied.every((booking) =>
-        start + duration <= Date.parse(booking.startsAt) || start >= bookingEnd(booking).getTime(),
-      );
-    });
-}
-
-export function createPreviewBookings(today: string): PreviewBooking[] {
-  const at = (offset: number, time: string): string => combineDateAndTimeManila(shiftDay(today, offset), time).startsAt;
-  const upcomingAt = (offset: number, time: string): string => at(dateFromKey(shiftDay(today, offset)).getUTCDay() === 0 ? offset + 1 : offset, time);
-  const request = (offset: number): BookingUpdate => ({ at: at(offset, "09:00"), message: "Appointment requested" });
-
+export function previewTimeOptions(referenceDay: string, booking?: PreviewBooking): string[] {
+  const today = getManilaDateKey();
+  const bookingDay = booking ? getManilaDateKey(booking.startsAt) : referenceDay;
+  const anchor = bookingDay > today ? bookingDay : today;
   return [
-    {
-      reference: "AP-1024", serviceId: "massage", packageId: "renewal", addOnIds: ["aroma"], startsAt: upcomingAt(2, "10:30"),
-      staff: "Mika Reyes", status: "Confirmed", discount: 150, deposit: 500, paid: 500,
-      updates: [request(-4), { at: at(-3, "14:20"), message: "Bella Vita Studio confirmed your appointment" }],
-    },
-    {
-      reference: "AP-1031", serviceId: "facial", addOnIds: ["eye"], startsAt: upcomingAt(7, "14:00"),
-      status: "Pending approval", discount: 0, deposit: 0, paid: 0, updates: [request(-1)],
-    },
-    {
-      reference: "AP-1046", serviceId: "hair", addOnIds: [], startsAt: upcomingAt(14, "15:00"),
-      staff: "Jessa Cruz", status: "Confirmed", discount: 0, deposit: 0, paid: 0,
-      updates: [request(-3), { at: at(-1, "10:30"), message: "Bella Vita Studio confirmed your appointment" }],
-    },
-    {
-      reference: "AP-1020", serviceId: "hair", addOnIds: [], startsAt: at(-6, "13:00"),
-      staff: "Jessa Cruz", status: "Completed", discount: 0, deposit: 500, paid: 1650,
-      updates: [request(-10), { at: at(-9, "11:00"), message: "Appointment confirmed" }, { at: at(-6, "14:00"), message: "Visit completed and payment received" }],
-      receipt: { number: "RC-1020", method: "GCash" },
-    },
-    {
-      reference: "AP-1012", serviceId: "massage", addOnIds: ["stone"], startsAt: at(-18, "11:00"),
-      staff: "Mika Reyes", status: "No-show", discount: 0, deposit: 0, paid: 0,
-      updates: [request(-22), { at: at(-21, "10:15"), message: "Appointment confirmed" }, { at: at(-18, "13:00"), message: "Appointment marked as no-show" }],
-    },
-    {
-      reference: "AP-1016", serviceId: "massage", addOnIds: [], startsAt: at(-10, "14:00"),
-      staff: "Mika Reyes", status: "Cancelled", discount: 0, deposit: 500, paid: 500,
-      updates: [request(-16), { at: at(-15, "10:00"), message: "Appointment confirmed" }, { at: at(-12, "15:30"), message: "Appointment cancelled and refund requested" }],
-      cancellation: { reason: "Cancelled by you", fee: 0, refund: 500 },
-    },
-    {
-      reference: "AP-1005", serviceId: "facial", addOnIds: ["eye"], startsAt: at(-16, "10:00"),
-      status: "Declined", discount: 0, deposit: 0, paid: 0,
-      updates: [request(-20), { at: at(-19, "12:00"), message: "Bella Vita Studio declined the requested time" }],
-      declineReason: "The specialist was unavailable at the requested time. Please choose another schedule.",
-    },
+    previewDate(anchor, 1, "10:30"),
+    previewDate(anchor, 2, "13:00"),
+    previewDate(anchor, 4, "15:30"),
   ];
+}
+
+export function createPreviewData(day: string): PreviewData {
+  const [massage, facial, hair] = previewServices;
+  const confirmed: PreviewBooking = {
+    id: "AP-1024", service: massage, startsAt: previewDate(day, 2, "10:30"), status: "Confirmed",
+  };
+  const latestVisit: PreviewVisit = {
+    id: "VIS-1020", service: hair, startsAt: previewDate(day, -6, "13:00"), receiptNumber: "RC-1020", reference: "DEMO-GC-045286", method: "GCash",
+  };
+  return {
+    bookings: [
+      confirmed,
+      { id: "AP-1031", service: facial, startsAt: previewDate(day, 7, "14:00"), status: "Pending approval" },
+    ],
+    visits: [
+      latestVisit,
+      { id: "VIS-1012", service: massage, startsAt: previewDate(day, -18, "11:00"), receiptNumber: "RC-1012", reference: "DEMO-CARD-043762", method: "Card" },
+      { id: "VIS-1005", service: facial, startsAt: previewDate(day, -30, "14:00"), receiptNumber: "RC-1005", reference: "DEMO-GC-043105", method: "GCash" },
+      { id: "VIS-994", service: massage, startsAt: previewDate(day, -46, "10:00"), receiptNumber: "RC-994", reference: "DEMO-CARD-042676", method: "Card" },
+      { id: "VIS-981", service: hair, startsAt: previewDate(day, -59, "15:00"), receiptNumber: "RC-981", reference: "DEMO-GC-041981", method: "GCash" },
+      { id: "VIS-976", service: facial, startsAt: previewDate(day, -73, "11:00"), receiptNumber: "RC-976", reference: "DEMO-GC-041476", method: "GCash" },
+    ],
+    alerts: [
+      {
+        id: "reminder", title: "Appointment Reminder", icon: "clock", kind: "booking", recordId: confirmed.id,
+        description: `Review the appointment details and check-in pass for your ${confirmed.service.name.toLowerCase()}.`,
+        timestamp: previewDate(day, 0, "09:00"), unread: true,
+      },
+      {
+        id: "confirmed", title: "Booking Confirmed", icon: "check-circle", kind: "booking", recordId: confirmed.id,
+        description: `Your ${confirmed.service.name.toLowerCase()} was confirmed.`,
+        timestamp: previewDate(day, -3, "14:20"), unread: true,
+      },
+      {
+        id: "receipt", title: "Receipt Ready", icon: "document", kind: "receipt", recordId: latestVisit.id,
+        description: `View the receipt for your ${latestVisit.service.name.toLowerCase()}.`,
+        timestamp: previewDate(day, -6, "14:05"), unread: false,
+      },
+    ],
+  };
 }

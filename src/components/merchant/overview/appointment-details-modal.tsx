@@ -4,12 +4,12 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import type { JSX } from "react";
 import { loadAppointmentDetailsAction, rescheduleAppointmentAction, updateAppointmentStatusAction } from "@/app/actions/appointments";
-import { Icon } from "@/components/admin/icon";
 import { AppointmentCheckInCode } from "@/components/merchant/appointments/appointment-check-in-code";
 import { StatusPill } from "@/components/admin/primitives";
-import { StaffSuccessDialog, type StaffSuccessDetails } from "@/components/merchant/staff/staff-confirmation-dialog";
+import { StaffConfirmationDialog, StaffSuccessDialog, type StaffSuccessDetails } from "@/components/merchant/staff/staff-confirmation-dialog";
 import { DatePicker, SelectField, type SelectOption } from "@/components/ui";
-import { Modal } from "@/components/ui/modal";
+import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
+import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { getInitials } from "@/lib/utils";
 
 export type AppointmentDetails = NonNullable<Awaited<ReturnType<typeof loadAppointmentDetailsAction>>>;
@@ -126,33 +126,32 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
     }
   }
 
+  const dirtySchedule = mode === "reschedule" && scheduleChanged;
+  const closeGuard = useDiscardChanges(dirtySchedule, onClose, busy);
+  const backGuard = useDiscardChanges(dirtySchedule, () => changeMode("details"), busy);
+
   if (success) return <StaffSuccessDialog {...success} onClose={onClose} />;
+  if (checkInFlow && mode === "details" && error) {
+    return (
+      <StaffConfirmationDialog title="Couldn’t check in" tone="warning" description={error} onClose={() => setError("")}>
+        <Button variant="brand" size="xs" onClick={() => setError("")}>Got it</Button>
+      </StaffConfirmationDialog>
+    );
+  }
 
   return (
-    <Modal open unstyled onClose={() => { if (!busy) onClose(); }} labelledBy="appointment-details-title"
-      className="m-auto w-[calc(100%-1rem)] max-w-2xl overflow-hidden rounded-xl border border-hairline bg-white text-ink shadow-2xl sm:w-[calc(100%-2rem)]">
-      <form onSubmit={(event) => { event.preventDefault(); if (mode === "reschedule" && canSaveSchedule) void submit(); }}
-        className="flex max-h-[92dvh] flex-col" aria-busy={busy}>
-        <header className="flex shrink-0 items-start justify-between gap-3 px-4 pb-3 pt-5 sm:px-6">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h2 id="appointment-details-title" className="font-display text-2xl leading-tight sm:text-[30px]">
-                {mode === "reschedule" ? "Reschedule appointment" : mode === "cancel" ? "Cancel appointment" : "Appointment details"}
-              </h2>
-              {details && <StatusPill tone={statusTone}>{statusText}</StatusPill>}
-            </div>
-            {mode === "reschedule" && <p className="mt-1 text-sm text-muted">Choose a new date or time for this appointment.</p>}
-            {demoDetails && <p className="mt-1 text-sm text-muted">Sample booking</p>}
-            {details && !demoDetails && mode !== "reschedule" && <p className="mt-1 text-sm text-muted">
-              {details.id.slice(0, 8).toUpperCase()} · {details.source === "walk_in" ? "Walk-in booking" : details.source === "phone" ? "Phone booking" : "Online booking"}
-            </p>}
-          </div>
-          <button type="button" onClick={onClose} disabled={busy} aria-label="Close appointment details" className="shrink-0 rounded-md p-1.5 text-muted hover:bg-mist">
-            <Icon name="close" className="size-4" />
-          </button>
-        </header>
+    <>
+      <DashboardModal open onClose={closeGuard.requestClose} labelledBy="appointment-details-title" busy={busy}
+        onSubmit={(event) => { event.preventDefault(); if (mode === "reschedule" && canSaveSchedule) void submit(); }}>
+        <DashboardModalHeader titleId="appointment-details-title" onClose={closeGuard.requestClose} closeLabel="Close appointment details" busy={busy}
+          title={mode === "reschedule" ? "Reschedule appointment" : mode === "cancel" ? "Cancel appointment" : "Appointment details"}
+          badge={details && <StatusPill tone={statusTone}>{statusText}</StatusPill>}
+          description={mode === "reschedule" ? "Choose a new date or time for this appointment."
+            : demoDetails ? "Sample booking"
+              : details && `${details.id.slice(0, 8).toUpperCase()} · ${details.source === "walk_in" ? "Walk-in booking" : details.source === "phone" ? "Phone booking" : "Online booking"}`}
+        />
 
-        <div className="min-h-0 space-y-5 overflow-y-auto px-4 pb-3 pt-2 sm:px-6">
+        <DashboardModalBody>
           {details === undefined && <p role="status" className="text-sm text-muted">Loading appointment…</p>}
           {details === null && (
             <div className="rounded-lg bg-mist p-4">
@@ -197,7 +196,7 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="flex flex-col gap-2">
                       <label htmlFor="reschedule-date" className="text-sm font-semibold text-ink">New date</label>
-                      <DatePicker id="reschedule-date" value={date >= today ? date : ""} min={today} onChange={setDate} disabled={busy} ariaLabel="Choose new date" floating />
+                      <DatePicker id="reschedule-date" value={date >= today ? date : ""} min={today} onChange={setDate} disabled={busy} ariaLabel="Choose new date" />
                     </div>
                     <div className="flex flex-col gap-2">
                       <label htmlFor="reschedule-time" className="text-sm font-semibold text-ink">New time</label>
@@ -210,9 +209,9 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
               {error && <p role="alert" className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">{error}</p>}
             </>
           )}
-        </div>
+        </DashboardModalBody>
 
-        <footer className="mt-2 flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-hairline px-4 py-4 sm:px-6">
+        <DashboardModalFooter>
           {demoDetails ? (
             <Button variant="secondary" size="md" onClick={onClose}>Close</Button>
           ) : (
@@ -232,13 +231,15 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
                   {status === "pending_approval" && <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Confirmed")}>Confirm</Button>}
                 </>
               )}
-              {mode !== "details" && <Button variant="secondary" size="xs" disabled={busy} onClick={() => changeMode("details")}>Back</Button>}
+              {mode !== "details" && <Button variant="secondary" size="xs" disabled={busy} onClick={backGuard.requestClose}>Back</Button>}
               {mode === "cancel" && <Button variant="danger" size="xs" disabled={busy} onClick={() => void submit("Cancelled")}>Confirm cancellation</Button>}
               {mode === "reschedule" && <Button variant="brand" size="dialog" type="submit" disabled={busy || !canSaveSchedule}>{busy ? "Saving…" : "Save schedule"}</Button>}
             </>
           )}
-        </footer>
-      </form>
-    </Modal>
+        </DashboardModalFooter>
+      </DashboardModal>
+      {closeGuard.confirmation}
+      {backGuard.confirmation}
+    </>
   );
 }

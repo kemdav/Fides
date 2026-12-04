@@ -1,5 +1,6 @@
 "use client";
 
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { Button } from "@/components/ui/button";
 import * as React from "react";
 import Link from "next/link";
@@ -128,6 +129,7 @@ export function StaffView({
   const [isRoleAccessOpen, setIsRoleAccessOpen] = React.useState(false);
   const [editTarget, setEditTarget] = React.useState<ManagedStaff | null>(null);
   const [loadingEditId, setLoadingEditId] = React.useState<string | null>(null);
+  const [removing, setRemoving] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState<StaffItem | null>(null);
   const [statusTarget, setStatusTarget] = React.useState<StaffItem | null>(null);
   const [inviteAction, setInviteAction] = React.useState<{ row: StaffItem; type: InvitationAction } | null>(null);
@@ -249,7 +251,8 @@ export function StaffView({
   };
 
   const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || removing) return;
+    setRemoving(true);
     const target = deleteTarget;
     setDeleteTarget(null);
     const prevItems = items;
@@ -262,6 +265,8 @@ export function StaffView({
     } catch (err: unknown) {
       setItems(prevItems);
       showToast(err instanceof Error ? err.message : "Failed to remove.");
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -343,7 +348,7 @@ export function StaffView({
                     placeholder="Search staff or service"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-hairline bg-white pl-10 pr-3 text-sm text-ink transition-shadow focus:outline-none focus:ring-2 focus:ring-burnt/40 sm:w-68"
+                    className="h-11 w-full rounded-lg border border-hairline bg-white pl-10 pr-3 text-sm text-ink transition-shadow focus:outline-none focus:ring-2 focus:ring-focus sm:w-68"
                   />
                   <Icon name="search" className="size-4 text-glyph absolute left-3 top-3 pointer-events-none" />
                 </div>
@@ -444,7 +449,7 @@ export function StaffView({
                               {canViewProfiles && !row.invitationStatus ? (
                                 <Link
                                   href={`${basePath}/dashboard/staff/${row.id}`}
-                                  className="block truncate font-semibold text-ink after:absolute after:inset-0 hover:text-burnt focus-visible:outline-burnt"
+                                  className="block truncate font-semibold text-ink after:absolute after:inset-0 hover:text-burnt focus-visible:outline-focus"
                                 >
                                   {row.fullName}
                                 </Link>
@@ -487,7 +492,7 @@ export function StaffView({
                             aria-expanded={activeMenuId === row.id}
                             aria-busy={loadingEditId === row.id}
                             onClick={() => setActiveMenuId(activeMenuId === row.id ? null : row.id)}
-                            className="relative z-10 mx-auto flex size-9 items-center justify-center rounded-lg transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 text-glyph"
+                            className="relative z-10 mx-auto flex size-9 items-center justify-center rounded-lg transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus text-glyph"
                           >
                             <Icon name="more" weight="fill" className="size-5" />
                           </button>
@@ -547,7 +552,7 @@ export function StaffView({
                   return (
                     <div key={row.id} className="px-5 py-4">
                       {canViewProfiles && !row.invitationStatus ? (
-                        <Link href={`${basePath}/dashboard/staff/${row.id}`} className="block rounded-lg text-left focus-visible:outline-burnt">
+                        <Link href={`${basePath}/dashboard/staff/${row.id}`} className="block rounded-lg text-left focus-visible:outline-focus">
                           {heading}
                         </Link>
                       ) : heading}
@@ -629,7 +634,6 @@ export function StaffView({
       )}
 
       {/* ── Edit Staff Modal ───────────────────────────────────────────────── */}
-      {loadingEditId && <p role="status" className="sr-only">Loading staff details…</p>}
       {editTarget && tenantId && (
         <ManageStaffModal
           key={editTarget.id}
@@ -698,6 +702,9 @@ export function StaffView({
           </>
         ) : null}
       </Modal>
+      {loadingEditId && <MascotLoadingDialog label="Loading staff details…" />}
+      {removing && <MascotLoadingDialog label="Removing staff member…" />}
+      {runningInviteAction && <MascotLoadingDialog label={inviteAction?.type === "resend" ? "Sending invitation…" : "Updating invitation…"} />}
     </div>
   );
 }

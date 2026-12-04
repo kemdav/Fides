@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { JSX } from "react";
-import { CustomerAppointmentsView } from "@/components/customer/customer-appointments-view";
+import { CustomerAppointmentsView } from "@/components/customer/appointments/customer-appointments-view";
 import { getManilaTodayKey } from "@/lib/date-utils";
 
 export const metadata: Metadata = {

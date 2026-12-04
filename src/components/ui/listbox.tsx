@@ -209,7 +209,7 @@ export function Listbox(props: ListboxProps) {
                           triggerRef.current?.focus();
                         }
                       }}
-                      className={cn("flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-sm transition-colors hover:bg-mist focus-visible:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt disabled:cursor-default disabled:opacity-60", isSelected ? "font-semibold text-burnt" : "text-ink", searchable && index === activeIndex && "bg-mist")}
+                      className={cn("flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-sm transition-colors hover:bg-mist focus-visible:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus disabled:cursor-default disabled:opacity-60", isSelected ? "font-semibold text-burnt" : "text-ink", searchable && index === activeIndex && "bg-mist")}
                     >
                       {option.label}
                       {props.multiple && isSelected && <span aria-hidden="true">✓</span>}

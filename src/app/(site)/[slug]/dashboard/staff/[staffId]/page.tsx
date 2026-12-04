@@ -133,7 +133,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                   <h3 className="text-xs font-semibold text-ink"><time dateTime={date}>{weekday.format(new Date(`${date}T00:00:00Z`))}</time></h3>
                   <div className="min-h-20 flex-1 space-y-1 rounded-lg bg-sky/20 p-2">
                     {onLeave || blocks.length === 0 ? (
-                      <p className="px-1 py-1 text-xs text-muted">{onLeave ? "On leave" : "Day off"}</p>
+                      <p className="px-1 py-1 text-xs text-muted">{onLeave ? "On leave" : "Rest Day"}</p>
                     ) : blocks.map((block, index) => (
                       <div key={`${block.start}-${index}`} className={`rounded-md px-1.5 py-1.5 ${block.type === "break" ? "bg-white" : ""}`}>
                         <p className="whitespace-nowrap text-xs font-semibold tabular-nums">{time.format(block.start)}–{block.end === dayEnd ? "24:00" : time.format(block.end)}</p>

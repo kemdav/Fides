@@ -813,7 +813,7 @@ export function AppointmentsView({
                                           : item,
                                       )
                                     }
-                                    className={`absolute left-1 right-1 rounded-md border-l-[3px] px-2 py-1 text-left overflow-hidden shadow-sm hover:brightness-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${colors.bg} ${colors.border} ${item.staffScheduleMatch ? "ring-1 ring-burnt" : ""}`}
+                                    className={`absolute left-1 right-1 rounded-md border-l-[3px] px-2 py-1 text-left overflow-hidden shadow-sm hover:brightness-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${colors.bg} ${colors.border} ${item.staffScheduleMatch ? "ring-1 ring-burnt" : ""}`}
                                     style={{
                                       top: `${top}px`,
                                       height: `${height - 4}px`,
@@ -1003,7 +1003,7 @@ export function AppointmentsView({
                                       popoverItem?.id === item.id ? null : item,
                                     )
                                   }
-                                  className={`absolute rounded-lg border-l-[3px] px-3 py-1.5 text-left overflow-hidden shadow-sm hover:brightness-95 active:scale-[0.99] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${colors.bg} ${colors.border} ${item.staffScheduleMatch ? "ring-1 ring-burnt" : ""}`}
+                                  className={`absolute rounded-lg border-l-[3px] px-3 py-1.5 text-left overflow-hidden shadow-sm hover:brightness-95 active:scale-[0.99] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${colors.bg} ${colors.border} ${item.staffScheduleMatch ? "ring-1 ring-burnt" : ""}`}
                                   style={{
                                     top: `${top + 2}px`,
                                     height: `${height - 6}px`,
@@ -1147,7 +1147,7 @@ export function AppointmentsView({
                                           : item,
                                       )
                                     }
-                                    className={`absolute left-1 right-1 rounded-md border-l-[3px] px-2 py-1 text-left overflow-hidden shadow-sm hover:brightness-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${colors.bg} ${colors.border} ${item.staffScheduleMatch ? "ring-1 ring-burnt" : ""}`}
+                                    className={`absolute left-1 right-1 rounded-md border-l-[3px] px-2 py-1 text-left overflow-hidden shadow-sm hover:brightness-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${colors.bg} ${colors.border} ${item.staffScheduleMatch ? "ring-1 ring-burnt" : ""}`}
                                     style={{
                                       top: `${top}px`,
                                       height: `${height - 4}px`,
@@ -1353,7 +1353,7 @@ export function AppointmentsView({
                                 <button type="button" aria-haspopup="dialog"
                                   aria-label={`Appointment details for ${row.customer}`}
                                   onClick={() => setSelectedAppointmentId(row.id)}
-                                  className="mx-auto flex h-9 w-10 items-center justify-center rounded-lg text-glyph transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
+                                  className="mx-auto flex h-9 w-10 items-center justify-center rounded-lg text-glyph transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
                                   <Icon name="more" weight="fill" className="size-5" />
                                 </button>
                               </td>

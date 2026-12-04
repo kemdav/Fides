@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
 import { notFound } from "next/navigation";
 import {
   StorefrontContactPage,
@@ -52,7 +53,7 @@ export default async function ContactPage({ params }: ContactPageProps) {
         activeHref={contactHref}
         contactHref={contactHref}
         homeHref={`/${slug}`}
-        bookHref={`/${slug}/book`}
+        bookHref={storefrontBookingLoginPath(slug)}
       />
       <StorefrontContactPage
         tenantId={tenant.id}
@@ -68,7 +69,7 @@ export default async function ContactPage({ params }: ContactPageProps) {
         navLinks={nav}
         activeHref={contactHref}
         contactHref={contactHref}
-        bookHref={`/${slug}/book`}
+        bookHref={storefrontBookingLoginPath(slug)}
         background="white"
       />
     </>

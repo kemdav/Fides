@@ -10,6 +10,9 @@ const allowLocalImages =
 const nextConfig: NextConfig = {
   reactStrictMode: true,
 
+  // keep the floating dev badge off dashboard controls
+  devIndicators: false,
+
   // Never advertise the framework version.
   poweredByHeader: false,
 

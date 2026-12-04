@@ -1,153 +1,146 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { FormEvent, JSX } from "react";
+import type { JSX } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DashboardModalBody, DashboardModalFooter } from "@/components/ui/dashboard-modal";
 import { DatePicker } from "@/components/ui/date-picker";
 import { SelectField } from "@/components/ui/select-field";
 import { formatTimeManila } from "@/lib/date-utils";
+import { useTenant } from "@/providers/tenant-provider";
 import {
-  availableBookingTimes, bookingEstimate, formatBookingSchedule, formatPreviewPrice, manilaTimeLabel,
-  previewAddOns, previewPackages, previewServices, shiftDay,
+  formatPreviewAppointment, formatPreviewPrice, getPreviewBookingDays, getPreviewBookingEstimate,
+  manilaTimeLabel, previewAddOns, previewServices, previewTimeOptions,
 } from "./customer-preview-data";
-import type { AddOnId, BookingSelection, PreviewBooking } from "./customer-preview-data";
+import type { PreviewAddOn, PreviewBooking, PreviewService } from "./customer-preview-data";
 
-type BookingSlot = BookingSelection & { startsAt: string };
-const services = ["massage", "facial", "hair"] as const satisfies readonly BookingSelection["serviceId"][];
-const addOnIds = ["aroma", "stone", "eye"] as const satisfies readonly AddOnId[];
-
-export function CustomerBookingTimeForm({ mode, booking, bookings, today, onClose, onSave }: {
-  mode: "book" | "reschedule";
-  booking?: PreviewBooking;
+export function CustomerBookingTimeForm({ bookings, referenceDay, booking, initialService, dismissLabel, onDismiss, onSave }: {
   bookings: readonly PreviewBooking[];
-  today: string;
-  onClose: () => void;
-  onSave: (slot: BookingSlot) => void;
+  referenceDay: string;
+  booking?: PreviewBooking;
+  initialService?: PreviewService;
+  dismissLabel: "Back" | "Close";
+  onDismiss: () => void;
+  onSave: (booking: PreviewBooking, message: string) => void;
 }): JSX.Element {
   const id = useId();
-  const [openedAt, setOpenedAt] = useState(() => Date.now());
-  const [serviceId, setService] = useState<BookingSelection["serviceId"] | "">(booking?.serviceId ?? "");
-  const [packageId, setPackage] = useState<BookingSelection["packageId"] | "">(booking?.packageId ?? "");
-  const [addOns, setAddOns] = useState<readonly AddOnId[]>(booking?.addOnIds ?? []);
-  const [day, setDay] = useState("");
+  const tenant = useTenant();
+  const bookingDays = booking ? [] : getPreviewBookingDays(referenceDay, bookings, tenant);
+  const [serviceName, setServiceName] = useState<string>(initialService?.name ?? "");
+  const [addOns, setAddOns] = useState<PreviewAddOn[]>([]);
+  const [preferredDay, setPreferredDay] = useState(bookingDays[0]?.day ?? "");
   const [startsAt, setStartsAt] = useState("");
-  const [error, setError] = useState("");
-  const reschedule = mode === "reschedule" ? booking : undefined;
-  const selection = serviceId ? { serviceId, packageId: packageId || undefined, addOnIds: addOns } : undefined;
-  const price = selection ? bookingEstimate(selection, reschedule ? reschedule.discount : 0) : undefined;
-  const needsApproval = !reschedule || previewServices[reschedule.serviceId].rescheduleRequiresApproval;
-  const occupied = reschedule ? bookings.filter(({ reference }) => reference !== reschedule.reference) : bookings;
-  const timesFor = (now: number): string[] => selection
-    ? availableBookingTimes(day, selection, occupied, now).filter((time) => time !== reschedule?.startsAt)
-    : [];
-  const times = timesFor(openedAt);
+  const service = booking?.service ?? previewServices.find((item) => item.name === serviceName);
+  const timeOptions = booking
+    ? previewTimeOptions(referenceDay, booking)
+        .filter((time) => !bookings.some((item) => item.status !== "Cancelled" && item.startsAt === time))
+    : bookingDays.find(({ day }) => day === preferredDay)?.slots ?? [];
+  const canSave = Boolean(service && timeOptions.includes(startsAt));
+  const estimate = service ? getPreviewBookingEstimate(service, addOns) : null;
 
-  function save(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    const now = new Date().getTime();
-    if (!selection || !timesFor(now).includes(startsAt)) {
-      setOpenedAt(now);
-      setStartsAt("");
-      setError("That time has passed or is unavailable. Choose another time.");
+  function save(): void {
+    if (!service || !canSave) return;
+    if (booking) {
+      onSave({ ...booking, startsAt }, "Appointment rescheduled.");
       return;
     }
-    onSave({ ...selection, startsAt });
+
+    onSave({
+      id: crypto.randomUUID(),
+      service,
+      addOns,
+      startsAt,
+      status: "Pending approval",
+    }, "Appointment request added to your preview.");
   }
 
-  function resetTime(): void {
+  function changeDate(day: string): void {
+    if (day === preferredDay) return;
+    setPreferredDay(day);
     setStartsAt("");
-    setError("");
   }
 
   return (
     <>
       <DashboardModalBody>
-        <form id={id} className="space-y-4" onSubmit={save}>
-          {reschedule ? (
-            <dl className="rounded-lg bg-mist px-4 py-3 text-sm">
-              <dt className="font-semibold text-muted">Current schedule</dt>
-              <dd className="mt-1 font-semibold text-ink">{formatBookingSchedule(reschedule)}</dd>
+        <form id={id} className="space-y-4" onSubmit={(event) => { event.preventDefault(); save(); }}>
+          {booking ? (
+            <dl className="rounded-lg bg-mist px-4 py-3">
+              <dt className="text-xs text-muted">Current schedule</dt>
+              <dd className="mt-1 text-sm font-semibold">{formatPreviewAppointment(booking.startsAt)}</dd>
+              <dd className="mt-0.5 text-sm text-muted">{booking.service.name}</dd>
             </dl>
           ) : (
             <>
-              <div className="space-y-1.5">
+              <div className="flex flex-col gap-2">
                 <label htmlFor={`${id}-service`} className="text-sm font-semibold">Service</label>
-                <SelectField id={`${id}-service`} value={serviceId} onChange={(value) => {
-                  setService(value);
-                  setPackage("");
-                  resetTime();
-                }} placeholder="Choose a service" floating
-                  options={services.map((value) => ({ value, label: previewServices[value].name, detail: formatPreviewPrice(previewServices[value].price) }))} />
+                <SelectField id={`${id}-service`} value={serviceName} onChange={setServiceName} placeholder="Choose a service"
+                  options={previewServices.map((item) => ({ value: item.name, label: item.name, detail: formatPreviewPrice(item.price) }))} floating />
               </div>
-              {serviceId === previewPackages.renewal.serviceId && (
-                <div className="space-y-1.5">
-                  <label htmlFor={`${id}-package`} className="text-sm font-semibold">Package</label>
-                  <SelectField id={`${id}-package`} value={packageId ?? ""} onChange={(value) => { setPackage(value); resetTime(); }} floating
-                    options={[
-                      { value: "", label: "No package" },
-                      { value: "renewal", label: previewPackages.renewal.name, detail: formatPreviewPrice(previewPackages.renewal.price) },
-                    ]} />
+              <fieldset className="min-w-0">
+                <legend className="mb-2 text-sm font-semibold">
+                  Additional Services / Add-Ons <span className="ml-1 text-xs font-normal text-muted">Optional</span>
+                </legend>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {previewAddOns.map((addOn) => (
+                    <Checkbox key={addOn.name} checked={addOns.includes(addOn)} align="start"
+                      onChange={(checked) => setAddOns((current) => checked
+                        ? [...current, addOn]
+                        : current.filter((item) => item !== addOn))}
+                      className="min-h-14 w-full rounded-lg border border-hairline px-3 py-2 transition-colors hover:bg-mist has-checked:border-burnt has-checked:bg-burnt/5"
+                      label={
+                        <span className="min-w-0">
+                          <span className="block wrap-anywhere font-semibold">{addOn.name}</span>
+                          <span className="block text-xs text-muted">+{addOn.duration} min · {formatPreviewPrice(addOn.price)}</span>
+                        </span>
+                      } />
+                  ))}
                 </div>
-              )}
-              {serviceId && (
-                <fieldset className="min-w-0">
-                  <legend className="mb-2 text-sm font-semibold">Add-ons <span className="text-xs font-normal text-muted">(optional)</span></legend>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {addOnIds.map((id) => {
-                      const addOn = previewAddOns[id];
-                      return (
-                        <Checkbox key={id} checked={addOns.includes(id)} align="start" onChange={(checked) => {
-                          setAddOns((current) => checked ? [...current, id] : current.filter((value) => value !== id));
-                          resetTime();
-                        }} className="min-h-12 w-full rounded-lg border border-hairline px-3 py-2 hover:bg-mist has-checked:border-burnt has-checked:bg-burnt/5"
-                          label={<span className="min-w-0">
-                            <span className="block font-semibold">{addOn.name}</span>
-                            <span className="block text-xs text-muted">+{addOn.duration} min · {formatPreviewPrice(addOn.price)}</span>
-                          </span>}
-                        />
-                      );
-                    })}
-                  </div>
-                </fieldset>
-              )}
+              </fieldset>
             </>
           )}
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="min-w-0 space-y-1.5">
-              <label htmlFor={`${id}-date`} className="text-sm font-semibold">{reschedule ? "New date" : "Appointment date"}</label>
-              <DatePicker id={`${id}-date`} min={today} max={shiftDay(today, 30)} value={day} disabled={!selection} onChange={(value) => { setDay(value); resetTime(); }} />
+          <div className="space-y-2">
+            <div className={booking ? undefined : "grid grid-cols-1 gap-4 sm:grid-cols-2"}>
+              {!booking && (
+                <div className="flex min-w-0 flex-col gap-2">
+                  <label htmlFor={`${id}-date`} className="text-sm font-semibold">Preferred Date</label>
+                  <DatePicker id={`${id}-date`} value={preferredDay} onChange={changeDate} ariaLabel="Choose preferred date"
+                    min={bookingDays[0]?.day} max={bookingDays.at(-1)?.day}
+                    isDateDisabled={(day) => !bookingDays.some((option) => option.day === day)}
+                    disabled={bookingDays.length === 0} placeholder={bookingDays.length ? "Choose a date" : "No sample dates available"}
+                  />
+                </div>
+              )}
+              <div className="flex min-w-0 flex-col gap-2">
+                <label htmlFor={`${id}-time`} className="text-sm font-semibold">{booking ? "New appointment time" : "Preferred Time"}</label>
+                <SelectField id={`${id}-time`} value={startsAt} onChange={setStartsAt} describedBy={`${id}-zone`}
+                  disabled={timeOptions.length === 0} placeholder={timeOptions.length ? "Choose a sample time" : "No sample times available"}
+                  options={timeOptions.map((time) => ({ value: time, label: booking ? formatPreviewAppointment(time) : formatTimeManila(time) }))} floating />
+              </div>
             </div>
-            <div className="min-w-0 space-y-1.5">
-              <label htmlFor={`${id}-time`} className="text-sm font-semibold">{reschedule ? "New time" : "Appointment time"}</label>
-              <SelectField id={`${id}-time`} value={startsAt} onChange={(value) => { setStartsAt(value); setError(""); }} floating
-                disabled={times.length === 0} invalid={Boolean(error)} describedBy={`${id}-zone`}
-                placeholder={day && !times.length ? "No times available" : "Choose a time"}
-                options={times.map((value) => ({ value, label: formatTimeManila(value) }))} />
-            </div>
+            <p id={`${id}-zone`} className="text-xs text-muted">Times are shown in {manilaTimeLabel}.</p>
           </div>
-          <p id={`${id}-zone`} className="text-xs text-muted">{manilaTimeLabel}{day && !times.length ? " · Choose another date." : ""}</p>
-          {error && <p role="alert" className="text-sm font-semibold text-danger-dark">{error}</p>}
-
-          {price && (
-            <div className="space-y-2 rounded-lg bg-mist px-4 py-3 text-sm">
-              <dl aria-live="polite" className="flex flex-wrap items-center justify-between gap-2">
-                <div><dt className="text-xs text-muted">Duration</dt><dd className="font-semibold">{price.duration} min</dd></div>
-                <div className="text-right"><dt className="text-xs text-muted">{reschedule ? "Unchanged total" : "Current total"}</dt><dd className="font-semibold">{formatPreviewPrice(price.total)}</dd></div>
-              </dl>
-              <p className="text-body">{reschedule
-                ? needsApproval ? "The new schedule will be pending approval. Any payment stays on this booking." : "Your new schedule will be confirmed immediately. Any payment stays on this booking."
-                : "Bella Vita Studio will review your request. No payment is collected in this preview."}</p>
-            </div>
-          )}
         </form>
       </DashboardModalBody>
+      {!booking && (
+        <div className="shrink-0 px-4 sm:px-6">
+          <dl aria-live="polite" aria-atomic="true" className="grid grid-cols-2 gap-3 rounded-lg bg-mist px-4 py-3 text-sm">
+            <div>
+              <dt className="text-xs text-muted">Estimated duration</dt>
+              <dd className="mt-0.5 font-semibold tabular-nums">{estimate ? `${estimate.duration} min` : "—"}</dd>
+            </div>
+            <div className="text-right">
+              <dt className="text-xs text-muted">Total price</dt>
+              <dd className="mt-0.5 font-semibold tabular-nums">{estimate ? formatPreviewPrice(estimate.price) : "—"}</dd>
+            </div>
+          </dl>
+        </div>
+      )}
       <DashboardModalFooter>
-        <Button variant="secondary" size="dialog" onClick={onClose}>Keep {reschedule ? "current schedule" : "browsing"}</Button>
-        <Button variant="brand" size="dialog" type="submit" form={id} disabled={!times.includes(startsAt)}>
-          {reschedule ? needsApproval ? "Request reschedule" : "Confirm new schedule" : "Request appointment"}
+        <Button variant="secondary" onClick={onDismiss}>{dismissLabel}</Button>
+        <Button type="submit" form={id} size="dialog" variant="brand" disabled={!canSave}>
+          {booking ? "Save schedule" : "Request appointment"}
         </Button>
       </DashboardModalFooter>
     </>
