@@ -65,7 +65,7 @@ function CatalogFormDialog({
             <h2 id={titleId} className="font-display text-[26px] leading-[34px] text-ink">{title}</h2>
             <p id={descriptionId} className="mt-1 text-sm text-muted">{description}</p>
           </div>
-          <button type="button" onClick={requestClose} disabled={isLoading} aria-label="Close" className="flex size-8 shrink-0 items-center justify-center rounded-lg text-glyph transition-colors hover:bg-mist hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
+          <button type="button" onClick={requestClose} disabled={isLoading} aria-label="Close" className="flex size-8 shrink-0 items-center justify-center rounded-lg text-glyph transition-colors hover:bg-mist hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
             <Icon name="close" className="size-5" />
           </button>
         </header>
@@ -799,7 +799,7 @@ export function AddonFormModal({
               name="applicability"
               checked={applyToAll}
               onChange={() => setApplyToAll(true)}
-              className="accent-burnt focus-visible:ring-2 focus-visible:ring-burnt/40"
+              className="accent-burnt focus-visible:ring-2 focus-visible:ring-focus"
             />
             <span className="text-ink font-medium">All services</span>
           </label>
@@ -809,7 +809,7 @@ export function AddonFormModal({
               name="applicability"
               checked={!applyToAll}
               onChange={() => setApplyToAll(false)}
-              className="accent-burnt focus-visible:ring-2 focus-visible:ring-burnt/40"
+              className="accent-burnt focus-visible:ring-2 focus-visible:ring-focus"
             />
             <span className="text-ink font-medium">Specific services only</span>
           </label>

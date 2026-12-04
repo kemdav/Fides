@@ -4,11 +4,18 @@ import { formatDay, type TenantSummary } from "@/features/tenants/model";
 import { Icon, type IconName } from "../icon";
 import { Surface } from "../primitives";
 
-export function AccountFollowUp({ data }: { data: TenantSummary }) {
+export function AccountFollowUp({ data, paymentsToReview }: { data: TenantSummary; paymentsToReview: number }) {
   const renewal = data.nextRenewal;
   const suspended = data.counts.suspended;
 
   const followUps: { icon: IconName; title: string; detail: string; action: string; href: string | null }[] = [
+    {
+      icon: "card",
+      title: "Payments to review",
+      detail: paymentsToReview ? `${paymentsToReview} ${paymentsToReview === 1 ? "payment" : "payments"} waiting for verification` : "No payments waiting",
+      action: "Review",
+      href: paymentsToReview ? "/admin/billing" : null,
+    },
     {
       icon: "clock",
       title: "Upcoming renewal",

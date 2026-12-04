@@ -55,7 +55,7 @@ export function ColorPalettePicker({ data, onChange }: StepFields) {
               type="button"
               aria-pressed={isSelected}
               onClick={() => onChange(colors)}
-              className="flex min-w-0 flex-col gap-2 rounded-[10px] border border-hairline bg-white p-2.5 text-left text-xs font-semibold transition-colors hover:border-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 aria-pressed:border-burnt aria-pressed:bg-wash"
+              className="flex min-w-0 flex-col gap-2 rounded-[10px] border border-hairline bg-white p-2.5 text-left text-xs font-semibold transition-colors hover:border-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-pressed:border-burnt aria-pressed:bg-brand-tint"
             >
               {name}
               <span className="flex h-6 w-full overflow-hidden rounded-md border border-black/10" aria-hidden>
@@ -87,7 +87,7 @@ export function ColorPalettePicker({ data, onChange }: StepFields) {
           <button
             key={id}
             type="button"
-            className="min-w-0 space-y-1.5 rounded-[10px] border border-hairline bg-white p-2.5 text-left hover:border-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+            className="min-w-0 space-y-1.5 rounded-[10px] border border-hairline bg-white p-2.5 text-left hover:border-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             onClick={() => setPicker(id)}
           >
             <span className="flex items-center justify-between gap-1 text-xs">

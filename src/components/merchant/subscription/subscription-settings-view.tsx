@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { PageContent } from "@/components/admin/primitives";
 import { Icon } from "@/components/admin/icon";
+import { RowActions, type RowActionMenuItem } from "@/components/admin/row-action-menu";
 import { Button } from "@/components/ui/button";
 import {
   confirmTrialConversionAction,
@@ -82,96 +83,12 @@ function InvoiceRowActions({
   onDownload: () => void;
   onSubmitPayment?: () => void;
 }) {
-  const menuId = React.useId();
-  const triggerRef = React.useRef<HTMLButtonElement>(null);
-  const menuRef = React.useRef<HTMLDivElement>(null);
-  const [open, setOpen] = React.useState(false);
-
-  React.useLayoutEffect(() => {
-    const trigger = triggerRef.current;
-    const menu = menuRef.current;
-    if (!open || !trigger || !menu) return;
-
-    const positionMenu = () => {
-      const { top, right, bottom } = trigger.getBoundingClientRect();
-      const { clientWidth, clientHeight } = document.documentElement;
-      const gap = 6;
-      const edge = 8;
-      const left = Math.max(edge, Math.min(right, clientWidth - edge) - menu.offsetWidth);
-      const opensAbove = bottom + gap + menu.offsetHeight > clientHeight - edge;
-      const menuTop = opensAbove ? top - gap - menu.offsetHeight : bottom + gap;
-
-      menu.style.left = `${left}px`;
-      menu.style.top = `${Math.max(edge, menuTop)}px`;
-      menu.style.visibility = "visible";
-    };
-
-    positionMenu();
-    window.addEventListener("scroll", positionMenu, true);
-    window.addEventListener("resize", positionMenu);
-    return () => {
-      window.removeEventListener("scroll", positionMenu, true);
-      window.removeEventListener("resize", positionMenu);
-      menu.style.visibility = "hidden";
-    };
-  }, [open]);
-
-  const actionClass =
-    "block w-full px-3.5 py-2 text-left text-xs font-medium text-ink hover:bg-mist";
-
-  return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-label={`Actions for ${invoiceNumber}`}
-        popoverTarget={menuId}
-        className="inline-flex size-8 items-center justify-center rounded-lg text-body hover:bg-mist"
-      >
-        <Icon name="more" className="size-4" />
-      </button>
-      <div
-        ref={menuRef}
-        id={menuId}
-        popover="auto"
-        onToggle={(event) => setOpen(event.newState === "open")}
-        style={{ visibility: "hidden" }}
-        className="fixed inset-auto m-0 w-48 max-w-[calc(100vw-1rem)] rounded-[10px] border border-line bg-white px-0 py-1.5 shadow-lg"
-      >
-        <button
-          type="button"
-          popoverTarget={menuId}
-          popoverTargetAction="hide"
-          onClick={onView}
-          className={actionClass}
-        >
-          View invoice
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            menuRef.current?.hidePopover();
-            onDownload();
-          }}
-          disabled={downloading}
-          className={cn(actionClass, "disabled:opacity-50")}
-        >
-          Download PDF
-        </button>
-        {onSubmitPayment && (
-          <button
-            type="button"
-            popoverTarget={menuId}
-            popoverTargetAction="hide"
-            onClick={onSubmitPayment}
-            className="block w-full px-3.5 py-2 text-left text-xs font-semibold text-burnt hover:bg-warn-bg"
-          >
-            Submit payment details
-          </button>
-        )}
-      </div>
-    </>
-  );
+  const items: RowActionMenuItem[] = [
+    { label: "View invoice", onClick: onView },
+    { label: "Download PDF", onClick: onDownload, disabled: downloading },
+  ];
+  if (onSubmitPayment) items.push({ label: "Submit payment details", tone: "primary", onClick: onSubmitPayment });
+  return <RowActions label={`Actions for ${invoiceNumber}`} items={items} />;
 }
 
 export function SubscriptionSettingsView({
@@ -1065,6 +982,9 @@ export function SubscriptionSettingsView({
                           inv.status.slice(1);
                         const isPaid = inv.status === "paid";
                         const isOverdue = inv.status === "overdue";
+                        const proof = inv.latestPaymentSubmission;
+                        const underReview = proof?.status === "pending_verification";
+                        const turnedDown = !underReview && !isPaid && proof?.status === "rejected";
 
                         return (
                           <tr key={inv.id} className="text-ink">
@@ -1109,15 +1029,18 @@ export function SubscriptionSettingsView({
                               >
                                 {statusLabel}
                               </span>
+                              {underReview ? <p className="mt-1 text-[12px] text-muted">Payment under review</p> : null}
+                              {turnedDown ? <p className="mt-1 max-w-[220px] break-words text-[12px] text-danger">Payment not accepted{proof?.reviewerNotes ? `: ${proof.reviewerNotes}` : "."}</p> : null}
+                              {!isPaid && inv.amountPaidCents > 0 ? <p className="mt-1 text-[12px] text-muted">{formatPhp(inv.amountPaidCents)} paid</p> : null}
                             </td>
-                            <td className="py-4 pl-3 text-right">
+                            <td data-actions="" className="py-4 pl-3 text-right">
                               <InvoiceRowActions
                                 invoiceNumber={inv.invoiceNumber}
                                 downloading={downloadingInvoice}
                                 onView={() => setViewingInvoice(inv)}
                                 onDownload={() => handleDownloadInvoicePdf(inv)}
                                 onSubmitPayment={
-                                  canEdit && (inv.status === "unpaid" || isOverdue)
+                                  canEdit && (inv.status === "unpaid" || isOverdue) && !underReview
                                     ? () => handleOpenSubmitPayment(inv)
                                     : undefined
                                 }

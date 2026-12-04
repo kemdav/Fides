@@ -348,7 +348,7 @@ export function StaffView({
                     placeholder="Search staff or service"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-hairline bg-white pl-10 pr-3 text-sm text-ink transition-shadow focus:outline-none focus:ring-2 focus:ring-burnt/40 sm:w-68"
+                    className="h-11 w-full rounded-lg border border-hairline bg-white pl-10 pr-3 text-sm text-ink transition-shadow focus:outline-none focus:ring-2 focus:ring-focus sm:w-68"
                   />
                   <Icon name="search" className="size-4 text-glyph absolute left-3 top-3 pointer-events-none" />
                 </div>
@@ -449,7 +449,7 @@ export function StaffView({
                               {canViewProfiles && !row.invitationStatus ? (
                                 <Link
                                   href={`${basePath}/dashboard/staff/${row.id}`}
-                                  className="block truncate font-semibold text-ink after:absolute after:inset-0 hover:text-burnt focus-visible:outline-burnt"
+                                  className="block truncate font-semibold text-ink after:absolute after:inset-0 hover:text-burnt focus-visible:outline-focus"
                                 >
                                   {row.fullName}
                                 </Link>
@@ -492,7 +492,7 @@ export function StaffView({
                             aria-expanded={activeMenuId === row.id}
                             aria-busy={loadingEditId === row.id}
                             onClick={() => setActiveMenuId(activeMenuId === row.id ? null : row.id)}
-                            className="relative z-10 mx-auto flex size-9 items-center justify-center rounded-lg transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 text-glyph"
+                            className="relative z-10 mx-auto flex size-9 items-center justify-center rounded-lg transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus text-glyph"
                           >
                             <Icon name="more" weight="fill" className="size-5" />
                           </button>
@@ -552,7 +552,7 @@ export function StaffView({
                   return (
                     <div key={row.id} className="px-5 py-4">
                       {canViewProfiles && !row.invitationStatus ? (
-                        <Link href={`${basePath}/dashboard/staff/${row.id}`} className="block rounded-lg text-left focus-visible:outline-burnt">
+                        <Link href={`${basePath}/dashboard/staff/${row.id}`} className="block rounded-lg text-left focus-visible:outline-focus">
                           {heading}
                         </Link>
                       ) : heading}

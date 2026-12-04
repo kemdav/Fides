@@ -31,7 +31,7 @@ export function ShiftPatternFields<T extends string>({ staff, staffId, onStaffCh
         <legend className={labelClass}>Working days</legend>
         <div className="flex flex-wrap gap-2">
           {days.map(({ value, label }) => (
-            <label key={value} className="flex min-h-10 min-w-12 items-center justify-center rounded-md border border-line px-2 text-sm has-checked:border-burnt has-checked:bg-blush has-checked:font-semibold has-focus-visible:ring-2 has-focus-visible:ring-burnt has-disabled:cursor-default has-disabled:opacity-50">
+            <label key={value} className="flex min-h-10 min-w-12 items-center justify-center rounded-md border border-line px-2 text-sm has-checked:border-burnt has-checked:bg-brand-tint has-checked:font-semibold has-focus-visible:ring-2 has-focus-visible:ring-focus has-disabled:cursor-default has-disabled:opacity-50">
               <input type="checkbox" className="sr-only" aria-label={label} checked={selectedDays.includes(value)}
                 disabled={occupiedDays.includes(value)} onChange={(event) => onDayChange(value, event.target.checked)} />
               {label.slice(0, 3)}

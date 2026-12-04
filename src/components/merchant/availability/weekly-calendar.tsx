@@ -12,7 +12,7 @@ const kindLabels: Record<CoveragePart["kind"], string> = {
   coverage: "Shift coverage", lunch: "Lunch break", break: "Break", leave: "On leave", resource: "Resource unavailable",
 };
 const kindClasses: Record<CoveragePart["kind"], string> = {
-  coverage: "bg-blush text-ink", lunch: "bg-mist text-body", break: "bg-mist text-body", leave: "bg-warn-bg text-warn-fg", resource: "bg-warn-bg text-warn-fg",
+  coverage: "bg-brand-tint text-ink", lunch: "bg-mist text-body", break: "bg-mist text-body", leave: "bg-warn-bg text-warn-fg", resource: "bg-warn-bg text-warn-fg",
 };
 
 function groupParts(parts: CoveragePart[]) {
@@ -39,7 +39,7 @@ export function WeeklyCalendar({ week, staff, blocks, resources }: {
   return (
     <div className="space-y-3 p-4 sm:p-6 sm:pt-4">
       <div className="flex flex-wrap items-center gap-2" aria-label="Calendar legend" role="group">
-        <StatusPill className="bg-blush!">Shift coverage</StatusPill>
+        <StatusPill className="bg-brand-tint!">Shift coverage</StatusPill>
         <StatusPill className="border border-hairline">Lunch break</StatusPill>
         <StatusPill className="bg-line!">Closed</StatusPill>
       </div>

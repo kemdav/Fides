@@ -1,4 +1,4 @@
-import * as React from "react";
+import type * as React from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatPeso } from "@/lib/payments";
 import { cn } from "@/lib/utils";
@@ -79,7 +79,7 @@ export function PaymentLedgerTable({
     );
   }
 
-  const detailLink = "rounded text-left underline-offset-2 hover:text-burnt-dark hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40";
+  const detailLink = "rounded text-left underline-offset-2 hover:text-burnt-dark hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
   return (
     <div className="w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Payment ledger table">

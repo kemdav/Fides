@@ -154,7 +154,7 @@ type ActionEmail = {
   footer?: string;
 };
 
-function renderActionEmail(input: ActionEmail) {
+export function renderActionEmail(input: ActionEmail) {
   const { label, heading, preheader, body, action, note, details = [], steps = [], nextMessage, closing } = input;
   const nextMessageTypography = "font-size:15px;line-height:24px;color:#374151;";
   const brandName = input.brandName ?? "Fides";
@@ -480,6 +480,8 @@ export async function sendChangesRequestedEmail(input: {
   ownerName: string;
   businessName: string;
   documents: string[];
+  /** business details the applicant is asked to correct */
+  details: string[];
   note: string | null;
   url: string;
   days: number;
@@ -492,14 +494,16 @@ export async function sendChangesRequestedEmail(input: {
       name: input.ownerName,
       header: "fides-wordmark",
       label: "Account application",
-      subject: "Your Fides application needs updated documents",
-      heading: "Updated documents needed",
-      preheader: "Upload the requested documents to continue your application.",
+      subject: "Your Fides application needs an update",
+      heading: "An update is needed",
+      preheader: "Send what we asked for to continue your application.",
       body: [
-        `We reviewed the application for ${input.businessName} and need these documents again: ${input.documents.join(", ")}.`,
+        `We reviewed the application for ${input.businessName} and need an update.`,
+        ...(input.documents.length ? [`Documents to upload again: ${input.documents.join(", ")}.`] : []),
+        ...(input.details.length ? [`Business details to correct: ${input.details.join(", ")}.`] : []),
         ...(input.note ? [`Message from our team: ${input.note}`] : []),
       ],
-      action: { label: "Upload documents", url: input.url },
+      action: { label: "Update your application", url: input.url },
       note: `This private link works once and expires in ${input.days} days. Do not forward it. Application reference: ${input.referenceCode}`,
       closing: "Thank you for choosing Fides.",
     }),

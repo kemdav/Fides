@@ -587,7 +587,7 @@ export function CancelSubscriptionModal({
             onChange={(e) => setReason(e.target.value)}
             placeholder="Customer notes."
             maxLength={500}
-            className="mt-2 w-full rounded-[10px] border border-line px-3.5 py-2.5 text-sm text-ink placeholder:text-glyph focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/20"
+            className="mt-2 w-full rounded-[10px] border border-line px-3.5 py-2.5 text-sm text-ink placeholder:text-glyph focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus"
           />
         </div>
 

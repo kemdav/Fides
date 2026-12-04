@@ -46,7 +46,8 @@ import {
   ALLOWED_MIME_TYPES,
   MAX_FILE_SIZES,
 } from "@/lib/validations/website-settings";
-import { brandPalette } from "@/lib/brand-colors";
+import { brandPalette, DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
+import { useTenantBranding } from "@/providers/tenant-branding";
 import { Switch } from "@/components/ui/switch";
 import { PhoneCollapse } from "@/components/ui/phone-collapse";
 
@@ -126,9 +127,7 @@ const INITIAL_SETTINGS: WebsiteSettingsData = {
   businessName: "Bella Vita Salon & Spa",
   logoInitials: "BV",
   typography: "Ovo + Mulish",
-  mainColor: "#FFFFEB",
-  secondaryColor: "#ADD8E6",
-  accentColor: "#CC5000",
+  ...DEFAULT_BRAND_COLORS,
 
   headline: "A little time for yourself.",
   supportingMessage:
@@ -169,10 +168,10 @@ const INITIAL_SETTINGS: WebsiteSettingsData = {
 
 // Shared field & section header classes
 const fieldInput =
-  "h-11 w-full min-w-0 rounded-lg border border-outline bg-white px-3 text-sm text-ink placeholder:text-glyph focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/30 transition-shadow disabled:bg-mist disabled:text-muted disabled:cursor-not-allowed";
+  "h-11 w-full min-w-0 rounded-lg border border-outline bg-white px-3 text-sm text-ink placeholder:text-glyph focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus transition-shadow disabled:bg-mist disabled:text-muted disabled:cursor-not-allowed";
 
 const fieldTextarea =
-  "w-full min-w-0 rounded-lg border border-outline bg-white px-3 py-2.5 text-sm text-ink placeholder:text-glyph focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/30 transition-shadow leading-relaxed disabled:bg-mist disabled:text-muted disabled:cursor-not-allowed";
+  "w-full min-w-0 rounded-lg border border-outline bg-white px-3 py-2.5 text-sm text-ink placeholder:text-glyph focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus transition-shadow leading-relaxed disabled:bg-mist disabled:text-muted disabled:cursor-not-allowed";
 
 const sectionTitle = "text-base font-semibold leading-6 text-ink";
 const sectionSubtitle = "mt-1 text-xs leading-relaxed text-muted";
@@ -205,6 +204,8 @@ export function WebsiteSettingsView({
   userRole = "Business owner",
 }: WebsiteSettingsViewProps) {
   const router = useRouter();
+  const branding = useTenantBranding();
+  const setDraftColors = branding?.setDraftColors;
 
   // Load Google Fonts for all 5 typography pairings once for live preview
   React.useEffect(() => {
@@ -232,7 +233,14 @@ export function WebsiteSettingsView({
     ...(tenantSlug ? { subdomain: tenantSlug } : {}),
     ...initialData,
     ...(initialDraft ?? {}),
+    ...(canEdit ? branding?.draftColors : null),
   }));
+
+  const { mainColor, secondaryColor, accentColor } = form;
+  const changedColors = mainColor !== savedSettings.mainColor || secondaryColor !== savedSettings.secondaryColor || accentColor !== savedSettings.accentColor;
+  React.useLayoutEffect(() => {
+    if (canEdit) setDraftColors?.(changedColors ? { mainColor, secondaryColor, accentColor } : null);
+  }, [accentColor, canEdit, changedColors, mainColor, secondaryColor, setDraftColors]);
   const [hasSavedDraft, setHasSavedDraft] = React.useState<boolean>(
     Boolean(initialDraft),
   );
@@ -431,6 +439,7 @@ export function WebsiteSettingsView({
         return;
       }
       setSavedSettings(form);
+      branding?.notifyPublished();
       setHasSavedDraft(false);
       setIsPublishReviewOpen(false);
       setIsPublishedOpen(true);
@@ -744,7 +753,7 @@ export function WebsiteSettingsView({
                                 onClick={() =>
                                   setForm((previous) => ({ ...previous, ...colors }))
                                 }
-                                className="flex min-w-0 flex-col gap-2 rounded-[10px] border border-hairline bg-white p-3 text-left transition-colors hover:border-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 aria-pressed:border-burnt aria-pressed:bg-wash"
+                                className="flex min-w-0 flex-col gap-2 rounded-[10px] border border-hairline bg-white p-3 text-left transition-colors hover:border-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-pressed:border-burnt aria-pressed:bg-brand-tint"
                               >
                                 <span className="text-xs font-semibold text-ink">
                                   {name}
@@ -801,7 +810,7 @@ export function WebsiteSettingsView({
                               type="button"
                               disabled={!canEdit}
                               onClick={() => setActiveColorPicker(type)}
-                              className="p-3 rounded-[10px] border border-hairline bg-white hover:border-outline transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 disabled:opacity-60 disabled:cursor-not-allowed"
+                              className="p-3 rounded-[10px] border border-hairline bg-white hover:border-outline transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60 disabled:cursor-not-allowed"
                             >
                               <div className="flex items-center justify-between text-xs mb-1.5">
                                 <span className="font-semibold text-ink">

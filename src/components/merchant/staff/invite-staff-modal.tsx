@@ -75,7 +75,7 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
             aria-label="Close"
             onClick={onClose}
             disabled={sending}
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-burnt/10 focus-visible:outline-burnt"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-burnt/10 focus-visible:outline-focus"
           >
             <Icon name="close" className="size-5" />
           </button>

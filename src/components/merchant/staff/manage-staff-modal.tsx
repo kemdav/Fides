@@ -114,7 +114,7 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
               <p className="mt-1 text-sm text-muted">{staff.fullName} · {staff.roleLabel}</p>
             </div>
             <button type="button" aria-label="Close" disabled={saving} onClick={requestClose}
-              className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-burnt/10 focus-visible:outline-burnt">
+              className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-burnt/10 focus-visible:outline-focus">
               <Icon name="close" className="size-5" />
             </button>
           </header>
@@ -174,7 +174,7 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
             </label>
             <div className="space-y-2">
               <p className="text-sm font-semibold">Profile photo</p>
-              <label className="flex cursor-pointer flex-wrap items-center gap-4 rounded-lg border border-dashed border-outline bg-mist p-4 text-sm hover:bg-burnt/5 focus-within:ring-2 focus-within:ring-burnt/40">
+              <label className="flex cursor-pointer flex-wrap items-center gap-4 rounded-lg border border-dashed border-outline bg-mist p-4 text-sm hover:bg-burnt/5 focus-within:ring-2 focus-within:ring-focus">
                 <input type="file" name="image" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={saving}
                   aria-label={photoUrl ? "Change profile photo" : "Upload profile photo"}
                   onChange={(event) => {

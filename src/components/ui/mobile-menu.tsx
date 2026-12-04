@@ -10,7 +10,7 @@ const breakpoints = {
 } as const;
 
 const iconButton =
-  "flex size-11 flex-col items-center justify-center gap-1.5 rounded-lg text-burnt transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40";
+  "flex size-11 flex-col items-center justify-center gap-1.5 rounded-lg text-burnt transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
 /**
  * The one small-screen navigation for admin and merchant: a top bar with the brand and a menu

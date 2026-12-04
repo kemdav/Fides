@@ -30,7 +30,7 @@ export function RowActions({ label, actions }: { label: string; actions: RowActi
             popover.current?.hidePopover();
             trigger.current?.focus();
             onSelect();
-          }} className="block min-h-10 w-full px-3.5 py-2 text-left text-sm font-medium text-body hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt">
+          }} className="block min-h-10 w-full px-3.5 py-2 text-left text-sm font-medium text-body hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">
             {actionLabel}
           </button>
         ))}

@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { submitContact, type ContactState } from "./actions";
+import { useActionState, useEffect, useState } from "react";
+import { issueContactToken, submitContact, type ContactState } from "./actions";
 import { AuthBanner, AuthField, AuthSubmit } from "@/components/auth/auth-ui";
 import { inputClasses, SelectField } from "@/components/ui";
 
@@ -12,6 +12,11 @@ export function ContactForm() {
   const [state, action, pending] = useActionState(submitContact, initialState);
   const { values, fieldErrors } = state;
   const [topic, setTopic] = useState(values.topic);
+  const [formToken, setFormToken] = useState("");
+
+  useEffect(() => {
+    void issueContactToken().then(setFormToken);
+  }, []);
 
   if (state.status === "sent") {
     return (
@@ -26,6 +31,7 @@ export function ContactForm() {
     <form action={action} noValidate aria-busy={pending} className="flex min-w-0 flex-col gap-4 rounded-2xl border border-hairline bg-white p-6 shadow-card sm:p-9">
       {state.status === "error" && state.message ? <AuthBanner title={state.message} /> : null}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
+      <input type="hidden" name="formToken" value={formToken} />
       <div className="grid gap-4 sm:grid-cols-2">
         <AuthField id="name" name="name" label="Name" autoComplete="name" defaultValue={values.name} disabled={pending} error={fieldErrors?.name} placeholder="Maria Santos" />
         <AuthField id="email" name="email" type="email" label="Email" autoComplete="email" defaultValue={values.email} disabled={pending} error={fieldErrors?.email} placeholder="maria@bellavita.ph" />

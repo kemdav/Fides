@@ -100,7 +100,7 @@ export function AvailabilityManagement({ resources, services, upcoming, onManage
               <li key={block.id}>
                 <button type="button" aria-haspopup="dialog" onClick={() => onOpenClosure(block)}
                   className="flex w-full items-start gap-3 px-4 py-4 text-left transition-colors hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt sm:px-6">
-                  <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-blush text-burnt"><Icon name="calendar" className="size-5" /></span>
+                  <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-brand-tint text-burnt"><Icon name="calendar" className="size-5" /></span>
                   <span className="min-w-0">
                     <span className="block wrap-anywhere text-sm font-semibold text-ink">
                       {block.startDate === block.endDate ? formatBlockDate(block.startDate) : blockDateLabel(block)}
