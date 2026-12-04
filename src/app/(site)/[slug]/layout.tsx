@@ -1,8 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { tenantColorStyle } from "@/lib/brand-colors";
+import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
 import { getTenantBySlug } from "@/lib/supabase/queries";
 import { getStorefrontTenant } from "@/lib/storefront";
+import { TenantBranding } from "@/providers/tenant-branding";
 import {
   TenantProvider,
   type TenantContextValue,
@@ -91,23 +92,27 @@ export default async function TenantLayout({
 
   const fonts = getTypographyFonts(theme?.typography);
 
-  const themeStyle = {
+  const typography = {
     "--font-display": fonts.display,
     "--font-ovo": fonts.display,
     "--font-sans": fonts.body,
     "--font-mulish": fonts.body,
     fontFamily: fonts.body,
-    ...tenantColorStyle(
-      tenant.brand_color || theme?.brandColor || null,
-      tenant.secondary_color,
-      accentColor,
-    ),
   } as CSSProperties;
 
   return (
-    <div className="min-h-dvh bg-powder text-ink" style={themeStyle}>
+    <TenantBranding
+      key={tenant.id}
+      tenantId={tenant.id}
+      publishedColors={{
+        mainColor: tenant.brand_color || theme?.brandColor || DEFAULT_BRAND_COLORS.mainColor,
+        secondaryColor: tenant.secondary_color || DEFAULT_BRAND_COLORS.secondaryColor,
+        accentColor: accentColor || DEFAULT_BRAND_COLORS.accentColor,
+      }}
+      typography={typography}
+    >
       <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
       <TenantProvider tenant={tenantContextValue}>{children}</TenantProvider>
-    </div>
+    </TenantBranding>
   );
 }

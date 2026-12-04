@@ -8,6 +8,7 @@ import { MANILA_TIMEZONE } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { Modal } from "./modal";
+import { UnreadCountBadge } from "./unread-count-badge";
 import styles from "./sidebar-notifications.module.css";
 
 const desktopQuery = "(min-width: 64rem)";
@@ -127,9 +128,7 @@ export function SidebarNotifications<Alert extends SidebarAlert>({
           </span>
         )}
         {!compact && showUnreadCount && (
-          <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-blush px-1.5 py-0.5 text-xs font-semibold text-ink">
-            {unread.length}<span className="sr-only"> unread</span>
-          </span>
+          <UnreadCountBadge count={unread.length} />
         )}
       </Button>
       <div ref={panelRef} id={id} popover="auto" role="dialog" aria-labelledby={`${id}-desktop-title`}
@@ -173,7 +172,7 @@ function NotificationContent<Alert extends SidebarAlert>({
       <div className="flex gap-2 border-b border-hairline px-4 pb-3" role="group" aria-label="Filter notifications">
         {filters.map((option) => (
           <Button key={option} variant="ghost" aria-pressed={filter === option} onClick={() => setFilter(option)}
-            className="rounded-full px-3 text-xs font-semibold text-muted aria-pressed:bg-blush aria-pressed:text-ink aria-pressed:hover:bg-blush">
+            className="rounded-full px-3 text-xs font-semibold text-muted aria-pressed:bg-brand-tint aria-pressed:text-burnt aria-pressed:hover:bg-brand-tint">
             {option}
           </Button>
         ))}
@@ -183,7 +182,7 @@ function NotificationContent<Alert extends SidebarAlert>({
           {visibleAlerts.map((alert) => (
             <li key={alert.id}>
               {renderAlert(alert, {
-                className: "flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt",
+                className: "flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
                 body: <AlertContent alert={alert} />,
                 close,
               })}
@@ -205,7 +204,7 @@ function NotificationContent<Alert extends SidebarAlert>({
 function AlertContent({ alert }: { alert: SidebarAlert }): JSX.Element {
   return (
     <>
-      <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", alert.unread ? "bg-blush text-burnt-dark" : "bg-mist text-muted")}>
+      <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", alert.unread ? "bg-brand-tint text-burnt" : "bg-mist text-muted")}>
         <Icon name={alert.icon} className="size-[18px]" />
       </span>
       <span className="min-w-0 flex-1">

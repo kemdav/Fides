@@ -9,7 +9,7 @@ export const dashboardNavListClasses = "flex w-full flex-col gap-[clamp(1px,0.4v
 
 export function dashboardNavLinkClasses(active: boolean): string {
   return cn(
-    "flex min-h-[clamp(32px,4.2vh,40px)] items-center gap-3 whitespace-nowrap rounded-[9px] px-3 py-1.5 text-sm font-semibold leading-[21px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt",
+    "flex min-h-[clamp(32px,4.2vh,40px)] items-center gap-3 whitespace-nowrap rounded-[9px] px-3 py-1.5 text-sm font-semibold leading-[21px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
     active ? "bg-sky/45 text-burnt" : "text-body hover:bg-mist",
   );
 }

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/admin/icon";
 import { DashboardSidebar, dashboardMobileBrandClasses, dashboardNavLinkClasses, dashboardNavListClasses } from "@/components/ui/dashboard-sidebar";
 import { DashboardSidebarFooter } from "@/components/ui/dashboard-sidebar-footer";
+import { UnreadCountBadge } from "@/components/ui/unread-count-badge";
 import { cn } from "@/lib/utils";
 import {
   canManageBookings,
@@ -140,9 +141,7 @@ export function MerchantSidebar({
         />
         {item.label}
         {item.suffix === "/inquiries" && unreadInquiries > 0 && (
-          <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-blush px-1.5 py-0.5 text-xs font-semibold text-burnt-dark">
-            {unreadInquiries}<span className="sr-only"> unread</span>
-          </span>
+          <UnreadCountBadge count={unreadInquiries} />
         )}
       </Link>
     );

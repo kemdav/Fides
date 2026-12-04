@@ -19,13 +19,13 @@ export function CustomerAuthShell({
       <header className="flex items-center justify-between gap-4 px-5 py-6 sm:px-12 sm:py-10 lg:px-24 lg:py-[52px]">
         <Link
           href={homeHref}
-          className="min-w-0 rounded-md font-display text-2xl text-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 sm:text-[28px]"
+          className="min-w-0 rounded-md font-display text-2xl text-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:text-[28px]"
         >
           {businessName}
         </Link>
         <Link
           href={homeHref}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold text-burnt hover:text-burnt-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+          className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold text-burnt hover:text-burnt-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           Go to website
           <Icon name="arrow-right" weight="medium" className="size-4" />

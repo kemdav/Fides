@@ -163,7 +163,7 @@ export function SelectField<T extends string = string>({
           compact
             ? cn(
                 "flex h-11 w-full items-center justify-between gap-2 rounded-lg border bg-white px-3.5 text-left text-sm text-body transition-colors",
-                "focus-visible:border-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 disabled:cursor-not-allowed disabled:opacity-50",
+                "focus-visible:border-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50",
                 open ? "border-burnt" : "border-hairline hover:border-outline"
               )
             : cn(inputClasses(invalid), "flex cursor-pointer items-center justify-between gap-2 text-left")

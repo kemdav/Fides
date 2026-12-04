@@ -65,7 +65,7 @@ function SelectableOption({
       role="checkbox"
       aria-checked={selected}
       onClick={onToggle}
-      className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
+      className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
         selected
           ? "border-burnt bg-burnt/5"
           : "border-line bg-white hover:border-burnt/50"
@@ -260,7 +260,7 @@ function BookingCalendar({
           aria-label="Previous month"
           disabled={isCurrentMonth}
           onClick={() => shiftMonth(-1)}
-          className="grid size-9 place-items-center rounded-lg border border-line text-ink transition-colors hover:border-burnt/50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+          className="grid size-9 place-items-center rounded-lg border border-line text-ink transition-colors hover:border-burnt/50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           <Icon name="chevron-down" weight="bold" className="size-4 rotate-90" />
         </button>
@@ -272,7 +272,7 @@ function BookingCalendar({
           aria-label="Next month"
           disabled={isLastMonth}
           onClick={() => shiftMonth(1)}
-          className="grid size-9 place-items-center rounded-lg border border-line text-ink transition-colors hover:border-burnt/50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+          className="grid size-9 place-items-center rounded-lg border border-line text-ink transition-colors hover:border-burnt/50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           <Icon name="chevron-down" weight="bold" className="size-4 -rotate-90" />
         </button>
@@ -315,7 +315,7 @@ function BookingCalendar({
               aria-current={isToday ? "date" : undefined}
               aria-label={`${formatSelectedDate(value)}${statusSuffix}`}
               onClick={() => onSelect(value)}
-              className={`aspect-square rounded-lg border text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 disabled:cursor-not-allowed ${
+              className={`aspect-square rounded-lg border text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed ${
                 isDisabled
                   ? "border-transparent text-muted/50 line-through"
                   : isSelected
@@ -693,7 +693,7 @@ export function StorefrontServicePage({
                     aria-current={isCurrent ? "step" : undefined}
                     disabled={!isReachable || isCheckingConflict}
                     onClick={() => goToStep(index)}
-                    className={`flex w-full items-center gap-2 rounded-lg border px-3 py-3 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
+                    className={`flex w-full items-center gap-2 rounded-lg border px-3 py-3 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                       isCurrent
                         ? "border-burnt bg-white text-burnt"
                         : isComplete
@@ -776,7 +776,7 @@ export function StorefrontServicePage({
                     </dl>
                   </div>
                 ) : (
-                  <p className="mt-6 rounded-lg bg-wash p-4 text-sm text-muted">
+                  <p className="mt-6 rounded-lg bg-mist p-4 text-sm text-muted">
                     {services.length === 0
                       ? "There are no services available to book right now."
                       : "No service is selected. Return to the services page to choose one."}
@@ -849,7 +849,7 @@ export function StorefrontServicePage({
                 ) : null}
 
                 {selectedService && hasExtras ? (
-                  <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-wash px-4 py-3 text-sm">
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-selected px-4 py-3 text-sm">
                     <span className="text-muted">
                       {selectedServicesList.length + selectedAddons.length} items selected
                     </span>
@@ -950,14 +950,14 @@ export function StorefrontServicePage({
                     {isLoadingSlots && currentDaySlots.length === 0 ? (
                       <p
                         aria-live="polite"
-                        className="mt-3 rounded-lg bg-wash px-4 py-3 text-sm text-muted"
+                        className="mt-3 rounded-lg bg-selected px-4 py-3 text-sm text-muted"
                       >
                         Checking available times…
                       </p>
                     ) : slotsError ? (
                       <p
                         role="alert"
-                        className="mt-3 rounded-lg bg-wash px-4 py-3 text-sm font-medium text-danger"
+                        className="mt-3 rounded-lg bg-danger-bg px-4 py-3 text-sm font-medium text-danger-dark"
                       >
                         {slotsError}
                       </p>
@@ -984,7 +984,7 @@ export function StorefrontServicePage({
                                 );
                                 setError(null);
                               }}
-                              className={`rounded-lg border px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
+                              className={`rounded-lg border px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                 isDisabled
                                   ? "border-line bg-mist text-muted/60"
                                   : isSelected
@@ -1092,7 +1092,7 @@ export function StorefrontServicePage({
                     </span>
                   </div>
                 ) : null}
-                <p className="mt-4 rounded-lg bg-wash px-4 py-3 text-sm/6 text-muted">
+                <p className="mt-4 rounded-lg bg-selected px-4 py-3 text-sm/6 text-muted">
                   Continue to the customer account screen to sign in and finish
                   your booking.
                 </p>

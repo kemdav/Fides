@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
 import { PageContent } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
-import { tenantColorStyle } from "@/lib/brand-colors";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerDialogs } from "./customer-dialogs";
 import { createPreviewData } from "./customer-preview-data";
@@ -86,7 +85,7 @@ export function CustomerDashboardShell({ referenceDay, children }: {
 
   return (
     <DashboardContext.Provider value={{ bookings: data.bookings, visits: data.visits, unreadCount, openDialog: setDialog }}>
-      <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row" style={tenantColorStyle(null, null, tenant.accentColor)}>
+      <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
         <CustomerSidebar alerts={data.alerts} onMarkAll={() => markRead()} onAlert={openAlert} onLogout={() => setDialog({ kind: "logout" })} />
         <PageContent id="customer-main" className="min-w-0 flex-1 lg:pt-6">
           {children}

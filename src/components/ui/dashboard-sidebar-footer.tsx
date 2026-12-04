@@ -22,7 +22,7 @@ export function DashboardSidebarFooter({ notifications, logout, profile, onNavig
         <Link href={profile.href} onClick={onNavigate} aria-current={profile.active ? "page" : undefined}
           className={cn(
             "flex min-w-0 flex-1 items-center gap-2.5 rounded-[9px] px-2 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2",
-            merchant ? "focus-visible:ring-burnt/40" : "focus-visible:ring-glyph",
+            merchant ? "focus-visible:ring-focus" : "focus-visible:ring-glyph",
             profile.active
               ? merchant ? "bg-sky/45 text-burnt-dark" : "bg-burnt/10 text-ink"
               : "text-ink hover:bg-mist",

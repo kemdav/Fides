@@ -71,7 +71,7 @@ export function StorefrontHeader({
         {/* Logo */}
         <Link
           href={homeHref}
-          className="font-display text-2xl leading-[normal] text-burnt lg:text-4xl"
+          className="rounded-sm font-display text-2xl leading-[normal] text-burnt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus lg:text-4xl"
         >
           {businessName}
         </Link>
@@ -100,7 +100,7 @@ export function StorefrontHeader({
                   <span
                     aria-hidden
                     className={cn(
-                      "absolute inset-x-4 -bottom-0.5 h-[3px] origin-center rounded-sm bg-burnt-dark transition-transform duration-300 ease-out",
+                      "absolute inset-x-4 -bottom-0.5 h-[3px] origin-center rounded-sm bg-focus transition-transform duration-300 ease-out",
                       isActive ? "scale-x-100" : "scale-x-0"
                     )}
                   />
@@ -135,7 +135,7 @@ export function StorefrontHeader({
           aria-expanded={open}
           aria-controls="storefront-mobile-menu"
           onClick={() => setOpen((v) => !v)}
-          className="flex size-10 flex-col items-center justify-center gap-1.5 rounded-lg text-burnt lg:hidden"
+          className="flex size-10 flex-col items-center justify-center gap-1.5 rounded-lg text-burnt focus-visible:outline-2 focus-visible:outline-focus lg:hidden"
         >
           <span
             className={cn(

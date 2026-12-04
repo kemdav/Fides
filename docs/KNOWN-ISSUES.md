@@ -113,7 +113,7 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | --- | --- | --- | --- | --- |
 | F1 | `AdminModal` is a thin wrapper kept for admin dialog widths and the title id. Could become a `size` prop on the shared `Modal`. | `components/admin/admin-modal.tsx` | P3 | S |
 | F2 | `ui/CheckIcon` (two-colour disc and tick) has no single-colour Solar equivalent. | `components/ui/check-icon.tsx` | P3 | S |
-| F3 | Literal colours that are intentional or art: email HTML, `themeColor`, OpenGraph image, tenant brand defaults, colour-picker and preview colours, fox and laptop SVGs. 17 one-off `shadow-[...rgb()]` values. | various | P3 | S |
+| F3 | Literal colours remain in email HTML, `themeColor`, OpenGraph images, brand defaults, colour-picker swatches, mascot and laptop artwork, and one-off shadows. Tenant workspace and customer UI accents use the shared branding palette. | various | P3 | S |
 | F5 | The register flow still owns its step layout. The upload and summary steps share document categories. Browser drafts save form details only. The larger step layout is still a candidate for extraction. | `src/app/register/**` | P3 | L |
 | F6 | `book-settings` icon is a Solar notebook plus gear composed by hand (no single Solar icon). `shield` is only partly Solar. | `admin/icon-data.ts` | P3 | S |
 | F7 | `loading.tsx` exists only for the merchant dashboard and admin. Other data pages, including storefront pages, have none. | `src/app/**` | P3 | S |
@@ -125,6 +125,7 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | F13 | The new booking form's "Required resource" and "Optional add-ons" are fixed lists keyed to demo service names, and neither choice is saved. | `components/merchant/new-appointment-modal.tsx` | P2 | M |
 | F14 | The appointments list shows phone bookings as "Online" (reports count them as phone). | `lib/date-utils.ts` `mapDbSourceToUi` | P3 | S |
 | F15 | Customer Overview shares the merchant KPI cards, row action menu, and appointment dialog layout. Pending appointments show booking details, and check-in passes are available for confirmed bookings. The server checks storefront visibility before rendering the portal. Customer navigation uses the same active-link colours on mobile and desktop, and the business title links to the storefront. Opening a notification closes the mobile menu and shows the linked sample booking or receipt. Printed sample receipts have a Payment receipt heading and omit the dialog controls. The booking preview offers a calendar dropdown, a separate time field, mock add-ons, and a live estimate. Booking changes last while the tenant portal is open. Services, My Bookings, Receipts, and My Account are scaffolded. The Next.js dev indicator is disabled globally to keep dashboard controls visible. | `src/app/(site)/[slug]/customer/**` | P3 | L |
+| F16 | Merchant My Account previews profile and photo edits, password changes, 2FA, recovery codes, session sign-out, and primary and supporting documents in the browser. The preview resets when the account screen reloads. Production persistence and auth await integration. | `src/components/merchant/account/**` | P2 | L |
 
 ## 7. Documentation and process
 
