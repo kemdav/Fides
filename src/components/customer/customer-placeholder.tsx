@@ -22,7 +22,7 @@ export function CustomerPlaceholder({ section }: { section: keyof typeof section
     <>
       <PageHeading title={title} />
       <Surface className="max-w-2xl space-y-4 rounded-xl border border-hairline">
-        <span className="grid size-10 place-items-center rounded-full bg-blush text-ink">
+        <span className="grid size-10 place-items-center rounded-full bg-brand-tint text-ink">
           <Icon name={icon} className="size-5" />
         </span>
         <p className="text-sm leading-6 text-muted">{description}</p>

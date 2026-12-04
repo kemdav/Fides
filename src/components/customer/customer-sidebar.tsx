@@ -66,7 +66,7 @@ export function CustomerSidebar({ alerts, onMarkAll, onAlert, onLogout }: {
               <Link key={href} href={href} aria-current={active ? "page" : undefined} onClick={close}
                 className={cn(
                   "flex min-h-10 items-center gap-3 rounded-[9px] px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-glyph",
-                  active ? "bg-blush text-ink" : "text-body hover:bg-mist",
+                  active ? "bg-brand-tint text-ink" : "text-body hover:bg-mist",
                 )}>
                 <Icon name={item.icon} weight={active ? "fill" : "regular"} className="size-5" />
                 {item.label}
