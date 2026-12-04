@@ -62,6 +62,7 @@ export default async function TenantLayout({
   }
 
   const businessName = tenant.display_name?.trim() || tenant.name;
+  const accentColor = tenant.accent_color || theme?.accentColor || null;
 
   const tenantContextValue: TenantContextValue = {
     id: tenant.id,
@@ -73,6 +74,7 @@ export default async function TenantLayout({
     status: tenant.status,
     logo_url: tenant.logo_url,
     brand_color: tenant.brand_color,
+    accentColor,
     display_name: tenant.display_name,
     about: tenant.about,
     phone: tenant.phone,
@@ -85,6 +87,7 @@ export default async function TenantLayout({
     hours_sat: tenant.hours_sat,
     hours_sun: tenant.hours_sun,
     show_opening_hours: tenant.show_opening_hours,
+    show_contact_details: theme?.showContactDetails ?? true,
   };
 
   const fonts = getTypographyFonts(theme?.typography);
@@ -104,7 +107,7 @@ export default async function TenantLayout({
       publishedColors={{
         mainColor: tenant.brand_color || theme?.brandColor || DEFAULT_BRAND_COLORS.mainColor,
         secondaryColor: tenant.secondary_color || DEFAULT_BRAND_COLORS.secondaryColor,
-        accentColor: tenant.accent_color || theme?.accentColor || DEFAULT_BRAND_COLORS.accentColor,
+        accentColor: accentColor || DEFAULT_BRAND_COLORS.accentColor,
       }}
       typography={typography}
     >

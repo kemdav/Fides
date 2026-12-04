@@ -76,9 +76,9 @@ export function Modal({
       ref={dialogRef}
       aria-labelledby={labelledBy}
       style={style}
-      onClose={() => {
-        // the dialog also fires "close" after we close it ourselves; only report real dismissals
-        if (openRef.current) onClose();
+      onClose={(event) => {
+        // ignore controlled closes and events queued before the dialog reopened
+        if (openRef.current && !event.currentTarget.open) onClose();
       }}
       onCancel={(event) => {
         event.preventDefault();
