@@ -154,22 +154,31 @@ export function CustomerAppointmentsView({ today, initialError }: { today: strin
 
   return (
     <>
-      <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5">
-        <PageHeading title="My appointments" description="Manage your bookings, check-in passes, and receipts."
+      <div className="flex min-w-0 flex-col gap-5">
+        <PageHeading title="My Bookings" description="Manage your bookings, check-in passes, and receipts."
           actions={<Button variant="brand" size="form" aria-haspopup="dialog" onClick={book}><Icon name="calendar" className="size-5" />Book appointment</Button>} />
 
         <Surface className="min-w-0 border border-hairline p-0!">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 pt-2 sm:px-5">
-            <div ref={tabsRef} role="tablist" aria-label="Appointment status groups" className="flex min-w-0 flex-wrap gap-x-2 sm:gap-x-4">
-              {appointmentGroups.map((tab, index) => (
-                <button key={tab.id} id={`appointment-tab-${tab.id}`} type="button" role="tab" aria-selected={group.id === tab.id}
-                  aria-controls="customer-appointment-results" tabIndex={group.id === tab.id ? 0 : -1}
-                  onClick={() => selectGroup(tab)} onKeyDown={(event) => handleTabKey(event, index)}
-                  className={cn("min-h-11 rounded-t-md border-b-2 px-2 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-glyph",
-                    group.id === tab.id ? "border-burnt text-burnt" : "border-transparent text-muted hover:bg-mist hover:text-ink")}>
-                  {tab.label}
-                </button>
-              ))}
+            <div ref={tabsRef} role="tablist" aria-label="Appointment status groups" className="flex min-w-0 flex-wrap gap-x-1 sm:gap-x-4">
+              {appointmentGroups.map((tab, index) => {
+                const active = group.id === tab.id;
+                const count = bookings.filter((booking) => tab.statuses.some((status) => status === booking.status)).length;
+
+                return (
+                  <button key={tab.id} id={`appointment-tab-${tab.id}`} type="button" role="tab" aria-selected={active}
+                    aria-controls="customer-appointment-results" tabIndex={active ? 0 : -1}
+                    onClick={() => selectGroup(tab)} onKeyDown={(event) => handleTabKey(event, index)}
+                    className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-t-md border-b-2 px-2 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:text-sm",
+                      active ? "border-burnt text-burnt" : "border-transparent text-muted hover:bg-mist hover:text-ink")}>
+                    {tab.label}
+                    <span className={cn("min-w-5 rounded-full px-1.5 py-0.5 text-center text-xs leading-4 tabular-nums",
+                      active ? "bg-brand-tint text-burnt" : "bg-mist text-muted")}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
             <div role="group" aria-label="Appointment view" className="flex rounded-lg border border-hairline bg-mist p-0.5 max-sm:mb-2">
               {(["List", "Calendar"] as const).map((mode) => (
@@ -206,10 +215,8 @@ export function CustomerAppointmentsView({ today, initialError }: { today: strin
             <div className={cn("grid min-w-0 gap-4", view === "Calendar" && "items-start lg:grid-cols-[minmax(20rem,22rem)_minmax(0,1fr)]")}>
               {view === "Calendar" && <CustomerAppointmentCalendar selectedDay={selectedDay} today={today} bookings={filtered} onSelect={setDay} />}
               <div className="min-w-0 space-y-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <h2 className="text-base font-semibold text-ink">{view === "Calendar" ? longDayFormat.format(dateFromKey(selectedDay)) : group.label}</h2>
-                  <p role="status" className="text-sm text-muted">{visible.length} {visible.length === 1 ? "appointment" : "appointments"}</p>
-                </div>
+                {view === "Calendar" && <h2 className="text-base font-semibold text-ink">{longDayFormat.format(dateFromKey(selectedDay))}</h2>}
+                <p role="status" className="sr-only">{visible.length} {visible.length === 1 ? "appointment" : "appointments"}</p>
                 {visible.length > 0 ? (
                   <ul className="grid gap-3">
                     {visible.map((booking) => (

@@ -5,7 +5,7 @@ import { CustomerAppointmentsView } from "@/components/customer/appointments/cus
 import { getManilaTodayKey } from "@/lib/date-utils";
 
 export const metadata: Metadata = {
-  title: "My Appointments",
+  title: "My Bookings",
   robots: { index: false, follow: false },
 };
 

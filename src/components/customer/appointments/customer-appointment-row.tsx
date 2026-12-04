@@ -9,6 +9,7 @@ import { RowActionMenu } from "@/components/admin/row-action-menu";
 import type { RowActionMenuItem } from "@/components/admin/row-action-menu";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
+import { cn } from "@/lib/utils";
 import type { CustomerDialog } from "./customer-dialogs";
 import {
   bookingEnd, bookingEstimate, bookingPayment, formatBookingTime, formatPreviewPrice, longDayFormat,
@@ -47,10 +48,9 @@ function bookingActions(booking: PreviewBooking, businessName: string, open: (di
       return {
         primary: { label: "View booking / Check-in pass", icon: "qr-code", onClick: details },
         secondary: [
-          { label: "Reschedule", onClick: () => open({ kind: "reschedule", booking }) },
-          { label: "Cancel", onClick: cancel, tone: "danger" },
           { label: "Add to calendar", href: calendarEventHref(booking, businessName), download: `${booking.reference}.ics` },
           { label: "Get directions", href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(previewBranch.address)}`, newTab: true },
+          { label: "Cancel", onClick: cancel, tone: "danger", dividerBefore: true },
         ],
       };
     case "Completed":
@@ -86,6 +86,7 @@ export function CustomerAppointmentRow({ booking, businessName, onOpen }: {
   const { total, duration } = bookingEstimate(booking, booking.discount);
   const payment = bookingPayment(booking);
   const { primary, secondary } = bookingActions(booking, businessName, onOpen);
+  const confirmed = booking.status === "Confirmed";
   const menuLabel = `More actions for ${booking.reference}`;
   const fields: { label: string; icon: IconName; value: string }[] = [
     { label: "Time & duration", icon: "clock", value: `${formatBookingTime(booking)} · ${duration} min` },
@@ -94,7 +95,7 @@ export function CustomerAppointmentRow({ booking, businessName, onOpen }: {
   ];
 
   return (
-    <Surface className="min-w-0 border border-hairline">
+    <Surface className="@container min-w-0 border border-hairline">
       <div className="flex items-start gap-3 sm:gap-4">
         <time dateTime={booking.startsAt} aria-label={longDayFormat.format(starts)}
           className="flex w-[4.5rem] shrink-0 flex-col items-center rounded-lg border border-burnt/15 bg-burnt/5 px-1.5 py-2 text-burnt sm:w-20">
@@ -102,11 +103,13 @@ export function CustomerAppointmentRow({ booking, businessName, onOpen }: {
           <span className="mt-1 text-xs font-semibold">{monthAndYear.format(starts)}</span>
         </time>
         <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
-            <h3 className="wrap-anywhere text-base font-semibold text-ink sm:text-lg">{service.name}</h3>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <h3 className="min-w-0 wrap-anywhere text-base font-semibold text-ink sm:text-lg">{service.name}</h3>
+              <span className="rounded-full bg-mist px-2 py-0.5 text-xs font-medium whitespace-nowrap text-muted tabular-nums">{booking.reference}</span>
+            </div>
             <StatusPill tone={statusTones[booking.status]}>{booking.status}</StatusPill>
           </div>
-          <p className="text-xs font-semibold text-muted">{booking.reference}</p>
           {packageName && <p className="text-sm text-body">{packageName}</p>}
           {addOns.length > 0 && <p className="text-sm text-muted">Add-ons · {addOns.join(", ")}</p>}
         </div>
@@ -133,10 +136,13 @@ export function CustomerAppointmentRow({ booking, businessName, onOpen }: {
 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-hairline pt-3">
         <Button variant="brand" size="xs" aria-haspopup="dialog" onClick={primary.onClick}
-          className="min-w-0 flex-1 whitespace-normal text-center sm:flex-none">
-          {primary.icon && <Icon name={primary.icon} className="size-4 shrink-0" />}{primary.label}
+          className="min-w-0 flex-1 @min-[28rem]:flex-none">
+          {primary.icon && <Icon name={primary.icon} className="size-4 shrink-0" />}
+          <span className="whitespace-normal">{primary.label}</span>
         </Button>
-        {secondary.map((item) => {
+        {confirmed ? (
+          <Button variant="outline" size="xs" aria-haspopup="dialog" onClick={() => onOpen({ kind: "reschedule", booking })}>Reschedule</Button>
+        ) : secondary.map((item) => {
           const className = buttonClasses({ variant: item.tone === "danger" ? "ghost" : "outline", size: "xs",
             className: item.tone === "danger" ? "hidden text-danger-dark! hover:bg-danger-bg! lg:inline-flex" : "hidden lg:inline-flex" });
           return item.href ? (
@@ -148,7 +154,7 @@ export function CustomerAppointmentRow({ booking, businessName, onOpen }: {
         })}
         {secondary.length > 0 && (
           <Button variant="outline" size="xs" aria-label={menuLabel} aria-haspopup="menu" aria-expanded={menuAnchor !== null}
-            className="w-11 shrink-0 p-0 aria-expanded:bg-mist lg:hidden"
+            className={cn("ml-auto w-11 shrink-0 p-0! aria-expanded:bg-mist", !confirmed && "lg:hidden")}
             onClick={(event) => setMenuAnchor(menuAnchor ? null : event.currentTarget)}>
             <Icon name="more" weight="fill" className="size-5" />
           </Button>
