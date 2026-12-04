@@ -41,6 +41,7 @@ interface OfflineCheckIn {
   pending: number;
   outcomes: PendingCheckIn[];
   syncError: string;
+  isSyncing: boolean;
   retrySync: () => void;
   dismissOutcomes: () => void;
 }
@@ -52,6 +53,7 @@ export function useOfflineCheckIn(
   const online = useOnlineStatus();
   const [queue, setQueue] = useState<PendingCheckIn[]>([]);
   const [syncError, setSyncError] = useState("");
+  const [isSyncing, setIsSyncing] = useState(false);
   const syncing = useRef(false);
   const outcomes = queue.filter((entry) => entry.result);
   const pending = queue.length - outcomes.length;
@@ -81,6 +83,7 @@ export function useOfflineCheckIn(
   const sync = useCallback(async () => {
     if (syncing.current || !navigator.onLine) return;
     syncing.current = true;
+    setIsSyncing(true);
     try {
       const { results, error } = await replayQueue(tenantId);
       const waiting = results.find((result) => !result.success && result.retry);
@@ -90,6 +93,7 @@ export function useOfflineCheckIn(
       setSyncError("Check-in sync couldn’t finish. Your check-ins are still saved on this device.");
     } finally {
       syncing.current = false;
+      setIsSyncing(false);
       refreshQueue();
     }
   }, [onSynced, refreshQueue, tenantId]);
@@ -121,5 +125,5 @@ export function useOfflineCheckIn(
     void acknowledgeCheckInResults(ids).catch(() => {}).finally(refreshQueue);
   }
 
-  return { online, queueCheckIn, pending, outcomes, syncError, retrySync, dismissOutcomes };
+  return { online, queueCheckIn, pending, outcomes, syncError, isSyncing, retrySync, dismissOutcomes };
 }

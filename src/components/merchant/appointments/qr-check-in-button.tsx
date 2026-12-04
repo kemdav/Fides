@@ -29,7 +29,7 @@ export function QrCheckInButton({
   const [code, setCode] = useState("");
   const [scanned, setScanned] = useState(false);
   const [error, setError] = useState("");
-  const [syncNotice, setSyncNotice] = useState("");
+  const [dismissedSyncError, setDismissedSyncError] = useState("");
   const [pending, setPending] = useState(false);
   const [step, setStep] = useState<Step>("code");
   const [appointmentId, setAppointmentId] = useState<string | null>(null);
@@ -41,13 +41,24 @@ export function QrCheckInButton({
 
   const onSynced = useCallback((results: CheckInSyncResult[]) => {
     if (results.some((result) => result.success)) router.refresh();
-    const rejected = results.find((result) => !result.success && !result.retry);
-    if (rejected && !rejected.success) setSyncNotice(rejected.error);
-    const current = results.find((result) => result.appointmentId === appointmentId);
-    if (step === "queued" && current?.success) setStep("done");
-    if (step === "queued" && current && !current.success && !current.retry) setStep("code");
-  }, [appointmentId, router, step]);
-  const { online, queueCheckIn, pending: queuedCount } = useOfflineCheckIn(onSynced, tenantId);
+  }, [router]);
+  const { online, queueCheckIn, pending: queuedCount, outcomes, syncError, isSyncing, retrySync, dismissOutcomes } =
+    useOfflineCheckIn(onSynced, tenantId);
+  const synced = outcomes.filter((entry) => entry.result?.success).length;
+  const rejected = outcomes.length - synced;
+  const rejectionReasons = [...new Set(outcomes.flatMap(({ result }) => result && !result.success ? [result.error] : []))];
+  const showSyncReport = outcomes.length > 0 || (online && queuedCount > 0 && Boolean(syncError) && syncError !== dismissedSyncError);
+  const needsAttention = rejected > 0 || queuedCount > 0;
+
+  function closeSyncReport() {
+    const outcome = outcomes.find((entry) => entry.appointmentId === appointmentId)?.result;
+    if (open && step === "queued" && outcome) {
+      if (outcome.success) setOpen(false);
+      else goBack();
+    }
+    dismissOutcomes();
+    setDismissedSyncError(syncError);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -95,6 +106,7 @@ export function QrCheckInButton({
       setPending(true);
       try {
         await queueCheckIn(tenantId, parsed.data);
+        setDismissedSyncError("");
         setAppointmentId(parsed.data);
         setStep("queued");
       } catch {
@@ -292,21 +304,16 @@ export function QrCheckInButton({
           )}
 
           {/* ── Queued (offline) confirmation ──────────────────────────── */}
-          {syncNotice && (
-            <div role="status" className="mb-4 flex items-start justify-between gap-3 rounded-lg bg-warn-bg p-3 text-sm text-body">
-              <span>{syncNotice}</span>
-              <Button variant="ghost" size="xs" onClick={() => setSyncNotice("")}>Dismiss</Button>
-            </div>
-          )}
           {step === "queued" && (
             <div className="space-y-4">
               <div className="flex items-start gap-3 rounded-lg bg-warn-bg/60 p-3">
                 <Icon name="clock" className="mt-0.5 size-4 shrink-0 text-body" />
                 <div className="min-w-0 text-sm text-body">
-                  <p className="font-semibold">Check-in queued</p>
+                  <p className="font-semibold">{online ? "Syncing saved check-in" : "Check-in queued"}</p>
                   <p className="mt-1">
-                    This check-in has been saved locally and will be automatically synced
-                    when your internet connection returns.
+                    {online
+                      ? "We’ll show the result when the workspace responds."
+                      : "Saved on this device. It will sync when your connection returns."}
                   </p>
                 </div>
               </div>
@@ -335,6 +342,29 @@ export function QrCheckInButton({
             </div>
           )}
         </Modal>
+      )}
+      {showSyncReport && (
+        <StaffConfirmationDialog
+          title={needsAttention ? "Check-in sync needs attention" : "Check-ins synced"}
+          tone={needsAttention ? "warning" : "success"}
+          onClose={closeSyncReport}
+          description={<span className="grid gap-2">
+            {synced > 0 && <span>{synced === 1 ? "1 appointment was checked in." : `${synced} appointments were checked in.`}</span>}
+            {rejected > 0 && <span>{rejected === 1 ? "1 check-in was rejected." : `${rejected} check-ins were rejected.`}</span>}
+            {rejectionReasons.map((reason) => <span key={reason}>{reason}</span>)}
+            {queuedCount > 0 && <span>
+              {queuedCount === 1 ? "1 check-in is" : `${queuedCount} check-ins are`} still saved on this device and waiting to sync.
+            </span>}
+            {queuedCount > 0 && syncError && <span>{syncError}</span>}
+          </span>}
+        >
+          {online && queuedCount > 0 && (
+            <Button variant="secondary" size="xs" onClick={retrySync} disabled={isSyncing}>
+              {isSyncing ? "Syncing…" : "Retry sync"}
+            </Button>
+          )}
+          <Button variant="brand" size="xs" onClick={closeSyncReport}>Done</Button>
+        </StaffConfirmationDialog>
       )}
     </>
   );
