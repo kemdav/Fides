@@ -2265,6 +2265,10 @@ type DatabaseCore = {
         Args: { p_category_ids?: string[]; p_renames: Json; p_tenant_id: string };
         Returns: undefined;
       };
+      save_service_category_draft: {
+        Args: { p_category_ids?: string[] | null; p_deleted_ids: string[]; p_renames: Json; p_tenant_id: string };
+        Returns: undefined;
+      };
       save_catalog_service: {
         Args: {
           p_tenant_id: string;

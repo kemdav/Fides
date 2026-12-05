@@ -7,7 +7,7 @@ import type { AddonDTO, PackageBundledServiceDTO, PackageDTO, ServiceCategoryDTO
 
 type Db = SupabaseClient<Database>;
 
-export async function getCatalogTenant(db: Db, slug: string): Promise<{ id: string; name: string } | null> {
+export async function getCatalogTenant(db: Db, slug: string): Promise<{ id: string; name: string; status: string } | null> {
   return findCatalogTenant(db, slug);
 }
 

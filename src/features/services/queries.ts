@@ -65,7 +65,8 @@ export function saveServiceRow(db: Db, input: SaveServiceInput, imageUrl: string
 
 export async function uploadPhoto(db: Db, path: string, photo: File): Promise<string | null> {
   const bucket = db.storage.from(PHOTO_BUCKET);
-  const { error } = await bucket.upload(path, photo, { contentType: photo.type, cacheControl: "3600" });
+  const bytes = Buffer.from(await photo.arrayBuffer());
+  const { error } = await bucket.upload(path, bytes, { contentType: photo.type, cacheControl: "3600" });
   return error ? null : bucket.getPublicUrl(path).data.publicUrl;
 }
 
@@ -171,7 +172,7 @@ export async function getCatalogRows(supabase: Db, tenantId: string) {
 }
 
 export async function findCatalogTenant(supabase: Db, slug: string) {
-  const { data } = await supabase.from("tenants").select("id, name").eq("slug", slug).maybeSingle();
+  const { data } = await supabase.from("tenants").select("id, name, status").eq("slug", slug).maybeSingle();
   return data;
 }
 

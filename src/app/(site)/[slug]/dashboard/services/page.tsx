@@ -40,8 +40,9 @@ export default async function MerchantServicesPage({
   const tenant = await getCatalogTenant(supabase, slug);
   if (!tenant) notFound();
 
-  const access = await resolveTenantAccess(supabase, tenant.id);
+  const access = await resolveTenantAccess(supabase, tenant.id, { allowSuspended: true });
   if (!access) notFound();
+  if (tenant.status === "suspended") redirect(`/${slug}/dashboard`);
 
   const [profile, catalog] = await Promise.all([
     getCatalogProfile(supabase, access.userId),

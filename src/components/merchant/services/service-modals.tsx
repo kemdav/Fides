@@ -109,9 +109,9 @@ export function ServiceFormModal({
   const [photo, setPhoto] = React.useState<File | null>();
   const [name, setName] = React.useState("");
   const [description, setDescription] = React.useState("");
-  const [durationMinutes, setDurationMinutes] = React.useState(60);
-  const [bufferMinutes, setBufferMinutes] = React.useState(0);
-  const [pricePesos, setPricePesos] = React.useState(850);
+  const [durationInput, setDurationInput] = React.useState("60");
+  const [bufferInput, setBufferInput] = React.useState("0");
+  const [priceInput, setPriceInput] = React.useState("850");
   const [categoryId, setCategoryId] = React.useState<string | null>(null);
   const [selectedStaffIds, setSelectedStaffIds] = React.useState<string[]>([]);
   const [active, setActive] = React.useState(true);
@@ -121,18 +121,18 @@ export function ServiceFormModal({
     if (initialService) {
       setName(initialService.name);
       setDescription(initialService.description || "");
-      setDurationMinutes(initialService.durationMinutes);
-      setBufferMinutes(initialService.bufferMinutes);
-      setPricePesos(initialService.priceCents / 100);
+      setDurationInput(String(initialService.durationMinutes));
+      setBufferInput(String(initialService.bufferMinutes));
+      setPriceInput(String(initialService.priceCents / 100));
       setCategoryId(initialService.categoryId);
       setSelectedStaffIds(initialService.assignedStaffIds || []);
       setActive(initialService.active);
     } else {
       setName("");
       setDescription("");
-      setDurationMinutes(60);
-      setBufferMinutes(0);
-      setPricePesos(850);
+      setDurationInput("60");
+      setBufferInput("0");
+      setPriceInput("850");
       setCategoryId(categories[0]?.id || null);
       setSelectedStaffIds(staff.map((s) => s.id));
       setActive(true);
@@ -143,17 +143,25 @@ export function ServiceFormModal({
 
   if (!isOpen) return null;
 
+  const parsedDuration = Number(durationInput);
+  const parsedBuffer = bufferInput.trim() === "" ? 0 : Number(bufferInput);
+  const parsedPrice = Number(priceInput);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       setError("Please provide a service title.");
       return;
     }
-    if (durationMinutes <= 0) {
-      setError("Duration must be greater than 0 minutes.");
+    if (!durationInput.trim() || !Number.isInteger(parsedDuration) || parsedDuration <= 0) {
+      setError("Duration must be a whole number greater than 0 minutes.");
       return;
     }
-    if (pricePesos < 0 || isNaN(pricePesos)) {
+    if (bufferInput.trim() !== "" && (!Number.isInteger(parsedBuffer) || parsedBuffer < 0)) {
+      setError("Buffer time must be 0 or more minutes.");
+      return;
+    }
+    if (!priceInput.trim() || !Number.isFinite(parsedPrice) || parsedPrice < 0) {
       setError("Please enter a valid price.");
       return;
     }
@@ -164,9 +172,9 @@ export function ServiceFormModal({
       id: initialService?.id,
       name: name.trim(),
       description: description.trim(),
-      durationMinutes: Number(durationMinutes),
-      bufferMinutes: Number(bufferMinutes) || 0,
-      priceCents: Math.round(pricePesos * 100),
+      durationMinutes: parsedDuration,
+      bufferMinutes: parsedBuffer,
+      priceCents: Math.round(parsedPrice * 100),
       categoryId,
       staffIds: selectedStaffIds,
       active,
@@ -175,21 +183,23 @@ export function ServiceFormModal({
   };
 
   const allStaffSelected = staff.every((member) => selectedStaffIds.includes(member.id));
+  const initialDurationStr = String(initialService?.durationMinutes ?? 60);
+  const initialBufferStr = String(initialService?.bufferMinutes ?? 0);
+  const initialPriceStr = String(initialService ? initialService.priceCents / 100 : 850);
 
   return (
     <CatalogFormDialog
       title={isEdit ? "Edit service" : "Add service"}
       description={
         isEdit
-          ? "Update pricing, duration, and staff assignments."
-          : "Create a new bookable service for your catalog."
+          ? "Update details, photo, pricing, and staff assignments."
+          : "Add a new bookable service to your catalog."
       }
       submitLabel={isEdit ? "Save changes" : "Add service"}
       error={error}
       isLoading={isLoading}
       dirty={photo !== undefined || name !== (initialService?.name ?? "") || description !== (initialService?.description ?? "") ||
-        durationMinutes !== (initialService?.durationMinutes ?? 60) || bufferMinutes !== (initialService?.bufferMinutes ?? 0) ||
-        pricePesos !== (initialService ? initialService.priceCents / 100 : 850) ||
+        durationInput !== initialDurationStr || bufferInput !== initialBufferStr || priceInput !== initialPriceStr ||
         categoryId !== (initialService ? initialService.categoryId : categories[0]?.id ?? null) ||
         hasSelectionChanged(selectedStaffIds, initialService ? initialService.assignedStaffIds ?? [] : staff.map(({ id }) => id)) ||
         active !== (initialService?.active ?? true)}
@@ -197,134 +207,156 @@ export function ServiceFormModal({
       onSubmit={handleSubmit}
       onDelete={initialService && onDelete ? () => onDelete(initialService) : undefined}
     >
-      <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
-        <div>
-          <label htmlFor="service-name" className={fieldLabelClass}>
-            Service title <span className="text-burnt">*</span>
-          </label>
-          <input
-            id="service-name"
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. signature haircut, balayage, manicure"
-            className={`${fieldClass} px-3`}
-          />
-        </div>
-        <Listbox
-          id="service-category"
-          label="Category"
-          value={categoryId ?? ""}
-          onChange={(id) => setCategoryId(id || null)}
-          options={[
-            { value: "", label: "Uncategorized" },
-            ...(initialService?.categoryId && !categories.some(({ id }) => id === initialService.categoryId)
-              ? [{ value: initialService.categoryId, label: `${initialService.categoryName ?? "Category"} (archived)` }]
-              : []),
-            ...categories.map((category) => ({ value: category.id, label: category.name })),
-          ]}
-        />
-      </div>
-
-      <ServicePhotoField existingUrl={initialService?.imageUrl} photo={photo} onChange={setPhoto} disabled={isLoading} />
-
-      {/* Description */}
-      <div>
-        <label htmlFor="service-description" className={fieldLabelClass}>
-          Description
-        </label>
-        <textarea
-          id="service-description"
-          rows={3}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Describe what is included in this service…"
-          className={textareaClass}
-        />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3 sm:items-end">
-        <div>
-          <label htmlFor="service-duration" className={fieldLabelClass}>
-            Duration (minutes) <span className="text-burnt">*</span>
-          </label>
-          <input
-            id="service-duration"
-            type="number"
-            min="5"
-            step="5"
-            required
-            value={durationMinutes}
-            onChange={(e) => setDurationMinutes(Number(e.target.value))}
-            className={`${fieldClass} px-3`}
-          />
-        </div>
-        <div>
-          <label htmlFor="service-price" className={fieldLabelClass}>
-            Base price (₱ PHP) <span className="text-burnt">*</span>
-          </label>
-          <div className="relative">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-glyph">
-              ₱
-            </span>
+      {/* ── Basic details ─────────────────────────────────────────────── */}
+      <section className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+          <div>
+            <label htmlFor="service-name" className={fieldLabelClass}>
+              Service title <span className="text-burnt">*</span>
+            </label>
             <input
-              id="service-price"
-              type="number"
-              min="0"
-              step="1"
+              id="service-name"
+              type="text"
               required
-              value={pricePesos}
-              onChange={(e) => setPricePesos(Number(e.target.value))}
-              className={`${fieldClass} pl-8 pr-3`}
+              disabled={isLoading}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Signature haircut, Balayage"
+              className={`${fieldClass} px-3`}
             />
           </div>
-        </div>
-        <div>
-          <label htmlFor="service-buffer" className={fieldLabelClass}>
-            Buffer time (minutes)
-          </label>
-          <input
-            id="service-buffer"
-            type="number"
-            min="0"
-            step="5"
-            value={bufferMinutes}
-            onChange={(e) => setBufferMinutes(Number(e.target.value))}
-            placeholder="Between bookings"
-            className={`${fieldClass} px-3`}
+          <Listbox
+            id="service-category"
+            label="Category"
+            value={categoryId ?? ""}
+            onChange={(id) => setCategoryId(id || null)}
+            options={[
+              { value: "", label: "Uncategorized" },
+              ...(initialService?.categoryId && !categories.some(({ id }) => id === initialService.categoryId)
+                ? [{ value: initialService.categoryId, label: `${initialService.categoryName ?? "Category"} (archived)` }]
+                : []),
+              ...categories.map((category) => ({ value: category.id, label: category.name })),
+            ]}
           />
         </div>
-      </div>
 
-      <CheckboxDropdown
-        label="Eligible staff members"
-        description="Choose staff who can provide this service."
-        options={staff.map((member) => ({ id: member.id, name: member.fullName, description: member.title ?? undefined }))}
-        value={selectedStaffIds}
-        onChange={setSelectedStaffIds}
-        disabled={isLoading}
-        selectionSummary={(count) => count ? `${count} staff ${count === 1 ? "member" : "members"} selected` : "Select staff members"}
-        selectedLabel="Selected staff members"
-        emptyMessage="No active staff members available."
-        bulkAction={staff.length > 0 ? {
-          label: allStaffSelected ? "Deselect all" : "Select all",
-          onClick: () => setSelectedStaffIds(allStaffSelected ? [] : staff.map((member) => member.id)),
-        } : undefined}
-      />
-
-      {/* Active Toggle Switch */}
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-hairline bg-white p-4">
         <div>
-          <span className="text-sm font-semibold text-ink block">
-            Active on booking menu
-          </span>
-          <span className="text-xs text-muted block">
-            When enabled, clients can browse and book this service online.
-          </span>
+          <label htmlFor="service-description" className={fieldLabelClass}>
+            Description <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <textarea
+            id="service-description"
+            rows={3}
+            disabled={isLoading}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Describe what is included in this service…"
+            className={textareaClass}
+          />
         </div>
-        <Switch label="Active on booking menu" checked={active} onChange={() => setActive(!active)} />
-      </div>
+
+        <ServicePhotoField
+          key={initialService?.id ?? "new"}
+          existingUrl={initialService?.imageUrl}
+          photo={photo}
+          onChange={setPhoto}
+          disabled={isLoading}
+        />
+      </section>
+
+      {/* ── Duration & pricing ────────────────────────────────────────── */}
+      <section className="space-y-3 border-t border-hairline pt-5">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+          Duration &amp; pricing
+        </h3>
+        <div className="grid gap-4 sm:grid-cols-3 sm:items-start">
+          <div>
+            <label htmlFor="service-duration" className={fieldLabelClass}>
+              Duration (mins) <span className="text-burnt">*</span>
+            </label>
+            <input
+              id="service-duration"
+              type="number"
+              min="5"
+              step="5"
+              required
+              disabled={isLoading}
+              value={durationInput}
+              onChange={(e) => setDurationInput(e.target.value)}
+              className={`${fieldClass} px-3`}
+            />
+          </div>
+          <div>
+            <label htmlFor="service-price" className={fieldLabelClass}>
+              Base price (₱ PHP) <span className="text-burnt">*</span>
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-glyph">
+                ₱
+              </span>
+              <input
+                id="service-price"
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                disabled={isLoading}
+                value={priceInput}
+                onChange={(e) => setPriceInput(e.target.value)}
+                className={`${fieldClass} pl-8 pr-3`}
+              />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="service-buffer" className={fieldLabelClass}>
+              Buffer time (mins)
+            </label>
+            <input
+              id="service-buffer"
+              type="number"
+              min="0"
+              step="5"
+              disabled={isLoading}
+              value={bufferInput}
+              onChange={(e) => setBufferInput(e.target.value)}
+              placeholder="0"
+              className={`${fieldClass} px-3`}
+            />
+            <p className="mt-1 text-xs text-muted">Cleanup gap after booking</p>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Staff & visibility ────────────────────────────────────────── */}
+      <section className="space-y-4 border-t border-hairline pt-5">
+        <CheckboxDropdown
+          label="Eligible staff members"
+          description="Choose staff who can provide this service."
+          options={staff.map((member) => ({ id: member.id, name: member.fullName, description: member.title ?? undefined }))}
+          value={selectedStaffIds}
+          onChange={setSelectedStaffIds}
+          disabled={isLoading}
+          selectionSummary={(count) => count ? `${count} staff ${count === 1 ? "member" : "members"} selected` : "Select staff members"}
+          selectedLabel="Selected staff members"
+          emptyMessage="No active staff members available."
+          bulkAction={staff.length > 0 ? {
+            label: allStaffSelected ? "Deselect all" : "Select all",
+            onClick: () => setSelectedStaffIds(allStaffSelected ? [] : staff.map((member) => member.id)),
+          } : undefined}
+        />
+
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-hairline bg-white p-4">
+          <div>
+            <span className="block text-sm font-semibold text-ink">
+              Active on booking menu
+            </span>
+            <span className="block text-xs text-muted">
+              When enabled, clients can browse and book this service online.
+            </span>
+          </div>
+          <Switch label="Active on booking menu" checked={active} onChange={() => setActive(!active)} />
+        </div>
+      </section>
     </CatalogFormDialog>
   );
 }

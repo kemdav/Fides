@@ -32,7 +32,8 @@ export default async function WorkspaceLoginPage({ params, searchParams }: {
 }): Promise<ReactElement> {
   const { slug } = await params;
   const [tenant, query] = await Promise.all([getTenantBySlug(slug), searchParams]);
-  if (tenant?.status !== "active") notFound();
+  // suspended workspaces keep their sign-in page so owners can reach billing
+  if (!tenant || (tenant.status !== "active" && tenant.status !== "suspended")) notFound();
 
   return (
     <CustomerLoginView slug={tenant.slug} initialStatus={previewState(query.state)}

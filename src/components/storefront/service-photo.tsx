@@ -14,7 +14,15 @@ export function ServicePhoto({ src, className, sizes }: {
   return (
     <span aria-hidden="true" className={cn("relative grid shrink-0 place-items-center overflow-hidden bg-mist text-glyph", className)}>
       {src && src !== failedSrc ? (
-        <Image src={src} alt="" fill sizes={sizes} className="object-cover" onError={() => setFailedSrc(src)} />
+        <Image
+          src={src}
+          alt=""
+          fill
+          sizes={sizes}
+          unoptimized={src.startsWith("blob:") || src.startsWith("data:")}
+          className="object-cover"
+          onError={() => setFailedSrc(src)}
+        />
       ) : (
         <Icon name="gallery" className="size-6" />
       )}

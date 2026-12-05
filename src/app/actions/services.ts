@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { categoryMutationSchema, changeCategory, saveService, saveServiceSchema } from "@/features/services";
+import { removePhoto } from "@/features/services/queries";
 import type { SavedService } from "@/features/services";
 import { fail } from "@/lib/result";
 import type { ActionResult as CatalogResult } from "@/lib/result";
@@ -99,8 +100,36 @@ async function verifyMerchantPermission(tenantId: string) {
 // Service CRUD Actions
 // ─────────────────────────────────────────────────────────────────────────────
 
+function readSaveServicePayload(raw: unknown): unknown {
+  if (!(raw instanceof FormData)) return raw;
+  const idValue = String(raw.get("id") ?? "").trim();
+  const categoryValue = String(raw.get("categoryId") ?? "").trim();
+  const photoMode = String(raw.get("photoMode") ?? "keep");
+  const photoEntry = raw.get("photo");
+  const photo =
+    photoMode === "remove"
+      ? null
+      : photoMode === "replace" && photoEntry instanceof File && photoEntry.size > 0
+        ? photoEntry
+        : undefined;
+
+  return {
+    tenantId: String(raw.get("tenantId") ?? "").trim(),
+    ...(idValue ? { id: idValue } : {}),
+    name: String(raw.get("name") ?? ""),
+    description: String(raw.get("description") ?? ""),
+    durationMinutes: Number(raw.get("durationMinutes")),
+    bufferMinutes: Number(raw.get("bufferMinutes") ?? 0),
+    priceCents: Number(raw.get("priceCents")),
+    categoryId: categoryValue || null,
+    active: raw.get("active") === "true",
+    staffIds: raw.getAll("staffIds").map(String),
+    photo,
+  };
+}
+
 export async function saveServiceAction(raw: unknown): Promise<CatalogResult<SavedService>> {
-  const parsed = saveServiceSchema.safeParse(raw);
+  const parsed = saveServiceSchema.safeParse(readSaveServicePayload(raw));
   if (!parsed.success) return fail("VALIDATION", parsed.error.issues[0]?.message ?? "Check the service details.");
 
   const supabase = await createClient();
@@ -108,7 +137,10 @@ export async function saveServiceAction(raw: unknown): Promise<CatalogResult<Sav
   if (!access || !["owner", "admin"].includes(access.role)) return fail("FORBIDDEN", "Merchant admin access is required.");
 
   const result = await saveService(supabase, { ...parsed.data, tenantId: access.tenantId });
-  if (result.ok) await revalidateServicePaths();
+  if (result.ok) {
+    const { data: tenant } = await supabase.from("tenants").select("slug").eq("id", access.tenantId).maybeSingle();
+    await revalidateServicePaths(tenant?.slug);
+  }
   return result;
 }
 
@@ -264,14 +296,20 @@ export async function deleteServiceAction(
     .eq("service_id", serviceId)
     .eq("tenant_id", tenantId);
 
-  const { error: deleteError } = await supabase
+  const { data: deleted, error: deleteError } = await supabase
     .from("services")
     .delete()
     .eq("id", serviceId)
-    .eq("tenant_id", tenantId);
+    .eq("tenant_id", tenantId)
+    .select("image_url")
+    .maybeSingle();
 
   if (deleteError) {
     return { success: false, error: deleteError.message || "Failed to delete service." };
+  }
+
+  if (deleted?.image_url) {
+    await removePhoto(supabase, tenantId, deleted.image_url);
   }
 
   await revalidateServicePaths(check.slug);

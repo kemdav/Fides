@@ -1,6 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import type { SaveServiceInput } from "@/features/services/schema";
+import { ServicePhoto } from "@/components/storefront/service-photo";
 import { Button } from "@/components/ui/button";
 import * as React from "react";
 import { useSyncOnChange } from "@/lib/use-sync-on-change";
@@ -320,6 +322,7 @@ export function ServicesView({
   categories: allCategories = EMPTY_CATEGORIES,
   canManageCategories = false,
 }: ServicesViewProps) {
+  const router = useRouter();
   // ─── State ─────────────────────────────────────────────────────────────────
   const categories = React.useMemo(() => allCategories.filter((category) => category.active), [allCategories]);
   const [categoryManagerOpen, setCategoryManagerOpen] = React.useState(false);
@@ -599,10 +602,33 @@ export function ServicesView({
   const handleSaveService = async (data: Omit<SaveServiceInput, "tenantId">): Promise<string | null> => {
     setSavingService(true);
     try {
-      const result = await saveServiceAction({ ...data, tenantId });
+      const formData = new FormData();
+      formData.set("tenantId", tenantId);
+      if (data.id) formData.set("id", data.id);
+      formData.set("name", data.name);
+      formData.set("description", data.description);
+      formData.set("durationMinutes", String(data.durationMinutes));
+      formData.set("bufferMinutes", String(data.bufferMinutes));
+      formData.set("priceCents", String(data.priceCents));
+      formData.set("categoryId", data.categoryId ?? "");
+      formData.set("active", String(data.active));
+      for (const staffId of data.staffIds) {
+        formData.append("staffIds", staffId);
+      }
+      if (data.photo instanceof File) {
+        formData.set("photoMode", "replace");
+        formData.set("photo", data.photo);
+      } else if (data.photo === null) {
+        formData.set("photoMode", "remove");
+      } else {
+        formData.set("photoMode", "keep");
+      }
+
+      const result = await saveServiceAction(formData);
       if (!result.ok) return result.error;
       setServiceModalOpen(false);
       setEditingService(null);
+      router.refresh();
       setSuccessModal({
         title: data.id ? "Service updated" : "Service created",
         description: `Changes to “${data.name}” have been saved.`,
@@ -1348,8 +1374,15 @@ export function ServicesView({
                               key={service.id}
                               className="transition-colors hover:bg-mist"
                             >
-                              <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-ink">
-                                {service.name}
+                              <td className="px-5 py-3.5 font-semibold text-ink">
+                                <div className="flex min-w-0 items-center gap-3">
+                                  <ServicePhoto
+                                    src={service.imageUrl}
+                                    sizes="40px"
+                                    className="size-10 shrink-0 rounded-lg border border-hairline"
+                                  />
+                                  <span className="min-w-0 break-words sm:whitespace-nowrap">{service.name}</span>
+                                </div>
                               </td>
                               <td className="px-5 py-3.5 text-muted whitespace-nowrap">
                                 {service.categoryName || "—"}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { getTenantBySlug } from "@/lib/supabase/queries";
@@ -17,8 +17,9 @@ export default async function ReportsLayout({
   const tenant = await getTenantBySlug(slug);
   if (!tenant) notFound();
 
-  const access = await resolveTenantAccess(await createClient(), tenant.id);
+  const access = await resolveTenantAccess(await createClient(), tenant.id, { allowSuspended: true });
   if (access?.role !== "owner" && access?.role !== "admin") notFound();
+  if (tenant.status === "suspended") redirect(`/${encodeURIComponent(tenant.slug)}/dashboard`);
 
   return (
     <div className={`flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden ${styles.workspace}`}>
