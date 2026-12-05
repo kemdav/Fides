@@ -100,12 +100,17 @@ function syncHeadStyles(iframeDoc: Document): void {
   iframeDoc.body.className = document.body.className;
 }
 
+export type StorefrontPreviewData = Pick<WebsiteSettingsData,
+  "businessName" | "subdomain" | "headline" | "supportingMessage" | "coverPhotoUrl" |
+  "about" | "typography" | "mainColor" | "secondaryColor" | "accentColor" | "showFeaturedServices"
+>;
+
 export function StorefrontLiveReplica({
   data,
   slug,
   services = [],
 }: {
-  data: WebsiteSettingsData;
+  data: StorefrontPreviewData;
   slug?: string;
   services?: PreviewServiceItem[];
 }): React.JSX.Element {
@@ -223,7 +228,7 @@ export function StorefrontPreviewFrame({
 }): React.JSX.Element {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const iframeRef = React.useRef<HTMLIFrameElement | null>(null);
-  const [containerWidth, setContainerWidth] = React.useState<number>(0);
+  const [containerSize, setContainerSize] = React.useState({ width: 0, height: 0 });
   const [mountNode, setMountNode] = React.useState<HTMLElement | null>(null);
 
   const virtualWidth = device === "mobile" ? 390 : 1280;
@@ -231,7 +236,7 @@ export function StorefrontPreviewFrame({
   React.useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const measure = () => setContainerWidth(el.clientWidth);
+    const measure = () => setContainerSize({ width: el.clientWidth, height: el.clientHeight });
     const frameId = requestAnimationFrame(measure);
     if (typeof ResizeObserver === "undefined") {
       return () => cancelAnimationFrame(frameId);
@@ -273,8 +278,9 @@ export function StorefrontPreviewFrame({
 
   const fallbackScale = device === "mobile" ? 290 / 390 : 460 / 1280;
   const scale =
-    containerWidth > 0 ? Math.min(1, containerWidth / virtualWidth) : fallbackScale;
-  const internalHeight = Math.max(400, Math.ceil(displayHeight / scale));
+    containerSize.width > 0 ? Math.min(1, containerSize.width / virtualWidth) : fallbackScale;
+  const viewportHeight = containerSize.height || displayHeight;
+  const internalHeight = Math.max(400, Math.ceil(viewportHeight / scale));
 
   return (
     <div
@@ -288,7 +294,7 @@ export function StorefrontPreviewFrame({
         srcDoc={PREVIEW_SRC_DOC}
         onLoad={attachFrame}
         tabIndex={-1}
-        className="block border-0 bg-powder"
+        className="absolute left-0 top-0 block border-0 bg-powder"
         style={{
           width: virtualWidth,
           height: internalHeight,

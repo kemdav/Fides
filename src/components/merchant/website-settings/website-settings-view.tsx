@@ -35,7 +35,7 @@ import {
   DraftSavedModal,
   DiscardModal,
 } from "./status-modals";
-import { LivePreviewModal } from "./live-preview-modal";
+import { openWebsitePreview } from "./website-preview-session";
 import { StorefrontPreviewFrame } from "./storefront-preview-frame";
 import {
   saveWebsiteDraftAction,
@@ -227,7 +227,7 @@ export function WebsiteSettingsView({
   const [isPublishedOpen, setIsPublishedOpen] = React.useState(false);
   const [isDraftSavedOpen, setIsDraftSavedOpen] = React.useState(false);
   const [isDiscardOpen, setIsDiscardOpen] = React.useState(false);
-  const [isLivePreviewOpen, setIsLivePreviewOpen] = React.useState(false);
+  const [previewError, setPreviewError] = React.useState(false);
   const [linkCopiedToast, setLinkCopiedToast] = React.useState(false);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
   const [isUploadingLogo, setIsUploadingLogo] = React.useState(false);
@@ -527,7 +527,7 @@ export function WebsiteSettingsView({
                   variant="secondary"
                   size="form"
                   className="gap-2"
-                  onClick={() => setIsLivePreviewOpen(true)}
+                  onClick={() => setPreviewError(!openWebsitePreview(form, previewServices, tenantSlug))}
                 >
                   <Icon name="eye" className="w-3.5 h-3.5" />
                   Preview website
@@ -535,6 +535,12 @@ export function WebsiteSettingsView({
               </div>
             }
           />
+
+          {previewError && (
+            <p role="alert" className="text-sm text-danger-dark">
+              Couldn&apos;t open the preview tab. Allow pop-ups for this site and try again.
+            </p>
+          )}
 
           {/* Website Visibility Status & Toggle */}
           <Surface className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1038,8 +1044,9 @@ export function WebsiteSettingsView({
               </div>
 
               {/* Right: Website Preview */}
-              <div className="xl:col-span-5 xl:sticky xl:top-6 min-w-0 space-y-4">
-                <PhoneCollapse title="Website preview"><Surface className="space-y-4">
+              <div className="min-w-0 xl:relative xl:col-span-5 xl:self-stretch">
+                <PhoneCollapse title="Website preview" className="xl:absolute xl:inset-0 xl:grid xl:grid-rows-[minmax(0,1fr)]">
+                  <Surface className="space-y-4 xl:flex xl:h-full xl:flex-col">
                   {/* Preview header */}
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
                     <div className="flex items-center gap-2">
@@ -1081,7 +1088,7 @@ export function WebsiteSettingsView({
                     </div>
                     <button
                       type="button"
-                      onClick={() => setIsLivePreviewOpen(true)}
+                      onClick={() => setPreviewError(!openWebsitePreview(form, previewServices, tenantSlug))}
                       className="text-glyph hover:text-ink shrink-0 transition-colors"
                       aria-label="Open in full preview"
                     >
@@ -1098,8 +1105,8 @@ export function WebsiteSettingsView({
                     displayHeight={isMobilePreview ? 520 : 460}
                     className={
                       isMobilePreview
-                        ? "mx-auto max-w-[290px] shadow-md"
-                        : "w-full"
+                        ? "mx-auto max-w-[290px] shadow-md xl:min-h-0 xl:flex-1"
+                        : "w-full xl:min-h-0 xl:flex-1"
                     }
                   />
 
@@ -1109,7 +1116,8 @@ export function WebsiteSettingsView({
                       Only you can see these updates until you publish.
                     </span>
                   </p>
-                </Surface></PhoneCollapse>
+                  </Surface>
+                </PhoneCollapse>
               </div>
             </div>
           )}
@@ -1822,13 +1830,6 @@ export function WebsiteSettingsView({
         isOpen={canEdit && isDiscardOpen}
         onClose={() => setIsDiscardOpen(false)}
         onDiscard={handleDiscard}
-      />
-      <LivePreviewModal
-        isOpen={isLivePreviewOpen}
-        onClose={() => setIsLivePreviewOpen(false)}
-        data={form}
-        slug={tenantSlug}
-        services={previewServices}
       />
     </div>
   );
