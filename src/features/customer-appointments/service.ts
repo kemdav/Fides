@@ -62,13 +62,15 @@ async function readOwnedAppointmentForCustomer(
   status: Database["public"]["Enums"]["appointment_status"];
   staffId: string;
   serviceIds: string[];
+  packageIds: string[];
+  addonIds: string[];
   tenantSlug: string | null;
 } | null> {
   const reader = getAdminClient() ?? supabase;
   const { data, error } = await reader
     .from("appointments")
     .select(
-      "id, starts_at, status, staff_id, tenants(slug), customers!inner(profile_id), appointment_services(service_id)"
+      "id, starts_at, status, staff_id, tenants(slug), customers!inner(profile_id), appointment_services(service_id, package_id, addon_id)"
     )
     .eq("tenant_id", tenantId)
     .eq("id", appointmentId)
@@ -81,12 +83,21 @@ async function readOwnedAppointmentForCustomer(
   if (!data) return null;
 
   const tenant = Array.isArray(data.tenants) ? data.tenants[0] : data.tenants;
+  const lines = data.appointment_services ?? [];
   return {
     id: data.id,
     startsAt: data.starts_at,
     status: data.status,
     staffId: data.staff_id,
-    serviceIds: (data.appointment_services ?? []).map((line) => line.service_id),
+    serviceIds: lines
+      .map((line) => line.service_id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0),
+    packageIds: lines
+      .map((line) => line.package_id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0),
+    addonIds: lines
+      .map((line) => line.addon_id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0),
     tenantSlug: tenant?.slug ?? null,
   };
 }
@@ -212,10 +223,12 @@ export async function rescheduleCustomerAppointment(
     }
 
     const [primaryServiceId, ...extraServiceIds] = owned.serviceIds;
-    if (primaryServiceId) {
+    if (primaryServiceId || owned.packageIds.length > 0) {
       const preview = evaluateAppointmentConflict(conflictContext.context, {
-        serviceId: primaryServiceId,
+        serviceId: primaryServiceId ?? null,
         extraServiceIds,
+        packageIds: owned.packageIds,
+        addonIds: owned.addonIds,
         staffId: owned.staffId,
         startsAt: input.startsAt,
       });

@@ -10,6 +10,7 @@ import { getStorefrontNav } from "@/components/storefront/storefront-data";
 import { ALL_SERVICES } from "@/components/storefront/storefront-data";
 import {
   getStorefrontServicesData,
+  toStorefrontPackageCard,
   toStorefrontServiceCard,
 } from "@/lib/storefront";
 
@@ -44,19 +45,20 @@ export default async function ServicesPage({ params }: ServicesPageProps) {
     notFound();
   }
 
-  const { tenant, services: dbServices } = data;
+  const { tenant, services: dbServices, packages: dbPackages } = data;
 
   const businessName = tenant.displayName?.trim() || tenant.name;
   const nav = getStorefrontNav(slug);
 
-  // Map DB services to card format, fall back to demo data if none exist
-  const services =
-    dbServices.length > 0
-      ? dbServices.map((s) => toStorefrontServiceCard(s, slug))
-      : ALL_SERVICES.map((service) => ({
-          ...service,
-          href: `/${slug}/book?service=${encodeURIComponent(service.name)}`,
-        }));
+  // Map DB services & packages to card format, fall back to demo data only if catalog is empty
+  const hasCatalog = dbServices.length > 0 || dbPackages.length > 0;
+  const services = hasCatalog
+    ? dbServices.map((s) => toStorefrontServiceCard(s, slug))
+    : ALL_SERVICES.map((service) => ({
+        ...service,
+        href: `/${slug}/book?service=${encodeURIComponent(service.name)}`,
+      }));
+  const packages = dbPackages.map((p) => toStorefrontPackageCard(p, slug));
 
   return (
     <>
@@ -72,6 +74,7 @@ export default async function ServicesPage({ params }: ServicesPageProps) {
       <main className="flex flex-1 bg-powder">
         <ServicesList
           services={services}
+          packages={packages}
           contactHref={`/${slug}/contact`}
         />
       </main>

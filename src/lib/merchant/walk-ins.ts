@@ -8,7 +8,10 @@ import {
   hasBufferedIntervalOverlap,
   resolveEffectiveBufferMinutes,
 } from "@/lib/booking/policies";
-import { getTenantBookingRules } from "@/lib/booking/queries";
+import {
+  getTenantBookingRules,
+  loadActiveBookingCatalog,
+} from "@/lib/booking/queries";
 import { createClient } from "@/lib/supabase/server";
 import { resolveTenantAccess } from "./access";
 import type {
@@ -196,12 +199,8 @@ export async function getWalkInWorkspaceData(
   const dayStartIso = zonedDateTimeToUtc(todayStr, 0, rules.timezone).toISOString();
   const dayEndIso = zonedDateTimeToUtc(todayStr, 24 * 60, rules.timezone).toISOString();
 
-  const [servicesRes, staffRes, waitlistRes, todayApptsRes] = await Promise.all([
-    supabase
-      .from("services")
-      .select("id, name, price_cents, duration_minutes, buffer_minutes, staff_service_skills(staff_id)")
-      .eq("tenant_id", tenantId)
-      .order("name", { ascending: true }),
+  const [catalog, staffRes, waitlistRes, todayApptsRes] = await Promise.all([
+    loadActiveBookingCatalog(supabase, tenantId),
     supabase
       .from("staff_members")
       .select("id, full_name, active")
@@ -224,14 +223,9 @@ export async function getWalkInWorkspaceData(
       .lte("starts_at", dayEndIso),
   ]);
 
-  const services: WalkInServiceOption[] = (servicesRes.data ?? []).map((s) => ({
-    id: s.id,
-    name: s.name,
-    priceCents: s.price_cents ?? 0,
-    durationMinutes: s.duration_minutes ?? 60,
-    bufferMinutes: s.buffer_minutes ?? 0,
-    eligibleStaffIds: s.staff_service_skills.map((skill) => skill.staff_id),
-  }));
+  const services: WalkInServiceOption[] = [...catalog.services].sort((a, b) =>
+    a.name.localeCompare(b.name)
+  );
 
   const serviceById = new Map(services.map((s) => [s.id, s]));
   const defaultServicesSummary =
@@ -354,6 +348,8 @@ export async function getWalkInWorkspaceData(
     waitingList,
     availableNow,
     services,
+    packages: catalog.packages,
+    addons: catalog.addons,
     staff,
   };
 }

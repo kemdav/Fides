@@ -210,16 +210,41 @@ export function toAppointmentRow(
     customers: { full_name: string } | { full_name: string }[] | null;
     staff_members: { full_name: string } | { full_name: string }[] | null;
     appointment_services:
-      | { services: { name: string } | { name: string }[] | null }
-      | { services: { name: string } | { name: string }[] | null }[]
+      | {
+          item_name?: string | null;
+          services: { name: string } | { name: string }[] | null;
+          packages?: { name: string } | { name: string }[] | null;
+          service_addons?: { name: string } | { name: string }[] | null;
+        }
+      | {
+          item_name?: string | null;
+          services: { name: string } | { name: string }[] | null;
+          packages?: { name: string } | { name: string }[] | null;
+          service_addons?: { name: string } | { name: string }[] | null;
+        }[]
       | null;
   },
   timezone: string
 ): AppointmentRow {
   const customer = asOne(appointment.customers);
   const staff = asOne(appointment.staff_members);
-  const line = asOne(appointment.appointment_services);
-  const service = asOne(line?.services ?? null);
+  const rawLines = Array.isArray(appointment.appointment_services)
+    ? appointment.appointment_services
+    : appointment.appointment_services
+      ? [appointment.appointment_services]
+      : [];
+  const resolvedNames = rawLines
+    .map((line) => {
+      if (line.item_name?.trim()) return line.item_name.trim();
+      const svc = asOne(line.services ?? null);
+      if (svc?.name?.trim()) return svc.name.trim();
+      const pkg = asOne(line.packages ?? null);
+      if (pkg?.name?.trim()) return pkg.name.trim();
+      const addon = asOne(line.service_addons ?? null);
+      if (addon?.name?.trim()) return addon.name.trim();
+      return null;
+    })
+    .filter((name): name is string => Boolean(name));
   const labels: Record<string, AppointmentRow["status"]> = {
     pending_approval: "Pending approval",
     checked_in: "Check In",
@@ -237,7 +262,7 @@ export function toAppointmentRow(
       hourCycle: "h23",
     }).format(new Date(appointment.starts_at)),
     customer: customer?.full_name?.trim() || "Customer",
-    service: service?.name || "Signature service",
+    service: resolvedNames.join(", ") || "Signature service",
     staff: staff?.full_name?.trim() || "Specialist",
     source: appointment.source === "walk_in" ? "Walk-In" : appointment.source === "phone" ? "Phone" : "Online",
     status: labels[appointment.status] ?? "Confirmed",
@@ -359,7 +384,7 @@ export async function getMerchantOverview(
   async function loadAppointments(start: Date, end: Date) {
     if (staff === null) return [];
     const buildQuery = () => supabase.from("appointments")
-      .select("id, starts_at, source, status, customer_id, customers(full_name), staff_members(full_name), appointment_services(services(name)), assigned:appointment_services()")
+      .select("id, starts_at, source, status, customer_id, customers(full_name), staff_members(full_name), appointment_services(item_name, services(name), packages(name), service_addons(name)), assigned:appointment_services()")
       .eq("tenant_id", tenantId).gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString())
       .order("starts_at").order("id");
     if (!staff) {

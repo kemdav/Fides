@@ -20,7 +20,13 @@ type DashboardAppointment = Pick<Tables<"appointments">,
 > & {
   customers: Pick<Tables<"customers">, "full_name"> | null;
   staff_members: Pick<Tables<"staff_members">, "full_name"> | null;
-  appointment_services: { services: Pick<Tables<"services">, "name"> | null }[];
+  appointment_services: {
+    line_type: string;
+    item_name: string | null;
+    services: Pick<Tables<"services">, "name"> | null;
+    packages: Pick<Tables<"packages">, "name"> | null;
+    service_addons: Pick<Tables<"service_addons">, "name"> | null;
+  }[];
   payments: Pick<Tables<"payments">, "amount_cents" | "status">[];
 };
 
@@ -38,7 +44,7 @@ export async function readDashboardRows(db: PaymentsDashboardClient, tenantId: s
     db.from("appointments").select(`
       id, starts_at, status, total_cents, notes, customer_id,
       customers(full_name), staff_members(full_name),
-      appointment_services(services(name)), payments(amount_cents, status)
+      appointment_services(line_type, item_name, services(name), packages(name), service_addons(name)), payments(amount_cents, status)
     `).eq("tenant_id", tenantId).neq("status", "cancelled").order("starts_at", { ascending: false }),
   ]);
 

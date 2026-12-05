@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const TENANT_SLUG_REGEX = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const DATE_KEY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_LABEL_REGEX = /^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?\s*(AM|PM)?$/i;
 
 function isValidCalendarDate(dateKey: string): boolean {
   if (!DATE_KEY_REGEX.test(dateKey)) return false;
@@ -19,6 +20,17 @@ function dateKeyDiffDays(fromDate: string, toDate: string): number {
   const fromMs = Date.parse(`${fromDate}T00:00:00Z`);
   const toMs = Date.parse(`${toDate}T00:00:00Z`);
   return Math.round((toMs - fromMs) / (24 * 60 * 60 * 1000));
+}
+
+function uniqueUuidArraySchema(
+  maxItems: number,
+  invalidMessage: string,
+  maxMessage: string
+) {
+  return z
+    .array(z.uuid(invalidMessage))
+    .max(maxItems, maxMessage)
+    .transform((items) => Array.from(new Set(items)));
 }
 
 export const tenantSlugSchema = z
@@ -41,11 +53,12 @@ export const staffSelectionSchema = z
   .transform((value) => (value === "any" || value === undefined ? null : value));
 
 /**
- * Safe validation for `?service=` URL query parameter on `/[slug]/book`.
+ * Safe validation for `?service=` and `?package=` URL query parameters on `/[slug]/book`.
  * Malformed or non-UUID values fail validation cleanly so callers fall back to `null`.
  */
 export const bookingQueryParamsSchema = z.object({
   service: z.uuid("Invalid service identifier.").optional(),
+  package: z.uuid("Invalid package identifier.").optional(),
 });
 
 export type BookingQueryParamsInput = z.infer<typeof bookingQueryParamsSchema>;
@@ -63,23 +76,55 @@ export function parseBookingServiceQueryParam(
   return parsed.success && parsed.data.service ? parsed.data.service : null;
 }
 
+/**
+ * Safely extracts and validates a `?package=` query parameter without throwing.
+ */
+export function parseBookingPackageQueryParam(
+  rawPackage: string | string[] | undefined
+): string | null {
+  if (typeof rawPackage !== "string") return null;
+  const trimmed = rawPackage.trim();
+  if (!trimmed) return null;
+  const parsed = bookingQueryParamsSchema.safeParse({ package: trimmed });
+  return parsed.success && parsed.data.package ? parsed.data.package : null;
+}
+
 export const getAvailableSlotsInputSchema = z
   .object({
     slug: tenantSlugSchema,
-    serviceId: z.uuid("Choose a valid service."),
-    extraServiceIds: z
-      .array(z.uuid("Invalid additional service identifier."))
-      .max(10, "You can select up to 10 additional services.")
-      .default([]),
-    addonIds: z
-      .array(z.uuid("Invalid add-on identifier."))
-      .max(20, "You can select up to 20 add-ons.")
-      .default([]),
+    serviceId: z.uuid("Choose a valid service.").nullable().optional(),
+    extraServiceIds: uniqueUuidArraySchema(
+      10,
+      "Invalid additional service identifier.",
+      "You can select up to 10 additional services."
+    ).default([]),
+    packageIds: uniqueUuidArraySchema(
+      10,
+      "Invalid package identifier.",
+      "You can select up to 10 packages."
+    ).default([]),
+    addonIds: uniqueUuidArraySchema(
+      20,
+      "Invalid add-on identifier.",
+      "You can select up to 20 add-ons."
+    ).default([]),
     staffId: staffSelectionSchema,
     fromDate: dateKeySchema,
     toDate: dateKeySchema,
   })
   .superRefine((value, ctx) => {
+    const hasCatalogSelection =
+      Boolean(value.serviceId) ||
+      value.extraServiceIds.length > 0 ||
+      value.packageIds.length > 0;
+    if (!hasCatalogSelection) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["serviceId"],
+        message: "Choose at least one service or package.",
+      });
+    }
+
     const span = dateKeyDiffDays(value.fromDate, value.toDate);
     if (span < 0) {
       ctx.addIssue({
@@ -98,45 +143,204 @@ export const getAvailableSlotsInputSchema = z
 
 export type GetAvailableSlotsInput = z.infer<typeof getAvailableSlotsInputSchema>;
 
-export const previewAppointmentConflictInputSchema = z.object({
-  slug: tenantSlugSchema,
-  serviceId: z.uuid("Choose a valid service."),
-  extraServiceIds: z
-    .array(z.uuid("Invalid additional service identifier."))
-    .max(10, "You can select up to 10 additional services.")
-    .default([]),
-  addonIds: z
-    .array(z.uuid("Invalid add-on identifier."))
-    .max(20, "You can select up to 20 add-ons.")
-    .default([]),
-  staffId: staffSelectionSchema,
-  startsAt: z.iso.datetime({ offset: true, message: "Choose a valid ISO-8601 appointment time." }),
-});
+export const previewAppointmentConflictInputSchema = z
+  .object({
+    slug: tenantSlugSchema,
+    serviceId: z.uuid("Choose a valid service.").nullable().optional(),
+    extraServiceIds: uniqueUuidArraySchema(
+      10,
+      "Invalid additional service identifier.",
+      "You can select up to 10 additional services."
+    ).default([]),
+    packageIds: uniqueUuidArraySchema(
+      10,
+      "Invalid package identifier.",
+      "You can select up to 10 packages."
+    ).default([]),
+    addonIds: uniqueUuidArraySchema(
+      20,
+      "Invalid add-on identifier.",
+      "You can select up to 20 add-ons."
+    ).default([]),
+    staffId: staffSelectionSchema,
+    startsAt: z.iso.datetime({
+      offset: true,
+      message: "Choose a valid ISO-8601 appointment time.",
+    }),
+  })
+  .superRefine((value, ctx) => {
+    const hasCatalogSelection =
+      Boolean(value.serviceId) ||
+      value.extraServiceIds.length > 0 ||
+      value.packageIds.length > 0;
+    if (!hasCatalogSelection) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["serviceId"],
+        message: "Choose at least one service or package.",
+      });
+    }
+  });
 
 export type PreviewAppointmentConflictInput = z.infer<
   typeof previewAppointmentConflictInputSchema
 >;
 
-export const createPublicBookingInputSchema = z.object({
-  slug: tenantSlugSchema,
-  serviceId: z.uuid("Choose a valid service."),
-  extraServiceIds: z
-    .array(z.uuid("Invalid additional service identifier."))
-    .max(10, "You can select up to 10 additional services.")
-    .default([]),
-  addonIds: z
-    .array(z.uuid("Invalid add-on identifier."))
-    .max(20, "You can select up to 20 add-ons.")
-    .default([]),
-  staffId: staffSelectionSchema,
-  startsAt: z.iso.datetime({ offset: true, message: "Choose a valid ISO-8601 appointment time." }),
-  customerName: z.string().trim().min(1, "Full name is required.").max(120),
-  customerEmail: z.email("Enter a valid email address.").max(200),
-  customerPhone: z.string().trim().min(7, "Enter a valid phone number.").max(40),
-  notes: z.string().trim().max(500).optional(),
-});
+export const createPublicBookingInputSchema = z
+  .object({
+    slug: tenantSlugSchema,
+    serviceId: z.uuid("Choose a valid service.").nullable().optional(),
+    extraServiceIds: uniqueUuidArraySchema(
+      10,
+      "Invalid additional service identifier.",
+      "You can select up to 10 additional services."
+    ).default([]),
+    packageIds: uniqueUuidArraySchema(
+      10,
+      "Invalid package identifier.",
+      "You can select up to 10 packages."
+    ).default([]),
+    addonIds: uniqueUuidArraySchema(
+      20,
+      "Invalid add-on identifier.",
+      "You can select up to 20 add-ons."
+    ).default([]),
+    staffId: staffSelectionSchema,
+    startsAt: z.iso.datetime({
+      offset: true,
+      message: "Choose a valid ISO-8601 appointment time.",
+    }),
+    customerName: z.string().trim().min(1, "Full name is required.").max(120),
+    customerEmail: z.email("Enter a valid email address.").max(200),
+    customerPhone: z.string().trim().min(7, "Enter a valid phone number.").max(40),
+    notes: z.string().trim().max(500).optional(),
+  })
+  .superRefine((value, ctx) => {
+    const hasCatalogSelection =
+      Boolean(value.serviceId) ||
+      value.extraServiceIds.length > 0 ||
+      value.packageIds.length > 0;
+    if (!hasCatalogSelection) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["serviceId"],
+        message: "Choose at least one service or package.",
+      });
+    }
+  });
 
 export type CreatePublicBookingInput = z.infer<typeof createPublicBookingInputSchema>;
+
+export const createDashboardAppointmentInputSchema = z
+  .object({
+    tenantIdParam: z.uuid("Invalid business identifier.").optional(),
+    customerName: z.string().trim().min(1, "Customer name is required.").max(120),
+    customerId: z.uuid("Invalid customer identifier.").optional(),
+    customerEmail: z
+      .union([z.literal(""), z.email("Enter a valid email address.").max(200)])
+      .optional()
+      .transform((value) => (value ? value.trim() : undefined)),
+    customerPhone: z.string().trim().max(40).optional(),
+    serviceName: z.string().trim().max(160).optional(),
+    serviceId: z.uuid("Invalid service identifier.").optional(),
+    serviceIds: uniqueUuidArraySchema(
+      15,
+      "Invalid service identifier.",
+      "You can select up to 15 services."
+    ).default([]),
+    packageIds: uniqueUuidArraySchema(
+      10,
+      "Invalid package identifier.",
+      "You can select up to 10 packages."
+    ).default([]),
+    addonIds: uniqueUuidArraySchema(
+      20,
+      "Invalid add-on identifier.",
+      "You can select up to 20 add-ons."
+    ).default([]),
+    staffName: z.string().trim().max(120).optional(),
+    staffId: z
+      .union([z.literal("any"), z.uuid("Invalid staff member identifier.")])
+      .optional(),
+    date: dateKeySchema.optional(),
+    time: z
+      .string()
+      .trim()
+      .regex(TIME_LABEL_REGEX, "Choose a valid appointment time.")
+      .optional(),
+    source: z.enum(["online", "walk_in", "phone"]).default("phone"),
+    notes: z.string().trim().max(500).optional(),
+  })
+  .transform((value) => ({
+    ...value,
+    serviceIds: Array.from(
+      new Set([
+        ...(value.serviceId ? [value.serviceId] : []),
+        ...value.serviceIds,
+      ])
+    ),
+  }));
+
+export type CreateDashboardAppointmentInput = z.infer<
+  typeof createDashboardAppointmentInputSchema
+>;
+
+export const createWalkInAppointmentInputSchema = z
+  .object({
+    tenantId: z.uuid("Invalid business identifier.").optional(),
+    customerName: z.string().trim().min(1, "Customer name is required.").max(120),
+    customerEmail: z
+      .union([z.literal(""), z.email("Enter a valid email address.").max(200)])
+      .optional()
+      .transform((value) => (value ? value.trim() : undefined)),
+    customerPhone: z
+      .string()
+      .trim()
+      .min(1, "Contact number is required.")
+      .max(40),
+    serviceId: z.uuid("Invalid service identifier.").nullable().optional(),
+    serviceIds: uniqueUuidArraySchema(
+      15,
+      "Invalid service identifier.",
+      "You can select up to 15 services."
+    ).default([]),
+    packageIds: uniqueUuidArraySchema(
+      10,
+      "Invalid package identifier.",
+      "You can select up to 10 packages."
+    ).default([]),
+    addonIds: uniqueUuidArraySchema(
+      20,
+      "Invalid add-on identifier.",
+      "You can select up to 20 add-ons."
+    ).default([]),
+    staffId: z.union([z.literal("any"), z.uuid("Invalid staff member identifier.")]),
+    date: dateKeySchema,
+    time: z.string().trim().regex(TIME_LABEL_REGEX, "Choose a valid appointment time."),
+    notes: z.string().trim().max(500).optional(),
+  })
+  .transform((value) => ({
+    ...value,
+    serviceIds: Array.from(
+      new Set([
+        ...(value.serviceId ? [value.serviceId] : []),
+        ...value.serviceIds,
+      ])
+    ),
+  }))
+  .superRefine((value, ctx) => {
+    if (value.serviceIds.length === 0 && value.packageIds.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["serviceIds"],
+        message: "Choose at least one active service or package.",
+      });
+    }
+  });
+
+export type CreateWalkInAppointmentInput = z.infer<
+  typeof createWalkInAppointmentInputSchema
+>;
 
 export const customerCancelAppointmentInputSchema = z.object({
   tenantId: z.uuid("Invalid business identifier."),

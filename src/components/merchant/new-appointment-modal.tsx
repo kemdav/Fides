@@ -12,13 +12,18 @@ import { createAppointmentBookingAction } from "@/app/actions/appointments";
 import { customerPageAction } from "@/app/actions/customers";
 import type { CustomerPage } from "@/features/customers/model";
 import { useServerPage } from "@/components/ui/use-server-page";
-import type { BookingRulesDto } from "@/lib/booking/dtos";
+import type {
+  BookableAddonDto,
+  BookablePackageDto,
+  BookingRulesDto,
+} from "@/lib/booking/dtos";
 import { getDateKeyInTimezone } from "@/lib/booking/availability";
+import { isAddonEligibleForServices } from "@/lib/booking/pricing";
 import {
   generateScheduleTimeSlots,
   resolveEffectiveBufferMinutes,
 } from "@/lib/booking/policies";
-import { getEligibleBookingStaff } from "@/lib/merchant/booking-staff-eligibility";
+import { getEligibleBookingStaffForSelection } from "@/lib/merchant/booking-staff-eligibility";
 import type {
   AppointmentServiceOption,
   AppointmentStaffOption,
@@ -37,7 +42,7 @@ const RESOURCE_OPTIONS: Record<string, string[]> = {
   "Wellness massage":         ["Treatment room 1", "Treatment room 2"],
 };
 
-const ADDON_OPTIONS = ["None selected", "Deep conditioning", "Scalp massage", "Hot towel", "Aromatherapy"];
+const PACKAGE_KEY_PREFIX = "pkg:";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -183,6 +188,8 @@ interface Props {
   isOpen: boolean;
   tenantId?: string;
   services?: AppointmentServiceOption[];
+  packages?: BookablePackageDto[];
+  addons?: BookableAddonDto[];
   staff?: AppointmentStaffOption[];
   rules?: BookingRulesDto;
   onClose: () => void;
@@ -198,6 +205,8 @@ export function NewAppointmentModal({
   isOpen,
   tenantId,
   services = [],
+  packages = [],
+  addons = [],
   staff = [],
   rules,
   onClose,
@@ -223,7 +232,7 @@ export function NewAppointmentModal({
   const [serviceId, setServiceId]           = React.useState("");
   const [requestedStaffId, setRequestedStaffId] = React.useState("");
   const [resource, setResource]             = React.useState("");
-  const [addon, setAddon]                   = React.useState("None selected");
+  const [addonId, setAddonId]               = React.useState("");
   const [date, setDate]                     = React.useState(new Date().toISOString().slice(0, 10));
   const [time, setTime]                     = React.useState("");
   const [step2Error, setStep2Error]         = React.useState<string | null>(null);
@@ -241,15 +250,39 @@ export function NewAppointmentModal({
   const timezone = rules?.timezone ?? "Asia/Manila";
   const slotIntervalMinutes = rules?.slotIntervalMinutes ?? 30;
   const staffAssignmentMode = rules?.staffAssignmentMode ?? "any_available";
-  const selectedService = services.find((service) => service.id === serviceId);
-  const servicePrice = selectedService ? Math.round(selectedService.priceCents / 100) : 0;
-  const serviceDuration = selectedService?.durationMinutes ?? 60;
+  const isPackageSelected = serviceId.startsWith(PACKAGE_KEY_PREFIX);
+  const selectedPackage = isPackageSelected
+    ? packages.find((pkg) => pkg.id === serviceId.slice(PACKAGE_KEY_PREFIX.length))
+    : undefined;
+  const selectedService = !isPackageSelected
+    ? services.find((service) => service.id === serviceId)
+    : undefined;
+  const hasCatalogSelection = Boolean(selectedService || selectedPackage);
+  const selectedCatalogName = selectedPackage?.name ?? selectedService?.name ?? "";
+  const effectiveServiceIds = selectedPackage
+    ? selectedPackage.bundledServiceIds
+    : selectedService
+      ? [selectedService.id]
+      : [];
+  const eligibleAddons = hasCatalogSelection
+    ? addons.filter((item) => isAddonEligibleForServices(item, effectiveServiceIds))
+    : [];
+  const selectedAddon = eligibleAddons.find((item) => item.id === addonId);
+  const basePriceCents = selectedPackage?.priceCents ?? selectedService?.priceCents ?? 0;
+  const addonPriceCents = selectedAddon?.priceCents ?? 0;
+  const totalPriceCents = basePriceCents + addonPriceCents;
+  const servicePrice = Math.round(basePriceCents / 100);
+  const addonPrice = Math.round(addonPriceCents / 100);
+  const totalPrice = Math.round(totalPriceCents / 100);
+  const serviceDuration =
+    (selectedPackage?.durationMinutes ?? selectedService?.durationMinutes ?? 60) +
+    (selectedAddon?.durationMinutes ?? 0);
   const effectiveBufferMinutes = resolveEffectiveBufferMinutes(
-    selectedService?.bufferMinutes,
+    selectedPackage?.bufferMinutes ?? selectedService?.bufferMinutes,
     rules?.defaultBufferMinutes ?? 0
   );
-  const resourceOptions = selectedService
-    ? (RESOURCE_OPTIONS[selectedService.name] ?? ["Chair A", "Chair B"])
+  const resourceOptions = selectedCatalogName
+    ? (RESOURCE_OPTIONS[selectedCatalogName] ?? ["Chair A", "Chair B"])
     : [];
   const displayCustomer = customerType === "existing" ? customerSearch.trim() : customerName.trim();
   const sourceLabel = bookingSource === "Walk-in" ? "Walk-In" : "Online";
@@ -258,7 +291,11 @@ export function NewAppointmentModal({
     ? addMinutes(time, serviceDuration + effectiveBufferMinutes)
     : null;
 
-  const eligibleStaff = getEligibleBookingStaff(selectedService, staff);
+  const eligibleStaff = getEligibleBookingStaffForSelection(
+    selectedService ? [selectedService] : [],
+    selectedPackage ? [selectedPackage] : [],
+    staff
+  );
   const allowAnyStaff =
     staffAssignmentMode === "any_available" || eligibleStaff.length === 0;
   const selectedStaff = eligibleStaff.find((member) => member.id === requestedStaffId);
@@ -270,24 +307,65 @@ export function NewAppointmentModal({
           : (eligibleStaff[0]?.id ?? "")
         : (selectedStaff?.id ?? (allowAnyStaff ? "any" : ""))
       : "";
-  const noEligibleStaff = Boolean(selectedService) && eligibleStaff.length === 0;
+  const noEligibleStaff = hasCatalogSelection && eligibleStaff.length === 0;
   const staffDropdownOptions = [
     ...(allowAnyStaff ? [{ value: "any", label: "Any available" }] : []),
     ...eligibleStaff.map((member) => ({ value: member.id, label: member.fullName })),
   ];
-  const serviceDropdownOptions = services.map((service) => {
-    const price = Math.round(service.priceCents / 100).toLocaleString("en-PH");
-    return {
-      value: service.id,
-      label: `${service.name} – ${service.durationMinutes} min · ₱${price}`,
-    };
-  });
+  const serviceDropdownOptions = [
+    ...services.map((service) => {
+      const price = Math.round(service.priceCents / 100).toLocaleString("en-PH");
+      return {
+        value: service.id,
+        label: `${service.name} – ${service.durationMinutes} min · ₱${price}`,
+      };
+    }),
+    ...packages.map((pkg) => {
+      const price = Math.round(pkg.priceCents / 100).toLocaleString("en-PH");
+      return {
+        value: `${PACKAGE_KEY_PREFIX}${pkg.id}`,
+        label: `${pkg.name} (Package) – ${pkg.durationMinutes} min · ₱${price}`,
+      };
+    }),
+  ];
+  const addonDropdownOptions = [
+    { value: "", label: "None selected" },
+    ...eligibleAddons.map((item) => {
+      const price = Math.round(item.priceCents / 100).toLocaleString("en-PH");
+      return {
+        value: item.id,
+        label: `${item.name} (+${item.durationMinutes} min · +₱${price})`,
+      };
+    }),
+  ];
 
   const handleServiceChange = (id: string) => {
-    const nextService = services.find((service) => service.id === id);
+    const isPkg = id.startsWith(PACKAGE_KEY_PREFIX);
+    const nextPkg = isPkg
+      ? packages.find((pkg) => pkg.id === id.slice(PACKAGE_KEY_PREFIX.length))
+      : undefined;
+    const nextSvc = !isPkg
+      ? services.find((service) => service.id === id)
+      : undefined;
+    const nextEligibleStaff = getEligibleBookingStaffForSelection(
+      nextSvc ? [nextSvc] : [],
+      nextPkg ? [nextPkg] : [],
+      staff
+    );
     if (requestedStaffId && requestedStaffId !== "any"
-      && !getEligibleBookingStaff(nextService, staff).some((member) => member.id === requestedStaffId)) {
+      && !nextEligibleStaff.some((member) => member.id === requestedStaffId)) {
       setRequestedStaffId(allowAnyStaff ? "any" : "");
+    }
+    const nextEffectiveSvcIds = nextPkg
+      ? nextPkg.bundledServiceIds
+      : nextSvc
+        ? [nextSvc.id]
+        : [];
+    if (addonId) {
+      const currentAddon = addons.find((item) => item.id === addonId);
+      if (!currentAddon || !isAddonEligibleForServices(currentAddon, nextEffectiveSvcIds)) {
+        setAddonId("");
+      }
     }
     setServiceId(id);
     setStep2Error(null);
@@ -311,7 +389,7 @@ export function NewAppointmentModal({
       setBookingSource(bookingMode === "walk-in" ? "Walk-in" : "Phone"); setNotes("");
       setStep1Error(null);
       setServiceId(""); setRequestedStaffId("");
-      setResource(""); setAddon("None selected");
+      setResource(""); setAddonId("");
       setDate(new Date().toISOString().slice(0, 10));
       setTime("");
       setStep2Error(null); setConflictWarning(null);
@@ -341,7 +419,7 @@ export function NewAppointmentModal({
 
   const handleSubmit = async () => {
     setStep2Error(null); setConflictWarning(null);
-    if (!selectedService) { setStep2Error("Please select a service or package."); return; }
+    if (!hasCatalogSelection) { setStep2Error("Please select a service or package."); return; }
     if (!staffId)     { setStep2Error("Please select a staff member."); return; }
     if (!resource)    { setStep2Error("Please select a required resource."); return; }
     if (!date)        { setStep2Error("Please select an appointment date."); return; }
@@ -357,8 +435,11 @@ export function NewAppointmentModal({
         customerId:    customerType === "existing" ? selectedCustomer?.id : undefined,
         customerEmail: customerEmail.trim() || undefined,
         customerPhone: customerPhone.trim() || undefined,
-        serviceName:   selectedService.name,
-        serviceId:     selectedService.id,
+        serviceName:   selectedCatalogName,
+        serviceId:     selectedService?.id,
+        serviceIds:    selectedService ? [selectedService.id] : [],
+        packageIds:    selectedPackage ? [selectedPackage.id] : [],
+        addonIds:      selectedAddon ? [selectedAddon.id] : [],
         staffName:     selectedStaff?.fullName,
         staffId:       selectedStaff?.id,
         date, time, source: sourceValue,
@@ -618,15 +699,15 @@ export function NewAppointmentModal({
                     value={staffId}
                     onChange={(v) => { setRequestedStaffId(v); setStep2Error(null); setConflictWarning(null); }}
                     options={staffDropdownOptions}
-                    disabled={!selectedService || noEligibleStaff}
+                    disabled={!hasCatalogSelection || noEligibleStaff}
                     placeholder={noEligibleStaff ? "No eligible staff" : "Select an option"}
                   />
                 </div>
 
                 {/* Eligibility hint */}
-                {selectedService && selectedStaff && (
+                {hasCatalogSelection && selectedStaff && (
                   <p className="text-xs text-muted">
-                    Only staff qualified for {selectedService.name.toLowerCase()} are shown.{" "}
+                    Only staff qualified for {selectedCatalogName.toLowerCase()} are shown.{" "}
                     <span className="font-medium text-body">{selectedStaff.fullName}</span> is available for the full slot.
                   </p>
                 )}
@@ -649,9 +730,10 @@ export function NewAppointmentModal({
                   <Listbox
                     id="addon-select"
                     label="Optional add-ons"
-                    value={addon}
-                    onChange={setAddon}
-                    options={ADDON_OPTIONS.map((a) => ({ value: a, label: a }))}
+                    value={addonId}
+                    onChange={(v) => { setAddonId(v); setStep2Error(null); setConflictWarning(null); }}
+                    options={addonDropdownOptions}
+                    disabled={!hasCatalogSelection}
                   />
                 </div>
               </div>
@@ -702,21 +784,24 @@ export function NewAppointmentModal({
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-medium text-body">
                   <span>
                     Service / package{" "}
-                    <strong className="text-ink">₱{servicePrice > 0 ? servicePrice.toLocaleString() : "—"}</strong>
+                    <strong className="text-ink">₱{hasCatalogSelection ? servicePrice.toLocaleString() : "—"}</strong>
                   </span>
-                  <span>Add-ons <strong className="text-ink">₱0</strong></span>
+                  <span>
+                    Add-ons{" "}
+                    <strong className="text-ink">₱{addonPrice.toLocaleString()}</strong>
+                  </span>
                   <span className="ml-auto font-bold text-ink">
-                    Total ₱{servicePrice > 0 ? servicePrice.toLocaleString() : "—"}
+                    Total ₱{hasCatalogSelection ? totalPrice.toLocaleString() : "—"}
                   </span>
                 </div>
-                <p className="text-muted">Deposit ₱0 · Pay at visit ₱{servicePrice > 0 ? servicePrice.toLocaleString() : "—"}</p>
+                <p className="text-muted">Deposit ₱0 · Pay at visit ₱{hasCatalogSelection ? totalPrice.toLocaleString() : "—"}</p>
                 <p className="text-muted">
                   Status after creation: <strong className="text-ink">Confirmed</strong> · Automatic confirmation is enabled.
                 </p>
               </div>
 
               {/* Slot verification note */}
-              {!conflictWarning && selectedService && staffId && date && time && (
+              {!conflictWarning && hasCatalogSelection && staffId && date && time && (
                 <p className="text-xs text-muted flex items-center gap-1.5">
                   <Icon name="check" weight="bold" className="size-3.5 shrink-0 text-success" />
                   Slot checked against staff shifts, breaks, leave, closures, resource allocation, and cleanup buffer.
@@ -751,7 +836,7 @@ export function NewAppointmentModal({
               </Button>
             ) : (
               <Button variant="brand" size="form" type="button"
-                disabled={isSubmitting || !selectedService || !staffId || !date || !time}
+                disabled={isSubmitting || !hasCatalogSelection || !staffId || !date || !time}
                 onClick={handleSubmit}
               >
                 {isSubmitting ? "Creating…" : "Create appointment"}
