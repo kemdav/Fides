@@ -39,7 +39,6 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
 }): JSX.Element {
   const id = useId();
   const { businessName } = useTenant();
-  const alert = dialog?.kind === "booking" || dialog?.kind === "receipt" ? dialog.alert : undefined;
   const previous = dialog?.kind === "cancel" || dialog?.kind === "reschedule" ? dialog.returnTo : undefined;
 
   function back(): void {
@@ -52,17 +51,10 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
       className={dialog?.kind === "receipt" ? styles.receiptDialog : undefined}>
       {dialog && (
         <>
-          <DashboardModalHeader key={"header-" + dialog.kind} titleId={id} title={alert?.title ?? titles[dialog.kind]} onClose={onClose}
+          <DashboardModalHeader key={"header-" + dialog.kind} titleId={id} title={titles[dialog.kind]} onClose={onClose}
             className={dialog.kind === "receipt" ? "print:hidden" : undefined}
             badge={dialog.kind === "booking" && <AppointmentStatusPill status={dialog.booking.status} />}
-            description={alert ? (
-              <>
-                <p>{alert.description}</p>
-                <time dateTime={alert.timestamp} className="mt-0.5 block text-xs">
-                  {formatPreviewAppointment(alert.timestamp)} · {manilaTimeLabel}
-                </time>
-              </>
-            ) : descriptions[dialog.kind]}
+            description={descriptions[dialog.kind]}
           />
 
           {dialog.kind === "booking" && (
