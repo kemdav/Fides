@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { logError } from "@/lib/log";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { buildSubscriptionInvoicePdf } from "@/lib/subscription-pdf";
@@ -8,8 +10,19 @@ interface RouteContext {
   params: Promise<{ invoiceId: string }>;
 }
 
-export async function GET(_request: Request, context: RouteContext) {
-  const { invoiceId } = await context.params;
+export async function GET(_request: Request, context: RouteContext): Promise<NextResponse> {
+  try {
+    return await invoicePdf((await context.params).invoiceId);
+  } catch (error) {
+    logError("api.invoice-pdf", error);
+    return NextResponse.json({ error: "The invoice could not be prepared." }, { status: 500 });
+  }
+}
+
+async function invoicePdf(invoiceId: string): Promise<NextResponse> {
+  if (!z.guid().safeParse(invoiceId).success) {
+    return NextResponse.json({ error: "Invoice not found." }, { status: 404 });
+  }
   const supabase = await createClient();
 
   const {
@@ -41,7 +54,8 @@ export async function GET(_request: Request, context: RouteContext) {
     .eq("profile_id", user.id)
     .maybeSingle();
 
-  if (!membership) {
+  // billing is for the people who run the business
+  if (membership?.role !== "owner" && membership?.role !== "admin") {
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 
