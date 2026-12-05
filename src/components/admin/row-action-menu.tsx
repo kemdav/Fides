@@ -11,7 +11,7 @@ export type RowActionMenuItem = {
   tone?: "default" | "danger" | "primary" | "warning" | "success";
   dividerBefore?: boolean;
   disabled?: boolean;
-} & ({ onClick: () => void; href?: never } | { href: string; onClick?: never });
+} & ({ onClick: () => void; href?: never; newTab?: never; download?: never } | { href: string; onClick?: never; newTab?: boolean; download?: string });
 
 const menuTones: Record<NonNullable<RowActionMenuItem["tone"]>, string> = {
   default: "text-ink hover:bg-mist",
@@ -26,10 +26,11 @@ export interface RowActionMenuProps {
   isOpen: boolean;
   onClose: () => void;
   anchorEl: HTMLElement | null;
+  portalContainer?: HTMLElement;
   items: RowActionMenuItem[];
 }
 
-export function RowActionMenu({ label, isOpen, onClose, anchorEl, items }: RowActionMenuProps) {
+export function RowActionMenu({ label, isOpen, onClose, anchorEl, portalContainer, items }: RowActionMenuProps) {
   const menuRef = React.useRef<HTMLDivElement>(null);
   const visibleItems = items.filter((item) => !item.disabled);
 
@@ -112,7 +113,8 @@ export function RowActionMenu({ label, isOpen, onClose, anchorEl, items }: RowAc
 
         if (item.href !== undefined) {
           return (
-            <a key={item.label} href={item.href} role="menuitem" tabIndex={-1} onClick={closeToAnchor} className={cn("block", className)}>
+            <a key={item.label} href={item.href} download={item.download} target={item.newTab ? "_blank" : undefined} rel={item.newTab ? "noreferrer" : undefined}
+              role="menuitem" tabIndex={-1} onClick={closeToAnchor} className={cn("block", className)}>
               {item.label}
             </a>
           );
@@ -135,7 +137,7 @@ export function RowActionMenu({ label, isOpen, onClose, anchorEl, items }: RowAc
         );
       })}
     </div>,
-    document.body,
+    portalContainer ?? document.body,
   );
 }
 
@@ -165,7 +167,7 @@ export function RowActions({ label, items }: { label: string; items: RowActionMe
         visible.map((item) => {
           const className = buttonClasses({ variant: inlineVariants[item.tone ?? "default"], size: "sm", className: "flex-1 md:hidden" });
           return item.href !== undefined ? (
-            <a key={item.label} href={item.href} className={className}>
+            <a key={item.label} href={item.href} download={item.download} target={item.newTab ? "_blank" : undefined} rel={item.newTab ? "noreferrer" : undefined} className={className}>
               {item.label}
             </a>
           ) : (

@@ -63,6 +63,6 @@ export function DashboardModalBody({ children, className }: { children: ReactNod
   return <div className={cn("min-h-0 space-y-5 overflow-y-auto overscroll-contain px-4 pb-3 pt-2 sm:px-6", className)}>{children}</div>;
 }
 
-export function DashboardModalFooter({ children }: { children: ReactNode }): JSX.Element {
-  return <footer className="mt-2 flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-hairline px-4 py-4 sm:px-6 print:hidden">{children}</footer>;
+export function DashboardModalFooter({ children, className }: { children: ReactNode; className?: string }): JSX.Element {
+  return <footer className={cn("mt-2 flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-hairline px-4 py-4 sm:px-6 print:hidden", className)}>{children}</footer>;
 }
