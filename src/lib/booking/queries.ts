@@ -1,14 +1,11 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import {
-  getStorefrontServices,
-  getStorefrontStaff,
-  getStorefrontTenant,
-} from "@/lib/storefront";
+import { getStorefrontStaff, getStorefrontTenant } from "@/lib/storefront";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import {
+  parseBookingPackageQueryParam,
   parseBookingServiceQueryParam,
   tenantBookingSettingsRowSchema,
   type TenantBookingSettingsRecord,
@@ -25,6 +22,8 @@ import {
   type WeeklyOpeningHoursFallback,
 } from "./availability";
 import type {
+  BookablePackageBundledServiceDto,
+  BookablePackageDto,
   BookableStaffDto,
   BookingAddonDto,
   BookingBootstrapDto,
@@ -32,12 +31,11 @@ import type {
   BookingServiceDto,
 } from "./dtos";
 import {
+  mapBookablePackageDto,
   mapBookingAddonDto,
   mapBookingBootstrapDto,
   mapBookingRulesDto,
-  mapStorefrontServiceToBookingDto,
   mapStorefrontStaffToBookingDto,
-  type RawServiceExtraRow,
 } from "./mappers";
 
 type BookingDbClient = SupabaseClient<Database>;
@@ -48,6 +46,12 @@ const ACTIVE_APPOINTMENT_STATUSES: readonly Database["public"]["Enums"]["appoint
 // Pad interval queries by 4 hours (max booking buffer) so appointments right
 // before/after a day boundary still block overlapping buffered slots.
 const WINDOW_BUFFER_PADDING_MS = 4 * 60 * 60_000;
+
+export interface ActiveBookingCatalog {
+  services: BookingServiceDto[];
+  packages: BookablePackageDto[];
+  addons: BookingAddonDto[];
+}
 
 async function getReadableClient(): Promise<{
   db: BookingDbClient;
@@ -71,6 +75,147 @@ export function parseTenantSettings(raw: unknown): TenantBookingSettingsRecord {
   const parsed = tenantBookingSettingsRowSchema.safeParse(raw ?? {});
   if (parsed.success) return parsed.data;
   return tenantBookingSettingsRowSchema.parse({});
+}
+
+/**
+ * Shared loader for active tenant services, packages (with active bundled services),
+ * and add-ons (with `service_addon_links`) in a single batched `Promise.all`.
+ */
+export async function loadActiveBookingCatalog(
+  db: BookingDbClient,
+  tenantId: string,
+  options: { hasPrivilegedAccess?: boolean } = {}
+): Promise<ActiveBookingCatalog> {
+  const hasPrivilegedAccess = options.hasPrivilegedAccess ?? true;
+
+  const [servicesRes, packagesRes, addonsRes] = await Promise.all([
+    db
+      .from("services")
+      .select(
+        "id, name, description, duration_minutes, buffer_minutes, price_cents, service_categories(name), staff_service_skills(staff_id)"
+      )
+      .eq("tenant_id", tenantId)
+      .eq("active", true)
+      .eq("is_archived", false)
+      .order("created_at", { ascending: true }),
+    db
+      .from("packages")
+      .select(
+        "id, name, slug, description, price_cents, duration_minutes, package_items(service_id, quantity)"
+      )
+      .eq("tenant_id", tenantId)
+      .eq("active", true)
+      .eq("is_archived", false)
+      .order("created_at", { ascending: true }),
+    db
+      .from("service_addons")
+      .select(
+        "id, name, description, duration_minutes, price_cents, service_addon_links(service_id)"
+      )
+      .eq("tenant_id", tenantId)
+      .eq("active", true)
+      .eq("is_archived", false)
+      .order("created_at", { ascending: true }),
+  ]);
+
+  let serviceRows = servicesRes.data ?? [];
+  if (servicesRes.error) {
+    if (!hasPrivilegedAccess && isPermissionDeniedError(servicesRes.error)) {
+      const fallbackRes = await db
+        .from("services")
+        .select(
+          "id, name, description, duration_minutes, buffer_minutes, price_cents, service_categories(name)"
+        )
+        .eq("tenant_id", tenantId)
+        .eq("active", true)
+        .eq("is_archived", false)
+        .order("created_at", { ascending: true });
+      if (fallbackRes.error) {
+        throw new Error(`Failed to read services: ${fallbackRes.error.message}`);
+      }
+      serviceRows = (fallbackRes.data ?? []).map((row) => ({
+        ...row,
+        staff_service_skills: [],
+      }));
+    } else {
+      throw new Error(`Failed to read services: ${servicesRes.error.message}`);
+    }
+  }
+
+  if (packagesRes.error) {
+    throw new Error(`Failed to read packages: ${packagesRes.error.message}`);
+  }
+  if (addonsRes.error) {
+    throw new Error(`Failed to read service add-ons: ${addonsRes.error.message}`);
+  }
+
+  const services: BookingServiceDto[] = serviceRows.map((row) => {
+    const category = Array.isArray(row.service_categories)
+      ? row.service_categories[0]
+      : row.service_categories;
+    return {
+      id: row.id,
+      name: row.name,
+      category: category?.name ?? "Service",
+      description: row.description,
+      durationMinutes: row.duration_minutes,
+      bufferMinutes: row.buffer_minutes ?? 0,
+      priceCents: row.price_cents,
+      eligibleStaffIds: (row.staff_service_skills ?? []).map(
+        (skill) => skill.staff_id
+      ),
+    };
+  });
+
+  const activeServiceById = new Map(
+    services.map((service) => [service.id, service])
+  );
+
+  const packages: BookablePackageDto[] = [];
+  for (const pkg of packagesRes.data ?? []) {
+    const bundledServices: BookablePackageBundledServiceDto[] = [];
+    for (const item of pkg.package_items ?? []) {
+      const activeSvc = activeServiceById.get(item.service_id);
+      if (!activeSvc) continue;
+      bundledServices.push({
+        id: activeSvc.id,
+        name: activeSvc.name,
+        durationMinutes: activeSvc.durationMinutes,
+        bufferMinutes: activeSvc.bufferMinutes,
+        priceCents: activeSvc.priceCents,
+        quantity: item.quantity ?? 1,
+        eligibleStaffIds: activeSvc.eligibleStaffIds,
+      });
+    }
+    if (bundledServices.length === 0) continue;
+
+    packages.push(
+      mapBookablePackageDto({
+        id: pkg.id,
+        name: pkg.name,
+        slug: pkg.slug,
+        description: pkg.description,
+        priceCents: pkg.price_cents,
+        durationMinutes: pkg.duration_minutes,
+        bundledServices,
+      })
+    );
+  }
+
+  const addons: BookingAddonDto[] = (addonsRes.data ?? []).map((row) =>
+    mapBookingAddonDto({
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      durationMinutes: row.duration_minutes,
+      priceCents: row.price_cents,
+      linkedServiceIds: (row.service_addon_links ?? []).map(
+        (link) => link.service_id
+      ),
+    })
+  );
+
+  return { services, packages, addons };
 }
 
 /**
@@ -174,12 +319,13 @@ async function resolveActiveTenantMeta(
 }
 
 /**
- * Loads initial booking portal DTOs for `/[slug]/book`, reusing the existing
- * storefront tenant/service/staff queries and safely validating `?service=`.
+ * Loads initial booking portal DTOs for `/[slug]/book`, reusing the shared
+ * catalog loader and safely validating `?service=` / `?package=`.
  */
 export async function getBookingBootstrapData(
   slug: string,
-  rawServiceParam?: string | string[]
+  rawServiceParam?: string | string[],
+  rawPackageParam?: string | string[]
 ): Promise<BookingBootstrapDto | null> {
   const tenant = await getStorefrontTenant(slug);
   if (!tenant || tenant.status !== "active") {
@@ -187,18 +333,17 @@ export async function getBookingBootstrapData(
   }
 
   const candidateServiceId = parseBookingServiceQueryParam(rawServiceParam);
+  const candidatePackageId = parseBookingPackageQueryParam(rawPackageParam);
   const { db, hasPrivilegedAccess } = await getReadableClient();
 
   const [
-    storefrontServices,
+    catalog,
     storefrontStaff,
     tenantTzRes,
     settingsRes,
-    serviceMetaRes,
-    addonsRes,
     businessHoursRes,
   ] = await Promise.all([
-    getStorefrontServices(tenant.id),
+    loadActiveBookingCatalog(db, tenant.id, { hasPrivilegedAccess }),
     getStorefrontStaff(tenant.id),
     db
       .from("tenants")
@@ -211,21 +356,6 @@ export async function getBookingBootstrapData(
       .eq("tenant_id", tenant.id)
       .maybeSingle(),
     db
-      .from("services")
-      .select("id, buffer_minutes, staff_service_skills(staff_id)")
-      .eq("tenant_id", tenant.id)
-      .eq("active", true)
-      .eq("is_archived", false),
-    db
-      .from("service_addons")
-      .select(
-        "id, name, description, duration_minutes, price_cents, service_addon_links(service_id)"
-      )
-      .eq("tenant_id", tenant.id)
-      .eq("active", true)
-      .eq("is_archived", false)
-      .order("created_at", { ascending: true }),
-    db
       .from("business_hours")
       .select("day_of_week, opens_at, closes_at, is_closed")
       .eq("tenant_id", tenant.id),
@@ -237,32 +367,6 @@ export async function getBookingBootstrapData(
   if (settingsRes.error) {
     throw new Error(`Failed to read tenant settings: ${settingsRes.error.message}`);
   }
-  if (addonsRes.error) {
-    throw new Error(`Failed to read service add-ons: ${addonsRes.error.message}`);
-  }
-
-  // When running without service-role credentials in local dev, anon cannot query
-  // `staff_service_skills` or `business_hours`; degrade gracefully on SSR bootstrap.
-  let serviceMetaRows = serviceMetaRes.data ?? [];
-  if (serviceMetaRes.error) {
-    if (!hasPrivilegedAccess && isPermissionDeniedError(serviceMetaRes.error)) {
-      const fallbackRes = await db
-        .from("services")
-        .select("id, buffer_minutes")
-        .eq("tenant_id", tenant.id)
-        .eq("active", true)
-        .eq("is_archived", false);
-      if (fallbackRes.error) {
-        throw new Error(`Failed to read services: ${fallbackRes.error.message}`);
-      }
-      serviceMetaRows = (fallbackRes.data ?? []).map((row) => ({
-        ...row,
-        staff_service_skills: [],
-      }));
-    } else {
-      throw new Error(`Failed to read service metadata: ${serviceMetaRes.error.message}`);
-    }
-  }
 
   let businessHoursRows = businessHoursRes.data ?? [];
   if (businessHoursRes.error) {
@@ -272,34 +376,6 @@ export async function getBookingBootstrapData(
       throw new Error(`Failed to read business hours: ${businessHoursRes.error.message}`);
     }
   }
-
-  const extrasByServiceId = new Map<string, RawServiceExtraRow>();
-  for (const row of serviceMetaRows) {
-    extrasByServiceId.set(row.id, {
-      id: row.id,
-      bufferMinutes: row.buffer_minutes ?? 0,
-      eligibleStaffIds: (row.staff_service_skills ?? []).map(
-        (skill) => skill.staff_id
-      ),
-    });
-  }
-
-  const services: BookingServiceDto[] = storefrontServices.map((service) =>
-    mapStorefrontServiceToBookingDto(service, extrasByServiceId)
-  );
-
-  const addons: BookingAddonDto[] = (addonsRes.data ?? []).map((row) =>
-    mapBookingAddonDto({
-      id: row.id,
-      name: row.name,
-      description: row.description,
-      durationMinutes: row.duration_minutes,
-      priceCents: row.price_cents,
-      linkedServiceIds: (row.service_addon_links ?? []).map(
-        (link) => link.service_id
-      ),
-    })
-  );
 
   const staff: BookableStaffDto[] = storefrontStaff.map(
     mapStorefrontStaffToBookingDto
@@ -324,8 +400,10 @@ export async function getBookingBootstrapData(
     slug: tenant.slug,
     tenantName: tenant.displayName?.trim() || tenant.name,
     candidateServiceId,
-    services,
-    addons,
+    candidatePackageId,
+    services: catalog.services,
+    packages: catalog.packages,
+    addons: catalog.addons,
     staff,
     rules,
     businessHours,
@@ -374,8 +452,7 @@ async function loadAvailabilityContextForMeta(
   ).toISOString();
 
   const [
-    servicesRes,
-    addonsRes,
+    catalog,
     staffRes,
     businessHoursRes,
     closuresRes,
@@ -383,24 +460,9 @@ async function loadAvailabilityContextForMeta(
     leavesRes,
     appointmentsRes,
   ] = await Promise.all([
-    db
-      .from("services")
-      .select(
-        "id, name, description, duration_minutes, buffer_minutes, price_cents, service_categories(name), staff_service_skills(staff_id)"
-      )
-      .eq("tenant_id", tenantId)
-      .eq("active", true)
-      .eq("is_archived", false)
-      .order("created_at", { ascending: true }),
-    db
-      .from("service_addons")
-      .select(
-        "id, name, description, duration_minutes, price_cents, service_addon_links(service_id)"
-      )
-      .eq("tenant_id", tenantId)
-      .eq("active", true)
-      .eq("is_archived", false)
-      .order("created_at", { ascending: true }),
+    loadActiveBookingCatalog(db, tenantId, {
+      hasPrivilegedAccess: meta.hasPrivilegedAccess,
+    }),
     db
       .from("staff_members")
       .select("id, full_name, title, bio, image_url")
@@ -441,8 +503,6 @@ async function loadAvailabilityContextForMeta(
   ]);
 
   const firstError = [
-    servicesRes.error,
-    addonsRes.error,
     staffRes.error,
     businessHoursRes.error,
     closuresRes.error,
@@ -454,35 +514,6 @@ async function loadAvailabilityContextForMeta(
   if (firstError) {
     throw new Error(`Failed to load booking availability: ${firstError.message}`);
   }
-
-  const services: BookingServiceDto[] = (servicesRes.data ?? []).map((row) => {
-    const category = Array.isArray(row.service_categories)
-      ? row.service_categories[0]
-      : row.service_categories;
-    return {
-      id: row.id,
-      name: row.name,
-      category: category?.name ?? "Service",
-      description: row.description,
-      durationMinutes: row.duration_minutes,
-      bufferMinutes: row.buffer_minutes ?? 0,
-      priceCents: row.price_cents,
-      eligibleStaffIds: (row.staff_service_skills ?? []).map(
-        (skill) => skill.staff_id
-      ),
-    };
-  });
-
-  const addons: BookingAddonDto[] = (addonsRes.data ?? []).map((row) => ({
-    id: row.id,
-    name: row.name,
-    description: row.description,
-    durationMinutes: row.duration_minutes,
-    priceCents: row.price_cents,
-    linkedServiceIds: (row.service_addon_links ?? []).map(
-      (link) => link.service_id
-    ),
-  }));
 
   const staff: BookableStaffDto[] = (staffRes.data ?? []).map((row) => ({
     id: row.id,
@@ -537,8 +568,9 @@ async function loadAvailabilityContextForMeta(
   return {
     timezone,
     rules,
-    services,
-    addons,
+    services: catalog.services,
+    packages: catalog.packages,
+    addons: catalog.addons,
     staff,
     businessHours,
     weeklyOpeningHoursFallback,
