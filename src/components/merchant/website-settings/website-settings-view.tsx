@@ -166,7 +166,6 @@ export function WebsiteSettingsView({
 }: WebsiteSettingsViewProps) {
   const router = useRouter();
   const branding = useTenantBranding();
-  const setDraftColors = branding?.setDraftColors;
 
   // Load Google Fonts for all 5 typography pairings once for live preview
   React.useEffect(() => {
@@ -196,17 +195,11 @@ export function WebsiteSettingsView({
     ...(tenantSlug ? { subdomain: tenantSlug } : {}),
     ...initialData,
     ...(initialDraft ?? {}),
-    ...(canEdit ? branding?.draftColors : null),
   }));
 
   const origin = useStorefrontOrigin();
   const websiteUrl = storefrontUrl(origin, form.subdomain);
   const liveWebsiteUrl = storefrontUrl(origin, tenantSlug ?? savedSettings.subdomain);
-  const { mainColor, secondaryColor, accentColor } = form;
-  const changedColors = mainColor !== savedSettings.mainColor || secondaryColor !== savedSettings.secondaryColor || accentColor !== savedSettings.accentColor;
-  React.useLayoutEffect(() => {
-    if (canEdit) setDraftColors?.(changedColors ? { mainColor, secondaryColor, accentColor } : null);
-  }, [accentColor, canEdit, changedColors, mainColor, secondaryColor, setDraftColors]);
   const [hasSavedDraft, setHasSavedDraft] = React.useState<boolean>(
     Boolean(initialDraft),
   );
@@ -468,8 +461,8 @@ export function WebsiteSettingsView({
     [form, localLogoPreviewUrl],
   );
   const brandBadgeStyle = React.useMemo(
-    () => getBrandBadgeStyle(form.mainColor, form.accentColor, form.typography),
-    [form.accentColor, form.mainColor, form.typography],
+    () => getBrandBadgeStyle(savedSettings.mainColor, savedSettings.accentColor, form.typography),
+    [savedSettings.accentColor, savedSettings.mainColor, form.typography],
   );
   const displayInitials =
     form.logoInitials.trim() || deriveBrandInitials(form.businessName);
@@ -1838,8 +1831,8 @@ export function WebsiteSettingsView({
         onClose={() => setIsInitialsModalOpen(false)}
         currentInitials={form.logoInitials}
         businessName={form.businessName}
-        mainColor={form.mainColor}
-        accentColor={form.accentColor}
+        mainColor={savedSettings.mainColor}
+        accentColor={savedSettings.accentColor}
         typography={form.typography}
         hasUploadedLogo={Boolean(activeLogoUrl)}
         onSave={(initials) => handleChange("logoInitials", initials)}
