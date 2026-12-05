@@ -644,6 +644,20 @@ function fitsWithinIntervals(
   );
 }
 
+function fitsWithinAlignedSlotInterval(
+  slotStartMs: number,
+  slotEndMs: number,
+  workingIntervals: readonly TimeInterval[],
+  intervalMs: number
+): boolean {
+  return workingIntervals.some(
+    (block) =>
+      slotStartMs >= block.startMs &&
+      slotEndMs <= block.endMs &&
+      (slotStartMs - block.startMs) % intervalMs === 0
+  );
+}
+
 /**
  * Computes available time slots for a date range (up to 31 days) in a pure,
  * deterministic way for both server actions and unit tests.
@@ -881,6 +895,7 @@ export function evaluateAppointmentConflict(
     context.rules.defaultBufferMinutes
   );
   const bufferMs = bufferMinutes * MINUTE_MS;
+  const intervalMs = Math.max(1, context.rules.slotIntervalMinutes) * MINUTE_MS;
   const durationMs = selection.totalDurationMinutes * MINUTE_MS;
   const endMs = startMs + durationMs;
   const startsAtIso = new Date(startMs).toISOString();
@@ -982,6 +997,7 @@ export function evaluateAppointmentConflict(
     endDateKey === slotDateKey ? [slotDateKey] : [slotDateKey, endDateKey];
 
   let anyScheduledStaff = false;
+  let anyUnalignedSlot = false;
 
   for (const member of candidateStaff) {
     const memberWorkingIntervals = mergeIntervals(
@@ -1010,19 +1026,47 @@ export function evaluateAppointmentConflict(
 
     anyScheduledStaff = true;
     const memberBusy = getBusyIntervalsForStaff(member.id, context.busyIntervals);
-    if (!hasBusyConflict(startMs, endMs, bufferMs, memberBusy)) {
-      return buildConflictResult(
-        false,
-        null,
-        null,
-        member.id,
-        startsAtIso,
-        endsAtIso,
-        selection.totalDurationMinutes,
-        bufferMinutes,
-        selection.totalPriceCents
-      );
+    if (hasBusyConflict(startMs, endMs, bufferMs, memberBusy)) {
+      continue;
     }
+
+    if (
+      !fitsWithinAlignedSlotInterval(
+        startMs,
+        endMs,
+        memberWorkingIntervals,
+        intervalMs
+      )
+    ) {
+      anyUnalignedSlot = true;
+      continue;
+    }
+
+    return buildConflictResult(
+      false,
+      null,
+      null,
+      member.id,
+      startsAtIso,
+      endsAtIso,
+      selection.totalDurationMinutes,
+      bufferMinutes,
+      selection.totalPriceCents
+    );
+  }
+
+  if (anyUnalignedSlot) {
+    return buildConflictResult(
+      true,
+      "INVALID_TIME",
+      `Choose a start time aligned to the business ${context.rules.slotIntervalMinutes}-minute booking intervals.`,
+      null,
+      startsAtIso,
+      endsAtIso,
+      selection.totalDurationMinutes,
+      bufferMinutes,
+      selection.totalPriceCents
+    );
   }
 
   if (anyScheduledStaff) {
