@@ -7,7 +7,6 @@ import {
   ServicesList,
 } from "@/components/storefront";
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
-import { ALL_SERVICES } from "@/components/storefront/storefront-data";
 import {
   getStorefrontServicesData,
   toStorefrontServiceCard,
@@ -44,19 +43,12 @@ export default async function ServicesPage({ params }: ServicesPageProps) {
     notFound();
   }
 
-  const { tenant, services: dbServices } = data;
+  const { tenant, categories, services: dbServices } = data;
 
   const businessName = tenant.displayName?.trim() || tenant.name;
   const nav = getStorefrontNav(slug);
 
-  // Map DB services to card format, fall back to demo data if none exist
-  const services =
-    dbServices.length > 0
-      ? dbServices.map((s) => toStorefrontServiceCard(s, slug))
-      : ALL_SERVICES.map((service) => ({
-          ...service,
-          href: `/${slug}/book?service=${encodeURIComponent(service.name)}`,
-        }));
+  const services = dbServices.map((service) => toStorefrontServiceCard(service, slug));
 
   return (
     <>
@@ -72,6 +64,7 @@ export default async function ServicesPage({ params }: ServicesPageProps) {
       <main className="flex flex-1 bg-powder">
         <ServicesList
           services={services}
+          categories={categories}
           contactHref={`/${slug}/contact`}
         />
       </main>

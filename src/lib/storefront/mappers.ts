@@ -12,12 +12,12 @@ export function toStorefrontServiceCard(
   const formattedPrice = `₱${Math.round(service.priceCents / 100).toLocaleString("en-PH")}`;
   return {
     name: service.name,
-    category: service.categoryName || "Style & Care",
+    category: service.categoryName ?? "Service",
     categoryColor: "text-burnt",
     duration: `${service.durationMinutes} min`,
     price: formattedPrice,
-    imageSrc: "/images/storefront/Salon Service photograph.png",
-    imageAlt: `${service.name} service`,
+    categoryId: service.categoryId,
+    imageSrc: service.imageUrl,
     href: `/${slug}/book?service=${encodeURIComponent(service.id)}`,
   };
 }

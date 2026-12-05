@@ -25,7 +25,7 @@ export function FeaturedServices({
 
         <div className="mt-7 grid gap-6 sm:grid-cols-2 lg:mt-10 lg:grid-cols-3 lg:gap-8">
           {services.slice(0, 3).map((service) => (
-            <ServiceCard key={service.name} {...service} />
+            <ServiceCard key={service.href} {...service} />
           ))}
         </div>
 

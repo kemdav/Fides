@@ -8,6 +8,7 @@ import { AppointmentCheckInCode } from "@/components/merchant/appointments/appoi
 import { StatusPill } from "@/components/admin/primitives";
 import { StaffConfirmationDialog, StaffSuccessDialog, type StaffSuccessDetails } from "@/components/merchant/staff/staff-confirmation-dialog";
 import { DatePicker, SelectField, type SelectOption } from "@/components/ui";
+import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import type { BookingRulesDto } from "@/lib/booking/dtos";
 import {
   evaluateCustomerSelfServiceWindow,
@@ -216,7 +217,10 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClos
               )}
               {mode === "cancel" && (
                 <div className="space-y-2">
-                  <p className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">Cancel this appointment for {details.customerName}?</p>
+                  <p className="flex items-center gap-2 rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">
+                    <WarningDialogIcon className="size-5" />
+                    <span>Cancel this appointment for {details.customerName}?</span>
+                  </p>
                   {selfServiceCancelWindow && !selfServiceCancelWindow.allowed && (
                     <p className="rounded-lg bg-warn-bg px-3 py-2 text-xs text-warn-fg">
                       Within the customer {selfServiceCancelWindow.cutoffHours}h cancellation cutoff — operator override applies.

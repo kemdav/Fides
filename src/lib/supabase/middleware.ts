@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { publicEnv } from "@/lib/env";
+import { resolveSuspendedRouteAction, suspendedWorkspacePath } from "@/lib/merchant/tenant-status";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { RESERVED_SUBDOMAINS, TENANT_HEADER } from "@/lib/tenant/constants";
 import { resolveTenantFromHostname } from "@/lib/tenant/get-tenant";
 import { isWorkspaceSlug, tenantLoginPath, workspaceSlugFromDashboardPath } from "@/lib/tenant/login-path";
@@ -31,6 +33,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const requestHeaders = new Headers(request.headers);
   if (tenantSlug) requestHeaders.set(TENANT_HEADER, tenantSlug);
   else requestHeaders.delete(TENANT_HEADER);
+  requestHeaders.set("x-pathname", pathname);
 
   let response = NextResponse.next({ request: { headers: requestHeaders } });
 
@@ -38,6 +41,25 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
 
   const pathSlug = workspaceSlugFromDashboardPath(pathname);
   const dashboardTenant = pathSlug && !RESERVED_SUBDOMAINS.has(pathSlug) ? pathSlug : undefined;
+
+  let isDashboardTenantSuspended = false;
+  if (dashboardTenant) {
+    const admin = getAdminClient();
+    if (admin) {
+      const { data: tenant } = await admin
+        .from("tenants")
+        .select("status")
+        .eq("slug", dashboardTenant)
+        .maybeSingle();
+      if (tenant?.status === "suspended") {
+        isDashboardTenantSuspended = true;
+        if (resolveSuspendedRouteAction(dashboardTenant, pathname) === "redirect") {
+          return redirectWithCookies(new URL(suspendedWorkspacePath(dashboardTenant), request.url), response, request);
+        }
+      }
+    }
+  }
+
   const isProtected = Boolean(dashboardTenant || isDefaultDashboard);
   if (!isProtected && !request.cookies.getAll().some((cookie) => cookie.name.startsWith("sb-"))) return response;
 
@@ -61,6 +83,9 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   } = await supabase.auth.getUser();
 
   if ((!user || error) && isProtected) {
+    if (isDashboardTenantSuspended && dashboardTenant) {
+      return redirectWithCookies(new URL(suspendedWorkspacePath(dashboardTenant), request.url), response, request, true);
+    }
     const loginUrl = new URL(dashboardTenant ? tenantLoginPath(dashboardTenant) : "/login", request.url);
     const returnTo = pathname + request.nextUrl.search;
     loginUrl.searchParams.set("redirect", returnTo);

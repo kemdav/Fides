@@ -12,9 +12,17 @@ export function createWorkspaceLoginClient(): WorkspaceLoginClient {
   });
 }
 
-export async function findActiveWorkspace(db: WorkspaceLoginClient, slug: string): Promise<string | null> {
-  const { data } = await db.from("tenants").select("id").eq("slug", slug).eq("status", "active").maybeSingle();
-  return data?.id ?? null;
+export async function findWorkspaceForLogin(
+  db: WorkspaceLoginClient,
+  slug: string,
+): Promise<{ id: string; status: string } | null> {
+  const { data } = await db
+    .from("tenants")
+    .select("id, status")
+    .eq("slug", slug)
+    .in("status", ["active", "suspended"])
+    .maybeSingle();
+  return data ? { id: data.id, status: data.status } : null;
 }
 
 export async function readStaffLoginStatus(

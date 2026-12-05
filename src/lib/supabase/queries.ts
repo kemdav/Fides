@@ -114,6 +114,7 @@ export type ServiceItem = {
   duration_minutes: number;
   price_cents: number;
   category_name?: string | null;
+  image_url: string | null;
 };
 
 export async function getServicesByTenantId(tenantId: string): Promise<ServiceItem[]> {
@@ -130,6 +131,7 @@ export async function getServicesByTenantId(tenantId: string): Promise<ServiceIt
       description,
       duration_minutes,
       price_cents,
+      image_url,
       active,
       service_categories (
         name
@@ -154,6 +156,7 @@ export async function getServicesByTenantId(tenantId: string): Promise<ServiceIt
       description: item.description,
       duration_minutes: item.duration_minutes,
       price_cents: item.price_cents,
+      image_url: item.image_url,
       category_name: category?.name ?? null,
     };
   });
@@ -170,8 +173,7 @@ export function toServiceCardData(
     categoryColor: "text-burnt",
     duration: `${service.duration_minutes} min`,
     price: formattedPrice,
-    imageSrc: "/images/storefront/Salon Service photograph.png",
-    imageAlt: `${service.name} service`,
+    imageSrc: service.image_url,
     href: `/${slug}/book?service=${encodeURIComponent(service.id)}`,
   };
 }

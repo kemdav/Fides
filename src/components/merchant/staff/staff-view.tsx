@@ -24,6 +24,7 @@ import {
   deleteStaffMemberAction,
 } from "@/app/actions/staff";
 import { Modal } from "@/components/ui/modal";
+import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import { FilterButton } from "@/components/ui/filter-button";
 import { MetricGrid } from "@/components/ui/metric-grid";
 import { StackTable } from "@/components/ui/stack-table";
@@ -691,6 +692,7 @@ export function StaffView({
       <Modal open={deleteTarget !== null} onClose={() => setDeleteTarget(null)} title="Remove staff?">
         {deleteTarget ? (
           <>
+            <WarningDialogIcon className="mx-auto mb-4 size-12" />
             <p className="text-sm leading-relaxed text-muted">
               Are you sure you want to remove <span className="font-semibold text-ink">{deleteTarget.fullName}</span>
               {deleteTarget.title ? ` (${deleteTarget.title})` : ""}? This action cannot be undone.

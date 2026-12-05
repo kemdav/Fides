@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Icon } from "@/components/admin/icon";
+import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import { Modal } from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
 import { buttonClasses } from "@/components/ui/button";
@@ -149,9 +150,7 @@ export function CancelFinalConfirmModal({
       maxWidthClass="max-w-[460px]"
     >
       <div className="flex flex-col items-center py-3 text-center">
-        <div className="flex size-12 items-center justify-center rounded-full border-[3px] border-danger text-danger">
-          <Icon name="alert" weight="bold" className="size-6" />
-        </div>
+        <WarningDialogIcon className="size-12" />
         <h3 className="mt-4 text-[22px] font-semibold leading-[28px] text-ink">
           Cancel subscription?
         </h3>

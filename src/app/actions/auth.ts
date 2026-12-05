@@ -36,19 +36,19 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
 
   // Only business owners may enter through this surface (not staff, receptionists or admins).
   const admin = createAdminClient();
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("role, tenant_id")
-    .eq("id", data.user.id)
-    .maybeSingle();
-  if (profile && profile.role !== "owner") {
+  const [{ data: profile }, { data: ownerMembership }] = await Promise.all([
+    admin.from("profiles").select("role, tenant_id").eq("id", data.user.id).maybeSingle(),
+    admin.from("tenant_memberships").select("tenant_id").eq("profile_id", data.user.id).eq("role", "owner").limit(1).maybeSingle(),
+  ]);
+  const isOwner = Boolean(ownerMembership) || profile?.role === "owner";
+  if ((profile || ownerMembership) && !isOwner) {
     await supabase.auth.signOut();
     return { error: AUTH_ERROR_MESSAGES.NOT_OWNER, email };
   }
 
   const access = await getAccountAccess(data.user.id);
   // a suspended owner may sign in, but only to reach billing
-  const suspended = !access.ok && access.reason === "suspended";
+  let suspended = !access.ok && access.reason === "suspended";
   if (!access.ok && access.reason !== "suspended") {
     await supabase.auth.signOut();
     const message = {
@@ -64,13 +64,15 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
   let target = requestedRedirect;
 
   let tenantSlug: string | null = null;
-  if (profile?.tenant_id) {
-    const { data: tenant } = await createAdminClient()
+  const resolvedTenantId = ownerMembership?.tenant_id ?? profile?.tenant_id ?? (access.ok ? access.tenantId : null);
+  if (resolvedTenantId) {
+    const { data: tenant } = await admin
       .from("tenants")
-      .select("slug")
-      .eq("id", profile.tenant_id)
+      .select("slug, status")
+      .eq("id", resolvedTenantId)
       .maybeSingle();
     tenantSlug = tenant?.slug ?? null;
+    if (tenant?.status === "suspended") suspended = true;
   }
 
   if (!tenantSlug && !onboardingRedirect && !requestedRedirect.match(/^\/[a-z0-9-]+\/dashboard(?:\/appointments)?$/)) {

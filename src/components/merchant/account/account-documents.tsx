@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type JSX } from "react";
 import Image from "next/image";
 import { Icon } from "@/components/admin/icon";
+import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import { StatusPill, Surface, type PillTone } from "@/components/admin/primitives";
 import { RowActionMenu } from "@/components/admin/row-action-menu";
 import { Button, buttonClasses, type ButtonVariant } from "@/components/ui/button";
@@ -147,6 +148,7 @@ export function AccountDocuments({ onNotify }: { onNotify: (message: string) => 
             <Button variant="danger" onClick={() => remove(dialog.document)}>Delete</Button>
           </>
         }>
+          <WarningDialogIcon className="mx-auto mb-4 size-12" />
           <p className="wrap-anywhere text-sm text-muted">Remove <strong>{dialog.document.file.name}</strong> from your documents?</p>
         </AccountPreviewDialog>
       )}
