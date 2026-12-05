@@ -58,7 +58,7 @@ export function BusinessVerificationView({
       <div className="flex min-w-0 flex-1 flex-col lg:overflow-y-auto">
         <main className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 lg:p-8">
           <PageHeading
-            title="Business verification"
+            title="Business Verification"
             description="Upload your compliance documents after onboarding. Each capability unlocks once every document in its group is approved."
           />
           {!canManage ? (

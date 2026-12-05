@@ -20,7 +20,7 @@ export function SetupProgress({ step, completedSteps, onStep, disabled }: {
   return (
     <div className="space-y-3">
       <div className="flex min-h-7 items-center justify-between gap-2 text-xs">
-        <p className="hidden font-semibold text-ink lg:block">Setup progress</p>
+        <p className="hidden font-semibold text-ink lg:block">Setup Progress</p>
         <button
           type="button"
           aria-expanded={expanded}

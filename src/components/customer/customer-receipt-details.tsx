@@ -15,7 +15,7 @@ export function CustomerReceiptDetails({ visit }: { visit: PreviewVisit }): JSX.
   return (
     <div className="printable-receipt space-y-4 text-sm">
       <div className="space-y-1">
-        <p className="hidden font-display text-2xl print:block">Payment receipt</p>
+        <p className="hidden font-display text-2xl print:block">Payment Receipt</p>
         <h3 className="wrap-anywhere text-base font-semibold">{businessName}</h3>
         {show_contact_details !== false && contactDetails.length > 0 && (
           <address className="flex flex-wrap gap-x-3 gap-y-1 wrap-anywhere text-muted not-italic">
@@ -46,7 +46,7 @@ export function CustomerReceiptDetails({ visit }: { visit: PreviewVisit }): JSX.
         </div>
       </dl>
       <section className="space-y-2 rounded-xl border border-hairline bg-mist p-4">
-        <h3 className="font-semibold">Service breakdown</h3>
+        <h3 className="font-semibold">Service Breakdown</h3>
         <dl className="space-y-2">
           <div className="flex justify-between gap-4">
             <dt>{visit.service.name} × 1</dt>

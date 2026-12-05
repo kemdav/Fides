@@ -453,14 +453,14 @@ export function AppointmentsView({
           <MetricGrid>
             <MetricCard
               featured
-              label="Today's appointments"
+              label="Today's Appointments"
               value={todayCount}
               caption="All bookings scheduled for today"
               icon="calendar"
               progress={66}
             />
             <MetricCard
-              label="Awaiting approval"
+              label="Awaiting Approval"
               value={awaitingCount}
               caption="Review requests before the start time"
               icon="verified"
@@ -468,14 +468,14 @@ export function AppointmentsView({
               progress={33}
             />
             <MetricCard
-              label="Checked-in customers"
+              label="Checked-In Customers"
               value={checkedInCount}
               caption="Ready for their appointment"
               icon="users"
               progress={40}
             />
             <MetricCard
-              label="Completed today"
+              label="Completed Today"
               value={completedTodayCount}
               caption="Services completed today"
               icon="clock"
@@ -1041,7 +1041,7 @@ export function AppointmentsView({
                             {/* Empty state */}
                             {dayItems.length === 0 && (
                               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none">
-                                <EmptyState compact title="Nothing booked" description="No appointments scheduled for this day." />
+                                <EmptyState compact title="Nothing Booked" description="No appointments scheduled for this day." />
                               </div>
                             )}
                           </div>
@@ -1194,8 +1194,8 @@ export function AppointmentsView({
                     compact
                     title={
                       searchQuery || filterStatus !== "All"
-                        ? "No appointments match your search"
-                        : "No appointments scheduled"
+                        ? "No Appointments Match Your Search"
+                        : "No Appointments Scheduled"
                     }
                     description="Try adjusting your filter or navigate to another week."
                   />
@@ -1213,8 +1213,8 @@ export function AppointmentsView({
                       compact
                       title={
                         searchQuery || filterStatus !== "All"
-                          ? "No appointments match your search"
-                          : "No appointments scheduled"
+                          ? "No Appointments Match Your Search"
+                          : "No Appointments Scheduled"
                       }
                       description="Try a different name, service, staff member, or status."
                     />
@@ -1308,8 +1308,8 @@ export function AppointmentsView({
                               compact
                               title={
                                 searchQuery || filterStatus !== "All"
-                                  ? "No appointments match your search"
-                                  : "No appointments scheduled"
+                                  ? "No Appointments Match Your Search"
+                                  : "No Appointments Scheduled"
                               }
                               description="Try a different name, service, staff member, or status."
                             />
@@ -1481,7 +1481,7 @@ export function AppointmentsView({
       {cancelTarget && (
         <Modal open onClose={() => setCancelTarget(null)} unstyled className="w-[calc(100%-1rem)] max-w-sm rounded-[10px] bg-white p-6 shadow-2xl border border-line overflow-visible text-ink">
             <h3 className="font-display text-[22px] leading-tight text-ink">
-              Cancel appointment?
+              Cancel Appointment?
             </h3>
             <p className="mt-2 text-sm text-muted leading-relaxed">
               Are you sure you want to cancel the appointment for{" "}

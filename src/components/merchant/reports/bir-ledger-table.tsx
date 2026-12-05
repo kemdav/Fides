@@ -80,7 +80,7 @@ export function BirLedgerTable({ rows, totals, label, tax, sort, onSort, onRecei
               </tr>
             );
           })}
-          {!rows.length && <tr><td colSpan={baseHeaders.length + taxHeaders.length + 1}><EmptyState compact title="No entries" description="Nothing matches the selected period and filters." /></td></tr>}
+          {!rows.length && <tr><td colSpan={baseHeaders.length + taxHeaders.length + 1}><EmptyState compact title="No Entries" description="Nothing matches the selected period and filters." /></td></tr>}
         </tbody>
         <tfoot className="bg-info-bg"><tr>
           <th scope="row" colSpan={baseHeaders.length}>Period total</th>

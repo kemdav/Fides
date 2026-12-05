@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { workspaceRole } from "@/lib/merchant/workspace-roles";
 
 export const metadata: Metadata = {
-  title: "My account",
+  title: "My Account",
   robots: { index: false, follow: false },
 };
 
@@ -44,7 +44,7 @@ export default async function MerchantAccountPage({
   if (!membership || !memberRole) notFound();
 
   const email = user.email || membership.profiles?.email || "";
-  const name = membership.profiles?.full_name?.trim() || email || "My account";
+  const name = membership.profiles?.full_name?.trim() || email || "My Account";
   const role =
     memberRole === "owner" ? "Business owner" : staffRoleLabels[memberRole];
   const verificationGroups = await loadVerificationPanel(supabase, tenant.id).catch(() => null);

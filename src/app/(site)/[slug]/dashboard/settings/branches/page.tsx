@@ -5,7 +5,7 @@ import { loadBranchWorkspace } from "@/features/branches/service";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Branches · Merchant workspace",
+  title: "Branches · Merchant Workspace",
   description: "Create and manage your business locations.",
 };
 

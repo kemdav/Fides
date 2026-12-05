@@ -368,7 +368,7 @@ export function BookingSettingsView({
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 lg:p-8">
           <PageHeading
-            title="Booking settings"
+            title="Booking Settings"
             description="Set the rules that shape your customer booking experience."
           />
 
@@ -421,7 +421,7 @@ export function BookingSettingsView({
               {/* Card 1: Workflow & Approvals */}
               <Surface className="rounded-xl border border-hairline bg-white p-5 sm:p-6">
                 <h2 className="text-base font-semibold text-ink">
-                  Workflow &amp; approvals
+                  Workflow &amp; Approvals
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-subtle">
                   Choose how new booking requests are confirmed.
@@ -471,7 +471,7 @@ export function BookingSettingsView({
               {/* Card 2: Staff & Capacity */}
               <Surface className="rounded-xl border border-hairline bg-white p-5 sm:p-6">
                 <h2 className="text-base font-semibold text-ink">
-                  Staff &amp; capacity
+                  Staff &amp; Capacity
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-subtle">
                   Choose how staff are assigned and reserve preparation time.
@@ -580,7 +580,7 @@ export function BookingSettingsView({
               {/* Card 3: Booking Windows & Cancellations */}
               <Surface className="rounded-xl border border-hairline bg-white p-5 sm:p-6">
                 <h2 className="text-base font-semibold text-ink">
-                  Booking windows &amp; cancellations
+                  Booking Windows &amp; Cancellations
                 </h2>
 
                 <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">

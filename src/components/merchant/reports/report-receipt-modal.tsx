@@ -28,7 +28,7 @@ export function ReportReceiptModal({ receipt, book, tax, onClose }: {
       <div className="flex max-h-[92dvh] flex-col">
         <div className="flex items-start justify-between gap-3 border-b border-hairline px-4 py-4 sm:px-6">
           <div>
-            <h2 id={titleId} className="font-display text-[26px] leading-[34px]">{book === "cash" ? "Payment receipt" : "Sales record"}</h2>
+            <h2 id={titleId} className="font-display text-[26px] leading-[34px]">{book === "cash" ? "Payment Receipt" : "Sales Record"}</h2>
             <p className="mt-1 text-sm text-muted">Receipt details · Asia/Manila</p>
           </div>
           <Button variant="ghost" className="size-10 shrink-0 p-0" aria-label="Close dialog" onClick={onClose}>

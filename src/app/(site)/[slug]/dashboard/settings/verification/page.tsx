@@ -5,7 +5,7 @@ import { loadVerificationWorkspace } from "@/features/business-verification/serv
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Business verification · Merchant workspace",
+  title: "Business Verification · Merchant Workspace",
   description: "Upload compliance documents and unlock regulated capabilities.",
 };
 

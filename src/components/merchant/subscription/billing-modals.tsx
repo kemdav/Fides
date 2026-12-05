@@ -104,7 +104,7 @@ export function BillingDetailsModal({
     <ModalShell
       open={open}
       onClose={requestClose}
-      title="Billing details"
+      title="Billing Details"
       subtitle="Invoice contact can differ from the owner's login account."
       maxWidthClass="max-w-[600px]"
       footer={
@@ -310,7 +310,7 @@ export function InvoiceDeliveryPreferencesModal({
     <ModalShell
       open={open}
       onClose={requestClose}
-      title="Invoice delivery preferences"
+      title="Invoice Delivery Preferences"
       maxWidthClass="max-w-[580px]"
       footer={
         <button
@@ -409,7 +409,7 @@ export function SubscriptionInvoiceModal({
     <ModalShell
       open={open}
       onClose={onClose}
-      title="Subscription invoice"
+      title="Subscription Invoice"
       subtitle={`${invoice.invoiceNumber} · ${statusLabel}`}
       maxWidthClass="max-w-[600px]"
       footer={
@@ -625,7 +625,7 @@ export function SubmitPaymentDetailsModal({
     <ModalShell
       open={open}
       onClose={onClose}
-      title="Submit payment details"
+      title="Submit Payment Details"
       subtitle="Your invoice stays unpaid until the transfer is verified."
       maxWidthClass="max-w-[600px]"
       footer={

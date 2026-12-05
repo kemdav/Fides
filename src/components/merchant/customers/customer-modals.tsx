@@ -320,7 +320,7 @@ export function AddCustomerModal({
               id="add-customer-modal-title"
               className="font-display text-2xl text-ink"
             >
-              Add customer
+              Add Customer
             </h2>
             <p className="mt-0.5 text-xs text-subtle">
               Create a walk-in record without requiring an account.
@@ -605,7 +605,7 @@ export function EditCustomerModal({
                 id="edit-customer-modal-title"
                 className="font-display text-2xl text-ink"
               >
-                Edit customer
+                Edit Customer
               </h2>
               <p className="mt-0.5 text-xs text-subtle">
                 Update contact details and account preferences.

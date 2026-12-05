@@ -42,7 +42,7 @@ const manageItems: NavigationItem[] = [
   { label: "Overview", icon: "grid", suffix: "" },
   { label: "Appointments", icon: "calendar", suffix: "/appointments" },
   {
-    label: "Walk-ins",
+    label: "Walk-Ins",
     icon: "user-plus",
     suffix: "/walk-ins",
     access: "operations",
@@ -61,7 +61,7 @@ const manageItems: NavigationItem[] = [
     access: "operations",
   },
   {
-    label: "Staff & permissions",
+    label: "Staff & Permissions",
     icon: "shield",
     suffix: "/staff",
     access: "management",
@@ -101,7 +101,7 @@ export function MerchantSidebar({
   const dashboardPath = `${basePath}/dashboard`;
   const accountPath = `${dashboardPath}/account`;
   const accountActive = pathname === accountPath;
-  const displayName = userName?.trim() || userEmail?.trim() || "My account";
+  const displayName = userName?.trim() || userEmail?.trim() || "My Account";
   const role = workspaceRoleFromLabel(userRole);
   const managesTeam = role === "owner" || role === "admin";
   const visibleItems = manageItems.filter(
@@ -150,7 +150,7 @@ export function MerchantSidebar({
     );
   };
 
-  const profileSubtitle = role === "owner" ? "Business owner" : role ? staffRoleLabels[role] : "My account";
+  const profileSubtitle = role === "owner" ? "Business owner" : role ? staffRoleLabels[role] : "My Account";
 
   return (
     <DashboardSidebar
@@ -196,12 +196,12 @@ export function MerchantSidebar({
                 className={dashboardNavListClasses}
               >
                 {renderItem({
-                  label: "Website settings",
+                  label: "Website Settings",
                   icon: "settings",
                   suffix: "/settings/website",
                 }, close)}
                 {renderItem({
-                  label: "Booking settings",
+                  label: "Booking Settings",
                   icon: "book-settings",
                   suffix: "/settings/booking",
                 }, close)}
@@ -216,7 +216,7 @@ export function MerchantSidebar({
                   suffix: "/settings/branches",
                 }, close) : null}
                 {renderItem({
-                  label: "Business verification",
+                  label: "Business Verification",
                   icon: "shield-check",
                   suffix: "/settings/verification",
                 }, close)}

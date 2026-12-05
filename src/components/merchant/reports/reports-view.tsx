@@ -123,7 +123,7 @@ export function ReportsView({
         setSummaryOnly(false);
       }
     }
-    setConfirmation("Report export prepared");
+    setConfirmation("Report Export Prepared");
   }
 
   return (

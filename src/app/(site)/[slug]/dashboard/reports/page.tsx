@@ -7,7 +7,7 @@ import { reportAccess } from "@/features/reports/access";
 import { loadReportSummary } from "@/features/reports/service";
 import { getTenantBySlug } from "@/lib/supabase/queries";
 
-export const metadata: Metadata = { title: "Merchant reports" };
+export const metadata: Metadata = { title: "Merchant Reports" };
 
 export default async function ReportsPage({
   params,

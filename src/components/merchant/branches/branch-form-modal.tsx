@@ -61,7 +61,7 @@ export function BranchFormModal({
         }}
       >
         <h2 id="branch-form-title" className="font-display text-2xl text-ink">
-          {branch ? "Edit branch" : "Add branch"}
+          {branch ? "Edit Branch" : "Add Branch"}
         </h2>
         {formError ? (
           <p role="alert" className="rounded-md bg-danger-bg px-3 py-2 text-sm font-medium text-danger-dark">

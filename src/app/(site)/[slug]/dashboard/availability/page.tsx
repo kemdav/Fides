@@ -7,7 +7,7 @@ import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/worksp
 import { getTenantBySlug } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Availability & resources" };
+export const metadata: Metadata = { title: "Availability & Resources" };
 
 export default async function AvailabilityPage({
   params,

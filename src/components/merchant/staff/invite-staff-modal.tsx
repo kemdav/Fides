@@ -66,7 +66,7 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
         <header className="flex shrink-0 items-start justify-between gap-3 px-4 py-4 sm:px-6">
           <div>
             <h2 id="invite-staff-title" className="font-display text-[26px] leading-[34px] text-ink">
-              Invite staff member
+              Invite Staff Member
             </h2>
             <p className="mt-1 text-sm text-muted">Invite a teammate to this workspace.</p>
           </div>
@@ -94,7 +94,7 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
             </span>
           </div>
 
-          <h3 className="text-base font-semibold">Profile and access</h3>
+          <h3 className="text-base font-semibold">Profile and Access</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label="Full name" name="fullName" autoComplete="name" placeholder="Juan Dela Cruz" required value={name} onChange={setName} />
             <TextField label="Email address" name="email" type="email" autoComplete="email" placeholder="juan.delacruz@gmail.com" required value={email} onChange={setEmail} />
@@ -128,7 +128,7 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
           {isReceptionist ? (
             <p className="rounded-lg bg-mist px-3 py-3 text-sm text-muted">Services and commission do not apply to receptionists.</p>
           ) : <>
-          <h3 className="border-t border-hairline pt-4 text-base font-semibold">Services and commission</h3>
+          <h3 className="border-t border-hairline pt-4 text-base font-semibold">Services and Commission</h3>
           <div className="space-y-1.5">
             {role === "staff" ? (
               <ServiceCheckboxDropdown services={services} value={selectedServices} onChange={setSelectedServices} disabled={sending} />

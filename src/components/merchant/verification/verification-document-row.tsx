@@ -124,7 +124,7 @@ export function VerificationDocumentRow({
 
       {dialog === "upload" && (
         <AccountPreviewDialog
-          title={`${uploadLabel} document`}
+          title={`${uploadLabel} Document`}
           context={document.title}
           onClose={() => { if (!uploading) closeUpload(); }}
           onSubmit={(event) => {
@@ -208,7 +208,7 @@ export function VerificationDocumentRow({
       )}
 
       {dialog === "preview" && (
-        <AccountPreviewDialog title="Document details" context={document.title} onClose={close}
+        <AccountPreviewDialog title="Document Details" context={document.title} onClose={close}
           actions={<Button variant="secondary" onClick={close}>Close</Button>}>
           <dl className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0">

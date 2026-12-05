@@ -25,7 +25,7 @@ export async function generateMetadata({
   return {
     title: tenant?.name?.trim()
       ? `${tenant.name.trim()} Staff & Permissions`
-      : "Staff & permissions",
+      : "Staff & Permissions",
     description:
       "Manage team access, service eligibility, invitations, and commission rules.",
   };

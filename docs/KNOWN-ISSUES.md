@@ -154,6 +154,8 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 
 ### Fixed recently (for context)
 
+Merchant and customer portal navigation, page and card headings, and dialog titles use Title Case.
+
 The tenant sign-in form tolerates attributes injected by browser extensions before hydration. Local booking requires the existing `20261129191450_plan_management.sql` migration for the booking-limit RPC.
 
 Customer registration and password recovery link to the branded workspace sign-in at `/[slug]/login`, which authenticates staff, tenant admins, owners, and linked customers. Storefront Book Now links open the same page with the customer signup link enabled. Customers land on the tenant booking page while a customer dashboard is pending. The platform admin portal and staff invitation acceptance keep their existing entry points.

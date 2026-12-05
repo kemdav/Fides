@@ -18,7 +18,7 @@ export async function generateMetadata({
   const tenant = await getTenantBySlug(slug);
 
   return {
-    title: tenant?.name?.trim() ? `${tenant.name.trim()} Payments` : "Merchant payments",
+    title: tenant?.name?.trim() ? `${tenant.name.trim()} Payments` : "Merchant Payments",
     description: "Record appointment settlements, track balances, and review payment history.",
   };
 }
