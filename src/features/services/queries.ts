@@ -9,6 +9,15 @@ type Db = SupabaseClient<Database>;
 const PHOTO_BUCKET = "service-photos";
 
 export function mutateCategory(db: Db, input: CategoryMutation) {
+  if (input.operation === "move") {
+    return db.rpc("move_service_category", {
+      p_tenant_id: input.tenantId,
+      p_id: input.id,
+      p_target_id: input.targetId,
+      p_before: input.before,
+    });
+  }
+
   return db.rpc("manage_service_category", {
     p_tenant_id: input.tenantId,
     p_operation: input.operation,

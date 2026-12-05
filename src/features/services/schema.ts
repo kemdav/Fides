@@ -8,6 +8,8 @@ export const categoryMutationSchema = z.discriminatedUnion("operation", [
   z.object({ operation: z.literal("create"), tenantId: id, name: categoryName }),
   categoryTarget.extend({ operation: z.literal("rename"), name: categoryName }),
   categoryTarget.extend({ operation: z.enum(["archive", "restore", "up", "down"]) }),
+  categoryTarget.extend({ operation: z.literal("move"), targetId: id, before: z.boolean() })
+    .refine(({ id, targetId }) => id !== targetId, "Choose a different category position."),
 ]);
 
 export const PHOTO_TYPES = {

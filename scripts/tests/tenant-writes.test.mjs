@@ -79,6 +79,37 @@ test("balances follow the payment records and cannot be set by hand", async () =
   assert.deepEqual(await balance(), { paid_cents: 600, payment_status: "paid" });
 });
 
+test("category moves save the active order and reject unavailable targets", async (context) => {
+  const categoryIds = Array.from({ length: 4 }, () => randomUUID());
+  const [first, second, third, archived] = categoryIds;
+  context.after(async () => {
+    await must(service.from("service_categories").delete().eq("tenant_id", tenantId).in("id", categoryIds));
+  });
+  await must(service.from("service_categories").insert(
+    categoryIds.map((id, index) => ({
+      id, tenant_id: tenantId, name: `Category ${index + 1}`, slug: id,
+      active: id !== archived, sort_order: (index + 1) * 10,
+    })),
+  ));
+  const activeOrder = async () => (await must(owner.from("service_categories")
+    .select("id").eq("tenant_id", tenantId).eq("active", true)
+    .order("sort_order").order("id"))).map(({ id }) => id);
+  const args = { p_tenant_id: tenantId, p_id: third, p_target_id: first, p_before: true };
+  const anonymous = createClient(url, publishable, options);
+
+  assert.equal((await anonymous.rpc("move_service_category", args)).error?.code, "42501");
+  assert.equal((await owner.rpc("move_service_category", { ...args, p_target_id: archived })).error?.code, "P0002");
+  assert.equal((await owner.rpc("move_service_category", { ...args, p_tenant_id: randomUUID() })).error?.code, "P0002");
+  assert.deepEqual(await activeOrder(), [first, second, third]);
+
+  await must(owner.rpc("move_service_category", args));
+  assert.deepEqual(await activeOrder(), [third, first, second]);
+  await must(owner.rpc("move_service_category", { ...args, p_target_id: second, p_before: false }));
+  assert.deepEqual(await activeOrder(), [first, second, third]);
+  assert.deepEqual(await must(service.from("service_categories").select("active, sort_order").eq("id", archived).single()),
+    { active: false, sort_order: 40 });
+});
+
 test("a suspended business cannot write, and can again once reactivated", async () => {
   const addService = () => owner.from("services").insert({ tenant_id: tenantId, name: "Cut", slug: `cut-${randomUUID().slice(0, 8)}`, duration_minutes: 30, price_cents: 100 });
   const edits = () => [

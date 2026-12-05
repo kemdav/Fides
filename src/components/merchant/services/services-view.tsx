@@ -1114,9 +1114,6 @@ export function ServicesView({
             description="Build your service menu, bundles, and optional add-ons."
             actions={
               <div className="flex flex-wrap items-center gap-2">
-                {canManageCategories && (
-                  <Button variant="secondary" size="form" onClick={() => setCategoryManagerOpen(true)}>Manage categories</Button>
-                )}
                 <Button variant="brand" size="form"
                   onClick={() => {
                     setEditingService(null);
@@ -1200,9 +1197,8 @@ export function ServicesView({
                 </h2>
               </div>
 
-              {/* Right: Search service input + single Filter dropdown button */}
-              <div className="flex w-full items-center gap-2.5 sm:w-auto">
-                <div className="relative min-w-0 flex-1 sm:w-60">
+              <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+                <div className={`relative min-w-0 flex-1 sm:w-60 ${activeTab === "services" && canManageCategories ? "max-sm:basis-full" : ""}`}>
                   <Icon
                     name="search"
                     className="pointer-events-none absolute left-3 top-3.5 size-4 text-glyph"
@@ -1249,7 +1245,7 @@ export function ServicesView({
                     <FilterButton open={filterOpen} filtered={hasActiveFilter} ref={filterTriggerRef} onClick={() => setFilterOpen((open) => !open)} aria-controls={filterPanelId} />
 
                     {filterOpen && (
-                      <div id={filterPanelId} className="absolute right-0 z-30 mt-1 max-h-[min(60dvh,24rem)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[10px] border border-hairline bg-white shadow-lg">
+                      <div id={filterPanelId} className={`absolute z-30 mt-1 max-h-[min(60dvh,24rem)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[10px] border border-hairline bg-white shadow-lg ${activeTab === "services" && canManageCategories ? "left-0 sm:left-auto sm:right-0" : "right-0"}`}>
                         <CatalogFilterSection title="Visibility" options={visibilityOptions} value={statusFilter} onChange={setStatusFilter} open />
                         {showCategoryFilter && (
                           <CatalogFilterSection
@@ -1276,6 +1272,13 @@ export function ServicesView({
                       </div>
                     )}
                   </div>
+                )}
+                {activeTab === "services" && canManageCategories && (
+                  <Button variant="outline" size="md" className="h-11 rounded-lg border-hairline bg-white px-3 font-semibold"
+                    aria-haspopup="dialog" onClick={() => setCategoryManagerOpen(true)}>
+                    <Icon name="layers" className="size-4 text-glyph" />
+                    Manage categories
+                  </Button>
                 )}
               </div>
             </div>
