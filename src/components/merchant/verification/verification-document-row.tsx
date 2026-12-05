@@ -2,13 +2,13 @@
 
 import { useId, useRef, useState, type JSX } from "react";
 import { Icon } from "@/components/admin/icon";
-import { StatusPill, type PillTone } from "@/components/admin/primitives";
+import type { PillTone } from "@/components/admin/primitives";
 import { AccountPreviewDialog, useAccountPreviewDialog } from "@/components/merchant/account/account-preview-dialog";
 import { Button } from "@/components/ui";
 import { STATUS_LABELS, VERIFICATION_FILE_LIMITS, type DocumentStatus, type DocumentView } from "@/features/business-verification/model";
-import { MANILA_TIMEZONE } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { uploadVerificationDocument } from "./upload-verification-document";
+import { VerificationDocumentDetails, VerificationDocumentItem, type VerificationDocumentDisplay } from "./verification-document-display";
 
 const TONES: Record<DocumentStatus, PillTone> = {
   not_submitted: "neutral",
@@ -17,7 +17,6 @@ const TONES: Record<DocumentStatus, PillTone> = {
   rejected: "danger",
 };
 
-const documentDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: MANILA_TIMEZONE });
 const acceptedFiles = VERIFICATION_FILE_LIMITS.types.join(",");
 const maxMb = VERIFICATION_FILE_LIMITS.bytes / (1024 * 1024);
 
@@ -34,7 +33,7 @@ export function VerificationDocumentRow({
 }): JSX.Element {
   const input = useRef<HTMLInputElement>(null);
   const formatsId = useId();
-  const { dialog, open, close } = useAccountPreviewDialog<"upload" | "preview">();
+  const { dialog, open, close } = useAccountPreviewDialog<"upload" | "details">();
   const [selected, setSelected] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -42,12 +41,17 @@ export function VerificationDocumentRow({
   const uploading = progress !== null;
   const replacing = document.status !== "not_submitted";
   const uploadLabel = replacing ? "Replace" : "Upload";
-  const statusLabel = document.status === "approved" ? "Verified" : STATUS_LABELS[document.status];
-  const status = <StatusPill tone={TONES[document.status]} className="rounded-full!">{statusLabel}</StatusPill>;
-  const dateLabel = document.status === "pending" ? "Uploaded" : "Updated";
-  const date = document.updatedAt ? (
-    <time dateTime={document.updatedAt}>{documentDate.format(new Date(document.updatedAt))}</time>
-  ) : null;
+  const display: VerificationDocumentDisplay = {
+    title: document.title,
+    hint: document.hint,
+    status: {
+      label: document.status === "approved" ? "Verified" : STATUS_LABELS[document.status],
+      tone: TONES[document.status],
+    },
+    fileName: document.fileName,
+    date: document.updatedAt ? { label: document.status === "pending" ? "Uploaded" : "Updated", value: document.updatedAt } : null,
+    rejectionReason: document.rejectionReason,
+  };
 
   async function pick(file: File | undefined) {
     if (!file) return;
@@ -79,33 +83,13 @@ export function VerificationDocumentRow({
   }
 
   return (
-    <li className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 py-4 first:pt-0 last:pb-0 @min-[36rem]:grid-cols-[2.25rem_minmax(0,1fr)_auto]">
-      <span className="grid size-9 place-items-center rounded-lg bg-brand-tint text-burnt-dark">
-        <Icon name="document" className="size-5" />
-      </span>
-      <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="min-w-0 wrap-anywhere text-sm font-semibold text-ink">{document.title}</h3>
-          {status}
-        </div>
-        <p className="text-xs/5 text-muted">{document.hint}</p>
-        {document.fileName && (
-          <p className="flex flex-wrap items-baseline gap-x-1.5 text-xs/5 text-muted">
-            <span className="min-w-0 wrap-anywhere font-semibold text-body">{document.fileName}</span>
-            {date && <span><span aria-hidden="true">· </span>{dateLabel} {date}</span>}
-          </p>
-        )}
-        {document.rejectionReason && (
-          <p className="wrap-anywhere text-xs/5 font-semibold text-danger-text">Reason: {document.rejectionReason}</p>
-        )}
-      </div>
-
-      {(replacing || canManage) && (
-        <div className="col-start-2 flex flex-wrap items-center gap-1 @min-[36rem]:col-start-3 @min-[36rem]:self-center">
+    <VerificationDocumentItem document={display}
+      actions={(replacing || canManage) && (
+        <>
           {replacing && (
-            <Button variant="ghost" size="xs" aria-haspopup="dialog" aria-label={`Preview details for ${document.title}`}
-              onClick={(event) => open("preview", event.currentTarget)}>
-              Preview
+            <Button variant="ghost" size="xs" aria-haspopup="dialog" aria-label={`Details for ${document.title}`}
+              onClick={(event) => open("details", event.currentTarget)}>
+              Details
             </Button>
           )}
           {canManage && (
@@ -114,14 +98,8 @@ export function VerificationDocumentRow({
               {uploadLabel}
             </Button>
           )}
-          {replacing && canManage && (
-            <span title="Submitted documents cannot be deleted from the merchant workspace.">
-              <Button variant="ghost" size="xs" disabled aria-label={`Delete ${document.title} (unavailable)`}>Delete</Button>
-            </span>
-          )}
-        </div>
-      )}
-
+        </>
+      )}>
       {dialog === "upload" && (
         <AccountPreviewDialog
           title={`${uploadLabel} Document`}
@@ -207,28 +185,10 @@ export function VerificationDocumentRow({
         </AccountPreviewDialog>
       )}
 
-      {dialog === "preview" && (
-        <AccountPreviewDialog title="Document Details" context={document.title} onClose={close}
-          actions={<Button variant="secondary" onClick={close}>Close</Button>}>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div className="min-w-0">
-              <dt className="text-xs text-muted">File name</dt>
-              <dd className="mt-1 wrap-anywhere text-sm font-semibold">{document.fileName ?? "Unavailable"}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Status</dt>
-              <dd className="mt-1">{status}</dd>
-            </div>
-            {date && (
-              <div>
-                <dt className="text-xs text-muted">{dateLabel}</dt>
-                <dd className="mt-1 text-sm font-semibold">{date}</dd>
-              </div>
-            )}
-          </dl>
-          <p className="rounded-lg bg-mist p-3 text-sm text-muted">File preview and deletion are unavailable in the merchant workspace.</p>
-        </AccountPreviewDialog>
+      {dialog === "details" && (
+        <VerificationDocumentDetails document={display} onClose={close}
+          note="File preview and deletion are unavailable in the merchant workspace." />
       )}
-    </li>
+    </VerificationDocumentItem>
   );
 }

@@ -7,6 +7,7 @@ import { PageHeading, StatusPill, Surface } from "@/components/admin/primitives"
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { Button } from "@/components/ui";
 import { lockMessage, type GroupView } from "@/features/business-verification/model";
+import { PrimaryVerificationDocuments } from "./primary-verification-documents";
 import { VerificationDocumentRow } from "./verification-document-row";
 
 export function LockedCapabilityNotice({ group }: { group: Pick<GroupView, "capability" | "missing"> }) {
@@ -80,6 +81,8 @@ export function BusinessVerificationView({
               </p>
             ) : null}
           </div>
+
+          <PrimaryVerificationDocuments showSamples={basePath === "/bella-vita"} />
 
           {groups.map((group) => (
             <Surface key={group.code} className="flex min-w-0 scroll-mt-6 flex-col gap-4 rounded-xl border border-hairline">
