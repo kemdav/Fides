@@ -577,7 +577,7 @@ export function ServicesView({
 
     // Optimistic update
     setServices((prev) =>
-      prev.map((s) => (s.id === service.id ? { ...s, active: nextStatus } : s))
+      prev.map((s) => (s.id === service.id ? { ...s, active: nextStatus, featured: nextStatus ? s.featured : false } : s))
     );
 
     const res = await toggleServiceStatusAction(service.id, tenantId, nextStatus);
@@ -612,14 +612,13 @@ export function ServicesView({
       formData.set("priceCents", String(data.priceCents));
       formData.set("categoryId", data.categoryId ?? "");
       formData.set("active", String(data.active));
+      formData.set("featured", String(data.featured));
       for (const staffId of data.staffIds) {
         formData.append("staffIds", staffId);
       }
       if (data.photo instanceof File) {
         formData.set("photoMode", "replace");
         formData.set("photo", data.photo);
-      } else if (data.photo === null) {
-        formData.set("photoMode", "remove");
       } else {
         formData.set("photoMode", "keep");
       }
@@ -913,7 +912,7 @@ export function ServicesView({
         setIsSubmitting(false);
         if (res.success) {
           setServices((prev) =>
-            prev.map((s) => (s.id === item.id ? { ...s, active: false } : s))
+            prev.map((s) => (s.id === item.id ? { ...s, active: false, featured: false } : s))
           );
           setArchiveTarget(null);
           setSuccessModal({
@@ -963,7 +962,7 @@ export function ServicesView({
       if (res.success) {
         setServices((prev) =>
           prev.map((s) =>
-            s.id === item.id ? { ...s, isArchived: true, active: false } : s
+            s.id === item.id ? { ...s, isArchived: true, active: false, featured: false } : s
           )
         );
         setArchiveTarget(null);
@@ -1381,7 +1380,14 @@ export function ServicesView({
                                     sizes="40px"
                                     className="size-10 shrink-0 rounded-lg border border-hairline"
                                   />
-                                  <span className="min-w-0 break-words sm:whitespace-nowrap">{service.name}</span>
+                                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                    <span className="min-w-0 break-words sm:whitespace-nowrap">{service.name}</span>
+                                    {service.featured && (
+                                      <span className="shrink-0 rounded-full bg-burnt/10 px-2 py-0.5 text-xs font-semibold text-burnt-dark">
+                                        Featured
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
                               </td>
                               <td className="px-5 py-3.5 text-muted whitespace-nowrap">
@@ -1885,6 +1891,7 @@ export function ServicesView({
         initialService={editingService}
         categories={categories}
         staff={staff}
+        otherFeaturedCount={services.filter((s) => !s.isArchived && s.active && s.featured && s.id !== editingService?.id).length}
         isLoading={savingService}
       />
 

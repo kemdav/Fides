@@ -107,11 +107,9 @@ function readSaveServicePayload(raw: unknown): unknown {
   const photoMode = String(raw.get("photoMode") ?? "keep");
   const photoEntry = raw.get("photo");
   const photo =
-    photoMode === "remove"
-      ? null
-      : photoMode === "replace" && photoEntry instanceof File && photoEntry.size > 0
-        ? photoEntry
-        : undefined;
+    photoMode === "replace" && photoEntry instanceof File && photoEntry.size > 0
+      ? photoEntry
+      : undefined;
 
   return {
     tenantId: String(raw.get("tenantId") ?? "").trim(),
@@ -123,6 +121,7 @@ function readSaveServicePayload(raw: unknown): unknown {
     priceCents: Number(raw.get("priceCents")),
     categoryId: categoryValue || null,
     active: raw.get("active") === "true",
+    featured: raw.get("featured") === "true",
     staffIds: raw.getAll("staffIds").map(String),
     photo,
   };

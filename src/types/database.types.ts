@@ -1204,6 +1204,7 @@ type DatabaseCore = {
           description: string | null;
           duration_minutes: number;
           embedding: string | null;
+          featured: boolean;
           id: string;
           image_url: string | null;
           is_archived: boolean;
@@ -1222,6 +1223,7 @@ type DatabaseCore = {
           description?: string | null;
           duration_minutes: number;
           embedding?: string | null;
+          featured?: boolean;
           id?: string;
           image_url?: string | null;
           is_archived?: boolean;
@@ -1239,6 +1241,7 @@ type DatabaseCore = {
           description?: string | null;
           duration_minutes?: number;
           embedding?: string | null;
+          featured?: boolean;
           id?: string;
           image_url?: string | null;
           is_archived?: boolean;
@@ -2283,6 +2286,7 @@ type DatabaseCore = {
           p_staff_ids: string[];
           p_replace_image: boolean;
           p_image_url: string | null;
+          p_featured?: boolean | null;
         };
         Returns: { id: string; slug: string; image_url: string | null; previous_image_url: string | null }[];
       };

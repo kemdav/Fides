@@ -58,6 +58,7 @@ export async function getMerchantCatalog(db: Db, tenantId: string): Promise<{
         maximumFractionDigits: 2,
       })}`,
       active: s.active,
+      featured: s.featured,
       isArchived: s.is_archived ?? false,
       categoryId: s.category_id,
       categoryName: cat?.name || null,

@@ -91,6 +91,8 @@ interface ServiceFormModalProps {
   initialService?: ServiceDTO | null;
   categories: ServiceCategoryDTO[];
   staff: StaffOptionDTO[];
+  /** Active featured services excluding the service currently being edited. */
+  otherFeaturedCount?: number;
   isLoading?: boolean;
 }
 
@@ -102,6 +104,7 @@ export function ServiceFormModal({
   initialService,
   categories,
   staff,
+  otherFeaturedCount = 0,
   isLoading = false,
 }: ServiceFormModalProps) {
   const isEdit = Boolean(initialService);
@@ -115,6 +118,7 @@ export function ServiceFormModal({
   const [categoryId, setCategoryId] = React.useState<string | null>(null);
   const [selectedStaffIds, setSelectedStaffIds] = React.useState<string[]>([]);
   const [active, setActive] = React.useState(true);
+  const [featured, setFeatured] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   useSyncOnChange([initialService, isOpen, categories, staff], () => {
@@ -127,6 +131,7 @@ export function ServiceFormModal({
       setCategoryId(initialService.categoryId);
       setSelectedStaffIds(initialService.assignedStaffIds || []);
       setActive(initialService.active);
+      setFeatured(initialService.featured);
     } else {
       setName("");
       setDescription("");
@@ -136,6 +141,7 @@ export function ServiceFormModal({
       setCategoryId(categories[0]?.id || null);
       setSelectedStaffIds(staff.map((s) => s.id));
       setActive(true);
+      setFeatured(false);
     }
     setPhoto(undefined);
     setError(null);
@@ -146,11 +152,17 @@ export function ServiceFormModal({
   const parsedDuration = Number(durationInput);
   const parsedBuffer = bufferInput.trim() === "" ? 0 : Number(bufferInput);
   const parsedPrice = Number(priceInput);
+  const hasPhoto = photo instanceof File || (photo === undefined && Boolean(initialService?.imageUrl));
+  const featuredLimitReached = otherFeaturedCount >= 3;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       setError("Please provide a service title.");
+      return;
+    }
+    if (!hasPhoto) {
+      setError("Please upload a service photo.");
       return;
     }
     if (!durationInput.trim() || !Number.isInteger(parsedDuration) || parsedDuration <= 0) {
@@ -168,7 +180,7 @@ export function ServiceFormModal({
 
     setError(null);
     const saveError = await onSubmit({
-      photo,
+      photo: photo instanceof File ? photo : undefined,
       id: initialService?.id,
       name: name.trim(),
       description: description.trim(),
@@ -178,6 +190,7 @@ export function ServiceFormModal({
       categoryId,
       staffIds: selectedStaffIds,
       active,
+      featured: isEdit && active ? featured : false,
     });
     if (saveError) setError(saveError);
   };
@@ -202,7 +215,8 @@ export function ServiceFormModal({
         durationInput !== initialDurationStr || bufferInput !== initialBufferStr || priceInput !== initialPriceStr ||
         categoryId !== (initialService ? initialService.categoryId : categories[0]?.id ?? null) ||
         hasSelectionChanged(selectedStaffIds, initialService ? initialService.assignedStaffIds ?? [] : staff.map(({ id }) => id)) ||
-        active !== (initialService?.active ?? true)}
+        active !== (initialService?.active ?? true) ||
+        featured !== (initialService?.featured ?? false)}
       onClose={onClose}
       onSubmit={handleSubmit}
       onDelete={initialService && onDelete ? () => onDelete(initialService) : undefined}
@@ -354,8 +368,45 @@ export function ServiceFormModal({
               When enabled, clients can browse and book this service online.
             </span>
           </div>
-          <Switch label="Active on booking menu" checked={active} onChange={() => setActive(!active)} />
+          <Switch
+            label="Active on booking menu"
+            checked={active}
+            disabled={isLoading}
+            onChange={() => {
+              const next = !active;
+              setActive(next);
+              if (!next) setFeatured(false);
+            }}
+          />
         </div>
+
+        {isEdit && (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-hairline bg-white p-4">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold text-ink">
+                  Feature on storefront
+                </span>
+                <span className="rounded-full bg-mist px-2 py-0.5 text-xs font-semibold text-muted">
+                  {otherFeaturedCount + (featured ? 1 : 0)} / 3 used
+                </span>
+              </div>
+              <span className="mt-0.5 block text-xs text-muted">
+                {!active
+                  ? "Enable \"Active on booking menu\" to feature this service on your storefront."
+                  : featuredLimitReached && !featured
+                    ? "3 featured services are already selected. Turn off another featured service first."
+                    : "Include this service in the 3 featured services shown on your storefront website."}
+              </span>
+            </div>
+            <Switch
+              label="Feature on storefront"
+              checked={featured}
+              disabled={isLoading || !active || (featuredLimitReached && !featured)}
+              onChange={() => setFeatured((prev) => !prev)}
+            />
+          </div>
+        )}
       </section>
     </CatalogFormDialog>
   );

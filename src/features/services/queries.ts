@@ -60,7 +60,18 @@ export function saveServiceRow(db: Db, input: SaveServiceInput, imageUrl: string
     p_staff_ids: input.staffIds,
     p_replace_image: input.photo !== undefined,
     p_image_url: imageUrl,
+    p_featured: input.id ? input.featured : false,
   }).single();
+}
+
+export async function findExistingServicePhoto(db: Db, tenantId: string, serviceId: string) {
+  const { data } = await db
+    .from("services")
+    .select("image_url")
+    .eq("tenant_id", tenantId)
+    .eq("id", serviceId)
+    .maybeSingle();
+  return data;
 }
 
 export async function uploadPhoto(db: Db, path: string, photo: File): Promise<string | null> {
@@ -100,6 +111,7 @@ export async function getCatalogRows(supabase: Db, tenantId: string) {
         buffer_minutes,
         price_cents,
         active,
+        featured,
         is_archived,
         category_id,
         created_at,

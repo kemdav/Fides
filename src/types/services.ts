@@ -24,6 +24,7 @@ export interface ServiceDTO {
   priceCents: number;
   priceFormatted: string;
   active: boolean;
+  featured: boolean;
   isArchived: boolean;
   categoryId: string | null;
   categoryName: string | null;

@@ -57,6 +57,7 @@ export interface StorefrontService {
   durationMinutes: number;
   priceCents: number;
   imageUrl: string | null;
+  featured: boolean;
   categoryId: string | null;
   categoryName: string | null;
   categorySlug: string | null;
@@ -216,6 +217,7 @@ export async function getStorefrontServices(
       duration_minutes,
       price_cents,
       image_url,
+      featured,
       category_id,
       service_categories (
         name,
@@ -242,6 +244,7 @@ export async function getStorefrontServices(
       durationMinutes: item.duration_minutes,
       priceCents: item.price_cents,
       imageUrl: item.image_url,
+      featured: item.featured,
       categoryId: category?.active ? item.category_id : null,
       categoryName: category?.active ? category.name : null,
       categorySlug: category?.active ? category.slug : null,
@@ -320,9 +323,11 @@ export async function getStorefrontHomeData(
     getStorefrontStaff(tenant.id),
   ]);
 
+  const explicitFeatured = services.filter((service) => service.featured);
+
   return {
     tenant,
-    featuredServices: services.slice(0, 3),
+    featuredServices: (explicitFeatured.length > 0 ? explicitFeatured : services).slice(0, 3),
     staff,
   };
 }

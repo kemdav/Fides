@@ -291,3 +291,41 @@ test("category and photo changes stay within the merchant catalog", async () => 
     await service.from("service_categories").delete().in("id", [hair.id, nails.id]);
   }
 });
+
+test("at most three active services can be featured per business", async (context) => {
+  const createdIds = [];
+  context.after(async () => {
+    if (createdIds.length) await service.from("services").delete().in("id", createdIds);
+  });
+
+  for (let i = 1; i <= 4; i += 1) {
+    const saved = await must(owner.rpc("save_catalog_service", {
+      p_tenant_id: tenantId, p_id: null, p_name: `Featured ${i}`, p_description: null,
+      p_duration_minutes: 30, p_buffer_minutes: 0, p_price_cents: 500, p_category_id: null,
+      p_active: true, p_staff_ids: [], p_replace_image: true, p_image_url: null,
+      p_featured: i <= 3,
+    }).single());
+    createdIds.push(saved.id);
+  }
+
+  // fourth featured service is rejected
+  const fourthError = (await owner.rpc("save_catalog_service", {
+    p_tenant_id: tenantId, p_id: createdIds[3], p_name: "Featured 4", p_description: null,
+    p_duration_minutes: 30, p_buffer_minutes: 0, p_price_cents: 500, p_category_id: null,
+    p_active: true, p_staff_ids: [], p_replace_image: false, p_image_url: null,
+    p_featured: true,
+  }).single()).error;
+  assert.equal(fourthError?.code, "22023");
+
+  // deactivating one featured service frees its slot for another
+  await must(owner.from("services").update({ active: false }).eq("id", createdIds[0]));
+  assert.equal((await must(owner.from("services").select("featured").eq("id", createdIds[0]).single())).featured, false);
+
+  await must(owner.rpc("save_catalog_service", {
+    p_tenant_id: tenantId, p_id: createdIds[3], p_name: "Featured 4", p_description: null,
+    p_duration_minutes: 30, p_buffer_minutes: 0, p_price_cents: 500, p_category_id: null,
+    p_active: true, p_staff_ids: [], p_replace_image: false, p_image_url: null,
+    p_featured: true,
+  }).single());
+  assert.equal((await must(owner.from("services").select("featured").eq("id", createdIds[3]).single())).featured, true);
+});

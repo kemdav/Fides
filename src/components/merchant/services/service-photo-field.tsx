@@ -43,7 +43,6 @@ export function ServicePhotoField({
 
   const activePreviewUrl = photo && preview?.file === photo ? preview.url : undefined;
   const src = photo === undefined ? existingUrl : photo ? activePreviewUrl : null;
-  const removedOriginal = Boolean(existingUrl) && photo === null;
 
   function openPicker() {
     if (!disabled) inputRef.current?.click();
@@ -92,7 +91,7 @@ export function ServicePhotoField({
     <div className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <label id={labelId} className="text-sm font-semibold text-ink">
-          Service photo <span className="font-normal text-muted">(optional)</span>
+          Service photo <span className="text-burnt">*</span>
         </label>
         <span id={helpId} className="text-xs text-muted">
           JPG, PNG, or WebP · Max 3 MB
@@ -154,19 +153,21 @@ export function ServicePhotoField({
               <Button variant="secondary" size="xs" disabled={disabled} onClick={openPicker}>
                 Replace photo
               </Button>
-              <Button
-                variant="ghost"
-                size="xs"
-                disabled={disabled}
-                className="text-danger hover:bg-danger-bg hover:text-danger-dark"
-                onClick={() => {
-                  setError(undefined);
-                  setPreview(null);
-                  onChange(existingUrl ? null : undefined);
-                }}
-              >
-                Remove
-              </Button>
+              {!existingUrl && photo && (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  disabled={disabled}
+                  className="text-danger hover:bg-danger-bg hover:text-danger-dark"
+                  onClick={() => {
+                    setError(undefined);
+                    setPreview(null);
+                    onChange(undefined);
+                  }}
+                >
+                  Remove
+                </Button>
+              )}
               {existingUrl && photo !== undefined && (
                 <Button
                   variant="ghost"
@@ -221,23 +222,6 @@ export function ServicePhotoField({
               Choose photo
             </span>
           </button>
-
-          {removedOriginal && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-mist px-3 py-2 text-xs text-muted">
-              <span>Current photo will be removed when you save.</span>
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => {
-                  setError(undefined);
-                  onChange(undefined);
-                }}
-                className="font-semibold text-burnt underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-              >
-                Keep original
-              </button>
-            </div>
-          )}
         </div>
       )}
 

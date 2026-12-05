@@ -43,8 +43,17 @@ export const saveServiceSchema = z.object({
   priceCents: z.int32().nonnegative(),
   categoryId: id.nullable(),
   active: z.boolean(),
+  featured: z.boolean().default(false),
   staffIds: z.array(id),
-  photo: servicePhotoSchema.nullable().optional(),
+  photo: servicePhotoSchema.optional(),
+}).superRefine((data, ctx) => {
+  if (!data.id && !data.photo) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["photo"],
+      message: "Please upload a service photo.",
+    });
+  }
 });
 
 export type CategoryMutation = z.infer<typeof categoryMutationSchema>;

@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fail, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import type { Database } from "@/types/database.types";
-import { mutateCategory, removePhoto, saveServiceRow, uploadPhoto } from "./queries";
+import { findExistingServicePhoto, mutateCategory, removePhoto, saveServiceRow, uploadPhoto } from "./queries";
 import { PHOTO_TYPES } from "./schema";
 import type { CategoryMutation, SaveServiceInput } from "./schema";
 
@@ -43,12 +43,25 @@ export async function saveService(db: Db, input: SaveServiceInput): Promise<Acti
     if (!extension) return fail("VALIDATION", "Choose a valid JPG, PNG, or WebP photo.");
     imageUrl = await uploadPhoto(db, `${input.tenantId}/${crypto.randomUUID()}.${extension}`, input.photo);
     if (!imageUrl) return fail("INTERNAL", "Could not upload the photo. Try again.");
+  } else if (input.id) {
+    const existing = await findExistingServicePhoto(db, input.tenantId, input.id);
+    if (!existing) return fail("NOT_FOUND", "This service is no longer available.");
+    if (!existing.image_url) return fail("VALIDATION", "Please upload a service photo.");
+  } else {
+    return fail("VALIDATION", "Please upload a service photo.");
   }
 
   const { data, error } = await saveServiceRow(db, input, imageUrl);
   if (error || !data) {
     if (imageUrl) await removePhoto(db, input.tenantId, imageUrl);
-    if (error?.code === "22023") return fail("VALIDATION", "Choose an active service category.");
+    if (error?.code === "22023") {
+      return fail(
+        "VALIDATION",
+        error.message.includes("featured")
+          ? "Up to 3 services can be featured on the storefront. Turn off another featured service first."
+          : "Choose an active service category.",
+      );
+    }
     if (error?.code === "23503") return fail("VALIDATION", "Check your staff assignments and try again.");
     if (error?.code === "P0002") return fail("NOT_FOUND", "This service is no longer available.");
     return fail("INTERNAL", "Could not save the service. Try again.");
