@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
@@ -25,8 +25,11 @@ type CustomerDashboard = {
   bookings: readonly PreviewBooking[];
   visits: readonly PreviewVisit[];
   unreadCount: number;
+  createBooking: (draft: BookingDraft) => PreviewBooking;
   openDialog: (dialog: CustomerDialog) => void;
 };
+
+type BookingDraft = Omit<PreviewBooking, "id" | "status">;
 
 const DashboardContext = createContext<CustomerDashboard | null>(null);
 
@@ -43,6 +46,7 @@ export function CustomerDashboardShell({ referenceDay, children }: {
   const tenant = useTenant();
   const router = useRouter();
   const [data, setData] = useState(() => createPreviewData(referenceDay));
+  const nextBookingReference = useRef(1052);
   const [dialog, setDialog] = useState<CustomerDialog | null>(null);
   const [toast, setToast] = useState<{ message: string } | null>(null);
   const unreadCount = data.alerts.filter((alert) => alert.unread).length;
@@ -83,8 +87,14 @@ export function CustomerDashboardShell({ referenceDay, children }: {
     setToast({ message });
   }
 
+  function createBooking(draft: BookingDraft): PreviewBooking {
+    const booking: PreviewBooking = { ...draft, id: `AP-${nextBookingReference.current++}`, status: "Pending approval" };
+    setData((current) => ({ ...current, bookings: [...current.bookings, booking] }));
+    return booking;
+  }
+
   return (
-    <DashboardContext.Provider value={{ bookings: data.bookings, visits: data.visits, unreadCount, openDialog: setDialog }}>
+    <DashboardContext.Provider value={{ bookings: data.bookings, visits: data.visits, unreadCount, createBooking, openDialog: setDialog }}>
       <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
         <CustomerSidebar alerts={data.alerts} onMarkAll={() => markRead()} onAlert={openAlert} onLogout={() => setDialog({ kind: "logout" })} />
         <PageContent id="customer-main" className="min-w-0 flex-1 lg:pt-6">
