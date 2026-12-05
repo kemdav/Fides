@@ -158,7 +158,10 @@ export default async function MerchantWebsiteSettingsPage({
     settings?.draft_settings &&
     typeof settings.draft_settings === "object" &&
     !Array.isArray(settings.draft_settings)
-      ? (settings.draft_settings as Partial<WebsiteSettingsData>)
+      ? {
+          ...(settings.draft_settings as Partial<WebsiteSettingsData>),
+          subdomain: tenant.slug,
+        }
       : null;
 
   const explicitFeatured = storefrontServices.filter((svc) => svc.featured);

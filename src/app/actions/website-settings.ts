@@ -269,8 +269,16 @@ export async function getWebsiteSettingsAction(
     socialImageName: settings?.social_image_name || "",
   };
 
+  const draftSettings = settings?.draft_settings;
   const draftData =
-    (settings?.draft_settings as Partial<WebsiteSettingsData>) || null;
+    draftSettings &&
+    typeof draftSettings === "object" &&
+    !Array.isArray(draftSettings)
+      ? {
+          ...(draftSettings as Partial<WebsiteSettingsData>),
+          subdomain: liveData.subdomain || "bellavita",
+        }
+      : null;
 
   return {
     success: true,
@@ -312,13 +320,19 @@ export async function saveWebsiteDraftAction(
     }
     return { success: false, error: auth.error };
   }
+  if (!auth.tenantSlug) {
+    return {
+      success: false,
+      error: "Could not identify the current website address. Try again.",
+    };
+  }
 
   const supabase = await createClient();
 
   const { error } = await supabase.from("tenant_settings").upsert(
     {
       tenant_id: auth.tenantId,
-      draft_settings: parsed.data,
+      draft_settings: { ...parsed.data, subdomain: auth.tenantSlug },
     },
     { onConflict: "tenant_id" }
   );
@@ -381,9 +395,16 @@ export async function publishWebsiteSettingsAction(
       };
     }
     const draft = settingsRow.draft_settings;
-    toPublish = typeof draft === "object" && !Array.isArray(draft) && typeof draft.phoneNumber === "string"
-      ? { ...draft, phoneNumber: normalizeWebsitePhone(draft.phoneNumber) }
-      : draft;
+    toPublish =
+      typeof draft === "object" && !Array.isArray(draft)
+        ? {
+            ...draft,
+            subdomain: auth.tenantSlug,
+            ...(typeof draft.phoneNumber === "string"
+              ? { phoneNumber: normalizeWebsitePhone(draft.phoneNumber) }
+              : {}),
+          }
+        : draft;
   }
 
   const parsed = websiteSettingsSchema.safeParse(toPublish);
@@ -397,12 +418,19 @@ export async function publishWebsiteSettingsAction(
 
   // Validate slug uniqueness if subdomain differs from current live slug
   if (valid.subdomain !== auth.tenantSlug) {
-    const { data: existing } = await supabase
+    const { data: existing, error: availabilityError } = await supabase
       .from("tenants")
       .select("id")
       .eq("slug", valid.subdomain)
       .neq("id", auth.tenantId)
       .maybeSingle();
+
+    if (availabilityError) {
+      return {
+        success: false,
+        error: "Could not verify website address availability. Please try again.",
+      };
+    }
 
     if (existing) {
       return {
@@ -541,30 +569,25 @@ export async function discardWebsiteDraftAction(
   return { success: true, message: "Unpublished changes discarded." };
 }
 
-/**
- * Validates, checks uniqueness, and updates tenant subdomain.
- * Also syncs `draft_settings.subdomain` if a working draft exists.
- */
-export async function updateTenantSubdomainAction(
+export async function checkTenantSubdomainAvailabilityAction(
   newSubdomain: string,
-  tenantIdParam?: string
+  tenantIdParam?: string,
 ): Promise<ActionResult<{ subdomain: string }>> {
   const parsed = subdomainSchema.safeParse(newSubdomain);
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid address.",
+      error: parsed.error.issues[0]?.message ?? "Invalid website address.",
     };
   }
-  const cleanSubdomain = parsed.data;
 
   const auth = await authenticateOwner(tenantIdParam);
   if (!auth.success) {
     if (auth.isDemo) {
       return {
         success: true,
-        message: "Address updated (Demo mode).",
-        data: { subdomain: cleanSubdomain },
+        message: "Website address is available (Demo mode).",
+        data: { subdomain: parsed.data },
         isDemo: true,
       };
     }
@@ -572,62 +595,30 @@ export async function updateTenantSubdomainAction(
   }
 
   const supabase = await createClient();
-
-  const { data: existing } = await supabase
+  const { data: existing, error } = await supabase
     .from("tenants")
     .select("id")
-    .eq("slug", cleanSubdomain)
+    .eq("slug", parsed.data)
     .neq("id", auth.tenantId)
     .maybeSingle();
-
-  if (existing) {
-    return {
-      success: false,
-      error:
-        "This website address is already taken. Please choose another one.",
-    };
-  }
-
-  const { error } = await supabase
-    .from("tenants")
-    .update({ slug: cleanSubdomain })
-    .eq("id", auth.tenantId);
 
   if (error) {
     return {
       success: false,
-      error: `Failed to update address: ${error.message}`,
+      error: "Could not verify website address availability. Please try again.",
+    };
+  }
+  if (existing) {
+    return {
+      success: false,
+      error: "This website address is already taken. Please choose another one.",
     };
   }
 
-  // Keep saved draft subdomain aligned so a later Publish doesn't revert the slug
-  const { data: settingsRow } = await supabase
-    .from("tenant_settings")
-    .select("draft_settings")
-    .eq("tenant_id", auth.tenantId)
-    .maybeSingle();
-
-  if (
-    settingsRow?.draft_settings &&
-    typeof settingsRow.draft_settings === "object" &&
-    !Array.isArray(settingsRow.draft_settings)
-  ) {
-    await supabase
-      .from("tenant_settings")
-      .update({
-        draft_settings: {
-          ...(settingsRow.draft_settings as Record<string, unknown>),
-          subdomain: cleanSubdomain,
-        },
-      })
-      .eq("tenant_id", auth.tenantId);
-  }
-
-  revalidateWebsitePaths(cleanSubdomain, auth.tenantSlug);
   return {
     success: true,
-    message: "Website address updated successfully.",
-    data: { subdomain: cleanSubdomain },
+    message: "Website address is available.",
+    data: { subdomain: parsed.data },
   };
 }
 

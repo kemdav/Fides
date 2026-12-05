@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { subdomainSchema } from "@/lib/validations/website-settings";
-import { updateTenantSubdomainAction } from "@/app/actions/website-settings";
+import { checkTenantSubdomainAvailabilityAction } from "@/app/actions/website-settings";
 import { Modal } from "@/components/ui/modal";
 import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
@@ -45,38 +45,39 @@ function ChangeAddressDialogContent({
   const origin = useStorefrontOrigin();
   const [subdomain, setSubdomain] = React.useState(currentSubdomain);
   const [error, setError] = React.useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const { requestClose, confirmation } = useDiscardChanges(subdomain.trim() !== currentSubdomain, onClose, isSubmitting);
+  const [isChecking, setIsChecking] = React.useState(false);
+  const { requestClose, confirmation } = useDiscardChanges(subdomain.trim() !== currentSubdomain, onClose, isChecking);
 
   const handleConfirm = async () => {
     const cleaned = subdomain.trim().toLowerCase();
 
-    // 1. Local validation against format rules and reserved subdomains (QA #11)
     const parsed = subdomainSchema.safeParse(cleaned);
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Invalid website address.");
       return;
     }
 
-    // 2. Invoke and await the server action
-    setIsSubmitting(true);
+    setIsChecking(true);
     setError(null);
-
     try {
-      const res = await updateTenantSubdomainAction(cleaned, tenantId);
-      if (!res.success) {
-        setError(res.error || "Failed to update website address.");
+      const result = await checkTenantSubdomainAvailabilityAction(
+        parsed.data,
+        tenantId,
+      );
+      if (!result.success) {
+        setError(result.error || "Could not verify website address.");
         return;
       }
 
-      // 3. Only transition to address-updated state after server action succeeds
-      onConfirm(cleaned);
+      onConfirm(result.data?.subdomain ?? parsed.data);
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : "Failed to update address.",
+        err instanceof Error
+          ? err.message
+          : "Could not verify website address.",
       );
     } finally {
-      setIsSubmitting(false);
+      setIsChecking(false);
     }
   };
 
@@ -93,7 +94,7 @@ function ChangeAddressDialogContent({
             Change your website address
           </h3>
           <p className="mt-1 text-xs text-subtle leading-relaxed">
-            Choose a new website name to change the storefront address.
+            Choose a new address to include with your other unpublished website changes.
           </p>
         </div>
 
@@ -106,6 +107,7 @@ function ChangeAddressDialogContent({
               <input
                 type="text"
                 value={subdomain}
+                disabled={isChecking}
                 onChange={(e) => {
                   setSubdomain(e.target.value.toLowerCase());
                   if (error) setError(null);
@@ -123,10 +125,10 @@ function ChangeAddressDialogContent({
 
           <div className="rounded-xl bg-warn-bg/80 border border-warn-bg/80 p-3.5 space-y-1">
             <span className="block text-xs font-semibold text-warn-fg">
-              Update your shared links
+              Publish to apply this address
             </span>
             <p className="text-xs text-warn-fg leading-relaxed">
-              The old address may stop working. Your saved bookmarks, QR codes, and social links need to use the new URL.
+              Availability is checked when you continue and again when you publish. The current address stays live until publishing; then update your saved bookmarks, QR codes, and social links.
             </p>
           </div>
         </div>
@@ -141,64 +143,15 @@ function ChangeAddressDialogContent({
           </button>
           <button
             type="button"
-            disabled={isSubmitting}
+            disabled={isChecking}
             onClick={handleConfirm}
             className={buttonClasses({ variant: "brand", size: "xs" })}
           >
-            {isSubmitting ? "Updating…" : "Confirm address"}
+            {isChecking ? "Checking…" : "Use this address"}
           </button>
         </div>
       </Modal>
     {confirmation}
     </>
-  );
-}
-
-interface AddressUpdatedModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  siteAddress: string;
-}
-
-export function AddressUpdatedModal({
-  isOpen,
-  onClose,
-  siteAddress,
-}: AddressUpdatedModalProps) {
-  if (!isOpen) return null;
-
-  return (
-    <Modal open onClose={onClose} labelledBy="address-updated-title" unstyled className="w-[calc(100%-1rem)] max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-hairline overflow-visible text-ink">
-        <div className="mb-4">
-          <h3
-            id="address-updated-title"
-            className="text-base font-semibold text-ink"
-          >
-            Website address updated
-          </h3>
-          <p className="mt-1 text-xs text-subtle leading-relaxed">
-            Your new website address is ready. Remember to update your shared links and QR codes.
-          </p>
-        </div>
-
-        <div className="mt-4 rounded-xl bg-mist/80 border border-hairline p-3.5 space-y-1.5">
-          <span className="inline-block text-xs font-semibold bg-wash text-success-deep px-2 py-0.5 rounded-full">
-            Address confirmed
-          </span>
-          <div className="wrap-anywhere font-mono text-xs font-semibold text-ink">
-            {siteAddress}
-          </div>
-        </div>
-
-        <div className="mt-6 flex items-center justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className={buttonClasses({ variant: "outline", size: "xs" })}
-          >
-            Close
-          </button>
-        </div>
-      </Modal>
   );
 }

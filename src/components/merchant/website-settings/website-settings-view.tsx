@@ -30,7 +30,7 @@ import {
   type LogoPaletteSuggestion,
 } from "./logo-palette";
 import { ConnectDomainModal, WaitingDnsModal } from "./dns-modals";
-import { ChangeAddressModal, AddressUpdatedModal } from "./address-modals";
+import { ChangeAddressModal } from "./address-modals";
 import {
   ShareWebsiteModal,
   PublishReviewModal,
@@ -225,7 +225,6 @@ export function WebsiteSettingsView({
   const [isConnectDomainOpen, setIsConnectDomainOpen] = React.useState(false);
   const [isWaitingDnsOpen, setIsWaitingDnsOpen] = React.useState(false);
   const [isChangeAddressOpen, setIsChangeAddressOpen] = React.useState(false);
-  const [isAddressUpdatedOpen, setIsAddressUpdatedOpen] = React.useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = React.useState(false);
   const [isPublishReviewOpen, setIsPublishReviewOpen] = React.useState(false);
   const [isPublishedOpen, setIsPublishedOpen] = React.useState(false);
@@ -369,16 +368,7 @@ export function WebsiteSettingsView({
 
   const handleConfirmAddress = (newSubdomain: string) => {
     setForm((prev) => ({ ...prev, subdomain: newSubdomain }));
-    setSavedSettings((prev) => ({ ...prev, subdomain: newSubdomain }));
     setIsChangeAddressOpen(false);
-    setIsAddressUpdatedOpen(true);
-  };
-
-  const handleCloseAddressUpdated = () => {
-    setIsAddressUpdatedOpen(false);
-    if (tenantSlug && form.subdomain !== tenantSlug) {
-      router.replace(`/${form.subdomain}/dashboard/settings/website`);
-    }
   };
 
   const handleCopyLink = async () => {
@@ -428,13 +418,18 @@ export function WebsiteSettingsView({
         setPublishError(res.error || "Failed to publish settings.");
         return;
       }
-      setSavedSettings(form);
+      const publishedSubdomain = res.data?.subdomain ?? form.subdomain;
+      setSavedSettings({ ...form, subdomain: publishedSubdomain });
       setLastPublishedState(form.isPublished);
       branding?.notifyPublished();
       setHasSavedDraft(false);
       setIsPublishReviewOpen(false);
-      setIsPublishedOpen(true);
-      router.refresh();
+      if (tenantSlug && publishedSubdomain !== tenantSlug) {
+        router.replace(`/${publishedSubdomain}/dashboard/settings/website`);
+      } else {
+        setIsPublishedOpen(true);
+        router.refresh();
+      }
     } catch (err: unknown) {
       setPublishError(
         err instanceof Error ? err.message : "Failed to publish settings.",
@@ -446,9 +441,6 @@ export function WebsiteSettingsView({
 
   const handleClosePublished = () => {
     setIsPublishedOpen(false);
-    if (tenantSlug && form.subdomain !== tenantSlug) {
-      router.replace(`/${form.subdomain}/dashboard/settings/website`);
-    }
   };
 
   const handleDiscard = async () => {
@@ -1823,11 +1815,6 @@ export function WebsiteSettingsView({
         currentSubdomain={form.subdomain}
         tenantId={tenantId}
         onConfirm={handleConfirmAddress}
-      />
-      <AddressUpdatedModal
-        isOpen={isAddressUpdatedOpen}
-        onClose={handleCloseAddressUpdated}
-        siteAddress={websiteUrl}
       />
       <ShareWebsiteModal
         isOpen={isShareModalOpen}
