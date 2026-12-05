@@ -7,7 +7,7 @@ import { logError } from "@/lib/log";
 import { countAppointmentsThisMonth } from "@/features/plans/limits";
 import { sendBillingReminderEmail } from "@/lib/mail/emails";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
-import type { AccountApplicationRow } from "@/types/database.types";
+import type { AccountApplicationRow } from "@/types/database.helpers";
 import { readPaged, type Paged } from "@/lib/paging";
 import { searchTerm } from "@/lib/search";
 import {

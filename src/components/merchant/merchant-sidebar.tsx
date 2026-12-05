@@ -15,6 +15,8 @@ import { merchantNameTypography } from "@/lib/brand-colors";
 import { MobileMenu } from "@/components/ui/mobile-menu";
 import { demoWorkspaceSlug } from "./inquiries/inquiry-fixtures";
 import { useInquiries } from "./inquiries/inquiry-state";
+import { BranchSwitcher } from "./branches/branch-switcher";
+import { useBranchNav } from "./branches/use-branch-nav";
 import { MerchantSidebarLogout } from "./merchant-sidebar-logout";
 import { MerchantSidebarNotifications } from "./merchant-sidebar-notifications";
 
@@ -92,6 +94,7 @@ export function MerchantSidebar({
   const pathname = usePathname();
   const workspace = basePath.slice(1);
   const inquiries = useInquiries(workspace);
+  const [branchNav, selectBranch] = useBranchNav(workspace);
   const unreadInquiries = inquiries.filter(({ status }) => status === "Unread").length;
   const dashboardPath = `${basePath}/dashboard`;
   const accountPath = `${dashboardPath}/account`;
@@ -152,6 +155,7 @@ export function MerchantSidebar({
 
   const navigation = (onNavigate?: () => void) => (
     <>
+      <BranchSwitcher state={branchNav} onSelected={selectBranch} />
       <p className="text-xs leading-[18px] tracking-[1.3px] text-glyph">WORKSPACE</p>
       <nav aria-label="Workspace navigation" className="flex w-full flex-col gap-[clamp(1px,0.4vh,5px)]">
         {visibleItems.map((item) => renderItem(item, onNavigate))}
@@ -163,6 +167,8 @@ export function MerchantSidebar({
             {renderItem({ label: "Website settings", icon: "settings", suffix: "/settings/website" }, onNavigate)}
             {renderItem({ label: "Booking settings", icon: "book-settings", suffix: "/settings/booking" }, onNavigate)}
             {renderItem({ label: "Subscription", icon: "card", suffix: "/settings/subscription" }, onNavigate)}
+            {branchNav.manage && renderItem({ label: "Branches", icon: "layers", suffix: "/settings/branches" }, onNavigate)}
+            {renderItem({ label: "Business verification", icon: "shield-check", suffix: "/settings/verification" }, onNavigate)}
           </nav>
         </>
       )}

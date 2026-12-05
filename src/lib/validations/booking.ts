@@ -76,6 +76,7 @@ export const getAvailableSlotsInputSchema = z
       .max(20, "You can select up to 20 add-ons.")
       .default([]),
     staffId: staffSelectionSchema,
+    branchId: z.uuid("Choose a valid branch.").optional(),
     fromDate: dateKeySchema,
     toDate: dateKeySchema,
   })
@@ -110,6 +111,7 @@ export const previewAppointmentConflictInputSchema = z.object({
     .max(20, "You can select up to 20 add-ons.")
     .default([]),
   staffId: staffSelectionSchema,
+  branchId: z.uuid("Choose a valid branch.").optional(),
   startsAt: z.iso.datetime({ offset: true, message: "Choose a valid ISO-8601 appointment time." }),
 });
 

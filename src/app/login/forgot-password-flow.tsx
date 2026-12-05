@@ -1,27 +1,26 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition, type FormEvent } from "react";
 import { resetPasswordAction, sendResetCodeAction, verifyResetCodeAction } from "@/app/actions/password-reset";
-import { buttonClasses, inputClasses, Modal, PasswordInput } from "@/components/ui";
+import { Icon } from "@/components/admin/icon";
+import { AuthBanner, AuthField, AuthSubmit, authButtonClass } from "@/components/auth/auth-ui";
+import { Modal } from "@/components/ui";
 import { checkPassword } from "@/lib/registration/schema";
-import { cn } from "@/lib/utils";
+import { LoginCard } from "./login-card";
+import { LoginPasswordField } from "./login-password-field";
+import { EMAIL_FORMAT_MESSAGE } from "./login-status";
 
-type Step = "confirm" | "code" | "password" | "done";
+type Step = "email" | "code" | "password" | "done";
 
 const RESEND_SECONDS = 45;
-const inputClass = inputClasses;
-const primary = buttonClasses({ variant: "brand", size: "form" });
-const secondary = buttonClasses({ variant: "secondary", size: "form" });
+const textButton =
+  "rounded text-xs font-semibold text-burnt hover:text-burnt-dark hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 disabled:text-subtle disabled:no-underline";
 
-/**
- * Forgot-password flow shown as popups on the login page:
- * 1) "Did you really forget your password?" confirmation  2) enter the 4-character emailed code
- * 3) choose a new password  4) reload the login page.
- */
-export function ForgotPasswordFlow({ open, initialEmail, onClose }: { open: boolean; initialEmail: string; onClose: () => void }) {
+export function ForgotPasswordFlow({ initialEmail, onBackToSignIn }: { initialEmail: string; onBackToSignIn: () => void }) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>("confirm");
+  const sentTitleId = useId();
+  const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState("");
   const [token, setToken] = useState("");
@@ -29,23 +28,8 @@ export function ForgotPasswordFlow({ open, initialEmail, onClose }: { open: bool
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
+  const [sentOpen, setSentOpen] = useState(false);
   const [pending, startTransition] = useTransition();
-
-  // Fresh state each time the flow opens (adjusted during render, as React recommends).
-  const [wasOpen, setWasOpen] = useState(open);
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (open) {
-      setStep("confirm");
-      setEmail(initialEmail);
-      setCode("");
-      setToken("");
-      setPassword("");
-      setConfirm("");
-      setError(null);
-      setCooldown(0);
-    }
-  }
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -54,6 +38,16 @@ export function ForgotPasswordFlow({ open, initialEmail, onClose }: { open: bool
   }, [cooldown]);
 
   const checks = checkPassword(password);
+  const fieldError = error?.startsWith("Enter ") ? (error === "Enter a valid email address." ? EMAIL_FORMAT_MESSAGE : error) : undefined;
+  const bannerError = error && !fieldError ? error : null;
+  const banner = bannerError ? <AuthBanner title={bannerError} /> : null;
+
+  function submit(action: () => void) {
+    return (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      action();
+    };
+  }
 
   function sendCode(resend = false) {
     setError(null);
@@ -61,8 +55,12 @@ export function ForgotPasswordFlow({ open, initialEmail, onClose }: { open: bool
       const result = await sendResetCodeAction(email);
       if (!result.ok) return setError(result.error);
       setCooldown(RESEND_SECONDS);
-      if (resend) setCode("");
-      setStep("code");
+      if (resend) {
+        setCode("");
+        setStep("code");
+      } else {
+        setSentOpen(true);
+      }
     });
   }
 
@@ -86,138 +84,99 @@ export function ForgotPasswordFlow({ open, initialEmail, onClose }: { open: bool
       const result = await resetPasswordAction(email, token, password, confirm);
       if (!result.ok) return setError(result.error);
       setStep("done");
-      // Reload the login page so the user can sign in with the new password.
-      window.setTimeout(() => router.push("/login?message=" + encodeURIComponent("Your password has been updated. Please log in with your new password.")), 1200);
+      window.setTimeout(() => {
+        router.push("/login?message=" + encodeURIComponent("Your password has been updated. Please log in with your new password."));
+        onBackToSignIn();
+      }, 1200);
     });
   }
 
-  const errorBox = error ? (
-    <p role="alert" className="rounded-lg bg-danger-bg px-4 py-3 text-sm text-danger-dark">
-      {error}
-    </p>
-  ) : null;
-
   return (
-    <Modal open={open} onClose={pending || step === "done" ? () => {} : onClose} unstyled labelledBy="forgot-title" className="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl bg-white p-0 shadow-2xl">
-      <div className="flex flex-col gap-5 p-6 sm:p-8">
-        {step === "confirm" ? (
-          <form
-            noValidate
-            className="flex flex-col gap-5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              sendCode();
-            }}
-          >
-            <div className="flex flex-col gap-2">
-              <h2 id="forgot-title" className="font-display text-2xl text-ink">
-                Forgot your password?
-              </h2>
-              <p className="text-sm text-muted">Did you really forget your password? If so, we will email a 4-character code to your registered email address.</p>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="forgot-email" className="text-sm font-semibold text-ink">
-                Registered email
-              </label>
-              <input
-                id="forgot-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="maria@bellavita.ph"
-                aria-invalid={!!error}
-                className={inputClass(!!error)}
-              />
-            </div>
-            {errorBox}
-            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <button type="button" onClick={onClose} className={secondary} disabled={pending}>
-                No, go back
-              </button>
-              <button type="submit" className={primary} disabled={pending}>
-                Yes, send me a code
-              </button>
-            </div>
+    <>
+      {step === "email" ? (
+        <LoginCard
+          title="Reset your password"
+          description="Enter your email to receive a password reset link."
+          top={
+            <button type="button" onClick={onBackToSignIn} className={`${textButton} -ml-1 inline-flex w-fit items-center gap-2 px-1 py-1 font-normal`}>
+              <Icon name="arrow-left" weight="medium" className="size-4" /> Back to login
+            </button>
+          }
+        >
+          <form noValidate onSubmit={submit(() => sendCode())} aria-busy={pending} className="flex flex-col gap-5">
+            {banner}
+            <AuthField
+              id="forgot-email"
+              type="email"
+              label="Email address"
+              placeholder="owner@example.com"
+              autoComplete="email"
+              required
+              disabled={pending}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              error={fieldError}
+            />
+            <AuthSubmit loading={pending} loadingLabel="Sending…">
+              Send reset link
+            </AuthSubmit>
           </form>
-        ) : null}
+          <p className="text-xs text-subtle">Reset links are sent only for accounts eligible for this portal.</p>
+        </LoginCard>
+      ) : null}
 
-        {step === "code" ? (
-          <form
-            noValidate
-            className="flex flex-col gap-5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              verify();
-            }}
-          >
-            <div className="flex flex-col gap-2">
-              <h2 id="forgot-title" className="font-display text-2xl text-ink">
-                Enter your code
-              </h2>
-              <p className="text-sm text-muted">
-                If <strong className="text-ink">{email}</strong> is registered, a 4-character code is on its way. It expires in 10 minutes.
-              </p>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="reset-code" className="text-sm font-semibold text-ink">
-                4-character code
-              </label>
-              <input
-                id="reset-code"
-                inputMode="text"
-                autoComplete="one-time-code"
-                autoCapitalize="characters"
-                spellCheck={false}
-                maxLength={4}
-                value={code}
-                onChange={(event) => setCode(event.target.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase())}
-                placeholder="A1B2"
-                aria-invalid={!!error}
-                className={cn(inputClass(!!error), "h-14 text-center font-mono text-2xl font-bold uppercase tracking-[0.5em]")}
-              />
-            </div>
-            {errorBox}
-            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <button type="button" onClick={onClose} className={secondary} disabled={pending}>
-                Cancel
-              </button>
-              <button type="submit" className={primary} disabled={pending}>
-                Verify code
-              </button>
-            </div>
-            <div className="flex items-center justify-between text-sm">
-              <button type="button" onClick={() => { setError(null); setStep("confirm"); }} className="font-semibold text-muted hover:underline" disabled={pending}>
+      {step === "code" ? (
+        <LoginCard
+          title="Enter your code"
+          description={`If ${email} is registered, a 4-character code is on its way. It expires in 10 minutes.`}
+        >
+          <form noValidate onSubmit={submit(verify)} aria-busy={pending} className="flex flex-col gap-5">
+            <AuthField
+              id="reset-code"
+              label="4-character code"
+              inputMode="text"
+              autoComplete="one-time-code"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={4}
+              required
+              disabled={pending}
+              value={code}
+              onChange={(event) => setCode(event.target.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase())}
+              placeholder="A1B2"
+              className="h-14! text-center font-mono text-2xl font-bold uppercase tracking-[0.5em]"
+              error={fieldError}
+            />
+            {banner}
+            <AuthSubmit loading={pending} loadingLabel="Verifying…">
+              Verify code
+            </AuthSubmit>
+            <div className="flex items-center justify-between gap-3">
+              <button type="button" disabled={pending} onClick={() => { setError(null); setStep("email"); }} className={textButton}>
                 Change email
               </button>
-              <button type="button" onClick={() => sendCode(true)} disabled={pending || cooldown > 0} className="font-semibold text-burnt hover:underline disabled:text-subtle disabled:no-underline">
+              <button type="button" disabled={pending || cooldown > 0} onClick={() => sendCode(true)} className={textButton}>
                 {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
               </button>
             </div>
           </form>
-        ) : null}
+        </LoginCard>
+      ) : null}
 
-        {step === "password" ? (
-          <form
-            noValidate
-            className="flex flex-col gap-5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              savePassword();
-            }}
-          >
+      {step === "password" ? (
+        <LoginCard title="Set a new password" description="Your code was verified. Choose a new password for your account.">
+          <form noValidate onSubmit={submit(savePassword)} aria-busy={pending} className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
-              <h2 id="forgot-title" className="font-display text-2xl text-ink">
-                Set a new password
-              </h2>
-              <p className="text-sm text-muted">Your code was verified. Choose a new password for your account.</p>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="new-password" className="text-sm font-semibold text-ink">
-                New password
-              </label>
-              <PasswordInput id="new-password" fieldLabel="new password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} inputClassName={inputClass(false)} />
-              <ul className="mt-1 flex flex-col gap-1 text-xs">
+              <LoginPasswordField
+                id="new-password"
+                label="New password"
+                fieldLabel="new password"
+                autoComplete="new-password"
+                disabled={pending}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              <ul className="flex flex-col gap-1 text-xs">
                 {[
                   [checks.length, "More than 6 characters"],
                   [checks.mixedCase, "Upper and lower case letters"],
@@ -229,28 +188,63 @@ export function ForgotPasswordFlow({ open, initialEmail, onClose }: { open: bool
                 ))}
               </ul>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="confirm-new-password" className="text-sm font-semibold text-ink">
-                Confirm new password
-              </label>
-              <PasswordInput id="confirm-new-password" fieldLabel="confirm new password" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} inputClassName={inputClass(false)} />
-            </div>
-            {errorBox}
-            <button type="submit" className={primary} disabled={pending}>
+            <LoginPasswordField
+              id="confirm-new-password"
+              label="Confirm new password"
+              fieldLabel="confirm new password"
+              autoComplete="new-password"
+              disabled={pending}
+              value={confirm}
+              onChange={(event) => setConfirm(event.target.value)}
+            />
+            {banner}
+            <AuthSubmit loading={pending} loadingLabel="Saving…">
               Save new password
-            </button>
+            </AuthSubmit>
           </form>
-        ) : null}
+        </LoginCard>
+      ) : null}
 
-        {step === "done" ? (
-          <div role="status" className="flex flex-col items-center gap-3 py-4 text-center">
-            <h2 id="forgot-title" className="font-display text-2xl text-ink">
-              Password updated
+      {step === "done" ? (
+        <LoginCard title="Password updated" description="Taking you back to the login page…">
+          <p role="status" className="sr-only">
+            Password updated
+          </p>
+        </LoginCard>
+      ) : null}
+
+      <Modal
+        open={sentOpen}
+        onClose={() => setSentOpen(false)}
+        unstyled
+        labelledBy={sentTitleId}
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl sm:p-8"
+      >
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-3">
+            <h2 id={sentTitleId} className="font-display text-2xl text-ink">
+              Check your email
             </h2>
-            <p className="text-sm text-muted">Taking you back to the login page…</p>
+            <p className="text-sm/6 text-subtle">
+              If an eligible account exists, you’ll receive a link to reset your password. Check your inbox and spam folder.
+            </p>
           </div>
-        ) : null}
-      </div>
-    </Modal>
+          <button type="button" onClick={onBackToSignIn} className={authButtonClass}>
+            Back to sign in
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSentOpen(false);
+              setCode("");
+              setStep("code");
+            }}
+            className={`${textButton} mx-auto`}
+          >
+            I have a code
+          </button>
+        </div>
+      </Modal>
+    </>
   );
 }

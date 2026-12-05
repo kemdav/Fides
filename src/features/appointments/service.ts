@@ -16,6 +16,7 @@ import {
   type AppointmentWhen,
   type CalendarData,
 } from "./model";
+import { selectedBranchId } from "@/features/branches/service";
 import { countAppointments, readAppointments, readStaffName, type AppointmentFilter } from "./queries";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -79,8 +80,8 @@ function toItem(row: Row, scope: Scope): AppointmentItem[] {
   ];
 }
 
-function filterFor(viewer: Viewer, scope: Scope, query: string, status: AppointmentStatusFilter): AppointmentFilter {
-  return { tenantId: viewer.tenantId, staffId: scope.staffId, term: searchTerm(query), statuses: STATUSES[status], from: null, before: null };
+function filterFor(viewer: Viewer, scope: Scope, query: string, status: AppointmentStatusFilter, branchId: string | null): AppointmentFilter {
+  return { tenantId: viewer.tenantId, staffId: scope.staffId, term: searchTerm(query), statuses: STATUSES[status], from: null, before: null, branchId };
 }
 
 export async function loadAppointmentPage(
@@ -91,7 +92,7 @@ export async function loadAppointmentPage(
 ): Promise<AppointmentPage> {
   if (!scope) return { rows: [], total: 0, page: 1, pages: 1 };
   const today = manilaMidnight(new Date().toISOString());
-  const filter = filterFor(viewer, scope, input.query, input.status);
+  const filter = filterFor(viewer, scope, input.query, input.status, await selectedBranchId(viewer.tenantId));
   if (input.when === "upcoming") filter.from = today;
   if (input.when === "past") filter.before = today;
   const result = await readPaged(
@@ -112,7 +113,7 @@ export async function loadCalendar(
 ): Promise<CalendarData> {
   const span = Date.parse(input.to) - Date.parse(input.from);
   if (!scope || span <= 0 || span > CALENDAR_MAX_DAYS * 86_400_000) return { rows: [], partial: false };
-  const filter = { ...filterFor(viewer, scope, input.query, input.status), from: input.from, before: input.to };
+  const filter = { ...filterFor(viewer, scope, input.query, input.status, await selectedBranchId(viewer.tenantId)), from: input.from, before: input.to };
   // one more than shown, to know whether any were left out
   const rows = await readAppointments(supabase, filter, false, 0, CALENDAR_LIMIT - 1);
   return { rows: rows.flatMap((row) => toItem(row, scope)), partial: rows.length === CALENDAR_LIMIT };
@@ -121,7 +122,7 @@ export async function loadCalendar(
 export async function loadAppointmentCounts(supabase: Supabase, viewer: Viewer, scope: Scope | null): Promise<AppointmentCounts> {
   if (!scope) return { today: 0, awaiting: 0, checkedIn: 0, completedToday: 0 };
   const now = new Date().toISOString();
-  const everything = filterFor(viewer, scope, "", "All");
+  const everything = filterFor(viewer, scope, "", "All", await selectedBranchId(viewer.tenantId));
   const today = { ...everything, from: manilaMidnight(now), before: manilaMidnight(now, -1) };
   const count = (filter: AppointmentFilter) => countAppointments(supabase, filter);
   const [todayCount, awaiting, checkedIn, completedToday] = await Promise.all([

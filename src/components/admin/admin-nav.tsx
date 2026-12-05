@@ -8,6 +8,7 @@ import { Icon, type IconName } from "./icon";
 const navItems: { label: string; href: string; icon: IconName }[] = [
   { label: "Overview", href: "/admin", icon: "grid" },
   { label: "Verification", href: "/admin/verification", icon: "shield" },
+  { label: "Business documents", href: "/admin/business-documents", icon: "document" },
   { label: "Tenants", href: "/admin/tenants", icon: "users" },
   { label: "Subscription tiers", href: "/admin/subscription-tiers", icon: "layers" },
   { label: "Activity log", href: "/admin/activity", icon: "clock" },

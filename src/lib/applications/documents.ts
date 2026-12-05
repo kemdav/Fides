@@ -1,6 +1,6 @@
 import { ALL_DOCUMENTS, applicationDocumentsFor, documentByteLimit, documentTitle, type DocumentKey } from "../registration/options.ts";
 import { DocumentUploadError } from "./errors.ts";
-import type { ApplicationDocumentRow } from "../../types/database.types.ts";
+import type { ApplicationDocumentRow } from "../../types/database.helpers.ts";
 import type { SubmissionDocument } from "./admin-types.ts";
 
 export function initialsOf(name: string): string {

@@ -10,7 +10,7 @@ import { fieldOutlineClasses, TextField } from "@/components/admin/fields";
 import { Icon } from "@/components/admin/icon";
 import { StatusPill } from "@/components/admin/primitives";
 import { Modal } from "@/components/ui/modal";
-import type { AppRole } from "@/types/database.types";
+import type { AppRole } from "@/types/database.helpers";
 import { Listbox } from "../new-appointment-modal";
 import { ServiceCheckboxDropdown } from "./service-checkbox-dropdown";
 import { StaffAvailabilityDialog, StaffEmailChangeDialog } from "./staff-edit-dialogs";

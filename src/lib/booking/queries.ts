@@ -141,7 +141,8 @@ async function resolveActiveTenantMeta(
  */
 export async function getBookingBootstrapData(
   slug: string,
-  rawServiceParam?: string | string[]
+  rawServiceParam?: string | string[],
+  branchId?: string | null
 ): Promise<BookingBootstrapDto | null> {
   const tenant = await getStorefrontTenant(slug);
   if (!tenant || tenant.status !== "active") {
@@ -159,6 +160,7 @@ export async function getBookingBootstrapData(
     serviceMetaRes,
     addonsRes,
     businessHoursRes,
+    branchStaffRes,
   ] = await Promise.all([
     getStorefrontServices(tenant.id),
     getStorefrontStaff(tenant.id),
@@ -190,8 +192,13 @@ export async function getBookingBootstrapData(
     db
       .from("business_hours")
       .select("day_of_week, opens_at, closes_at, is_closed")
-      .eq("tenant_id", tenant.id),
+      .eq("tenant_id", tenant.id)
+      .match(branchId ? { branch_id: branchId } : {}),
+    branchId
+      ? db.from("staff_members").select("id").eq("tenant_id", tenant.id).eq("branch_id", branchId)
+      : Promise.resolve(null),
   ]);
+  const branchStaffIds = branchStaffRes ? new Set((branchStaffRes.data ?? []).map((row) => row.id)) : null;
 
   if (tenantTzRes.error) {
     throw new Error(`Failed to read tenant timezone: ${tenantTzRes.error.message}`);
@@ -240,9 +247,9 @@ export async function getBookingBootstrapData(
     extrasByServiceId.set(row.id, {
       id: row.id,
       bufferMinutes: row.buffer_minutes ?? 0,
-      eligibleStaffIds: (row.staff_service_skills ?? []).map(
-        (skill) => skill.staff_id
-      ),
+      eligibleStaffIds: (row.staff_service_skills ?? [])
+        .map((skill) => skill.staff_id)
+        .filter((id) => !branchStaffIds || branchStaffIds.has(id)),
     });
   }
 
@@ -263,9 +270,9 @@ export async function getBookingBootstrapData(
     })
   );
 
-  const staff: BookableStaffDto[] = storefrontStaff.map(
-    mapStorefrontStaffToBookingDto
-  );
+  const staff: BookableStaffDto[] = storefrontStaff
+    .filter((member) => !branchStaffIds || branchStaffIds.has(member.id))
+    .map(mapStorefrontStaffToBookingDto);
 
   const parsedSettings = parseTenantSettings(settingsRes.data);
   const rules = mapBookingRulesDto(
@@ -282,7 +289,7 @@ export async function getBookingBootstrapData(
     })
   );
 
-  return mapBookingBootstrapDto({
+  const bootstrap = mapBookingBootstrapDto({
     slug: tenant.slug,
     tenantName: tenant.displayName?.trim() || tenant.name,
     candidateServiceId,
@@ -297,6 +304,7 @@ export async function getBookingBootstrapData(
       sun: tenant.hoursSun,
     },
   });
+  return { ...bootstrap, branchId: branchId ?? null };
 }
 
 /**
@@ -307,18 +315,21 @@ export async function getBookingAvailabilityContext(params: {
   slug: string;
   fromDate: string;
   toDate: string;
+  branchId?: string;
 }): Promise<AvailabilityContext | null> {
   const meta = await resolveActiveTenantMeta(params.slug);
   if (!meta) return null;
-  return loadAvailabilityContextForMeta(meta, params.fromDate, params.toDate);
+  return loadAvailabilityContextForMeta(meta, params.fromDate, params.toDate, params.branchId);
 }
 
 async function loadAvailabilityContextForMeta(
   meta: ResolvedTenantBookingMeta,
   fromDate: string,
-  toDate: string
+  toDate: string,
+  branchId?: string
 ): Promise<AvailabilityContext> {
   const { db, tenantId, timezone, rules, weeklyOpeningHoursFallback } = meta;
+  const branchScope = branchId ? { branch_id: branchId } : {};
 
   const windowStartDate = zonedDateTimeToUtc(fromDate, 0, timezone);
   const windowEndDate = zonedDateTimeToUtc(
@@ -366,12 +377,14 @@ async function loadAvailabilityContextForMeta(
       .from("staff_members")
       .select("id, full_name, title, bio, image_url")
       .eq("tenant_id", tenantId)
+      .match(branchScope)
       .eq("active", true)
       .order("sort_order", { ascending: true }),
     db
       .from("business_hours")
       .select("day_of_week, opens_at, closes_at, is_closed")
-      .eq("tenant_id", tenantId),
+      .eq("tenant_id", tenantId)
+      .match(branchScope),
     db
       .from("business_closures")
       .select("starts_at, ends_at")
@@ -516,6 +529,7 @@ async function loadAvailabilityContextForMeta(
 export async function getBookingConflictContextForTimestamp(params: {
   slug: string;
   startsAtIso: string;
+  branchId?: string;
 }): Promise<AvailabilityContext | null> {
   const meta = await resolveActiveTenantMeta(params.slug);
   if (!meta) return null;
@@ -530,5 +544,5 @@ export async function getBookingConflictContextForTimestamp(params: {
   const fromDate = addDaysToDateKey(targetDateKey, -1);
   const toDate = addDaysToDateKey(targetDateKey, 1);
 
-  return loadAvailabilityContextForMeta(meta, fromDate, toDate);
+  return loadAvailabilityContextForMeta(meta, fromDate, toDate, params.branchId);
 }
