@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { resolveTenantAccess } from "@/lib/merchant/access";
+import { SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { categoryMutationSchema, changeCategory, saveService, saveServiceSchema } from "@/features/services";
 import { removePhoto } from "@/features/services/queries";
 import type { SavedService } from "@/features/services";
@@ -58,15 +59,18 @@ async function verifyMerchantPermission(tenantId: string) {
     return { authorized: false, error: "Authentication required.", supabase, user: null, slug: undefined };
   }
 
-  // Fetch tenant info to resolve slug
+  // Fetch tenant info to resolve slug and status
   const { data: tenant } = await supabase
     .from("tenants")
-    .select("id, slug")
+    .select("id, slug, status")
     .eq("id", tenantId)
     .single();
 
   if (!tenant) {
     return { authorized: false, error: "Tenant not found.", supabase, user, slug: undefined };
+  }
+  if (tenant.status === "suspended" || tenant.status === "archived") {
+    return { authorized: false, error: SUSPENDED_MESSAGE, supabase, user, slug: tenant.slug };
   }
 
   // Check profile role & tenant membership

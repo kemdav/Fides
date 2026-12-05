@@ -1,7 +1,14 @@
 import type { CSSProperties, ReactNode } from "react";
-import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
+import {
+  loadSuspendedViewerState,
+  resolveSuspendedRouteAction,
+  suspendedWorkspacePath,
+} from "@/lib/merchant/tenant-status";
 import { getTenantBySlug } from "@/lib/supabase/queries";
+import { createClient } from "@/lib/supabase/server";
 import { getStorefrontTenant } from "@/lib/storefront";
 import { TenantBranding } from "@/providers/tenant-branding";
 import {
@@ -49,16 +56,28 @@ export default async function TenantLayout({
   children,
   params,
 }: TenantLayoutProps) {
-  const { slug } = await params;
+  const [{ slug }, headerStore] = await Promise.all([params, headers()]);
   const [tenant, theme] = await Promise.all([
     getTenantBySlug(slug),
     getStorefrontTenant(slug),
   ]);
 
-  // suspended businesses keep their dashboard layout so the owner can reach billing.
-  // every public page checks visibility itself (isSitePublic).
   if (!tenant || (tenant.status !== "active" && tenant.status !== "suspended")) {
     notFound();
+  }
+
+  if (tenant.status === "suspended") {
+    const pathname = headerStore.get("x-pathname") ?? "";
+    const routeAction = resolveSuspendedRouteAction(tenant.slug, pathname);
+    if (routeAction === "redirect") {
+      redirect(suspendedWorkspacePath(tenant.slug));
+    }
+    if (routeAction === "owner-billing-only") {
+      const viewer = await loadSuspendedViewerState(await createClient(), tenant.id);
+      if (!viewer.isOwner) {
+        redirect(suspendedWorkspacePath(tenant.slug));
+      }
+    }
   }
 
   const businessName = tenant.display_name?.trim() || tenant.name;
