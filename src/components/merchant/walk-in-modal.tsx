@@ -7,10 +7,15 @@ import {
   getWalkInWorkspaceAction,
 } from "@/app/actions/walk-ins";
 import { buttonClasses, inputClasses } from "@/components/ui";
-import type { BookingRulesDto } from "@/lib/booking/dtos";
+import type {
+  BookableAddonDto,
+  BookablePackageDto,
+  BookingRulesDto,
+} from "@/lib/booking/dtos";
 import { getDateKeyInTimezone } from "@/lib/booking/availability";
+import { isAddonEligibleForServices } from "@/lib/booking/pricing";
 import type { WalkInServiceOption, WalkInStaffOption } from "@/types/walk-ins";
-import { getEligibleBookingStaff } from "@/lib/merchant/booking-staff-eligibility";
+import { getEligibleBookingStaffForSelection } from "@/lib/merchant/booking-staff-eligibility";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { Listbox, TimeListbox } from "./new-appointment-modal";
 import { Icon } from "@/components/admin/icon";
@@ -32,6 +37,8 @@ interface WalkInModalProps {
   isOpen: boolean;
   tenantId?: string;
   services?: WalkInServiceOption[];
+  packages?: BookablePackageDto[];
+  addons?: BookableAddonDto[];
   staff?: WalkInStaffOption[];
   rules?: BookingRulesDto;
   defaultStaffId?: string;
@@ -39,6 +46,8 @@ interface WalkInModalProps {
   onCreated?: (result: WalkInResult) => void;
   onWaitlistAdded?: () => void;
 }
+
+const PACKAGE_KEY_PREFIX = "pkg:";
 
 function formatPeso(cents: number): string {
   return `₱${Math.round(cents / 100).toLocaleString("en-PH")}`;
@@ -57,6 +66,8 @@ export function WalkInModal({
   isOpen,
   tenantId,
   services: propServices,
+  packages: propPackages,
+  addons: propAddons,
   staff: propStaff,
   rules: propRules,
   defaultStaffId,
@@ -67,6 +78,10 @@ export function WalkInModal({
   const [services, setServices] = React.useState<WalkInServiceOption[]>(
     propServices ?? [],
   );
+  const [loadedPackages, setLoadedPackages] = React.useState<BookablePackageDto[]>([]);
+  const [loadedAddons, setLoadedAddons] = React.useState<BookableAddonDto[]>([]);
+  const packages = propPackages ?? loadedPackages;
+  const addons = propAddons ?? loadedAddons;
   const [staffList, setStaffList] = React.useState<WalkInStaffOption[]>(
     propStaff ?? [],
   );
@@ -75,6 +90,7 @@ export function WalkInModal({
   const [email, setEmail] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [serviceId, setServiceId] = React.useState("");
+  const [addonId, setAddonId] = React.useState("");
   const [requestedStaffId, setRequestedStaffId] = React.useState(defaultStaffId ?? "any");
   const [date, setDate] = React.useState(getTodayManilaDate);
   const [time, setTime] = React.useState("10:45 AM");
@@ -120,12 +136,18 @@ export function WalkInModal({
     setError(null);
     setSlotFull(false);
     setConfirmation(null);
+    setAddonId("");
     setRequestedStaffId(defaultStaffId ?? "any");
-    setServiceId(propServices?.[0]?.id ?? "");
+    setServiceId(
+      propServices?.[0]?.id ??
+        (propPackages?.[0] ? `${PACKAGE_KEY_PREFIX}${propPackages[0].id}` : "")
+    );
 
     if (
       !propServices ||
       propServices.length === 0 ||
+      !propPackages ||
+      !propAddons ||
       !propStaff ||
       propStaff.length === 0 ||
       !propRules
@@ -133,21 +155,46 @@ export function WalkInModal({
       void getWalkInWorkspaceAction(tenantId).then((res) => {
         if (res.success && res.data) {
           setServices(res.data.services);
+          setLoadedPackages(res.data.packages);
+          setLoadedAddons(res.data.addons);
           setStaffList(res.data.staff);
           setRules(res.data.rules);
-          setServiceId(res.data.services[0]?.id ?? "");
+          setServiceId(
+            res.data.services[0]?.id ??
+              (res.data.packages[0] ? `${PACKAGE_KEY_PREFIX}${res.data.packages[0].id}` : "")
+          );
         }
       });
     } else if (propServices[0]) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- default service for the freshly reset form
       setServiceId(propServices[0].id);
     }
-  }, [isOpen, tenantId, propServices, propStaff, propRules, defaultStaffId]);
+  }, [isOpen, tenantId, propServices, propPackages, propAddons, propStaff, propRules, defaultStaffId]);
 
   if (!isOpen) return null;
 
-  const selectedService = services.find((service) => service.id === serviceId);
-  const eligibleStaff = getEligibleBookingStaff(selectedService, staffList);
+  const isPackageSelected = serviceId.startsWith(PACKAGE_KEY_PREFIX);
+  const selectedPackage = isPackageSelected
+    ? packages.find((pkg) => pkg.id === serviceId.slice(PACKAGE_KEY_PREFIX.length))
+    : undefined;
+  const selectedService = !isPackageSelected
+    ? services.find((service) => service.id === serviceId)
+    : undefined;
+  const hasSelection = Boolean(selectedService || selectedPackage);
+  const effectiveServiceIds = selectedPackage
+    ? selectedPackage.bundledServiceIds
+    : selectedService
+      ? [selectedService.id]
+      : [];
+  const eligibleAddons = hasSelection
+    ? addons.filter((item) => isAddonEligibleForServices(item, effectiveServiceIds))
+    : [];
+  const selectedAddon = eligibleAddons.find((item) => item.id === addonId);
+  const eligibleStaff = getEligibleBookingStaffForSelection(
+    selectedService ? [selectedService] : [],
+    selectedPackage ? [selectedPackage] : [],
+    staffList
+  );
   const allowAnyStaff =
     (rules?.staffAssignmentMode ?? "any_available") === "any_available" ||
     eligibleStaff.length === 0;
@@ -156,11 +203,21 @@ export function WalkInModal({
     : allowAnyStaff
       ? "any"
       : (eligibleStaff[0]?.id ?? "");
-  const noEligibleStaff = Boolean(selectedService) && eligibleStaff.length === 0;
+  const noEligibleStaff = hasSelection && eligibleStaff.length === 0;
 
   const handleServiceChange = (id: string) => {
-    const nextService = services.find((service) => service.id === id);
-    const nextEligible = getEligibleBookingStaff(nextService, staffList);
+    const isPkg = id.startsWith(PACKAGE_KEY_PREFIX);
+    const nextPkg = isPkg
+      ? packages.find((pkg) => pkg.id === id.slice(PACKAGE_KEY_PREFIX.length))
+      : undefined;
+    const nextSvc = !isPkg
+      ? services.find((service) => service.id === id)
+      : undefined;
+    const nextEligible = getEligibleBookingStaffForSelection(
+      nextSvc ? [nextSvc] : [],
+      nextPkg ? [nextPkg] : [],
+      staffList
+    );
     if (requestedStaffId !== "any"
       && !nextEligible.some((member) => member.id === requestedStaffId)) {
       setRequestedStaffId(
@@ -168,6 +225,17 @@ export function WalkInModal({
           ? "any"
           : (nextEligible[0]?.id ?? "")
       );
+    }
+    const nextEffectiveSvcIds = nextPkg
+      ? nextPkg.bundledServiceIds
+      : nextSvc
+        ? [nextSvc.id]
+        : [];
+    if (addonId) {
+      const currentAddon = addons.find((item) => item.id === addonId);
+      if (!currentAddon || !isAddonEligibleForServices(currentAddon, nextEffectiveSvcIds)) {
+        setAddonId("");
+      }
     }
     setServiceId(id);
   };
@@ -216,7 +284,7 @@ export function WalkInModal({
         customerName: customer.trim(),
         customerEmail: email.trim() || undefined,
         customerPhone: phone.trim(),
-        serviceId: serviceId || null,
+        serviceId: selectedService?.id ?? selectedPackage?.bundledServiceIds[0] ?? null,
         staffId: staffId === "any" ? null : staffId,
         notes: notes.trim() || undefined,
       });
@@ -237,7 +305,7 @@ export function WalkInModal({
     event: React.FormEvent<HTMLFormElement>,
   ) => {
     event.preventDefault();
-    if (!customer.trim() || !phone.trim() || !selectedService || !date || !time) {
+    if (!customer.trim() || !phone.trim() || !hasSelection || !date || !time) {
       setError(
         "Customer name, contact number, service, date, and time are required.",
       );
@@ -257,7 +325,10 @@ export function WalkInModal({
         customerName: customer.trim(),
         customerEmail: email.trim() || undefined,
         customerPhone: phone.trim(),
-        serviceId,
+        serviceId: selectedService?.id ?? null,
+        serviceIds: selectedService ? [selectedService.id] : [],
+        packageIds: selectedPackage ? [selectedPackage.id] : [],
+        addonIds: selectedAddon ? [selectedAddon.id] : [],
         staffId,
         date,
         time,
@@ -292,10 +363,24 @@ export function WalkInModal({
     }
   };
 
-  const serviceOptions = services.map((s) => ({
-    value: s.id,
-    label: `${s.name} · ${formatPeso(s.priceCents)}`,
-  }));
+  const serviceOptions = [
+    ...services.map((s) => ({
+      value: s.id,
+      label: `${s.name} · ${formatPeso(s.priceCents)}`,
+    })),
+    ...packages.map((p) => ({
+      value: `${PACKAGE_KEY_PREFIX}${p.id}`,
+      label: `${p.name} (Package) · ${formatPeso(p.priceCents)}`,
+    })),
+  ];
+
+  const addonOptions = [
+    { value: "", label: "None selected" },
+    ...eligibleAddons.map((a) => ({
+      value: a.id,
+      label: `${a.name} (+${a.durationMinutes} min · +${formatPeso(a.priceCents)})`,
+    })),
+  ];
 
   const staffOptions = [
     ...(allowAnyStaff ? [{ value: "any", label: "Any available" }] : []),
@@ -412,11 +497,23 @@ export function WalkInModal({
                   value={eligibleStaff.length ? staffId : ""}
                   onChange={setRequestedStaffId}
                   options={staffOptions}
-                  disabled={!selectedService || noEligibleStaff}
+                  disabled={!hasSelection || noEligibleStaff}
                   placeholder={noEligibleStaff ? "No eligible staff" : "Select a service first"}
                 />
               </div>
             </div>
+            {eligibleAddons.length > 0 && (
+              <div className="block text-sm font-medium text-body">
+                Optional add-on
+                <Listbox
+                  id="walk-in-addon"
+                  label=""
+                  value={addonId}
+                  onChange={setAddonId}
+                  options={addonOptions}
+                />
+              </div>
+            )}
           </fieldset>
 
           <fieldset className="space-y-2.5">
