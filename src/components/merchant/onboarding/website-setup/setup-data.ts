@@ -1,3 +1,4 @@
+import { normalizeWebsitePhone } from "@/lib/website-phone";
 import type { WebsiteSettingsData } from "@/components/merchant/website-settings/types";
 import { ALLOWED_COVER_MIME_TYPES, ALLOWED_LOGO_MIME_TYPES, MAX_FILE_SIZES, subdomainSchema, websiteSettingsSchema } from "@/lib/validations/website-settings";
 
@@ -49,7 +50,7 @@ export function settingsForPublish(data: WebsiteSettingsData) {
     logoInitials: initials,
     headline: data.headline.trim(),
     businessEmail: data.businessEmail.trim(),
-    phoneNumber: data.phoneNumber.trim(),
+    phoneNumber: normalizeWebsitePhone(data.phoneNumber),
     businessCategory: data.businessCategory.trim(),
     subdomain: data.subdomain.trim().toLowerCase(),
   };

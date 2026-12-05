@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isWebsitePhone } from "@/lib/website-phone";
 import { RESERVED_SUBDOMAINS } from "@/lib/tenant/constants";
 
 export const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
@@ -54,7 +55,7 @@ const baseWebsiteSettingsFields = {
   businessCategory: z.string().min(1).max(50).default("Beauty & wellness"),
   about: z.string().max(1000).default(""),
   businessEmail: z.string().email("Please enter a valid business email"),
-  phoneNumber: z.string().max(30).default(""),
+  phoneNumber: z.string().refine(isWebsitePhone, "Enter +63 followed by up to 10 digits.").default(""),
   instagram: z.string().max(100).default(""),
 
   // Location & opening hours

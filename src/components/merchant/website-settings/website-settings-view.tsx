@@ -5,6 +5,8 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { inputClasses } from "@/components/ui/input";
+import { isWebsitePhone, normalizeWebsitePhone, WEBSITE_PHONE_MAX_DIGITS, WEBSITE_PHONE_PREFIX } from "@/lib/website-phone";
 import type {
   WebsiteSettingsData,
   ActiveTab,
@@ -97,7 +99,7 @@ const INITIAL_SETTINGS: WebsiteSettingsData = {
   businessCategory: "Beauty & wellness",
   about: "Thoughtful hair, skin, and wellness care in a calm, welcoming space.",
   businessEmail: "hello@bellavita.example",
-  phoneNumber: "+63 917 555 0148",
+  phoneNumber: "+639175550148",
   instagram: "instagram.com/bellavita.example",
 
   streetAddress: "24 Acacia Street, Lahug",
@@ -185,6 +187,7 @@ export function WebsiteSettingsView({
       isPublished,
       ...(tenantSlug ? { subdomain: tenantSlug } : {}),
       ...initialData,
+      phoneNumber: normalizeWebsitePhone(initialData?.phoneNumber ?? INITIAL_SETTINGS.phoneNumber),
     },
   );
 
@@ -195,8 +198,12 @@ export function WebsiteSettingsView({
     ...(tenantSlug ? { subdomain: tenantSlug } : {}),
     ...initialData,
     ...(initialDraft ?? {}),
+    phoneNumber: normalizeWebsitePhone(initialDraft?.phoneNumber ?? initialData?.phoneNumber ?? INITIAL_SETTINGS.phoneNumber),
   }));
 
+  const phoneId = React.useId();
+  const phoneInvalid = !isWebsitePhone(form.phoneNumber);
+  const phoneDigits = form.phoneNumber.replace(/^\+63/, "").replace(/[^0-9]/g, "");
   const origin = useStorefrontOrigin();
   const websiteUrl = storefrontUrl(origin, form.subdomain);
   const liveWebsiteUrl = storefrontUrl(origin, tenantSlug ?? savedSettings.subdomain);
@@ -1211,18 +1218,44 @@ export function WebsiteSettingsView({
                         />
                       </div>
                       <div className="min-w-0">
-                        <label className="block text-xs font-semibold text-ink mb-1.5">
+                        <label htmlFor={phoneId} className="mb-1.5 block text-xs font-semibold text-ink">
                           Phone number
                         </label>
-                        <input
-                          type="text"
-                          disabled={!canEdit}
-                          value={form.phoneNumber}
-                          onChange={(e) =>
-                            handleChange("phoneNumber", e.target.value)
-                          }
-                          className={fieldInput}
-                        />
+                        <div className="relative">
+                          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center border-r border-hairline pr-2 text-sm font-semibold text-muted">
+                            {WEBSITE_PHONE_PREFIX}
+                          </span>
+                          <input
+                            id={phoneId}
+                            type="tel"
+                            inputMode="numeric"
+                            autoComplete="tel-national"
+                            pattern="[0-9]*"
+                            maxLength={WEBSITE_PHONE_MAX_DIGITS}
+                            aria-describedby={phoneInvalid ? `${phoneId}-error` : undefined}
+                            aria-invalid={phoneInvalid}
+                            disabled={!canEdit}
+                            value={phoneDigits}
+                            onChange={(event) => {
+                              const raw = event.currentTarget.value.trimStart();
+                              if (raw.startsWith("+") && !raw.startsWith(WEBSITE_PHONE_PREFIX)) return;
+                              const digits = raw.replace(/^\+63/, "").replace(/[^0-9]/g, "").slice(0, WEBSITE_PHONE_MAX_DIGITS);
+                              handleChange("phoneNumber", digits ? WEBSITE_PHONE_PREFIX + digits : "");
+                            }}
+                            onPaste={(event) => {
+                              const pasted = normalizeWebsitePhone(event.clipboardData.getData("text"));
+                              if (!pasted.startsWith(WEBSITE_PHONE_PREFIX) || !isWebsitePhone(pasted)) return;
+                              event.preventDefault();
+                              handleChange("phoneNumber", pasted);
+                            }}
+                            className={`${inputClasses(phoneInvalid)} pl-14`}
+                          />
+                        </div>
+                        {phoneInvalid && (
+                          <p id={`${phoneId}-error`} className="mt-1 text-xs text-danger-dark">
+                            Enter up to 10 digits after +63.
+                          </p>
+                        )}
                       </div>
                     </div>
                     <div>

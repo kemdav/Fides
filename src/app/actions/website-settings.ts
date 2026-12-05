@@ -2,6 +2,7 @@
 
 import dns from "node:dns/promises";
 import { revalidatePath } from "next/cache";
+import { normalizeWebsitePhone } from "@/lib/website-phone";
 import { createClient } from "@/lib/supabase/server";
 import { SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import {
@@ -365,7 +366,7 @@ export async function publishWebsiteSettingsAction(
 
   const supabase = await createClient();
 
-  let toPublish = data;
+  let toPublish: unknown = data;
   if (!toPublish) {
     const { data: settingsRow } = await supabase
       .from("tenant_settings")
@@ -379,7 +380,10 @@ export async function publishWebsiteSettingsAction(
         error: "No unpublished changes found to publish.",
       };
     }
-    toPublish = settingsRow.draft_settings as unknown as WebsiteSettingsData;
+    const draft = settingsRow.draft_settings;
+    toPublish = typeof draft === "object" && !Array.isArray(draft) && typeof draft.phoneNumber === "string"
+      ? { ...draft, phoneNumber: normalizeWebsitePhone(draft.phoneNumber) }
+      : draft;
   }
 
   const parsed = websiteSettingsSchema.safeParse(toPublish);
