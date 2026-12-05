@@ -10,6 +10,7 @@ import { StatusPill } from "@/components/admin/primitives";
 import { StaffConfirmationDialog, StaffSuccessDialog, type StaffSuccessDetails } from "@/components/merchant/staff/staff-confirmation-dialog";
 import { DatePicker, SelectField, type SelectOption } from "@/components/ui";
 import { Modal } from "@/components/ui/modal";
+import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { getInitials } from "@/lib/utils";
 
@@ -200,7 +201,12 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
               {status === "confirmed" && mode === "details" && !checkInFlow && !demoDetails && (
                 <AppointmentCheckInCode code={details.id} />
               )}
-              {mode === "cancel" && <p className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">Cancel this appointment for {details.customerName}?</p>}
+              {mode === "cancel" && (
+                <p className="flex items-center gap-2 rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">
+                  <WarningDialogIcon className="size-5" />
+                  <span>Cancel this appointment for {details.customerName}?</span>
+                </p>
+              )}
               {mode === "reschedule" && start && (
                 <div className="space-y-4">
                   <dl className="rounded-lg bg-mist px-4 py-3">

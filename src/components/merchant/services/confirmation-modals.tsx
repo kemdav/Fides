@@ -3,22 +3,17 @@
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import * as React from "react";
-import { Icon, type IconName } from "@/components/admin/icon";
+import { Icon } from "@/components/admin/icon";
+import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 
 const itemTitles = { service: "Service", package: "Package", "add-on": "Add-on", category: "Category" };
-const iconColors = {
-  success: "text-success",
-  warning: "text-burnt",
-  danger: "text-danger",
-};
 const dialogButtonClass = "h-10! py-0!";
 
-function CatalogFeedbackDialog({ title, description, icon, tone, onClose, children }: {
+function CatalogFeedbackDialog({ title, description, success = false, onClose, children }: {
   onClose: () => void;
   title: string;
   description: React.ReactNode;
-  icon: IconName;
-  tone: keyof typeof iconColors;
+  success?: boolean;
   children: React.ReactNode;
 }) {
   const titleId = React.useId();
@@ -32,9 +27,11 @@ function CatalogFeedbackDialog({ title, description, icon, tone, onClose, childr
       labelledBy={titleId}
       className="max-h-[calc(100dvh-2rem)] w-full max-w-[400px] overflow-y-auto rounded-2xl bg-white px-7 py-8 text-center shadow-2xl"
     >
-        <div className={`mx-auto mb-5 flex size-14 items-center justify-center rounded-full border-[3px] border-current ${iconColors[tone]}`}>
-          <Icon name={icon} weight="bold" className="size-7" />
-        </div>
+        {success ? (
+          <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full border-[3px] border-current text-success">
+            <Icon name="check" weight="bold" className="size-7" />
+          </div>
+        ) : <WarningDialogIcon className="mx-auto mb-5 size-14" />}
         <h3 id={titleId} className="text-xl font-semibold text-ink">{title}</h3>
         <p id={descriptionId} className="mt-2.5 break-words text-sm leading-relaxed text-muted">
           {description}
@@ -70,8 +67,6 @@ export function ArchiveModal({
   return (
     <CatalogFeedbackDialog onClose={onClose}
       title={`${isHide ? "Hide" : "Archive"} ${itemTitles[itemType]}?`}
-      icon="layers"
-      tone="warning"
       description={<><strong className="font-semibold text-ink">“{title}”</strong> will be hidden from your public booking menu. Existing appointments will remain untouched. You can restore it anytime from the Hidden services tab.</>}
     >
       <Button variant="secondary" size="form" className={dialogButtonClass} disabled={isLoading} onClick={onClose}>Cancel</Button>
@@ -112,8 +107,6 @@ export function DeleteModal({
   return (
     <CatalogFeedbackDialog onClose={onClose}
       title={`Delete ${itemTitles[itemType]}?`}
-      icon={itemType === "category" ? "alert" : "trash"}
-      tone={itemType === "category" ? "warning" : "danger"}
       description={itemType === "category"
         ? <>Permanently delete <strong className="font-semibold text-ink">“{title}”</strong>? Services in this category will become uncategorized. This action cannot be undone.</>
         : <>Are you sure you want to permanently delete <strong className="font-semibold text-ink">“{title}”</strong>? This action is permanent and cannot be undone.</>}
@@ -149,8 +142,6 @@ export function BlockedDeleteModal({
   return (
     <CatalogFeedbackDialog onClose={onClose}
       title="Cannot delete service"
-      icon="lock"
-      tone="danger"
       description={errorMessage || `“${title}” is linked to existing customer appointments. To protect your appointment records, booked services cannot be hard-deleted. You can archive it instead to hide it from your public booking menu.`}
     >
       <Button variant="secondary" size="form" className={dialogButtonClass} disabled={isLoading} onClick={onClose}>Cancel</Button>
@@ -177,7 +168,7 @@ export function SuccessFeedbackModal({
   if (!isOpen) return null;
 
   return (
-    <CatalogFeedbackDialog onClose={onClose} title={title} description={description} icon="check" tone="success">
+    <CatalogFeedbackDialog onClose={onClose} title={title} description={description} success>
       <Button variant="brand" size="form" className={`${dialogButtonClass} min-w-[140px]`} onClick={onClose}>
         Done
       </Button>

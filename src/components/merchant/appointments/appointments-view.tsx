@@ -8,6 +8,7 @@ import { getDemoBooking } from "../merchant-notification-records";
 import { useDashboardDetailLink } from "../use-dashboard-detail-link";
 import { AppointmentDetailsModal } from "@/components/merchant/overview/appointment-details-modal";
 import { Icon } from "@/components/admin/icon";
+import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import { MetricCard } from "@/components/admin/metric-card";
 import {
   PageContent,
@@ -1480,6 +1481,7 @@ export function AppointmentsView({
       {/* Cancel Confirmation Modal */}
       {cancelTarget && (
         <Modal open onClose={() => setCancelTarget(null)} unstyled className="w-[calc(100%-1rem)] max-w-sm rounded-[10px] bg-white p-6 shadow-2xl border border-line overflow-visible text-ink">
+            <WarningDialogIcon className="mx-auto mb-4 size-14" />
             <h3 className="font-display text-[22px] leading-tight text-ink">
               Cancel appointment?
             </h3>

@@ -271,14 +271,14 @@ export function CategoryManager({ tenantId, categories, onClose }: {
                               onChange={(event) => setEditing({ id: category.id, name: event.target.value })}
                               onFocus={(event) => event.currentTarget.select()} />
                             <div className="absolute inset-y-0 right-0 flex">
-                              <Button variant="ghost" size="sm" className="h-full w-11 p-0 text-glyph" disabled={pending}
-                                aria-label="Cancel category name edit" title="Cancel category name edit"
+                              <Button variant="ghost" size="sm" className="h-full w-11 p-0 text-glyph hover:bg-transparent!" disabled={pending}
+                                aria-label="Cancel category name edit"
                                 onClick={(event) => closeEditor(event.currentTarget.closest("li"))}>
                                 <Icon name="close" className="size-4" />
                               </Button>
                               <Button type="submit" variant="ghost" size="sm" disabled={pending}
-                                className="h-full w-11 rounded-l-none p-0 text-burnt"
-                                aria-label="Keep draft category name" title="Keep draft category name">
+                                className="h-full w-11 rounded-l-none p-0 text-burnt hover:bg-transparent!"
+                                aria-label="Keep draft category name">
                                 <Icon name="check" className="size-4" />
                               </Button>
                             </div>
