@@ -1,4 +1,7 @@
 # Known issues and tech-debt backlog
+| F20 | Several screens await a server action without catching a dropped connection, so a spinner can stay or the click does nothing: customer registry and profile, walk-ins and its two dialogs, the services catalog, password reset, customer invitation, staff access, and two admin dialogs. The actions themselves now return a message for server-side failures. | `components/merchant/**`, `components/auth/forgot-password-flow.tsx`, `components/admin/*-dialogs.tsx` | P2 | M |
+| F21 | The package price field steps in whole pesos, so a price with centavos is rejected by the browser. | `components/merchant/services/service-modals.tsx` | P3 | S |
+| F22 | A booking with no available staff creates a placeholder "Lead Specialist" staff member instead of reporting it. | `app/actions/appointments.ts` | P2 | S |
 
 Everything we know is not yet at production standard, in one place, so anyone can pick an item up.
 Companion to the [architecture guide](ARCHITECTURE.md) (rules and target structure). When you fix an item, delete or update its row in the same PR.
@@ -15,7 +18,7 @@ How to read this:
 | --- | --- |
 | `npm run typecheck` | Clean (with `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride` on) |
 | `npm run lint` | 0 errors, 0 warnings, and now type-aware: no floating or misused promises, no unnecessary assertions, no non-null `!`, no `any`, no `@ts-ignore`, `import type` enforced |
-| `npm test` | 117 passing. `npm run test:db`: 66 passing against the local database |
+| `npm test` | 142 passing. `npm run test:db`: 72 passing against the local database |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run typecheck:strict` (adds `noUncheckedIndexedAccess`) | 130 errors, tracked in issue T1 |
 
@@ -30,7 +33,7 @@ These need the Supabase database password and Vercel access. Do the database fir
 | --- | --- | --- |
 | H1 | Back up the hosted database (schema and data). | Keep the files out of the repo: they hold personal data. |
 | H2 | Record the access fix applied by hand: `supabase migration repair --status applied 20261126140000`. | Do this before any push. |
-| H3 | Apply the 20 migrations this branch needs, in order: `20261126150000`, `20261126160000`, `20261127100000`, `20261127100100`, `20261127110000`, `20261127110100`, `20261129070517`, `20261129070518`, `20261129100614` (needs the `pg_cron` extension), `20261129154438`, `20261129162458`, `20261129173105`, `20261129191450`, `20261202073154` (billing, needs `pg_cron`), `20261202124145` (mail outbox), `20261202131600` (support inbox), `20261202143100` (change requests for business details), `20261202152200` (support retention, needs `pg_cron`), `20261202152300` (admin recovery codes), `20261202183000` (security events in the audit log). | Check `supabase db push --dry-run` first. Stop if it lists anything else. The code on `main` does not work without all of them. |
+| H3 | Apply the 26 migrations this branch needs, in order: `20261126150000`, `20261126160000`, `20261127100000`, `20261127100100`, `20261127110000`, `20261127110100`, `20261129070517`, `20261129070518`, `20261129100614` (needs the `pg_cron` extension), `20261129154438`, `20261129162458`, `20261129173105`, `20261129191450`, `20261202073154` (billing, needs `pg_cron`), `20261202124145` (mail outbox), `20261202131600` (support inbox), `20261202143100` (change requests for business details), `20261202152200` (support retention, needs `pg_cron`), `20261202152300` (admin recovery codes), `20261202183000` (security events in the audit log), `20261204215150`, `20261204220338`, `20261205081914`, `20261205094500` (service categories, photos and featured services), `20261205134147` (inquiries written by the server only), `20261205171946` (category conflicts answered at once). | Check `supabase db push --dry-run` first. Stop if it lists anything else. The code on `main` does not work without all of them. |
 | H4 | Create the hosted admin account: `npm run admin:create` (see [ENVIRONMENT](ENVIRONMENT.md)). | Point it at the hosted project for that one run. |
 | H5 | In Vercel, set `REDIS_URL` (a managed Redis, `rediss://`) and `NEXT_PUBLIC_SITE_URL`, check the Supabase keys and email variables, then redeploy. | New variables apply only after a redeploy. |
 | H6 | After deploying, check `/api/health`, the admin sign-in and one test registration with its email. | |
@@ -47,10 +50,9 @@ The live site runs `main`, which now includes the plan, list and report code, so
 | ID | Issue | Where | Sev | Effort | Fix |
 | --- | --- | --- | --- | --- | --- |
 | T1 | `noUncheckedIndexedAccess` is off. Turning it on gives 130 errors. | `laptop-svg` 26, `overview-view` 24, `lib/merchant/overview.ts` 11, `date-utils.test` 11, `appointments-view` 8, `new-appointment-modal` 7, `admin/select` 4, `register-flow` 4, ~25 more files (3 or fewer each) | P3 | M | Narrow array and record reads (`const x = list[i]; if (!x) return`), or use `.at()` / `find`. Fix file by file, then add the flag to `tsconfig.json`. Check progress with `npm run typecheck:strict`. |
-| T2 | `as unknown as` double casts (16 in app code). **Root cause is stale generated database types** (below, T3), so queries are cast to a loose client. | `actions/customers.ts` (10: lines 332, 519, 767, 858, 895, 936, 986, 1050, 1085, 1171), `actions/booking-settings.ts` (163, 293), `actions/walk-ins.ts` (295, 465), `actions/website-settings.ts` (238), `(site)/[slug]/contact/actions.ts` (58) | P2 | M | Fix T3 first, then delete the casts. Any cast that remains needs a one-line reason. |
+| T2 | `as unknown as` double casts (15 in app code). **Root cause is stale generated database types** (below, T3), so queries are cast to a loose client. | `actions/customers.ts` (9), `actions/booking-settings.ts` (2), `actions/walk-ins.ts` (2), `actions/website-settings.ts` (1), `api/merchant/subscription/invoices/[invoiceId]/pdf` (1) | P2 | M | Fix T3 first, then delete the casts. Any cast that remains needs a one-line reason. |
 | T3 | `src/types/database.types.ts` is hand-merged and out of date: no `customer_invitations`, `inquiries`, or the walk-in RPCs (`create_walkin_appointment_safe`, `convert_waitlist_entry_to_appointment`, `assert_tenant_operator`). The account-flow tables are typed by hand-written helpers. | `src/types/database.types.ts`, `src/lib/applications/service.ts` | P2 | M | Regenerate with `supabase gen types typescript` and move the hand-written row aliases (`AccountApplicationRow`, `ActivityCategory`, ...) to a small `src/types/database.helpers.ts`. A dry run showed regeneration compiles with only 8 errors, all in `applications/service.ts` (missing aliases and two insert types). Note the 3.x CLI prints a different format than before, so review the diff. |
 | T4 | About 68 `as X` casts on rows or request data (22 in `actions/customers.ts`, 5 in `new-appointment-modal`, 3 in `booking-settings-view`, then 1-2 elsewhere). | See counts | P2 | M | Typed mappers (`row -> view model`) and zod parsing at the boundary. |
-| T5 | Several actions read a `tenantId`/ids from arguments typed as plain `string` with no validation. | `actions/appointments.ts`, `actions/walk-ins.ts` | P1 | M | zod schema per action (uuid, date, enum). See [ARCHITECTURE 4.2](ARCHITECTURE.md). |
 | T6 | Exported functions without explicit return types, and result unions that are not discriminated. | Most of `lib/` and `actions/` | P3 | L | Add as each feature migrates. |
 | T7 | One default export outside Next special files. | `components/landing/provider-header.tsx` | P3 | S | Switch to a named export and update the import. |
 | T8 | 9 `eslint-disable` lines. Two for `<img>` previews are fine; seven silence `react-hooks/set-state-in-effect` or `exhaustive-deps` in modals. | `new-appointment-modal` (457, 459, 464), `walk-in-modal` (86, 91, 128), `assign-slot-modal` (92), `register/controls` 515, `register-flow` 664 | P3 | M | Rework the modals so state resets by `key` or derived state instead of effects, then drop the disables. |
@@ -64,7 +66,6 @@ Full target in [ARCHITECTURE](ARCHITECTURE.md). Open items:
 | A1 | Actions mix input parsing, tenant checks, rules and Supabase queries. 35 exported actions in 5 large files. | `customers.ts` 1,305 lines, `website-settings.ts` 609, `walk-ins.ts` 498, `appointments.ts` 465, `booking-settings.ts` 331 | P2 | L (per feature) |
 | A2 | The same tenant check exists 4 times: shared `lib/merchant/access.ts` (appointments, walk-ins) plus inline copies in `customers.ts` (`resolveOperationalAccess`), `booking-settings.ts` (`resolveTenantAccess`) and `website-settings.ts` (`authenticateOwner`). | See left | P1 | M |
 | A3 | Three result conventions (admin now uses `lib/result.ts`, the target shape): `{ success }` (~89 uses), `{ ok }` (password reset), custom state objects (login, contact, admin login). | `actions/*` | P2 | M |
-| A4 | Validation missing for appointments and walk-ins actions (zod exists for auth, registration, customers, booking settings, website settings). | `actions/appointments.ts`, `actions/walk-ins.ts` | P1 | M |
 | A5 | Pages and one client component talk to Supabase directly: 11 `page.tsx` files, and `walk-ins-view.tsx` creates the browser client. | `(site)/[slug]/dashboard/**`, legacy `/dashboard/**`, `tenant-dashboard` | P2 | M |
 | A6 | Feature code is spread across `lib/merchant`, `lib/storefront`, `lib/admin`, `lib/applications`, `lib/validations` and `components/*`. | `src/lib/**` | P3 | L |
 | A7 | Legacy routes duplicate `/[slug]/dashboard/*`: `/dashboard`, `/dashboard/appointments`, `/dashboard/customers`, `/dashboard/settings/booking`, `/dashboard/settings/website`, `/dashboard/walk-ins`, `/tenant-dashboard`. They only redirect. | `src/app/dashboard/**`, `src/app/tenant-dashboard` | P3 | S (after checking nothing links to them) |
@@ -86,6 +87,8 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | S4 | The in-memory rate-limit fallback is per process during a Redis outage. | P2 | S | Production startup requires `REDIS_URL`. Monitor Redis availability so an outage does not extend per-process fallback. |
 | S5 | `GET /api/tenant/website-settings` and the storefront services route use the service-role client for public reads. Intentional, but each should be reviewed for exactly the columns returned. | P3 | S | |
 | S6 | The storefront contact forms have only a honeypot and a rate limit. The global contact form also needs a signed time stamp that a person takes a few seconds to earn. Neither has a captcha. | P3 | S | Consider a captcha if abuse appears. |
+| S11 | The merchant who sends a customer invitation also gets the link, so they can create a confirmed account for a new email address they do not own. Existing accounts are safe: they need their current password. | P2 | M | Email the link to the customer only, or confirm the address before the account is usable. |
+| S12 | Row security lets any member of a business read its `subscription_invoices`. The PDF route is limited to owners and admins. | P2 | S | Narrow the select policy in a new migration. |
 
 ## 4. Testing
 
@@ -128,8 +131,7 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | F16 | Merchant My Account previews profile and photo edits, password changes, 2FA, recovery codes, session sign-out, and primary and supporting documents in the browser. The preview resets when the account screen reloads. Production persistence and auth await integration. | `src/components/merchant/account/**` | P2 | L |
 | F17 | Customer Overview shares the merchant KPI cards, row action menu, and appointment dialog layout. Pending appointments show booking details, and check-in passes are available for confirmed bookings. The server checks storefront visibility before rendering the portal. Active navigation links and placeholder icons use the tenant brand tint on mobile and desktop. The business title links to the storefront. Opening a notification closes the mobile menu and shows the linked sample booking or receipt. Printed sample receipts have a Payment receipt heading and omit the dialog controls. The booking preview offers a calendar dropdown, a separate time field, mock add-ons, and a live estimate. Booking changes last while the tenant portal is open. Services, Receipts, and My Account are scaffolded. Bella Vita?s My Bookings link opens the appointments preview, which has its own fixtures. The Next.js dev indicator is disabled globally to keep dashboard controls visible. | `src/app/(site)/[slug]/customer/**` | P3 | L |
 | F18 | Bella Vita Studio's My Bookings page uses fixtures. Status tabs count the local bookings, and confirmed cards keep the check-in pass and reschedule actions inline with other actions in a menu. Completed cards put rebooking, receipt and details actions on the left and the review action or rating badge on the right. Booking changes reset on reload, and check-in passes, receipts and refunds are simulated. Use `?state=error` to preview the retry state. | `/bella-vita/customer/appointments` | P3 | M |
-| F19 | Bella Vita Studio reviews use mock visits and a shared browser store. Bea can rate a completed visit from a reminder with a star and sentiment preview. Merchant owners and admins can moderate and reply, and approved entries update the storefront in the same browser. Reviews persist on the same origin and reset when site storage is cleared. | `src/components/reviews` | P3 | M |
-
+$&
 ## 7. Documentation and process
 
 | ID | Issue | Sev | Effort |
@@ -150,7 +152,7 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 ## 9. Suggested order of work
 
 1. **Safety net first (P1):** O1 CI, Q1/S3 tests around the tenant guard and RLS, S1 revoke the old secret, O3 error tracking.
-2. **Pilot migration:** `appointments` and `walk-ins` into `features/` with T5/A4 schemas, A2 the single guard, A3 one result type ([ARCHITECTURE section 9](ARCHITECTURE.md)).
+2. **Pilot migration:** `appointments` and `walk-ins` into `features/` with A2 the single guard, A3 one result type ([ARCHITECTURE section 9](ARCHITECTURE.md)).
 3. **Type root cause:** T3 regenerate database types, then T2/T4 remove casts feature by feature.
 4. **Next features:** customers, booking settings, website settings (A1, A5, A9).
 5. **Hardening:** T1 `noUncheckedIndexedAccess`, S2 admin reset/MFA, Q2 e2e, F8 accessibility.
