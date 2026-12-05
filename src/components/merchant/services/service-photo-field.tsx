@@ -19,11 +19,13 @@ export function ServicePhotoField({
   photo,
   onChange,
   disabled,
+  invalid = false,
 }: {
   existingUrl?: string | null;
   photo?: File | null;
   onChange: (file: File | null | undefined) => void;
   disabled: boolean;
+  invalid?: boolean;
 }): React.JSX.Element {
   const inputRef = useRef<HTMLInputElement>(null);
   const labelId = useId();
@@ -43,6 +45,7 @@ export function ServicePhotoField({
 
   const activePreviewUrl = photo && preview?.file === photo ? preview.url : undefined;
   const src = photo === undefined ? existingUrl : photo ? activePreviewUrl : null;
+  const hasError = Boolean(error) || invalid;
 
   function openPicker() {
     if (!disabled) inputRef.current?.click();
@@ -106,7 +109,7 @@ export function ServicePhotoField({
         disabled={disabled}
         aria-labelledby={labelId}
         aria-describedby={error ? `${helpId} ${errorId}` : helpId}
-        aria-invalid={Boolean(error)}
+        aria-invalid={hasError}
         className="sr-only"
         onChange={(event) => {
           handleFiles(event.currentTarget.files);
@@ -121,7 +124,7 @@ export function ServicePhotoField({
             "flex flex-col gap-3 rounded-xl border p-3.5 transition-colors sm:flex-row sm:items-center sm:gap-4",
             dragging
               ? "border-burnt bg-burnt/5"
-              : error
+              : hasError
                 ? "border-danger bg-danger-bg/20"
                 : "border-hairline bg-mist/40",
           )}
@@ -200,7 +203,7 @@ export function ServicePhotoField({
               "sm:flex-row sm:items-center sm:justify-between",
               dragging
                 ? "border-burnt bg-burnt/5"
-                : error
+                : hasError
                   ? "border-danger bg-danger-bg/20"
                   : "border-outline bg-mist/40 hover:border-burnt hover:bg-burnt/5",
             )}

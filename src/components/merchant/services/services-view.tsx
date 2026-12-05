@@ -8,6 +8,7 @@ import * as React from "react";
 import { useSyncOnChange } from "@/lib/use-sync-on-change";
 import { createPortal } from "react-dom";
 import { useTenantBranding } from "@/providers/tenant-branding";
+import { useOptionalTenant } from "@/providers/tenant-provider";
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { Icon } from "@/components/admin/icon";
 import { MetricCard } from "@/components/admin/metric-card";
@@ -323,6 +324,7 @@ export function ServicesView({
   canManageCategories = false,
 }: ServicesViewProps) {
   const router = useRouter();
+  const tenant = useOptionalTenant();
   // ─── State ─────────────────────────────────────────────────────────────────
   const categories = React.useMemo(() => allCategories.filter((category) => category.active), [allCategories]);
   const [categoryManagerOpen, setCategoryManagerOpen] = React.useState(false);
@@ -1895,7 +1897,7 @@ export function ServicesView({
         isLoading={savingService}
       />
 
-      {savingService && <MascotLoadingDialog label="Saving service…" />}
+      {savingService && <MascotLoadingDialog label="Saving service…" businessLogoUrl={tenant?.logo_url} />}
 
       {/* Add / Edit Package Modal */}
       <PackageFormModal

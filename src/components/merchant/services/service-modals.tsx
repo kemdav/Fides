@@ -20,9 +20,11 @@ import type {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { EmptyState } from "@/components/ui/empty-state";
+import { cn } from "@/lib/utils";
 
 const fieldLabelClass = "mb-1.5 block text-sm font-semibold text-ink";
 const fieldClass = `${fieldOutlineClasses} h-11 w-full text-sm text-ink placeholder:text-glyph`;
+const invalidFieldClass = "border-danger bg-danger-bg/20 focus-visible:border-danger focus-visible:ring-danger/30";
 const textareaClass = `${fieldOutlineClasses} w-full resize-none px-3 py-2.5 text-sm text-ink placeholder:text-glyph`;
 
 function CatalogFormDialog({
@@ -53,11 +55,15 @@ function CatalogFormDialog({
   return (
     <>
     <CatalogDialog title={title} description={description} onClose={requestClose} busy={isLoading}>
-        <form onSubmit={onSubmit} aria-busy={isLoading} className="flex min-h-0 flex-1 flex-col">
+        <form noValidate onSubmit={onSubmit} aria-busy={isLoading} className="flex min-h-0 flex-1 flex-col">
           <div data-checkbox-dropdown-boundary className={catalogDialogBodyClass}>
-            {error && <p role="alert" className={catalogDialogErrorClass}>{error}</p>}
             {children}
           </div>
+          {error && (
+            <div className="shrink-0 px-4 pb-3 sm:px-6">
+              <p role="alert" className={catalogDialogErrorClass}>{error}</p>
+            </div>
+          )}
           <footer className={catalogDialogFooterClass}>
             {onDelete && (
               <Button variant="danger" size="form" className="order-last w-full sm:order-none sm:mr-auto sm:w-auto" disabled={isLoading} onClick={onDelete}>
@@ -120,6 +126,13 @@ export function ServiceFormModal({
   const [active, setActive] = React.useState(true);
   const [featured, setFeatured] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [invalidFields, setInvalidFields] = React.useState<{
+    name?: boolean;
+    photo?: boolean;
+    duration?: boolean;
+    price?: boolean;
+    buffer?: boolean;
+  }>({});
 
   useSyncOnChange([initialService, isOpen, categories, staff], () => {
     if (initialService) {
@@ -145,6 +158,7 @@ export function ServiceFormModal({
     }
     setPhoto(undefined);
     setError(null);
+    setInvalidFields({});
   });
 
   if (!isOpen) return null;
@@ -157,27 +171,37 @@ export function ServiceFormModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nextInvalid: typeof invalidFields = {};
+    let firstError: string | null = null;
+
     if (!name.trim()) {
-      setError("Please provide a service title.");
-      return;
+      nextInvalid.name = true;
+      firstError ??= "Please provide a service title.";
     }
     if (!hasPhoto) {
-      setError("Please upload a service photo.");
-      return;
+      nextInvalid.photo = true;
+      firstError ??= "Please upload a service photo.";
     }
     if (!durationInput.trim() || !Number.isInteger(parsedDuration) || parsedDuration <= 0) {
-      setError("Duration must be a whole number greater than 0 minutes.");
-      return;
-    }
-    if (bufferInput.trim() !== "" && (!Number.isInteger(parsedBuffer) || parsedBuffer < 0)) {
-      setError("Buffer time must be 0 or more minutes.");
-      return;
+      nextInvalid.duration = true;
+      firstError ??= "Duration must be a whole number greater than 0 minutes.";
     }
     if (!priceInput.trim() || !Number.isFinite(parsedPrice) || parsedPrice < 0) {
-      setError("Please enter a valid price.");
+      nextInvalid.price = true;
+      firstError ??= "Please enter a valid price.";
+    }
+    if (bufferInput.trim() !== "" && (!Number.isInteger(parsedBuffer) || parsedBuffer < 0)) {
+      nextInvalid.buffer = true;
+      firstError ??= "Buffer time must be 0 or more minutes.";
+    }
+
+    if (firstError) {
+      setInvalidFields(nextInvalid);
+      setError(firstError);
       return;
     }
 
+    setInvalidFields({});
     setError(null);
     const saveError = await onSubmit({
       photo: photo instanceof File ? photo : undefined,
@@ -233,10 +257,14 @@ export function ServiceFormModal({
               type="text"
               required
               disabled={isLoading}
+              aria-invalid={Boolean(invalidFields.name)}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (invalidFields.name) setInvalidFields((prev) => ({ ...prev, name: false }));
+              }}
               placeholder="e.g. Signature haircut, Balayage"
-              className={`${fieldClass} px-3`}
+              className={cn(fieldClass, "px-3", invalidFields.name && invalidFieldClass)}
             />
           </div>
           <Listbox
@@ -273,7 +301,11 @@ export function ServiceFormModal({
           key={initialService?.id ?? "new"}
           existingUrl={initialService?.imageUrl}
           photo={photo}
-          onChange={setPhoto}
+          invalid={Boolean(invalidFields.photo)}
+          onChange={(nextPhoto) => {
+            setPhoto(nextPhoto);
+            if (invalidFields.photo) setInvalidFields((prev) => ({ ...prev, photo: false }));
+          }}
           disabled={isLoading}
         />
       </section>
@@ -295,9 +327,13 @@ export function ServiceFormModal({
               step="5"
               required
               disabled={isLoading}
+              aria-invalid={Boolean(invalidFields.duration)}
               value={durationInput}
-              onChange={(e) => setDurationInput(e.target.value)}
-              className={`${fieldClass} px-3`}
+              onChange={(e) => {
+                setDurationInput(e.target.value);
+                if (invalidFields.duration) setInvalidFields((prev) => ({ ...prev, duration: false }));
+              }}
+              className={cn(fieldClass, "px-3", invalidFields.duration && invalidFieldClass)}
             />
           </div>
           <div>
@@ -315,9 +351,13 @@ export function ServiceFormModal({
                 step="0.01"
                 required
                 disabled={isLoading}
+                aria-invalid={Boolean(invalidFields.price)}
                 value={priceInput}
-                onChange={(e) => setPriceInput(e.target.value)}
-                className={`${fieldClass} pl-8 pr-3`}
+                onChange={(e) => {
+                  setPriceInput(e.target.value);
+                  if (invalidFields.price) setInvalidFields((prev) => ({ ...prev, price: false }));
+                }}
+                className={cn(fieldClass, "pl-8 pr-3", invalidFields.price && invalidFieldClass)}
               />
             </div>
           </div>
@@ -331,10 +371,14 @@ export function ServiceFormModal({
               min="0"
               step="5"
               disabled={isLoading}
+              aria-invalid={Boolean(invalidFields.buffer)}
               value={bufferInput}
-              onChange={(e) => setBufferInput(e.target.value)}
+              onChange={(e) => {
+                setBufferInput(e.target.value);
+                if (invalidFields.buffer) setInvalidFields((prev) => ({ ...prev, buffer: false }));
+              }}
               placeholder="0"
-              className={`${fieldClass} px-3`}
+              className={cn(fieldClass, "px-3", invalidFields.buffer && invalidFieldClass)}
             />
             <p className="mt-1 text-xs text-muted">Cleanup gap after booking</p>
           </div>
