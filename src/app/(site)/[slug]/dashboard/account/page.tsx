@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { PageContent, PageHeading } from "@/components/admin/primitives";
 import { AccountPreviewPanels } from "@/components/merchant/account/account-preview-panels";
+import { AccountVerificationSummary } from "@/components/merchant/account/account-verification-summary";
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
+import { loadVerificationPanel } from "@/features/business-verification/service";
 import { staffRoleLabels } from "@/lib/merchant/staff-profile";
 import { createClient } from "@/lib/supabase/server";
 import { workspaceRole } from "@/lib/merchant/workspace-roles";
@@ -45,6 +47,7 @@ export default async function MerchantAccountPage({
   const name = membership.profiles?.full_name?.trim() || email || "My account";
   const role =
     memberRole === "owner" ? "Business owner" : staffRoleLabels[memberRole];
+  const verificationGroups = await loadVerificationPanel(supabase, tenant.id).catch(() => null);
 
   return (
     <div className="flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden">
@@ -67,6 +70,7 @@ export default async function MerchantAccountPage({
             role={role}
             email={email}
             workspace={tenant.name}
+            verificationSummary={<AccountVerificationSummary slug={tenant.slug} groups={verificationGroups} />}
           />
         </PageContent>
       </div>

@@ -82,7 +82,7 @@ export function BusinessVerificationView({
           </div>
 
           {groups.map((group) => (
-            <Surface key={group.code} className="flex scroll-mt-6 flex-col gap-4 rounded-xl border border-hairline p-5 sm:p-6">
+            <Surface key={group.code} className="flex min-w-0 scroll-mt-6 flex-col gap-4 rounded-xl border border-hairline">
               <div id={group.code} className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
                   <h2 className="font-display text-2xl text-ink">{group.title}</h2>
@@ -95,7 +95,7 @@ export function BusinessVerificationView({
 
               {group.unlocked ? null : <LockedCapabilityNotice group={group} />}
 
-              <ul className="flex flex-col divide-y divide-hairline">
+              <ul className="@container flex min-w-0 flex-col divide-y divide-hairline">
                 {group.documents.map((document) => (
                   <VerificationDocumentRow key={document.key} tenantId={tenantId} document={document} canManage={canManage} onUploaded={uploaded} />
                 ))}
