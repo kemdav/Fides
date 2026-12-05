@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { DatePicker } from "@/components/ui";
 import {
   SUPPLIER_BILLING_INFO,
@@ -72,6 +73,7 @@ export function BillingDetailsModal({
     postalCode !== profile.postalCode ||
     tin !== profile.tin ||
     branchCode !== profile.branchCode;
+  const { requestClose, confirmation } = useDiscardChanges(isDirty, onClose, submitting);
 
   const isValid =
     billingName.trim().length >= 2 &&
@@ -98,9 +100,10 @@ export function BillingDetailsModal({
   };
 
   return (
+    <>
     <ModalShell
       open={open}
-      onClose={onClose}
+      onClose={requestClose}
       title="Billing details"
       subtitle="Invoice contact can differ from the owner's login account."
       maxWidthClass="max-w-[600px]"
@@ -108,7 +111,7 @@ export function BillingDetailsModal({
         <>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             disabled={submitting}
             className={buttonClasses({ variant: "outline", size: "dialog", className: "min-w-[110px]" })}
           >
@@ -152,7 +155,7 @@ export function BillingDetailsModal({
             type="text"
             value={billingName}
             onChange={(e) => setBillingName(e.target.value)}
-            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/20"
+            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus"
           />
         </div>
 
@@ -164,7 +167,7 @@ export function BillingDetailsModal({
             type="email"
             value={billingEmail}
             onChange={(e) => setBillingEmail(e.target.value)}
-            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/20"
+            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus"
           />
         </div>
 
@@ -195,7 +198,7 @@ export function BillingDetailsModal({
             value={streetBarangay}
             disabled={sameAsBusinessEmail && Boolean(streetBarangay)}
             onChange={(e) => setStreetBarangay(e.target.value)}
-            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/20 disabled:bg-mist disabled:text-muted"
+            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus disabled:bg-mist disabled:text-muted"
           />
         </div>
 
@@ -208,7 +211,7 @@ export function BillingDetailsModal({
             value={city}
             disabled={sameAsBusinessEmail && Boolean(city)}
             onChange={(e) => setCity(e.target.value)}
-            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/20 disabled:bg-mist disabled:text-muted"
+            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus disabled:bg-mist disabled:text-muted"
           />
         </div>
 
@@ -221,7 +224,7 @@ export function BillingDetailsModal({
             value={province}
             disabled={sameAsBusinessEmail && Boolean(province)}
             onChange={(e) => setProvince(e.target.value)}
-            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/20 disabled:bg-mist disabled:text-muted"
+            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus disabled:bg-mist disabled:text-muted"
           />
         </div>
 
@@ -234,7 +237,7 @@ export function BillingDetailsModal({
             value={postalCode}
             disabled={sameAsBusinessEmail && Boolean(postalCode)}
             onChange={(e) => setPostalCode(e.target.value)}
-            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/20 disabled:bg-mist disabled:text-muted"
+            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus disabled:bg-mist disabled:text-muted"
           />
         </div>
 
@@ -248,7 +251,7 @@ export function BillingDetailsModal({
               value={tin}
               onChange={(e) => setTin(e.target.value)}
               placeholder="123-456-789"
-              className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/20"
+              className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus"
             />
           </div>
           <div>
@@ -260,12 +263,14 @@ export function BillingDetailsModal({
               value={branchCode}
               onChange={(e) => setBranchCode(e.target.value)}
               placeholder="000"
-              className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/20"
+              className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus"
             />
           </div>
         </div>
       </div>
     </ModalShell>
+    {open && confirmation}
+    </>
   );
 }
 
@@ -296,11 +301,15 @@ export function InvoiceDeliveryPreferencesModal({
   const [ccEmail, setCcEmail] = React.useState(initialCcEmail);
   const [remindersEnabled, setRemindersEnabled] =
     React.useState(initialReminders);
+  const { requestClose, confirmation } = useDiscardChanges(
+    ccEmail !== initialCcEmail || remindersEnabled !== initialReminders, onClose, submitting,
+  );
 
   return (
+    <>
     <ModalShell
       open={open}
-      onClose={onClose}
+      onClose={requestClose}
       title="Invoice delivery preferences"
       maxWidthClass="max-w-[580px]"
       footer={
@@ -336,7 +345,7 @@ export function InvoiceDeliveryPreferencesModal({
             value={ccEmail}
             onChange={(e) => setCcEmail(e.target.value)}
             placeholder="accounts@bellavita.example"
-            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink placeholder:text-glyph focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/20"
+            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink placeholder:text-glyph focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus"
           />
           <p className="mt-2 text-xs leading-[18px] text-muted">
             Invoices go to the billing email. This address receives a copy.
@@ -360,6 +369,8 @@ export function InvoiceDeliveryPreferencesModal({
         </div>
       </div>
     </ModalShell>
+    {open && confirmation}
+    </>
   );
 }
 
@@ -670,7 +681,7 @@ export function SubmitPaymentDetailsModal({
             value={reference}
             onChange={(e) => setReference(e.target.value)}
             placeholder="Enter your transaction reference"
-            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink placeholder:text-muted focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/20"
+            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink placeholder:text-muted focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus"
           />
         </div>
 
@@ -706,7 +717,7 @@ export function SubmitPaymentDetailsModal({
             value={amountPhp}
             onChange={(e) => setAmountPhp(e.target.value)}
             placeholder="1,499.00"
-            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/20"
+            className="mt-1.5 h-11 w-full rounded-[10px] border border-line px-3.5 text-sm text-ink focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus"
           />
         </div>
 

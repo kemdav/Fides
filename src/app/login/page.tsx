@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getAccountAccess } from "@/lib/applications/service";
 import { createClient } from "@/lib/supabase/server";
 import { safeRedirect } from "@/lib/validations/auth";
+import { isWorkspaceSlug, tenantLoginPath, workspaceSlugFromDashboardPath } from "@/lib/tenant/login-path";
 import { LoginForm } from "./login-form";
 import { LOGIN_STATUSES, type LoginStatus } from "./login-status";
 
@@ -19,6 +20,9 @@ function previewState(value: string | undefined): LoginStatus | undefined {
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ registered?: string; error?: string; message?: string; redirect?: string; workspace?: string; switch?: string; state?: string }> }) {
   const { registered, error, message, redirect: redirectTo, workspace, switch: switchAccount, state: previewValue } = await searchParams;
   const target = safeRedirect(redirectTo);
+  const targetSlug = workspaceSlugFromDashboardPath(target);
+  const tenant = isWorkspaceSlug(workspace) ? workspace : targetSlug;
+  if (registered !== "1" && tenant) redirect(tenantLoginPath(tenant, target));
   const supabase = await createClient();
   const {
     data: { user },
@@ -30,7 +34,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     if (access.ok) redirect(target);
   }
 
-  const staffSignInHref = typeof workspace === "string" && /^[a-z0-9-]{1,80}$/.test(workspace)
-    ? `/staff-access?workspace=${workspace}` : "/staff-access";
+  const staffSignInHref = isWorkspaceSlug(workspace) ? tenantLoginPath(workspace) : "/staff-access";
   return <LoginForm queryError={error?.slice(0, 300) ?? null} queryMessage={message?.slice(0, 300) ?? null} redirectTo={target} staffSignInHref={staffSignInHref} initialStatus={previewState(previewValue)} />;
 }

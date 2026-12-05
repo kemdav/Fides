@@ -427,7 +427,7 @@ export function NewAppointmentModal({
                               <button
                                 type="button"
                                 onClick={() => handleSelectCustomer(match)}
-                                className="flex min-h-11 w-full flex-col items-start rounded-md bg-white px-3 py-2 text-left hover:bg-burnt/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+                                className="flex min-h-11 w-full flex-col items-start rounded-md bg-white px-3 py-2 text-left hover:bg-burnt/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                               >
                                 <span className="break-words text-sm font-semibold text-ink">
                                   {match.fullName} · {match.totalVisits} {match.totalVisits === 1 ? "visit" : "visits"}
@@ -542,7 +542,7 @@ export function NewAppointmentModal({
                 </div>
                 <button type="button"
                   onClick={() => { setStep(1); setStep2Error(null); setConflictWarning(null); }}
-                  className="text-xs font-semibold text-burnt hover:text-burnt-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 rounded"
+                  className="text-xs font-semibold text-burnt hover:text-burnt-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded"
                 >
                   Edit
                 </button>

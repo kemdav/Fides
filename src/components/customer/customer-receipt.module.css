@@ -1,0 +1,36 @@
+@media print {
+  :global(html):has(.receiptDialog[open]),
+  :global(body):has(.receiptDialog[open]),
+  :global(body) :has(.receiptDialog[open]) {
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: none !important;
+  }
+
+  /* print only the branch that contains the open receipt */
+  :global(body):has(.receiptDialog[open]) > :not(.receiptDialog[open], :has(.receiptDialog[open])),
+  :global(body) :has(.receiptDialog[open]) > :not(.receiptDialog[open], :has(.receiptDialog[open])) {
+    display: none !important;
+  }
+
+  .receiptDialog[open] {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .receiptDialog[open] > div {
+    max-height: none;
+  }
+
+  .receiptDialog[open]::backdrop {
+    display: none;
+  }
+}

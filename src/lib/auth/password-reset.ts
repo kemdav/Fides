@@ -5,10 +5,12 @@ import { sendPasswordResetCodeEmail } from "@/lib/mail/emails";
 import { isMailConfigured } from "@/lib/mail/mailer";
 import { isStrongPassword } from "@/lib/registration/schema";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ADMIN_CODE_LENGTH } from "./reset-constants";
 
 /** No 0/O/1/I so a code read from an email is hard to mistype. 32^4 ≈ 1 million codes. */
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const CODE_LENGTH = 4;
+export type ResetAudience = "merchant" | "admin";
 export const CODE_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
 const RESEND_COOLDOWN_SECONDS = 45;
@@ -31,14 +33,26 @@ function matches(expectedHex: string, actualHex: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-function generateCode(): string {
-  return Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
+function generateCode(length: number): string {
+  return Array.from({ length }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
 }
 
 export const normalizeCode = (value: string) => value.replace(/\s+/g, "").toUpperCase();
 const normalizeEmail = (value: string) => value.trim().toLowerCase();
 
-async function findUser(email: string) {
+/** a platform administrator, found by the email of their sign-in */
+async function findAdminUser(email: string) {
+  const admin = createAdminClient();
+  const { data } = await admin.from("platform_admins").select("user_id").eq("active", true);
+  for (const row of data ?? []) {
+    const { data: found } = await admin.auth.admin.getUserById(row.user_id);
+    if (found.user?.email?.toLowerCase() === email) return { user_id: row.user_id, full_name: "" };
+  }
+  return null;
+}
+
+async function findUser(email: string, audience: ResetAudience) {
+  if (audience === "admin") return findAdminUser(email);
   const admin = createAdminClient();
   const { data } = await admin
     .from("account_applications")
@@ -52,11 +66,11 @@ async function findUser(email: string) {
  * Step 1: email a new 4-character code. Always succeeds for the caller whether or not the
  * address is registered, so the form cannot be used to discover which emails have accounts.
  */
-export async function requestResetCode(rawEmail: string): Promise<void> {
+export async function requestResetCode(rawEmail: string, audience: ResetAudience = "merchant"): Promise<void> {
   if (!isMailConfigured()) throw new ResetError("Email delivery is not configured yet. Please contact support.");
 
   const email = normalizeEmail(rawEmail);
-  const user = await findUser(email);
+  const user = await findUser(email, audience);
   if (!user) return;
 
   const admin = createAdminClient();
@@ -74,7 +88,7 @@ export async function requestResetCode(rawEmail: string): Promise<void> {
   await admin.from("password_reset_codes").delete().eq("user_id", user.user_id);
 
   const id = crypto.randomUUID();
-  const code = generateCode();
+  const code = generateCode(audience === "admin" ? ADMIN_CODE_LENGTH : CODE_LENGTH);
   const { error } = await admin.from("password_reset_codes").insert({
     id,
     user_id: user.user_id,
@@ -102,7 +116,7 @@ export async function verifyResetCode(rawEmail: string, rawCode: string): Promis
   const email = normalizeEmail(rawEmail);
   const code = normalizeCode(rawCode);
   const invalid = new ResetError("That code is incorrect or has expired. Check your email and try again.");
-  if (code.length !== CODE_LENGTH) throw invalid;
+  if (code.length < CODE_LENGTH || code.length > ADMIN_CODE_LENGTH) throw invalid;
 
   const admin = createAdminClient();
   const { data: row } = await admin

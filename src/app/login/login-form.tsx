@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { login, type LoginState } from "@/app/actions/auth";
-import { ForgotPasswordFlow } from "./forgot-password-flow";
+import { ForgotPasswordFlow } from "@/components/auth/forgot-password-flow";
 import { LoginShell } from "./login-shell";
 import { statusFromResult, type LoginStatus } from "./login-status";
 import { SignInCard } from "./sign-in-card";
@@ -24,7 +24,7 @@ export function LoginForm({
   initialStatus?: LoginStatus;
 }) {
   const [state, action, pending] = useActionState(login, initialState);
-  const [view, setView] = useState<{ name: "sign-in" } | { name: "forgot"; email: string }>({ name: "sign-in" });
+  const [forgot, setForgot] = useState<{ open: boolean; email: string }>({ open: false, email: "" });
   const [dismissed, setDismissed] = useState<LoginState | null>(null);
   const [override, setOverride] = useState<LoginStatus | null>(initialStatus ?? null);
   const [formKey, setFormKey] = useState(0);
@@ -36,7 +36,7 @@ export function LoginForm({
   function backToSignIn() {
     setOverride(null);
     setDismissed(state);
-    setView({ name: "sign-in" });
+    setForgot((current) => ({ ...current, open: false }));
   }
 
   function useAnotherAccount() {
@@ -62,10 +62,8 @@ export function LoginForm({
   );
 
   return (
-    <LoginShell>
-      {view.name === "forgot" ? (
-        <ForgotPasswordFlow initialEmail={view.email} onBackToSignIn={backToSignIn} />
-      ) : (
+    <>
+      <LoginShell>
         <div className="relative w-full max-w-[520px]">
           <SignInCard
             key={formKey}
@@ -78,14 +76,19 @@ export function LoginForm({
             redirectTo={redirectTo}
             action={action}
             autoFocusEmail={formKey > 0}
-            onForgotPassword={(email) => setView({ name: "forgot", email })}
+            onForgotPassword={(email) => setForgot({ open: true, email })}
             onBackToSignIn={backToSignIn}
             onUseAnotherAccount={useAnotherAccount}
             onResendVerification={() => setOverride("check-email")}
           />
           {footer}
         </div>
-      )}
-    </LoginShell>
+      </LoginShell>
+      <ForgotPasswordFlow
+        open={forgot.open}
+        initialEmail={forgot.email}
+        onClose={() => setForgot((current) => ({ ...current, open: false }))}
+      />
+    </>
   );
 }

@@ -10,6 +10,8 @@ const navItems: { label: string; href: string; icon: IconName }[] = [
   { label: "Verification", href: "/admin/verification", icon: "shield" },
   { label: "Business documents", href: "/admin/business-documents", icon: "document" },
   { label: "Tenants", href: "/admin/tenants", icon: "users" },
+  { label: "Billing", href: "/admin/billing", icon: "card" },
+  { label: "Support", href: "/admin/support", icon: "letter" },
   { label: "Subscription tiers", href: "/admin/subscription-tiers", icon: "layers" },
   { label: "Activity log", href: "/admin/activity", icon: "clock" },
 ];
@@ -27,7 +29,7 @@ export function AdminNav({
   return (
     <nav
       aria-label="Admin"
-      className={cn(vertical ? "flex w-full flex-col gap-[7px]" : "flex items-center gap-2")}
+      className={cn(vertical ? "flex w-full flex-col gap-[7px]" : "flex items-center gap-1 overflow-x-auto")}
     >
       {navItems.map((item) => {
         const active = item.href === "/admin" ? pathname === item.href : pathname.startsWith(item.href);
@@ -38,13 +40,13 @@ export function AdminNav({
             aria-current={active ? "page" : undefined}
             onClick={onNavigate}
             className={cn(
-              "flex h-[45px] items-center gap-3 whitespace-nowrap rounded-[9px] p-3 text-sm font-semibold leading-[21px] transition-colors",
+              "flex h-[45px] items-center whitespace-nowrap rounded-[9px] text-sm font-semibold leading-[21px] transition-colors",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
               active ? "bg-burnt/10 text-burnt" : "text-ink hover:bg-mist",
-              vertical ? "w-full" : "px-3"
+              vertical ? "w-full gap-3 p-3" : "px-3 py-3"
             )}
           >
-            <Icon name={item.icon} weight={active ? "fill" : "regular"} className="size-5" />
+            {vertical ? <Icon name={item.icon} weight={active ? "fill" : "regular"} className="size-5" /> : null}
             {item.label}
           </Link>
         );

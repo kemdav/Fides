@@ -28,6 +28,7 @@
   /* a business accent too light to read as text gets a readable shade for text only */
   --text-color-burnt: var(--accent-text, var(--color-burnt));
   --text-color-burnt-dark: var(--accent-text, var(--color-burnt-dark));
+  --color-focus: var(--brand-focus, var(--color-glyph));
   --font-sans: var(--font-mulish), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-ovo), ui-serif, Georgia, serif;
 }
@@ -38,9 +39,9 @@
   --color-burnt: #c35000;
   --color-burnt-dark: #994000;
   --color-on-burnt: #fff;
+  --color-main: #fff;
   --color-sky: #add8e6;
-  /* customer auth page gradient; separate from sky/powder because storefronts
-     override those with the tenant's brand colours */
+  /* default gradient stops for customer auth */
   --color-auth-sky: #d6e9f0;
   --color-auth-cream: #fffff0;
 
@@ -77,8 +78,7 @@
   --color-sand-300: #f1d3ab;
   --color-sand-400: #f1b98a;
   --color-sand-line: #e6d5bb;
-  --color-blush: #faece3;
-  --color-blush-deep: #f6dfd0;
+  --color-brand-tint: #faece3;
   --color-fox-ink: #394452;
   --shadow-card: 0 3px 14px rgb(44 58 75 / 0.04);
   --shadow-card-sm: 0 3px 7px rgb(44 58 75 / 0.04);
@@ -569,6 +569,13 @@
     font-size: 0.75rem;
     line-height: 1.125rem;
     color: var(--color-muted);
+  }
+  /* a cell marked data-actions holds its buttons without a heading beside them */
+  .stack-table tbody td[data-actions][data-label]:not([data-label=""]):not(:first-child) {
+    display: block;
+  }
+  .stack-table tbody td[data-actions][data-label]:not([data-label=""]):not(:first-child)::before {
+    content: none;
   }
   .stack-table tbody a {
     display: inline-flex;

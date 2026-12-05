@@ -23,7 +23,7 @@ export function Switch({
       onClick={onChange}
       className={cn(
         "relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 focus-visible:ring-offset-2 disabled:opacity-50",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:opacity-50",
         checked ? "bg-burnt" : "bg-line"
       )}
     >

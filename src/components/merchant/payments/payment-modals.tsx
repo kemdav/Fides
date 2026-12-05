@@ -80,7 +80,7 @@ function PaymentDialog({
               onClick={onClose}
               disabled={busy}
               aria-label="Close dialog"
-              className="flex size-8 shrink-0 items-center justify-center rounded-lg text-glyph transition-colors hover:bg-mist hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 disabled:opacity-50"
+              className="flex size-8 shrink-0 items-center justify-center rounded-lg text-glyph transition-colors hover:bg-mist hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50"
             >
               <Icon name="close" className="size-5" />
             </button>
@@ -378,7 +378,7 @@ function RecordPaymentForm({
                     type="button"
                     onClick={() => setMethod(m.id)}
                     aria-pressed={active}
-                    className={`h-11 rounded-lg border px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
+                    className={`h-11 rounded-lg border px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                       active
                         ? "border-burnt bg-burnt/10 text-burnt-dark shadow-xs"
                         : "border-hairline bg-white text-body hover:bg-mist"

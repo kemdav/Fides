@@ -239,7 +239,7 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
           {step > 0 && (
             <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
               <Button size="xs" variant="secondary" disabled={busy} onClick={() => goTo((step - 1) as SetupStep)}>Back</Button>
-              {step === 5 && <button type="button" onClick={skipSearch} className="rounded px-1.5 py-2 text-xs font-semibold text-body hover:text-burnt focus-visible:outline-2 focus-visible:outline-burnt">Skip for now</button>}
+              {step === 5 && <button type="button" onClick={skipSearch} className="rounded px-1.5 py-2 text-xs font-semibold text-body hover:text-burnt focus-visible:outline-2 focus-visible:outline-focus">Skip for now</button>}
               {step < 6 && <Button variant="brand" size="xs" disabled={busy} onClick={advance}>Save & continue</Button>}
               {step === 6 && (
                 <Button variant="brand" size="xs" disabled={busy || publishBlocked} onClick={() => { setReviewError(""); setModal("review"); }}>Publish</Button>

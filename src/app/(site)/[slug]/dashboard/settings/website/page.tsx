@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { WebsiteSettingsView } from "@/components/merchant/website-settings/website-settings-view";
+import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
 import type {
   PreviewServiceItem,
   WebsiteSettingsData,
@@ -121,9 +122,9 @@ export default async function MerchantWebsiteSettingsPage({
     logoInitials: deriveInitials(displayName),
     logoUrl: tenant.logo_url || "",
     typography: settings?.typography || "Ovo + Mulish",
-    mainColor: tenant.brand_color || "#FFFFEB",
-    secondaryColor: tenant.secondary_color || "#ADD8E6",
-    accentColor: tenant.accent_color || "#CC5000",
+    mainColor: tenant.brand_color || DEFAULT_BRAND_COLORS.mainColor,
+    secondaryColor: tenant.secondary_color || DEFAULT_BRAND_COLORS.secondaryColor,
+    accentColor: tenant.accent_color || DEFAULT_BRAND_COLORS.accentColor,
     headline:
       settings?.headline || settings?.tagline || "A little time for yourself.",
     supportingMessage: settings?.supporting_message || "",

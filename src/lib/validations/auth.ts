@@ -20,10 +20,14 @@ export function loginFieldErrors(error: z.ZodError): LoginFieldErrors {
 export function safeRedirect(value: unknown): string {
   const fallback = "/dashboard";
   if (typeof value !== "string") return fallback;
-  if (value.startsWith("//") || value.includes("\\") || /[\r\n]/.test(value)) return fallback;
-  if (/^\/[a-z0-9-]+\/dashboard(?:\/appointments)?$/.test(value)) return value;
-  if (value === "/dashboard" || value.startsWith("/dashboard/")) return value;
-  return value;
+  if (!value.startsWith("/") || value.startsWith("//") || /[\\\r\n\t]/.test(value)) return fallback;
+  const destination = new URL(value, "https://workspace.invalid");
+  const { pathname, search } = destination;
+  if (/^\/(?:[a-z0-9-]+\/)?dashboard(?:\/|$)/.test(pathname) ||
+    pathname === "/tenant-dashboard" || pathname === "/overview" || pathname === "/appointments") {
+    return `${pathname}${search}`;
+  }
+  return fallback;
 }
 
 export type LoginInput = z.infer<typeof loginSchema>;

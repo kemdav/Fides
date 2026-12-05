@@ -6,6 +6,7 @@ import { useState, type FormEvent, type ReactElement } from "react";
 import { Icon } from "@/components/admin/icon";
 import { AuthCard, AuthField, AuthSubmit } from "@/components/auth/auth-ui";
 import { useTenant } from "@/providers/tenant-provider";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 import { CustomerAuthShell } from "./customer-auth-shell";
 import { emailError, readField } from "./customer-auth-validation";
 import { CustomerPasswordResetSentModal } from "./customer-check-email-modal";
@@ -19,7 +20,7 @@ export function CustomerForgotPasswordView({
 }: CustomerForgotPasswordViewProps): ReactElement {
   const tenant = useTenant();
   const router = useRouter();
-  const loginHref = `/${slug}/login`;
+  const loginHref = tenantLoginPath(slug);
   const [error, setError] = useState<string | undefined>();
   const [sent, setSent] = useState(false);
 
@@ -38,7 +39,7 @@ export function CustomerForgotPasswordView({
       <div className="flex w-full max-w-md flex-col gap-5">
         <Link
           href={loginHref}
-          className="-ml-3 inline-flex w-fit cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold text-burnt hover:text-burnt-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+          className="-ml-3 inline-flex w-fit cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold text-burnt hover:text-burnt-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           <Icon name="arrow-left" weight="medium" className="size-4" /> Back to login
         </Link>

@@ -4,7 +4,7 @@ import { useId, type InputHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 export const fieldOutlineClasses =
-  "rounded-lg border border-outline bg-white transition-colors focus-visible:border-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40";
+  "rounded-lg border border-outline bg-white transition-colors focus-visible:border-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
 type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange"> & {
   label: string;

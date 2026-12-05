@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import * as React from "react";
 import { useSyncOnChange } from "@/lib/use-sync-on-change";
 import { createPortal } from "react-dom";
+import { useTenantBranding } from "@/providers/tenant-branding";
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { Icon } from "@/components/admin/icon";
 import { MetricCard } from "@/components/admin/metric-card";
@@ -91,7 +92,7 @@ function CatalogFilterSection<T extends string>({ title, options, value, onChang
 }) {
   return (
     <details open={open} className="group border-b border-hairline last:border-b-0">
-      <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-subtle hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-subtle hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
         {title}
         <span aria-hidden="true" className="group-open:hidden">+</span>
         <span aria-hidden="true" className="hidden group-open:inline">−</span>
@@ -100,7 +101,7 @@ function CatalogFilterSection<T extends string>({ title, options, value, onChang
         {options.map((option) => (
           <button key={option.value} type="button" aria-pressed={value === option.value}
             onClick={() => onChange(option.value)}
-            className="block w-full break-words px-4 py-2 text-left text-sm text-body hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt aria-pressed:font-semibold aria-pressed:text-burnt">
+            className="block w-full break-words px-4 py-2 text-left text-sm text-body hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-pressed:font-semibold aria-pressed:text-burnt">
             {option.label}
           </button>
         ))}
@@ -174,6 +175,7 @@ interface ActionMenuPortalProps {
 }
 
 function ActionMenuPortal({ items, anchorRect, onClose }: ActionMenuPortalProps) {
+  const branding = useTenantBranding();
   const menuRef = React.useRef<HTMLDivElement>(null);
 
   // Position calculation with automatic vertical flipping and viewport bounds
@@ -261,7 +263,7 @@ function ActionMenuPortal({ items, anchorRect, onClose }: ActionMenuPortalProps)
   return (
     <div
       ref={menuRef}
-      style={style}
+      style={{ ...branding?.style, ...style }}
       className="w-44 select-none rounded-[10px] border border-hairline bg-white py-1 shadow-lg"
       role="menu"
     >
@@ -287,7 +289,7 @@ function ActionMenuPortal({ items, anchorRect, onClose }: ActionMenuPortalProps)
                 onClose();
                 item.onClick();
               }}
-              className={`flex w-full items-center gap-2 px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-burnt/40 ${colorClass} ${
+              className={`flex w-full items-center gap-2 px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus ${colorClass} ${
                 item.disabled ? "opacity-50 cursor-not-allowed" : ""
               }`}
               role="menuitem"
@@ -1300,7 +1302,7 @@ export function ServicesView({
                         ? "Search add-on…"
                         : "Search hidden…"
                     }
-                    className="h-11 w-full rounded-lg border border-hairline bg-white pl-10 pr-9 text-sm text-ink placeholder:text-glyph transition-shadow focus:outline-none focus:ring-2 focus:ring-burnt/40"
+                    className="h-11 w-full rounded-lg border border-hairline bg-white pl-10 pr-9 text-sm text-ink placeholder:text-glyph transition-shadow focus:outline-none focus:ring-2 focus:ring-focus"
                   />
                   {searchQuery && (
                     <button
@@ -1347,7 +1349,7 @@ export function ServicesView({
                               setCategoryFilter("all");
                               filterTriggerRef.current?.focus();
                             }}
-                            className="block w-full px-4 py-2.5 text-left text-xs font-semibold text-burnt hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt"
+                            className="block w-full px-4 py-2.5 text-left text-xs font-semibold text-burnt hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                           >
                             Reset filters
                           </button>
@@ -1491,7 +1493,7 @@ export function ServicesView({
                                       },
                                     ])
                                   }
-                                  className={`mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
+                                  className={`mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                     activeMenu?.id === service.id ? "bg-mist text-ink" : "text-glyph hover:bg-mist hover:text-ink"
                                   }`}
                                   aria-label="Actions"
@@ -1628,7 +1630,7 @@ export function ServicesView({
                                       },
                                     ])
                                   }
-                                  className={`mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
+                                  className={`mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                     activeMenu?.id === pkg.id ? "bg-mist text-ink" : "text-glyph hover:bg-mist hover:text-ink"
                                   }`}
                                   aria-label="Actions"
@@ -1767,7 +1769,7 @@ export function ServicesView({
                                       },
                                     ])
                                   }
-                                  className={`mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
+                                  className={`mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                     activeMenu?.id === addon.id ? "bg-mist text-ink" : "text-glyph hover:bg-mist hover:text-ink"
                                   }`}
                                   aria-label="Actions"
@@ -1873,7 +1875,7 @@ export function ServicesView({
                                       },
                                     ])
                                   }
-                                  className={`mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
+                                  className={`mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                     activeMenu?.id === item.id ? "bg-mist text-ink" : "text-glyph hover:bg-mist hover:text-ink"
                                   }`}
                                   aria-label="Actions"

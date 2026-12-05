@@ -10,6 +10,7 @@ import { Icon } from "@/components/admin/icon";
 import { DatePicker, inputClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { Modal } from "@/components/ui/modal";
+import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { buttonClasses } from "@/components/ui/button";
 
@@ -181,11 +182,11 @@ export function ConfirmActionModal({
       ? "bg-danger text-white hover:bg-danger-dark"
       : confirmTone === "outline"
         ? "border border-line bg-white text-body hover:bg-mist"
-        : "bg-burnt text-on-burnt hover:bg-burnt-dark";
+        : "bg-burnt text-main hover:bg-burnt-dark";
 
   const cancelButtonClass =
     cancelTone === "brand"
-      ? "bg-burnt text-on-burnt hover:bg-burnt-dark"
+      ? "bg-burnt text-main hover:bg-burnt-dark"
       : "border border-line bg-white text-body hover:bg-mist";
 
   return (
@@ -763,20 +764,13 @@ export function EditCustomerModal({
         </form>
       </ModalShell>
 
-      <ConfirmActionModal
-        isOpen={showDiscardConfirm}
-        tone="danger"
-        title="Discard unsaved changes?"
-        description="Your unsaved customer edits will be lost. This cannot be undone. The last saved details will remain in effect."
-        cancelLabel="Keep editing"
-        confirmLabel="Discard changes"
-        confirmTone="danger"
-        onCancel={() => setShowDiscardConfirm(false)}
-        onConfirm={() => {
+      {showDiscardConfirm && <DiscardChangesDialog
+        onKeepEditing={() => setShowDiscardConfirm(false)}
+        onDiscard={() => {
           setShowDiscardConfirm(false);
           onClose();
         }}
-      />
+      />}
     </>
   );
 }

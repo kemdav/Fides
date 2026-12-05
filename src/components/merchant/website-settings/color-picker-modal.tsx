@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Modal } from "@/components/ui/modal";
+import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { normalizeBrandColor } from "@/lib/brand-colors";
 import { HEX_COLOR_REGEX } from "@/lib/validations/website-settings";
 import type { ColorType, ColorOption } from "./types";
@@ -100,6 +101,9 @@ function ColorPickerContent({
   const hexId = React.useId();
   const hexHelpId = React.useId();
   const validHex = formatHex(selectedHex);
+  const { requestClose, confirmation } = useDiscardChanges(
+    (validHex ?? selectedHex) !== (formatHex(currentColor) ?? currentColor), onClose,
+  );
   const config = COLOR_CONFIG[type];
 
   const updateColor = (value: string) => {
@@ -109,10 +113,11 @@ function ColorPickerContent({
   };
 
   return (
+    <>
     <Modal
       open
       unstyled
-      onClose={onClose}
+      onClose={requestClose}
       labelledBy={titleId}
       className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-line bg-white p-6 text-ink shadow-2xl backdrop:backdrop-blur-xs"
     >
@@ -134,7 +139,7 @@ function ColorPickerContent({
         </div>
 
         <label
-          className="relative mb-4 flex h-10 w-full items-center justify-end rounded-lg border border-black/10 px-2 shadow-inner focus-within:ring-2 focus-within:ring-burnt/50"
+          className="relative mb-4 flex h-10 w-full items-center justify-end rounded-lg border border-black/10 px-2 shadow-inner focus-within:ring-2 focus-within:ring-focus"
           style={{ backgroundColor: pickerHex }}
         >
           <span className="rounded-md border border-black/10 bg-white px-2 py-1 text-xs font-medium text-ink">
@@ -169,7 +174,7 @@ function ColorPickerContent({
               spellCheck={false}
               maxLength={7}
               placeholder="#000000"
-              className="w-full rounded-lg border border-outline px-3 py-2.5 font-mono text-xs uppercase text-ink transition focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/25 aria-invalid:border-danger"
+              className="w-full rounded-lg border border-outline px-3 py-2.5 font-mono text-xs uppercase text-ink transition focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus aria-invalid:border-danger"
             />
             <p id={hexHelpId} className="mt-1 text-xs text-muted">
               Enter a 6-digit HEX value, such as #0D6E6E.
@@ -203,7 +208,7 @@ function ColorPickerContent({
         <div className="mt-6 flex items-center justify-end gap-3 pt-3 border-t border-mist">
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             className={buttonClasses({ variant: "outline", size: "md" })}
           >
             Cancel
@@ -218,5 +223,7 @@ function ColorPickerContent({
         </div>
       </form>
     </Modal>
+    {confirmation}
+    </>
   );
 }

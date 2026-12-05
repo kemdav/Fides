@@ -3,6 +3,9 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
+let openModalCount = 0;
+let previousOverflow = "";
+
 export type ModalProps = {
   /** Controls visibility. The parent owns this state. */
   open: boolean;
@@ -57,10 +60,14 @@ export function Modal({
   React.useEffect(() => {
     if (!open) return;
     const root = document.documentElement;
-    const previous = root.style.overflow;
-    root.style.overflow = "hidden";
+    if (openModalCount === 0) {
+      previousOverflow = root.style.overflow;
+      root.style.overflow = "hidden";
+    }
+    openModalCount += 1;
     return () => {
-      root.style.overflow = previous;
+      openModalCount -= 1;
+      if (openModalCount === 0) root.style.overflow = previousOverflow;
     };
   }, [open]);
 
@@ -69,9 +76,9 @@ export function Modal({
       ref={dialogRef}
       aria-labelledby={labelledBy}
       style={style}
-      onClose={() => {
-        // the dialog also fires "close" after we close it ourselves; only report real dismissals
-        if (openRef.current) onClose();
+      onClose={(event) => {
+        // ignore controlled closes and events queued before the dialog reopened
+        if (openRef.current && !event.currentTarget.open) onClose();
       }}
       onCancel={(event) => {
         event.preventDefault();

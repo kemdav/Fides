@@ -102,7 +102,7 @@ function PaymentFilterSection<T extends string>({
       open={open}
       className="group border-b border-hairline last:border-b-0"
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-subtle hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-subtle hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
         {title}
         <span aria-hidden="true" className="group-open:hidden">
           +
@@ -118,7 +118,7 @@ function PaymentFilterSection<T extends string>({
             type="button"
             aria-pressed={option.value === value}
             onClick={() => onChange(option.value)}
-            className="block w-full break-words px-4 py-2 text-left text-sm text-body hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt aria-pressed:font-semibold aria-pressed:text-burnt"
+            className="block w-full break-words px-4 py-2 text-left text-sm text-body hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-pressed:font-semibold aria-pressed:text-burnt"
           >
             {option.label}
           </button>
@@ -644,7 +644,7 @@ export function PaymentsView({
         aria-expanded={expanded}
         onClick={(event) => handleOpenDropdown(event, item, kind)}
         className={cn(
-          "mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
+          "mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
           expanded
             ? "bg-mist text-ink"
             : "text-glyph hover:bg-mist hover:text-ink",
@@ -767,7 +767,7 @@ export function PaymentsView({
                       }
                       value={searchQuery}
                       onChange={(event) => setSearchQuery(event.target.value)}
-                      className="h-11 w-full rounded-lg border border-hairline bg-white pl-10 pr-9 text-sm text-ink placeholder:text-glyph transition-shadow focus:outline-none focus:ring-2 focus:ring-burnt/40"
+                      className="h-11 w-full rounded-lg border border-hairline bg-white pl-10 pr-9 text-sm text-ink placeholder:text-glyph transition-shadow focus:outline-none focus:ring-2 focus:ring-focus"
                     />
                     {searchQuery && (
                       <button
@@ -822,7 +822,7 @@ export function PaymentsView({
                               resetFilters();
                               filterButtonRef.current?.focus();
                             }}
-                            className="block w-full px-4 py-2.5 text-left text-xs font-semibold text-burnt hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burnt"
+                            className="block w-full px-4 py-2.5 text-left text-xs font-semibold text-burnt hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                           >
                             Reset filters
                           </button>
@@ -845,7 +845,7 @@ export function PaymentsView({
                     aria-pressed={id === activeTab}
                     onClick={() => changeTab(id)}
                     className={cn(
-                      "inline-flex min-h-9 items-center gap-2 rounded-md px-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 sm:px-3",
+                      "inline-flex min-h-9 items-center gap-2 rounded-md px-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:px-3",
                       id === activeTab
                         ? "bg-burnt/10 text-burnt-dark"
                         : "text-muted hover:bg-mist hover:text-ink",
