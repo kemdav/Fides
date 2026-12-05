@@ -18,6 +18,7 @@ const anon = createClient(url, publishable, options);
 const topic = `Inquiry test ${Date.now()}`;
 
 after(async () => {
+  await service.from("notifications").delete().eq("payload->>topic", topic);
   await service.from("inquiries").delete().eq("topic", topic);
 });
 

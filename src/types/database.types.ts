@@ -501,6 +501,7 @@ type DatabaseCore = {
       };
       notifications: {
         Row: {
+          audience: string;
           channel: Database["public"]["Enums"]["notification_channel"];
           created_at: string;
           id: string;
@@ -512,6 +513,7 @@ type DatabaseCore = {
         };
         ComputedFields: never;
         Insert: {
+          audience?: string;
           channel?: Database["public"]["Enums"]["notification_channel"];
           created_at?: string;
           id?: string;
@@ -522,6 +524,7 @@ type DatabaseCore = {
           type: string;
         };
         Update: {
+          audience?: string;
           channel?: Database["public"]["Enums"]["notification_channel"];
           created_at?: string;
           id?: string;
@@ -538,13 +541,6 @@ type DatabaseCore = {
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "notifications_recipient_membership_fkey";
-            columns: ["tenant_id", "recipient_id"];
-            isOneToOne: false;
-            referencedRelation: "tenant_memberships";
-            referencedColumns: ["tenant_id", "profile_id"];
           },
           {
             foreignKeyName: "notifications_tenant_id_fkey";
