@@ -7,13 +7,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DashboardModalBody, DashboardModalFooter } from "@/components/ui/dashboard-modal";
 import { DatePicker } from "@/components/ui/date-picker";
 import { SelectField } from "@/components/ui/select-field";
-import { formatTimeManila } from "@/lib/date-utils";
+import { formatTimeManila, getManilaDateKey } from "@/lib/date-utils";
 import { useTenant } from "@/providers/tenant-provider";
 import {
-  formatPreviewAppointment, formatPreviewPrice, getPreviewBookingDays, getPreviewBookingEstimate,
+  formatPreviewAppointment, formatPreviewPrice, formatPreviewServices, getPreviewBookingDays, getPreviewBookingEstimate, isPreviewTimeAvailable,
   manilaTimeLabel, previewAddOns, previewServices, previewTimeOptions,
 } from "./customer-preview-data";
 import type { PreviewAddOn, PreviewBooking, PreviewService } from "./customer-preview-data";
+import { getCatalogSlots } from "./customer-service-catalog";
 
 export function CustomerBookingTimeForm({ bookings, referenceDay, booking, initialService, dismissLabel, onDismiss, onSave }: {
   bookings: readonly PreviewBooking[];
@@ -31,24 +32,32 @@ export function CustomerBookingTimeForm({ bookings, referenceDay, booking, initi
   const [addOns, setAddOns] = useState<PreviewAddOn[]>([]);
   const [preferredDay, setPreferredDay] = useState(bookingDays[0]?.day ?? "");
   const [startsAt, setStartsAt] = useState("");
-  const service = booking?.service ?? previewServices.find((item) => item.name === serviceName);
+  const service = previewServices.find((item) => item.name === serviceName);
+  const services = booking?.services ?? (service ? [service] : []);
+  const estimate = services.length ? getPreviewBookingEstimate(services, booking?.addOns ?? addOns) : null;
+  const now = new Date();
+  const duration = estimate?.duration ?? 0;
   const timeOptions = booking
     ? previewTimeOptions(referenceDay, booking)
-        .filter((time) => !bookings.some((item) => item.status !== "Cancelled" && item.startsAt === time))
     : bookingDays.find(({ day }) => day === preferredDay)?.slots ?? [];
-  const canSave = Boolean(service && timeOptions.includes(startsAt));
-  const estimate = service ? getPreviewBookingEstimate(service, addOns) : null;
+  const availableTimes = booking?.branch
+    ? timeOptions.flatMap((time) => getCatalogSlots(getManilaDateKey(time), duration, bookings, now, booking.id)
+        .filter((slot) => slot.available).map((slot) => slot.startsAt))
+    : timeOptions.filter((time) => isPreviewTimeAvailable(time, duration, bookings, now, booking?.id));
+  const canSave = Boolean(estimate && availableTimes.includes(startsAt));
 
   function save(): void {
-    if (!service || !canSave) return;
+    if (!canSave) return;
     if (booking) {
       onSave({ ...booking, startsAt }, "Appointment rescheduled.");
       return;
     }
 
+    if (!service) return;
     onSave({
       id: crypto.randomUUID(),
-      service,
+      services: [service],
+      specialist: service.specialist,
       addOns,
       startsAt,
       status: "Pending approval",
@@ -69,7 +78,7 @@ export function CustomerBookingTimeForm({ bookings, referenceDay, booking, initi
             <dl className="rounded-lg bg-mist px-4 py-3">
               <dt className="text-xs text-muted">Current schedule</dt>
               <dd className="mt-1 text-sm font-semibold">{formatPreviewAppointment(booking.startsAt)}</dd>
-              <dd className="mt-0.5 text-sm text-muted">{booking.service.name}</dd>
+              <dd className="mt-0.5 text-sm text-muted">{formatPreviewServices(booking.services)}</dd>
             </dl>
           ) : (
             <>
@@ -115,8 +124,8 @@ export function CustomerBookingTimeForm({ bookings, referenceDay, booking, initi
               <div className="flex min-w-0 flex-col gap-2">
                 <label htmlFor={`${id}-time`} className="text-sm font-semibold">{booking ? "New appointment time" : "Preferred Time"}</label>
                 <SelectField id={`${id}-time`} value={startsAt} onChange={setStartsAt} describedBy={`${id}-zone`}
-                  disabled={timeOptions.length === 0} placeholder={timeOptions.length ? "Choose a sample time" : "No sample times available"}
-                  options={timeOptions.map((time) => ({ value: time, label: booking ? formatPreviewAppointment(time) : formatTimeManila(time) }))} floating />
+                  disabled={availableTimes.length === 0} placeholder={availableTimes.length ? "Choose a sample time" : "No sample times available"}
+                  options={availableTimes.map((time) => ({ value: time, label: booking ? formatPreviewAppointment(time) : formatTimeManila(time) }))} floating />
               </div>
             </div>
             <p id={`${id}-zone`} className="text-xs text-muted">Times are shown in {manilaTimeLabel}.</p>

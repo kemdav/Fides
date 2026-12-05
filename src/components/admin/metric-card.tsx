@@ -22,6 +22,7 @@ type MetricCardProps = {
   iconWeight?: "regular" | "bold" | "fill";
   valuePrefix?: string;
   valueSuffix?: string;
+  largeValue?: boolean;
   compact?: boolean;
   stackOnMobile?: boolean;
 };
@@ -42,9 +43,11 @@ export function MetricCard({
   iconWeight,
   valuePrefix,
   valueSuffix,
+  largeValue = false,
   compact = false,
   stackOnMobile = false,
 }: MetricCardProps) {
+  const useLargeValue = typeof value === "number" || largeValue;
   const className = cn(
     "flex min-w-0 flex-col gap-2 overflow-hidden rounded-[10px] p-3 text-left shadow-card-sm sm:gap-3 sm:px-6",
     compact
@@ -75,14 +78,14 @@ export function MetricCard({
       <div
         className={cn(
           "flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap",
-          typeof value === "number" ? "min-h-8 sm:h-9" : "min-h-9",
+          useLargeValue ? "min-h-8 sm:h-9" : "min-h-9",
           stackOnMobile && "max-sm:col-span-2",
         )}
       >
         <p
           className={cn(
             "min-w-0 wrap-anywhere font-semibold",
-            typeof value === "number"
+            useLargeValue
               ? "text-xl leading-7 sm:text-[32px] sm:leading-9"
               : "text-xl leading-7 sm:text-2xl 2xl:text-[28px]",
           )}
