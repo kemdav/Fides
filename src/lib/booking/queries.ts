@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  canViewStorefront,
   getStorefrontServices,
   getStorefrontStaff,
   getStorefrontTenant,
@@ -108,6 +109,7 @@ interface ResolvedTenantBookingMeta {
   tenantId: string;
   slug: string;
   tenantName: string;
+  isPublished: boolean | null;
   timezone: string;
   rules: BookingRulesDto;
   weeklyOpeningHoursFallback: WeeklyOpeningHoursFallback;
@@ -155,6 +157,7 @@ async function resolveActiveTenantMetaByFilter(
     tenantId: tenant.id,
     slug: tenant.slug,
     tenantName: tenant.name,
+    isPublished: settingsRow?.is_published ?? null,
     timezone: rules.timezone,
     rules,
     weeklyOpeningHoursFallback: {
@@ -179,10 +182,19 @@ async function resolveActiveTenantMeta(
  */
 export async function getBookingBootstrapData(
   slug: string,
-  rawServiceParam?: string | string[]
+  rawServiceParam?: string | string[],
+  allowTeamPreview = false
 ): Promise<BookingBootstrapDto | null> {
   const tenant = await getStorefrontTenant(slug);
-  if (!tenant || tenant.status !== "active") {
+  if (
+    !tenant ||
+    !(await canViewStorefront(
+      tenant.id,
+      tenant.status,
+      tenant.isPublished,
+      allowTeamPreview
+    ))
+  ) {
     return null;
   }
 
@@ -345,9 +357,20 @@ export async function getBookingAvailabilityContext(params: {
   slug: string;
   fromDate: string;
   toDate: string;
+  allowTeamPreview?: boolean;
 }): Promise<AvailabilityContext | null> {
   const meta = await resolveActiveTenantMeta(params.slug);
   if (!meta) return null;
+  if (
+    !(await canViewStorefront(
+      meta.tenantId,
+      "active",
+      meta.isPublished,
+      Boolean(params.allowTeamPreview)
+    ))
+  ) {
+    return null;
+  }
   return loadAvailabilityContextForMeta(meta, params.fromDate, params.toDate);
 }
 
@@ -557,6 +580,7 @@ async function loadAvailabilityContextForMeta(
 export async function getBookingConflictContextForTimestamp(params: {
   slug: string;
   startsAtIso: string;
+  allowTeamPreview?: boolean;
 }): Promise<AvailabilityContext | null> {
   const withMeta = await getBookingConflictContextWithMeta(params);
   return withMeta?.context ?? null;
@@ -565,16 +589,33 @@ export async function getBookingConflictContextForTimestamp(params: {
 export async function getBookingConflictContextWithMeta(params: {
   slug: string;
   startsAtIso: string;
+  allowTeamPreview?: boolean;
 }): Promise<{
   tenantId: string;
   slug: string;
+  isPublished: boolean | null;
   context: AvailabilityContext;
 } | null> {
   const meta = await resolveActiveTenantMeta(params.slug);
   if (!meta) return null;
+  if (
+    !(await canViewStorefront(
+      meta.tenantId,
+      "active",
+      meta.isPublished,
+      Boolean(params.allowTeamPreview)
+    ))
+  ) {
+    return null;
+  }
   const context = await loadContextAroundTimestamp(meta, params.startsAtIso);
   if (!context) return null;
-  return { tenantId: meta.tenantId, slug: meta.slug, context };
+  return {
+    tenantId: meta.tenantId,
+    slug: meta.slug,
+    isPublished: meta.isPublished,
+    context,
+  };
 }
 
 export async function getBookingConflictContextByTenantId(params: {

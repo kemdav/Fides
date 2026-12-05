@@ -65,7 +65,7 @@ function readableHighlight(color: string, accent: string): string {
 
 type TenantColorStyle = CSSProperties & Partial<Record<
   "--color-main" | "--color-powder" | "--color-sky" | "--color-burnt" | "--color-burnt-dark" | "--color-on-burnt" | "--accent-text" |
-  "--color-brand-tint" | "--color-selected" | "--color-sky-deep" | "--color-auth-sky" | "--color-auth-cream" | "--brand-focus",
+  "--color-brand-secondary" | "--color-brand-tint" | "--color-selected" | "--color-sky-deep" | "--color-auth-sky" | "--color-auth-cream" | "--brand-focus",
   string
 >>;
 
@@ -106,6 +106,7 @@ export function tenantColorStyle(
     "--color-main": mainColor || DEFAULT_BRAND_COLORS.mainColor,
     "--color-powder": page,
     "--color-sky": highlight,
+    "--color-brand-secondary": secondaryFill,
     "--color-burnt": accentFill,
     "--color-burnt-dark": hover,
     "--color-on-burnt": mainColor ? "var(--color-main)" : onAccent,

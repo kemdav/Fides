@@ -11,19 +11,19 @@ import {
 import type { StorefrontHomeData, StorefrontServicesData } from "./queries";
 import { isSitePublic } from "./visibility";
 
-const isStorefrontOwner = cache(async (tenantId: string): Promise<boolean> => {
+const isStorefrontTeamMember = cache(async (tenantId: string): Promise<boolean> => {
   const access = await resolveTenantAccess(await createClient(), tenantId);
-  return access?.role === "owner";
+  return access !== null;
 });
 
 export async function canViewStorefront(
   tenantId: string,
   status: string,
   isPublished: boolean | null,
-  allowOwnerPreview: boolean,
+  allowTeamPreview: boolean,
 ): Promise<boolean> {
   if (isSitePublic(status, isPublished)) return true;
-  return status === "active" && allowOwnerPreview && await isStorefrontOwner(tenantId);
+  return status === "active" && allowTeamPreview && await isStorefrontTeamMember(tenantId);
 }
 
 /**

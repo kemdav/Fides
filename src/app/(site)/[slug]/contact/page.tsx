@@ -42,8 +42,11 @@ export default async function ContactPage({ params }: ContactPageProps) {
   const { slug } = await params;
   const tenant = await getTenantBySlug(slug);
 
-  if (!tenant || !(await canViewStorefront(tenant.id, tenant.status, tenant.is_published, true))) {
+  if (!tenant || tenant.status !== "active") {
     notFound();
+  }
+  if (!(await canViewStorefront(tenant.id, tenant.status, tenant.is_published, true))) {
+    return null;
   }
 
   const businessName = tenant.display_name?.trim() || tenant.name;

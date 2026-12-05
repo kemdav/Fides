@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
-import { notFound } from "next/navigation";
 import { reviewsWorkspace } from "@/components/reviews/review-data";
 import { StorefrontReviews } from "@/components/storefront/storefront-reviews";
 import {
@@ -60,7 +59,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
   const data = await getStorefrontHomeData(slug, true);
 
   if (!data) {
-    notFound();
+    return null;
   }
 
   const { tenant, featuredServices } = data;

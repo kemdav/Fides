@@ -41,6 +41,7 @@
   --color-on-burnt: #fff;
   --color-main: #fff;
   --color-sky: #add8e6;
+  --color-brand-secondary: var(--color-sky);
   /* default gradient stops for customer auth */
   --color-auth-sky: #d6e9f0;
   --color-auth-cream: #fffff0;

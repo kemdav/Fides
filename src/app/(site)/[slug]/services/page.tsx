@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
-import { notFound } from "next/navigation";
 import {
   StorefrontHeader,
   StorefrontFooter,
@@ -42,7 +41,7 @@ export default async function ServicesPage({ params }: ServicesPageProps) {
   const data = await getStorefrontServicesData(slug, true);
 
   if (!data) {
-    notFound();
+    return null;
   }
 
   const { tenant, categories, services: dbServices } = data;

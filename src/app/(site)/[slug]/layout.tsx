@@ -5,13 +5,19 @@ import { reviewsWorkspace } from "@/components/reviews/review-data";
 import { ReviewsProvider } from "@/components/reviews/reviews-context";
 import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
 import {
+  isWorkspaceUtilityRoute,
   loadSuspendedViewerState,
   resolveSuspendedRouteAction,
   suspendedWorkspacePath,
 } from "@/lib/merchant/tenant-status";
+import { canViewStorefront, getStorefrontTenant } from "@/lib/storefront";
+import { isSitePublic } from "@/lib/storefront/visibility";
 import { getTenantBySlug } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
-import { canViewStorefront, getStorefrontTenant } from "@/lib/storefront";
+import {
+  StorefrontOfflineView,
+  StorefrontPreviewBanner,
+} from "@/components/storefront/storefront-offline-view";
 import { TenantBranding } from "@/providers/tenant-branding";
 import {
   TenantProvider,
@@ -82,15 +88,12 @@ export default async function TenantLayout({
     }
   }
 
-  const [, workspace, section] = pathname.split("/");
-  const isWorkspaceRoute =
-    (workspace === tenant.slug || workspace === encodeURIComponent(tenant.slug)) &&
-    (section === "dashboard" || section === "login" || section === "forgot-password" || section === "suspended");
-
-  if (tenant.status === "active" && !isWorkspaceRoute &&
-      !(await canViewStorefront(tenant.id, tenant.status, tenant.is_published, true))) {
-    notFound();
-  }
+  const isWorkspaceRoute = isWorkspaceUtilityRoute(tenant.slug, pathname);
+  const sitePublic = isSitePublic(tenant.status, tenant.is_published);
+  const showOfflineGate = tenant.status === "active" && !isWorkspaceRoute && !sitePublic;
+  const canPreviewOffline = showOfflineGate
+    ? await canViewStorefront(tenant.id, tenant.status, tenant.is_published, true)
+    : false;
 
   const businessName = tenant.display_name?.trim() || tenant.name;
   const accentColor = tenant.accent_color || theme?.accentColor || null;
@@ -144,7 +147,16 @@ export default async function TenantLayout({
     >
       <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
       <TenantProvider tenant={tenantContextValue}>
-        {tenant.slug === reviewsWorkspace ? <ReviewsProvider>{children}</ReviewsProvider> : children}
+        {showOfflineGate && !canPreviewOffline ? (
+          <StorefrontOfflineView businessName={businessName} />
+        ) : (
+          <>
+            {showOfflineGate && canPreviewOffline ? (
+              <StorefrontPreviewBanner slug={tenant.slug} />
+            ) : null}
+            {tenant.slug === reviewsWorkspace ? <ReviewsProvider>{children}</ReviewsProvider> : children}
+          </>
+        )}
       </TenantProvider>
     </TenantBranding>
   );

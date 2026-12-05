@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { canBookOnline } from "@/features/plans/limits";
 import { getBookingBootstrapData } from "@/lib/booking/queries";
-import { getStorefrontTenant } from "@/lib/storefront";
-import { isSitePublic } from "@/lib/storefront/visibility";
+import { canViewStorefront, getStorefrontTenant } from "@/lib/storefront";
 import { StorefrontServicePage } from "@/providers/storefront-service-page";
 
 export const metadata: Metadata = {
@@ -19,14 +18,17 @@ type BookingPageProps = {
 export default async function BookingPage({
   params,
   searchParams,
-}: BookingPageProps): Promise<React.JSX.Element> {
+}: BookingPageProps): Promise<React.JSX.Element | null> {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const tenant = await getStorefrontTenant(slug);
-  if (!tenant || !isSitePublic(tenant.status, tenant.isPublished)) {
+  if (!tenant || tenant.status !== "active") {
     notFound();
   }
+  if (!(await canViewStorefront(tenant.id, tenant.status, tenant.isPublished, true))) {
+    return null;
+  }
 
-  const bootstrap = await getBookingBootstrapData(slug, query.service);
+  const bootstrap = await getBookingBootstrapData(slug, query.service, true);
 
   if (!bootstrap) {
     notFound();

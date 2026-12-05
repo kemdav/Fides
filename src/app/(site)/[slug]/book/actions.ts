@@ -17,7 +17,9 @@ import {
   getBookingConflictContextForTimestamp,
   getBookingConflictContextWithMeta,
 } from "@/lib/booking/queries";
+import { resolveTenantAccess } from "@/lib/merchant/access";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
+import { isSitePublic } from "@/lib/storefront/visibility";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -90,6 +92,7 @@ export async function getAvailableSlots(
       slug: input.slug,
       fromDate: input.fromDate,
       toDate: input.toDate,
+      allowTeamPreview: true,
     });
 
     if (!context) {
@@ -176,6 +179,7 @@ export async function previewAppointmentConflict(
     const context = await getBookingConflictContextForTimestamp({
       slug: input.slug,
       startsAtIso: input.startsAt,
+      allowTeamPreview: true,
     });
 
     if (!context) {
@@ -282,9 +286,21 @@ export async function submitPublicBooking(
     const resolved = await getBookingConflictContextWithMeta({
       slug: input.slug,
       startsAtIso: input.startsAt,
+      allowTeamPreview: true,
     });
     if (!resolved) {
       return fail("NOT_FOUND", "This booking portal is unavailable.");
+    }
+
+    const sessionClient = await createClient();
+    if (!isSitePublic("active", resolved.isPublished)) {
+      const teamAccess = await resolveTenantAccess(sessionClient, resolved.tenantId);
+      if (!teamAccess) {
+        return fail(
+          "UNAVAILABLE",
+          "This storefront is currently offline and not accepting online bookings."
+        );
+      }
     }
 
     const preview = evaluateAppointmentConflict(resolved.context, {
@@ -317,7 +333,6 @@ export async function submitPublicBooking(
     }
 
     // Attach customer profile if signed in (skipping internal merchant operators testing public flow)
-    const sessionClient = await createClient();
     const {
       data: { user },
     } = await sessionClient.auth.getUser();
