@@ -67,10 +67,41 @@ function isPermissionDeniedError(error: { code?: string } | null): boolean {
   return error?.code === "42501";
 }
 
-function parseTenantSettings(raw: unknown): TenantBookingSettingsRecord {
+export function parseTenantSettings(raw: unknown): TenantBookingSettingsRecord {
   const parsed = tenantBookingSettingsRowSchema.safeParse(raw ?? {});
   if (parsed.success) return parsed.data;
   return tenantBookingSettingsRowSchema.parse({});
+}
+
+/**
+ * Shared loader for normalized `BookingRulesDto` (defaults safely if settings row is absent).
+ */
+export async function getTenantBookingRules(
+  db: BookingDbClient,
+  tenantId: string
+): Promise<BookingRulesDto> {
+  const [tenantRes, settingsRes] = await Promise.all([
+    db.from("tenants").select("timezone").eq("id", tenantId).maybeSingle(),
+    db
+      .from("tenant_settings")
+      .select(
+        "auto_confirm, booking_lead_time_minutes, max_advance_days, slot_interval_minutes, default_buffer_minutes, cancellation_window_hours, reschedule_window_hours, cancellation_policy_notes, staff_assignment_mode, time_zone, hours_mon_fri, hours_sat, hours_sun"
+      )
+      .eq("tenant_id", tenantId)
+      .maybeSingle(),
+  ]);
+
+  if (tenantRes.error) {
+    throw new Error(`Failed to load business timezone: ${tenantRes.error.message}`);
+  }
+  if (settingsRes.error) {
+    throw new Error(`Failed to load booking rules: ${settingsRes.error.message}`);
+  }
+
+  return mapBookingRulesDto(
+    tenantRes.data?.timezone,
+    parseTenantSettings(settingsRes.data)
+  );
 }
 
 interface ResolvedTenantBookingMeta {
@@ -84,18 +115,19 @@ interface ResolvedTenantBookingMeta {
   hasPrivilegedAccess: boolean;
 }
 
-async function resolveActiveTenantMeta(
-  slug: string
+async function resolveActiveTenantMetaByFilter(
+  field: "slug" | "id",
+  value: string
 ): Promise<ResolvedTenantBookingMeta | null> {
-  const cleanSlug = slug.trim().toLowerCase();
-  if (!cleanSlug) return null;
+  const cleanValue = field === "slug" ? value.trim().toLowerCase() : value.trim();
+  if (!cleanValue) return null;
 
   const { db, hasPrivilegedAccess } = await getReadableClient();
 
   const { data: tenant, error: tenantError } = await db
     .from("tenants")
     .select("id, name, slug, status, timezone")
-    .eq("slug", cleanSlug)
+    .eq(field, cleanValue)
     .maybeSingle();
 
   if (tenantError) {
@@ -133,6 +165,12 @@ async function resolveActiveTenantMeta(
     db,
     hasPrivilegedAccess,
   };
+}
+
+async function resolveActiveTenantMeta(
+  slug: string
+): Promise<ResolvedTenantBookingMeta | null> {
+  return resolveActiveTenantMetaByFilter("slug", slug);
 }
 
 /**
@@ -316,7 +354,8 @@ export async function getBookingAvailabilityContext(params: {
 async function loadAvailabilityContextForMeta(
   meta: ResolvedTenantBookingMeta,
   fromDate: string,
-  toDate: string
+  toDate: string,
+  excludeAppointmentId?: string
 ): Promise<AvailabilityContext> {
   const { db, tenantId, timezone, rules, weeklyOpeningHoursFallback } = meta;
 
@@ -394,7 +433,7 @@ async function loadAvailabilityContextForMeta(
     // Minimal interval-only projection: zero customer PII or notes selected.
     db
       .from("appointments")
-      .select("staff_id, starts_at, ends_at, appointment_services(staff_id)")
+      .select("id, staff_id, starts_at, ends_at, appointment_services(staff_id)")
       .eq("tenant_id", tenantId)
       .in("status", [...ACTIVE_APPOINTMENT_STATUSES])
       .gt("ends_at", paddedStartIso)
@@ -484,14 +523,16 @@ async function loadAvailabilityContextForMeta(
     endsAt: row.ends_at,
   }));
 
-  const busyIntervals = (appointmentsRes.data ?? []).map((row) => ({
-    staffId: row.staff_id,
-    assignedStaffIds: (row.appointment_services ?? [])
-      .map((line) => line.staff_id)
-      .filter((id): id is string => typeof id === "string" && id.length > 0),
-    startsAt: row.starts_at,
-    endsAt: row.ends_at,
-  }));
+  const busyIntervals = (appointmentsRes.data ?? [])
+    .filter((row) => !excludeAppointmentId || row.id !== excludeAppointmentId)
+    .map((row) => ({
+      staffId: row.staff_id,
+      assignedStaffIds: (row.appointment_services ?? [])
+        .map((line) => line.staff_id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0),
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+    }));
 
   return {
     timezone,
@@ -517,10 +558,51 @@ export async function getBookingConflictContextForTimestamp(params: {
   slug: string;
   startsAtIso: string;
 }): Promise<AvailabilityContext | null> {
+  const withMeta = await getBookingConflictContextWithMeta(params);
+  return withMeta?.context ?? null;
+}
+
+export async function getBookingConflictContextWithMeta(params: {
+  slug: string;
+  startsAtIso: string;
+}): Promise<{
+  tenantId: string;
+  slug: string;
+  context: AvailabilityContext;
+} | null> {
   const meta = await resolveActiveTenantMeta(params.slug);
   if (!meta) return null;
+  const context = await loadContextAroundTimestamp(meta, params.startsAtIso);
+  if (!context) return null;
+  return { tenantId: meta.tenantId, slug: meta.slug, context };
+}
 
-  const targetDate = new Date(params.startsAtIso);
+export async function getBookingConflictContextByTenantId(params: {
+  tenantId: string;
+  startsAtIso: string;
+  excludeAppointmentId?: string;
+}): Promise<{
+  tenantId: string;
+  slug: string;
+  context: AvailabilityContext;
+} | null> {
+  const meta = await resolveActiveTenantMetaByFilter("id", params.tenantId);
+  if (!meta) return null;
+  const context = await loadContextAroundTimestamp(
+    meta,
+    params.startsAtIso,
+    params.excludeAppointmentId
+  );
+  if (!context) return null;
+  return { tenantId: meta.tenantId, slug: meta.slug, context };
+}
+
+async function loadContextAroundTimestamp(
+  meta: ResolvedTenantBookingMeta,
+  startsAtIso: string,
+  excludeAppointmentId?: string
+): Promise<AvailabilityContext | null> {
+  const targetDate = new Date(startsAtIso);
   if (Number.isNaN(targetDate.getTime())) return null;
 
   const targetDateKey = getDateKeyInTimezone(
@@ -530,5 +612,10 @@ export async function getBookingConflictContextForTimestamp(params: {
   const fromDate = addDaysToDateKey(targetDateKey, -1);
   const toDate = addDaysToDateKey(targetDateKey, 1);
 
-  return loadAvailabilityContextForMeta(meta, fromDate, toDate);
+  return loadAvailabilityContextForMeta(
+    meta,
+    fromDate,
+    toDate,
+    excludeAppointmentId
+  );
 }

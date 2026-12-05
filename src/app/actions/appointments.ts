@@ -4,7 +4,18 @@ import { revalidatePath } from "next/cache";
 import { canManageBookings } from "@/lib/merchant/workspace-roles";
 import { createClient } from "@/lib/supabase/server";
 import { resolveTenantAccess } from "@/lib/merchant/access";
-import { combineDateAndTimeManila, resolveCustomerName } from "@/lib/date-utils";
+import { resolveCustomerName } from "@/lib/date-utils";
+import {
+  getDateKeyInTimezone,
+  parseTimeLabelToMinutes,
+  zonedDateTimeToUtc,
+} from "@/lib/booking/availability";
+import {
+  hasBufferedIntervalOverlap,
+  resolveEffectiveBufferMinutes,
+  resolveOnlineBookingStatus,
+} from "@/lib/booking/policies";
+import { getTenantBookingRules } from "@/lib/booking/queries";
 import { z } from "zod";
 import type { Database } from "@/types/database.types";
 
@@ -237,6 +248,7 @@ export async function createAppointmentBookingAction({
     .eq("id", tenantId)
     .single();
   const tenantSlug: string | undefined = tenant?.slug;
+  const rules = await getTenantBookingRules(supabase, tenantId);
 
   const cleanCustomerName = customerName?.trim();
   if (!cleanCustomerName) {
@@ -273,17 +285,18 @@ export async function createAppointmentBookingAction({
     }
   }
 
-  // 3. Resolve service details first (to enforce staff eligibility)
+  // 3. Resolve service details first (to enforce staff eligibility & buffer)
   const cleanServiceName = serviceName?.trim() || "Signature haircut";
   let serviceId: string | null = serviceIdParam || null;
   let servicePriceCents = 150000; // ₱1,500 default
   let serviceDurationMinutes = 60;
+  let serviceBufferMinutes = 0;
   let resolvedServiceName = cleanServiceName;
 
   if (serviceId) {
     const { data: svc } = await supabase
       .from("services")
-      .select("id, name, price_cents, duration_minutes")
+      .select("id, name, price_cents, duration_minutes, buffer_minutes")
       .eq("tenant_id", tenantId)
       .eq("id", serviceId)
       .maybeSingle();
@@ -292,11 +305,12 @@ export async function createAppointmentBookingAction({
       resolvedServiceName = svc.name;
       servicePriceCents = svc.price_cents ?? 150000;
       serviceDurationMinutes = svc.duration_minutes ?? 60;
+      serviceBufferMinutes = svc.buffer_minutes ?? 0;
     }
   } else {
     const { data: matchedService } = await supabase
       .from("services")
-      .select("id, name, price_cents, duration_minutes")
+      .select("id, name, price_cents, duration_minutes, buffer_minutes")
       .eq("tenant_id", tenantId)
       .ilike("name", `%${cleanServiceName}%`)
       .limit(1)
@@ -307,10 +321,32 @@ export async function createAppointmentBookingAction({
       resolvedServiceName = matchedService.name;
       servicePriceCents = matchedService.price_cents ?? 150000;
       serviceDurationMinutes = matchedService.duration_minutes ?? 60;
+      serviceBufferMinutes = matchedService.buffer_minutes ?? 0;
     }
   }
 
-  // 4. Fetch staff_service_skills for this service (QA #1)
+  // 4. Calculate start/end in tenant timezone & effective cleanup buffer before staff resolution
+  const bookingDateStr = date || getDateKeyInTimezone(new Date(), rules.timezone);
+  const bookingTimeStr = time || "10:00 AM";
+  const parsedTimeMinutes = parseTimeLabelToMinutes(bookingTimeStr) ?? 10 * 60;
+  const startsAtDate = zonedDateTimeToUtc(
+    bookingDateStr,
+    parsedTimeMinutes,
+    rules.timezone
+  );
+  const startsAt = startsAtDate.toISOString();
+  const endsAtDate = new Date(startsAtDate.getTime() + serviceDurationMinutes * 60 * 1000);
+  const endsAt = endsAtDate.toISOString();
+
+  const effectiveBufferMinutes = resolveEffectiveBufferMinutes(
+    serviceBufferMinutes,
+    rules.defaultBufferMinutes
+  );
+  const bufferMs = effectiveBufferMinutes * 60_000;
+  const paddedStartIso = new Date(startsAtDate.getTime() - bufferMs).toISOString();
+  const paddedEndIso = new Date(endsAtDate.getTime() + bufferMs).toISOString();
+
+  // 5. Fetch staff_service_skills and active buffered schedule conflicts
   let eligibleStaffIds: string[] = [];
   if (serviceId) {
     const { data: skills } = await supabase
@@ -322,7 +358,47 @@ export async function createAppointmentBookingAction({
     eligibleStaffIds = (skills || []).map((s) => s.staff_id);
   }
 
-  // 5. Resolve staff_id and enforce eligibility
+  const [{ data: activeAppts }, { data: approvedLeaves }] = await Promise.all([
+    supabase
+      .from("appointments")
+      .select("staff_id, starts_at, ends_at, appointment_services(staff_id)")
+      .eq("tenant_id", tenantId)
+      .in("status", ["pending_approval", "confirmed", "checked_in", "in_service"])
+      .gt("ends_at", paddedStartIso)
+      .lt("starts_at", paddedEndIso),
+    supabase
+      .from("leaves")
+      .select("staff_id")
+      .eq("tenant_id", tenantId)
+      .eq("approved", true)
+      .lte("starts_on", bookingDateStr)
+      .gte("ends_on", bookingDateStr),
+  ]);
+
+  const onLeaveIds = new Set((approvedLeaves ?? []).map((leave) => leave.staff_id));
+  const candidateStartMs = startsAtDate.getTime();
+  const candidateEndMs = endsAtDate.getTime();
+
+  const staffHasConflict = (candidateStaffId: string): boolean => {
+    if (onLeaveIds.has(candidateStaffId)) return true;
+    return (activeAppts ?? []).some((appt) => {
+      const assignedToCandidate =
+        appt.staff_id === candidateStaffId ||
+        (appt.appointment_services ?? []).some(
+          (line) => line.staff_id === candidateStaffId
+        );
+      if (!assignedToCandidate) return false;
+      return hasBufferedIntervalOverlap(
+        candidateStartMs,
+        candidateEndMs,
+        Date.parse(appt.starts_at),
+        Date.parse(appt.ends_at),
+        effectiveBufferMinutes
+      );
+    });
+  };
+
+  // 6. Resolve staff_id enforcing staff_assignment_mode, eligibility, and buffer
   let staffId: string | null = null;
   let resolvedStaffName: string | null = null;
   const cleanStaffName = staffName?.trim();
@@ -356,7 +432,6 @@ export async function createAppointmentBookingAction({
       return { success: false, error: "Selected staff member not found." };
     }
 
-    // QA #1 Guard: If service has configured staff skills, reject ineligible staff
     if (eligibleStaffIds.length > 0 && !eligibleStaffIds.includes(matchedStaff.id)) {
       return {
         success: false,
@@ -364,54 +439,58 @@ export async function createAppointmentBookingAction({
       };
     }
 
+    if (staffHasConflict(matchedStaff.id)) {
+      return {
+        success: false,
+        error: `${matchedStaff.full_name} has a scheduling conflict (including ${effectiveBufferMinutes}-min buffer) or leave at that booking time.`,
+      };
+    }
+
     staffId = matchedStaff.id;
     resolvedStaffName = matchedStaff.full_name;
   } else {
-    // "Any available" or unspecified: pick qualified staff if skills are defined
-    if (eligibleStaffIds.length > 0) {
-      const { data: qualifiedStaff } = await supabase
-        .from("staff_members")
-        .select("id, full_name")
-        .eq("tenant_id", tenantId)
-        .eq("active", true)
-        .in("id", eligibleStaffIds)
-        .order("full_name", { ascending: true })
-        .limit(1)
-        .maybeSingle();
+    const candidateStaffQuery = supabase
+      .from("staff_members")
+      .select("id, full_name")
+      .eq("tenant_id", tenantId)
+      .eq("active", true)
+      .order("sort_order", { ascending: true })
+      .order("full_name", { ascending: true });
 
-      if (qualifiedStaff) {
-        staffId = qualifiedStaff.id;
-        resolvedStaffName = qualifiedStaff.full_name;
-      }
+    const { data: candidatePool } =
+      eligibleStaffIds.length > 0
+        ? await candidateStaffQuery.in("id", eligibleStaffIds)
+        : await candidateStaffQuery;
+
+    const candidates = candidatePool ?? [];
+    if (rules.staffAssignmentMode === "specific_staff" && candidates.length > 0) {
+      return {
+        success: false,
+        error: "Please select a specific staff member for this service (required by booking settings).",
+      };
     }
 
-    if (!staffId) {
-      const { data: fallbackStaff } = await supabase
+    const freeStaff = candidates.find((candidate) => !staffHasConflict(candidate.id));
+    if (freeStaff) {
+      staffId = freeStaff.id;
+      resolvedStaffName = freeStaff.full_name;
+    } else if (candidates.length > 0) {
+      return {
+        success: false,
+        error: "All eligible staff have an overlapping booking (including cleanup buffer) at that time.",
+      };
+    } else {
+      const { data: newStaff } = await supabase
         .from("staff_members")
+        .insert({
+          tenant_id: tenantId,
+          full_name: cleanStaffName || "Lead Specialist",
+          active: true,
+        })
         .select("id, full_name")
-        .eq("tenant_id", tenantId)
-        .eq("active", true)
-        .order("full_name", { ascending: true })
-        .limit(1)
-        .maybeSingle();
-
-      if (fallbackStaff) {
-        staffId = fallbackStaff.id;
-        resolvedStaffName = fallbackStaff.full_name;
-      } else {
-        // Create initial staff member for this tenant if none exist
-        const { data: newStaff } = await supabase
-          .from("staff_members")
-          .insert({
-            tenant_id: tenantId,
-            full_name: cleanStaffName || "Lead Specialist",
-            active: true,
-          })
-          .select("id, full_name")
-          .single();
-        staffId = newStaff?.id ?? null;
-        resolvedStaffName = newStaff?.full_name ?? "Lead Specialist";
-      }
+        .single();
+      staffId = newStaff?.id ?? null;
+      resolvedStaffName = newStaff?.full_name ?? "Lead Specialist";
     }
   }
 
@@ -419,14 +498,13 @@ export async function createAppointmentBookingAction({
     return { success: false, error: "Could not assign a staff member for this booking." };
   }
 
-  // 5. Calculate starts_at and ends_at in Asia/Manila (UTC+08:00)
-  const bookingDateStr = date || new Date().toISOString().slice(0, 10);
-  const bookingTimeStr = time || "10:00 AM";
+  // 7. Insert into public.appointments honoring auto_confirm for online source & tenant timezone
+  const resolvedSource: BookingSourceEnum = source || "online";
+  const initialStatus: AppointmentStatusEnum =
+    resolvedSource === "online"
+      ? resolveOnlineBookingStatus(rules.autoConfirm)
+      : "confirmed";
 
-  const { startsAt, startsAtDate } = combineDateAndTimeManila(bookingDateStr, bookingTimeStr);
-  const endsAt = new Date(startsAtDate.getTime() + serviceDurationMinutes * 60 * 1000).toISOString();
-
-  // 6. Insert into public.appointments
   const { data: apptRow, error: apptErr } = await supabase
     .from("appointments")
     .insert({
@@ -435,9 +513,9 @@ export async function createAppointmentBookingAction({
       staff_id: staffId,
       starts_at: startsAt,
       ends_at: endsAt,
-      timezone: "Asia/Manila",
-      status: "confirmed",
-      source: source || "online",
+      timezone: rules.timezone,
+      status: initialStatus,
+      source: resolvedSource,
       total_cents: servicePriceCents,
       notes: notes || null,
       created_by: user.id,

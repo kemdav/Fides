@@ -4,6 +4,8 @@ import type { JSX } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/admin/icon";
+import { reviewsWorkspace } from "@/components/reviews/review-data";
+import { useReviews } from "@/components/reviews/reviews-context";
 import { DashboardSidebar, dashboardMobileBrandClasses, dashboardNavLinkClasses, dashboardNavListClasses } from "@/components/ui/dashboard-sidebar";
 import { DashboardSidebarFooter } from "@/components/ui/dashboard-sidebar-footer";
 import { UnreadCountBadge } from "@/components/ui/unread-count-badge";
@@ -52,6 +54,7 @@ const manageItems: NavigationItem[] = [
     access: "operations",
   },
   { label: "Inquiries", icon: "letter", suffix: "/inquiries", workspace: demoWorkspaceSlug },
+  { label: "Reviews", icon: "verified", suffix: "/reviews", workspace: reviewsWorkspace, access: "management" },
   {
     label: "Services",
     icon: "layers",
@@ -95,6 +98,7 @@ export function MerchantSidebar({
   const workspace = basePath.slice(1);
   const inquiries = useInquiries(workspace);
   const unreadInquiries = inquiries.filter(({ status }) => status === "Unread").length;
+  const pendingReviews = useReviews()?.reviews.filter(({ status }) => status === "pending").length ?? 0;
   const dashboardPath = `${basePath}/dashboard`;
   const accountPath = `${dashboardPath}/account`;
   const accountActive = pathname === accountPath;
@@ -142,6 +146,9 @@ export function MerchantSidebar({
         {item.label}
         {item.suffix === "/inquiries" && unreadInquiries > 0 && (
           <UnreadCountBadge count={unreadInquiries} />
+        )}
+        {item.suffix === "/reviews" && pendingReviews > 0 && (
+          <UnreadCountBadge count={pendingReviews} description="pending" />
         )}
       </Link>
     );

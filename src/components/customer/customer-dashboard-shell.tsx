@@ -8,6 +8,7 @@ import { PageContent } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerDialogs } from "./customer-dialogs";
+import { CustomerReviewExperience } from "./customer-review-experience";
 import { createPreviewData } from "./customer-preview-data";
 import type { PreviewAlert, PreviewBooking, PreviewService, PreviewVisit } from "./customer-preview-data";
 import { CustomerSidebar } from "./customer-sidebar";
@@ -95,29 +96,31 @@ export function CustomerDashboardShell({ referenceDay, children }: {
 
   return (
     <DashboardContext.Provider value={{ bookings: data.bookings, visits: data.visits, unreadCount, createBooking, openDialog: setDialog }}>
-      <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
-        <CustomerSidebar alerts={data.alerts} onMarkAll={() => markRead()} onAlert={openAlert} onLogout={() => setDialog({ kind: "logout" })} />
-        <PageContent id="customer-main" className="min-w-0 flex-1 lg:pt-6">
-          {children}
-        </PageContent>
-        <CustomerDialogs dialog={dialog} referenceDay={referenceDay} bookings={data.bookings} onClose={() => setDialog(null)} onOpen={setDialog}
-          onBookingChange={updateBooking} onLogout={() => {
-            setDialog(null);
-            router.replace(storefrontHref);
-          }} />
-      </div>
-      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-end">
-        {toast && (
-          <div className="pointer-events-auto flex max-w-sm items-center gap-3 rounded-xl border border-hairline bg-ink py-1.5 pr-1.5 pl-4 text-sm font-semibold text-white shadow-popover">
-            <Icon name="check-circle" className="size-5" />
-            <p>{toast.message}</p>
-            <Button variant="ghost" aria-label="Dismiss message" onClick={() => setToast(null)}
-              className="size-10 shrink-0 p-0! text-white! hover:bg-white/15!">
-              <Icon name="close" className="size-4" />
-            </Button>
-          </div>
-        )}
-      </div>
+      <CustomerReviewExperience referenceDay={referenceDay} businessName={tenant.businessName} suppressNudge={dialog !== null}>
+        <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
+          <CustomerSidebar alerts={data.alerts} onMarkAll={() => markRead()} onAlert={openAlert} onLogout={() => setDialog({ kind: "logout" })} />
+          <PageContent id="customer-main" className="min-w-0 flex-1 lg:pt-6">
+            {children}
+          </PageContent>
+          <CustomerDialogs dialog={dialog} referenceDay={referenceDay} bookings={data.bookings} onClose={() => setDialog(null)} onOpen={setDialog}
+            onBookingChange={updateBooking} onLogout={() => {
+              setDialog(null);
+              router.replace(storefrontHref);
+            }} />
+        </div>
+        <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-end">
+          {toast && (
+            <div className="pointer-events-auto flex max-w-sm items-center gap-3 rounded-xl border border-hairline bg-ink py-1.5 pr-1.5 pl-4 text-sm font-semibold text-white shadow-popover">
+              <Icon name="check-circle" className="size-5" />
+              <p>{toast.message}</p>
+              <Button variant="ghost" aria-label="Dismiss message" onClick={() => setToast(null)}
+                className="size-10 shrink-0 p-0! text-white! hover:bg-white/15!">
+                <Icon name="close" className="size-4" />
+              </Button>
+            </div>
+          )}
+        </div>
+      </CustomerReviewExperience>
     </DashboardContext.Provider>
   );
 }

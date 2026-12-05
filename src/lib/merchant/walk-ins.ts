@@ -1,4 +1,15 @@
-    import { createClient } from "@/lib/supabase/server";
+import {
+  formatTimeLabel,
+  getDateKeyInTimezone,
+  parseTimeLabelToMinutes,
+  zonedDateTimeToUtc,
+} from "@/lib/booking/availability";
+import {
+  hasBufferedIntervalOverlap,
+  resolveEffectiveBufferMinutes,
+} from "@/lib/booking/policies";
+import { getTenantBookingRules } from "@/lib/booking/queries";
+import { createClient } from "@/lib/supabase/server";
 import { resolveTenantAccess } from "./access";
 import type {
   AssignableSlotOption,
@@ -49,6 +60,15 @@ export function formatManilaDate(dateStr: string): string {
   }).format(dt);
 }
 
+export function buildTenantIso(
+  dateStr: string,
+  timeLabel: string,
+  timezone = MANILA_TZ
+): string {
+  const mins = parseTimeLabelToMinutes(timeLabel) ?? 10 * 60;
+  return zonedDateTimeToUtc(dateStr, mins, timezone).toISOString();
+}
+
 export function buildManilaIso(dateStr: string, timeLabel: string): string {
   let hour = 10;
   let minute = 0;
@@ -83,10 +103,13 @@ function hasOverlap(
   intervals: BusyInterval[],
   staffId: string,
   startMs: number,
-  endMs: number
+  endMs: number,
+  bufferMinutes = 0
 ): boolean {
   return intervals.some(
-    (b) => b.staffId === staffId && b.startMs < endMs && b.endMs > startMs
+    (b) =>
+      b.staffId === staffId &&
+      hasBufferedIntervalOverlap(startMs, endMs, b.startMs, b.endMs, bufferMinutes)
   );
 }
 
@@ -102,6 +125,9 @@ export function computeAvailableSlotsForStaff(params: {
   busyIntervals: BusyInterval[];
   nowMs?: number;
   limit?: number;
+  slotIntervalMinutes?: number;
+  bufferMinutes?: number;
+  timezone?: string;
 }): AssignableSlotOption[] {
   const {
     dateStr,
@@ -110,36 +136,46 @@ export function computeAvailableSlotsForStaff(params: {
     busyIntervals,
     nowMs = Date.now(),
     limit = 12,
+    slotIntervalMinutes = SLOT_STEP_MINUTES,
+    bufferMinutes = 0,
+    timezone = MANILA_TZ,
   } = params;
 
-  const dayStartMs = new Date(
-    `${dateStr}T${String(BUSINESS_START_HOUR).padStart(2, "0")}:00:00${MANILA_OFFSET}`
+  const stepMinutes = Math.max(5, Math.min(240, Math.round(slotIntervalMinutes)));
+  const dayStartMs = zonedDateTimeToUtc(
+    dateStr,
+    BUSINESS_START_HOUR * 60,
+    timezone
   ).getTime();
-  const dayEndMs = new Date(
-    `${dateStr}T${String(BUSINESS_END_HOUR).padStart(2, "0")}:00:00${MANILA_OFFSET}`
+  const dayEndMs = zonedDateTimeToUtc(
+    dateStr,
+    BUSINESS_END_HOUR * 60,
+    timezone
   ).getTime();
 
   const durationMs = Math.max(durationMinutes, 15) * 60 * 1000;
-  const todayStr = getManilaDateString(new Date(nowMs));
+  const todayStr = getDateKeyInTimezone(new Date(nowMs), timezone);
   const earliestMs =
     dateStr === todayStr
-      ? Math.max(dayStartMs, roundUpToStep(nowMs, SLOT_STEP_MINUTES))
+      ? Math.max(dayStartMs, roundUpToStep(nowMs, stepMinutes))
       : dayStartMs;
 
   const slots: AssignableSlotOption[] = [];
   for (
     let cursor = earliestMs;
     cursor + durationMs <= dayEndMs && slots.length < limit;
-    cursor += SLOT_STEP_MINUTES * 60 * 1000
+    cursor += stepMinutes * 60 * 1000
   ) {
     const endCursor = cursor + durationMs;
-    if (!hasOverlap(busyIntervals, staffId, cursor, endCursor)) {
-      const startsAt = new Date(cursor).toISOString();
-      const endsAt = new Date(endCursor).toISOString();
+    if (!hasOverlap(busyIntervals, staffId, cursor, endCursor, bufferMinutes)) {
+      const startDate = new Date(cursor);
+      const endDate = new Date(endCursor);
+      const startsAt = startDate.toISOString();
+      const endsAt = endDate.toISOString();
       slots.push({
         startsAt,
         endsAt,
-        label: `${formatManilaTime(startsAt)} – ${formatManilaTime(endsAt)}`,
+        label: `${formatTimeLabel(startDate, timezone)} – ${formatTimeLabel(endDate, timezone)}`,
         durationMinutes,
       });
     }
@@ -155,14 +191,15 @@ export async function getWalkInWorkspaceData(
   const tenantId = await resolveMerchantTenantId(supabase, tenantIdParam);
   if (!tenantId) return null;
 
-  const todayStr = getManilaDateString();
-  const dayStartIso = new Date(`${todayStr}T00:00:00${MANILA_OFFSET}`).toISOString();
-  const dayEndIso = new Date(`${todayStr}T23:59:59${MANILA_OFFSET}`).toISOString();
+  const rules = await getTenantBookingRules(supabase, tenantId);
+  const todayStr = getDateKeyInTimezone(new Date(), rules.timezone);
+  const dayStartIso = zonedDateTimeToUtc(todayStr, 0, rules.timezone).toISOString();
+  const dayEndIso = zonedDateTimeToUtc(todayStr, 24 * 60, rules.timezone).toISOString();
 
   const [servicesRes, staffRes, waitlistRes, todayApptsRes] = await Promise.all([
     supabase
       .from("services")
-      .select("id, name, price_cents, duration_minutes, staff_service_skills(staff_id)")
+      .select("id, name, price_cents, duration_minutes, buffer_minutes, staff_service_skills(staff_id)")
       .eq("tenant_id", tenantId)
       .order("name", { ascending: true }),
     supabase
@@ -192,6 +229,7 @@ export async function getWalkInWorkspaceData(
     name: s.name,
     priceCents: s.price_cents ?? 0,
     durationMinutes: s.duration_minutes ?? 60,
+    bufferMinutes: s.buffer_minutes ?? 0,
     eligibleStaffIds: s.staff_service_skills.map((skill) => skill.staff_id),
   }));
 
@@ -224,13 +262,17 @@ export async function getWalkInWorkspaceData(
       busyIntervals,
       nowMs,
       limit: 1,
+      slotIntervalMinutes: rules.slotIntervalMinutes,
+      bufferMinutes: rules.defaultBufferMinutes,
+      timezone: rules.timezone,
     });
 
     const isOccupiedRightNow = hasOverlap(
       busyIntervals,
       member.id,
       nowMs,
-      nowMs + 15 * 60 * 1000
+      nowMs + 15 * 60 * 1000,
+      resolveEffectiveBufferMinutes(0, rules.defaultBufferMinutes)
     );
 
     const firstSlot = slotsToday[0] ?? null;
@@ -242,7 +284,7 @@ export async function getWalkInWorkspaceData(
       eligibleServicesLabel: defaultServicesSummary,
       isAvailableNow: !isOccupiedRightNow && firstSlot !== null,
       nextAvailableLabel: firstSlot
-        ? formatManilaTime(firstSlot.startsAt)
+        ? formatTimeLabel(new Date(firstSlot.startsAt), rules.timezone)
         : "Fully booked today",
       nextAvailableIso: firstSlot?.startsAt ?? null,
     };
@@ -300,6 +342,7 @@ export async function getWalkInWorkspaceData(
 
   return {
     tenantId,
+    rules,
     kpis: {
       waitingNow: waitingList.length,
       availableStaffCount: availableNow.length,
