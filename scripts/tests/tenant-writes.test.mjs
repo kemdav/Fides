@@ -108,6 +108,59 @@ test("category moves save the active order and reject unavailable targets", asyn
   assert.deepEqual(await activeOrder(), [first, second, third]);
   assert.deepEqual(await must(service.from("service_categories").select("active, sort_order").eq("id", archived).single()),
     { active: false, sort_order: 40 });
+
+  const order = { p_tenant_id: tenantId, p_category_ids: [third, second, first] };
+  assert.equal((await anonymous.rpc("reorder_service_categories", order)).error?.code, "42501");
+  assert.equal((await owner.rpc("reorder_service_categories", { ...order, p_category_ids: [third, second, archived] })).error?.code, "40001");
+  assert.equal((await owner.rpc("reorder_service_categories", { ...order, p_category_ids: [third, third, first] })).error?.code, "22023");
+  assert.deepEqual(await activeOrder(), [first, second, third]);
+  await must(owner.rpc("reorder_service_categories", order));
+  assert.deepEqual(await activeOrder(), [third, second, first]);
+
+  const changes = {
+    p_tenant_id: tenantId,
+    p_category_ids: [first, second, third],
+    p_renames: [{ id: first, name: "New first name" }],
+  };
+  const firstName = async () => (await must(owner.from("service_categories").select("name").eq("id", first).single())).name;
+  assert.equal((await anonymous.rpc("save_service_category_changes", changes)).error?.code, "42501");
+  assert.equal((await owner.rpc("save_service_category_changes", {
+    ...changes,
+    p_renames: [...changes.p_renames, { id: randomUUID(), name: "Missing category" }],
+  })).error?.code, "P0002");
+  assert.deepEqual(await activeOrder(), [third, second, first]);
+  assert.equal(await firstName(), "Category 1");
+
+  await must(owner.rpc("save_service_category_changes", changes));
+  assert.deepEqual(await activeOrder(), [first, second, third]);
+  assert.equal(await firstName(), "New first name");
+  await must(owner.rpc("save_service_category_changes", {
+    p_tenant_id: tenantId, p_renames: [{ id: first, name: "Rename only" }],
+  }));
+  assert.equal(await firstName(), "Rename only");
+});
+
+test("category deletion keeps linked services and clears their category", async (context) => {
+  const categoryId = randomUUID();
+  const serviceId = randomUUID();
+  context.after(async () => {
+    await must(service.from("services").delete().eq("tenant_id", tenantId).eq("id", serviceId));
+    await must(service.from("service_categories").delete().eq("tenant_id", tenantId).eq("id", categoryId));
+  });
+
+  await must(service.from("service_categories").insert({ id: categoryId, tenant_id: tenantId, name: "Delete test", slug: categoryId }));
+  await must(service.from("services").insert({
+    id: serviceId, tenant_id: tenantId, name: "Linked service", slug: serviceId,
+    category_id: categoryId, duration_minutes: 30, price_cents: 1000,
+  }));
+  const args = { p_tenant_id: tenantId, p_id: categoryId };
+  const anonymous = createClient(url, publishable, options);
+  assert.equal((await anonymous.rpc("delete_service_category", args)).error?.code, "42501");
+  assert.equal((await owner.rpc("delete_service_category", { ...args, p_tenant_id: randomUUID() })).error?.code, "P0002");
+  await must(owner.rpc("delete_service_category", args));
+  assert.equal(await must(owner.from("service_categories").select("id").eq("id", categoryId).maybeSingle()), null);
+  assert.deepEqual(await must(owner.from("services").select("id, category_id").eq("id", serviceId).single()),
+    { id: serviceId, category_id: null });
 });
 
 test("a suspended business cannot write, and can again once reactivated", async () => {

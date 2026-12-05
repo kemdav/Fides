@@ -2249,8 +2249,20 @@ type DatabaseCore = {
         Args: { p_tenant_id: string; p_operation: string; p_id?: string; p_name?: string };
         Returns: undefined;
       };
+      delete_service_category: {
+        Args: { p_id: string; p_tenant_id: string };
+        Returns: undefined;
+      };
       move_service_category: {
         Args: { p_before: boolean; p_id: string; p_target_id: string; p_tenant_id: string };
+        Returns: undefined;
+      };
+      reorder_service_categories: {
+        Args: { p_category_ids: string[]; p_tenant_id: string };
+        Returns: undefined;
+      };
+      save_service_category_changes: {
+        Args: { p_category_ids?: string[]; p_renames: Json; p_tenant_id: string };
         Returns: undefined;
       };
       save_catalog_service: {

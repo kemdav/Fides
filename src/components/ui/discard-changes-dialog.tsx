@@ -32,6 +32,7 @@ export function DiscardChangesDialog({
 
 export function useDiscardChanges(dirty: boolean, onClose: () => void, busy = false): {
   requestClose: () => void;
+  requestDiscard: () => void;
   confirmation: React.JSX.Element | null;
 } {
   const [confirming, setConfirming] = useState(false);
@@ -40,6 +41,9 @@ export function useDiscardChanges(dirty: boolean, onClose: () => void, busy = fa
       if (busy) return;
       if (dirty) setConfirming(true);
       else onClose();
+    },
+    requestDiscard: () => {
+      if (!busy) setConfirming(true);
     },
     confirmation: confirming ? <DiscardChangesDialog onKeepEditing={() => setConfirming(false)} onDiscard={() => {
       setConfirming(false);

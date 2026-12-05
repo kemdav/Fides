@@ -121,7 +121,9 @@ export async function changeServiceCategoryAction(raw: unknown): Promise<Catalog
   if (!access || !["owner", "admin"].includes(access.role)) return fail("FORBIDDEN", "Merchant admin access is required.");
 
   const result = await changeCategory(supabase, { ...parsed.data, tenantId: access.tenantId });
-  if (result.ok) await revalidateServicePaths();
+  if (result.ok || ((parsed.data.operation === "reorder" || parsed.data.operation === "saveChanges") && result.code === "CONFLICT")) {
+    await revalidateServicePaths();
+  }
   return result;
 }
 

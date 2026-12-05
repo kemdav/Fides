@@ -5,7 +5,7 @@ import { Modal } from "@/components/ui/modal";
 import * as React from "react";
 import { Icon, type IconName } from "@/components/admin/icon";
 
-const itemTitles = { service: "Service", package: "Package", "add-on": "Add-on" };
+const itemTitles = { service: "Service", package: "Package", "add-on": "Add-on", category: "Category" };
 const iconColors = {
   success: "text-success",
   warning: "text-burnt",
@@ -93,7 +93,8 @@ interface DeleteModalProps {
   onClose: () => void;
   onConfirm: () => Promise<void> | void;
   title: string;
-  itemType?: "service" | "package" | "add-on";
+  itemType?: keyof typeof itemTitles;
+  error?: string;
   isLoading?: boolean;
 }
 
@@ -103,6 +104,7 @@ export function DeleteModal({
   onConfirm,
   title,
   itemType = "service",
+  error,
   isLoading = false,
 }: DeleteModalProps) {
   if (!isOpen) return null;
@@ -110,10 +112,13 @@ export function DeleteModal({
   return (
     <CatalogFeedbackDialog onClose={onClose}
       title={`Delete ${itemTitles[itemType]}?`}
-      icon="trash"
-      tone="danger"
-      description={<>Are you sure you want to permanently delete <strong className="font-semibold text-ink">“{title}”</strong>? This action is permanent and cannot be undone.</>}
+      icon={itemType === "category" ? "alert" : "trash"}
+      tone={itemType === "category" ? "warning" : "danger"}
+      description={itemType === "category"
+        ? <>Permanently delete <strong className="font-semibold text-ink">“{title}”</strong>? Services in this category will become uncategorized. This action cannot be undone.</>
+        : <>Are you sure you want to permanently delete <strong className="font-semibold text-ink">“{title}”</strong>? This action is permanent and cannot be undone.</>}
     >
+      {error && <p role="alert" className="w-full rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">{error}</p>}
       <Button variant="secondary" size="form" className={dialogButtonClass} disabled={isLoading} onClick={onClose}>Cancel</Button>
       <Button variant="danger" size="form" className={dialogButtonClass} disabled={isLoading} onClick={() => void onConfirm()}>
         {isLoading ? "Deleting…" : "Delete permanently"}

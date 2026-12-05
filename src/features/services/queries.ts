@@ -9,6 +9,25 @@ type Db = SupabaseClient<Database>;
 const PHOTO_BUCKET = "service-photos";
 
 export function mutateCategory(db: Db, input: CategoryMutation) {
+  if (input.operation === "saveChanges") {
+    return db.rpc("save_service_category_changes", {
+      p_tenant_id: input.tenantId,
+      p_category_ids: input.categoryIds,
+      p_renames: input.renames,
+    });
+  }
+
+  if (input.operation === "delete") {
+    return db.rpc("delete_service_category", { p_tenant_id: input.tenantId, p_id: input.id });
+  }
+
+  if (input.operation === "reorder") {
+    return db.rpc("reorder_service_categories", {
+      p_tenant_id: input.tenantId,
+      p_category_ids: input.categoryIds,
+    });
+  }
+
   if (input.operation === "move") {
     return db.rpc("move_service_category", {
       p_tenant_id: input.tenantId,

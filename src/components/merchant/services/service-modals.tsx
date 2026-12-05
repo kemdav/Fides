@@ -3,13 +3,12 @@
 import type { SaveServiceInput } from "@/features/services/schema";
 import { ServicePhotoField } from "./service-photo-field";
 import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
+import { CatalogDialog, catalogDialogBodyClass, catalogDialogErrorClass, catalogDialogFooterClass } from "./catalog-dialog";
 import { hasSelectionChanged, useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import * as React from "react";
 import { useSyncOnChange } from "@/lib/use-sync-on-change";
 import { CheckboxDropdown } from "@/components/admin/checkbox-dropdown";
 import { fieldOutlineClasses } from "@/components/admin/fields";
-import { Icon } from "@/components/admin/icon";
 import { Listbox } from "@/components/admin/listbox";
 import type {
   AddonDTO,
@@ -49,35 +48,17 @@ function CatalogFormDialog({
   onDelete?: () => void;
   children: React.ReactNode;
 }) {
-  const titleId = React.useId();
-  const descriptionId = React.useId();
   const { requestClose, confirmation } = useDiscardChanges(dirty, onClose, isLoading);
 
   return (
     <>
-    <Modal
-      open
-      onClose={requestClose}
-      unstyled
-      labelledBy={titleId}
-      className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-[14px] border border-line bg-white text-ink shadow-2xl"
-    >
-        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-hairline px-4 pb-4 pt-5 sm:px-6 sm:pb-5 sm:pt-6">
-          <div className="min-w-0">
-            <h2 id={titleId} className="font-display text-[26px] leading-[34px] text-ink">{title}</h2>
-            <p id={descriptionId} className="mt-1 text-sm text-muted">{description}</p>
-          </div>
-          <button type="button" onClick={requestClose} disabled={isLoading} aria-label="Close" className="flex size-8 shrink-0 items-center justify-center rounded-lg text-glyph transition-colors hover:bg-mist hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-            <Icon name="close" className="size-5" />
-          </button>
-        </header>
-
+    <CatalogDialog title={title} description={description} onClose={requestClose} busy={isLoading}>
         <form onSubmit={onSubmit} aria-busy={isLoading} className="flex min-h-0 flex-1 flex-col">
-          <div data-checkbox-dropdown-boundary className="min-h-0 space-y-5 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6">
-            {error && <p role="alert" className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">{error}</p>}
+          <div data-checkbox-dropdown-boundary className={catalogDialogBodyClass}>
+            {error && <p role="alert" className={catalogDialogErrorClass}>{error}</p>}
             {children}
           </div>
-          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-hairline px-4 py-4 sm:px-6">
+          <footer className={catalogDialogFooterClass}>
             {onDelete && (
               <Button variant="danger" size="form" className="order-last w-full sm:order-none sm:mr-auto sm:w-auto" disabled={isLoading} onClick={onDelete}>
                 Delete
@@ -91,7 +72,7 @@ function CatalogFormDialog({
             </Button>
           </footer>
         </form>
-    </Modal>
+    </CatalogDialog>
     {confirmation}
     </>
   );

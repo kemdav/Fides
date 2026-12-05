@@ -6,16 +6,20 @@ import { changeServiceCategoryAction } from "@/app/actions/services";
 import { Icon } from "@/components/admin/icon";
 import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/input";
-import { Modal } from "@/components/ui/modal";
+import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { CategoryMutation } from "@/features/services/schema";
 import type { ServiceCategoryDTO } from "@/types/services";
+import { CatalogDialog, catalogDialogBodyClass, catalogDialogErrorClass, catalogDialogFooterClass } from "./catalog-dialog";
+import { DeleteModal } from "./confirmation-modals";
 import { useCategoryDrag } from "./use-category-drag";
 
 const viewportInset = 16;
 
 function clampOffset(offset: number, start: number, end: number, viewport: number): number {
-  return Math.min(Math.max(offset, viewportInset - start), viewport - viewportInset - end);
+  const min = Math.min(0, viewportInset - start);
+  const max = Math.max(0, viewport - viewportInset - end);
+  return Math.min(Math.max(offset, min), max);
 }
 
 export function CategoryManager({ tenantId, categories, onClose }: {
@@ -23,24 +27,45 @@ export function CategoryManager({ tenantId, categories, onClose }: {
   categories: ServiceCategoryDTO[];
   onClose: () => void;
 }): React.JSX.Element {
-  const titleId = useId();
   const reorderHintId = useId();
+  const renameHintId = useId();
   const handleRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ pointerId: number; x: number; y: number; bounds: DOMRect } | null>(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [changingCategory, startTransition] = useTransition();
+  const [savingChanges, startSaveTransition] = useTransition();
+  const pending = changingCategory || savingChanges;
   const [name, setName] = useState("");
-  const [editing, setEditing] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ error: boolean; message: string } | null>(null);
-  const active = categories.filter((category) => category.active);
+  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+  const [draftNames, setDraftNames] = useState(() => new Map<string, string>());
+  const [deleting, setDeleting] = useState<ServiceCategoryDTO | null>(null);
+  const deleteTrigger = useRef<HTMLButtonElement | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [draftOrder, setDraftOrder] = useState<string[]>([]);
+  const savedActive = categories.filter((category) => category.active);
+  const draftRanks = new Map(draftOrder.map((id, index) => [id, index]));
+  const active = savedActive.toSorted((a, b) =>
+    (draftRanks.get(a.id) ?? draftOrder.length) - (draftRanks.get(b.id) ?? draftOrder.length))
+    .map((category) => ({ ...category, name: draftNames.get(category.id) ?? category.name }));
   const archived = categories.filter((category) => !category.active);
-  const reorder = useCategoryDrag((id, { targetId, before }) => {
-    const from = active.findIndex((category) => category.id === id);
-    const to = active.findIndex((category) => category.id === targetId);
-    if (pending || from < 0 || to < 0 || from === to + (before ? -1 : 1)) return;
-    change({ tenantId, id, operation: "move", targetId, before }, "Category order saved.");
+  const orderChanged = active.some(({ id }, index) => id !== savedActive[index]?.id);
+  const renames = categories.flatMap(({ id, name }) => {
+    const next = editing?.id === id ? editing.name.trim() : draftNames.get(id);
+    return next !== undefined && next !== name ? [{ id, name: next }] : [];
   });
+  const canSave = orderChanged || renames.length > 0;
+  const dirty = canSave || categories.some(({ id, name }) => draftNames.has(id) && draftNames.get(id) !== name);
+
+  function moveCategory(id: string, targetId: string, before: boolean): void {
+    if (pending || id === targetId) return;
+    const ids = active.map((category) => category.id).filter((categoryId) => categoryId !== id);
+    const targetIndex = ids.indexOf(targetId);
+    if (targetIndex < 0) return;
+    ids.splice(targetIndex + (before ? 0 : 1), 0, id);
+    setDraftOrder(ids);
+    setError(null);
+  }
 
   useEffect(() => {
     function resetPosition(): void {
@@ -90,49 +115,92 @@ export function CategoryManager({ tenantId, categories, onClose }: {
   }
 
   function dismiss(): void {
-    if (pending) return;
     // close the native dialog before unmounting so it restores focus to the trigger
     handleRef.current?.closest("dialog")?.close();
     onClose();
   }
 
-  function change(input: CategoryMutation, message: string): void {
-    setFeedback(null);
-    startTransition(async () => {
+  const { requestClose, requestDiscard, confirmation } = useDiscardChanges(dirty, dismiss, pending);
+  const { listRef, scrollRef, ...reorder } = useCategoryDrag((id, { targetId, before }) => moveCategory(id, targetId, before));
+
+  function change(input: CategoryMutation): void {
+    setError(null);
+    const transition = input.operation === "saveChanges" ? startSaveTransition : startTransition;
+    transition(async () => {
       try {
         const result = await changeServiceCategoryAction(input);
-        setFeedback({ error: !result.ok, message: result.ok ? message : result.error });
-        if (result.ok) {
-          if (input.operation === "create") setName("");
-          if (input.operation === "rename") setEditing(null);
+        if (!result.ok) {
+          setError(result.error);
+          scrollRef.current?.scrollTo({ top: 0 });
+          return;
         }
+        if (input.operation === "saveChanges") dismiss();
+        if (input.operation === "create") setName("");
+        if (input.operation === "delete") setDeleting(null);
       } catch {
-        setFeedback({ error: true, message: "Could not save the category. Try again." });
+        setError("Could not save the category. Try again.");
+        scrollRef.current?.scrollTo({ top: 0 });
       }
     });
   }
 
+  function stageName(row: HTMLElement | null): void {
+    if (pending || !editing) return;
+    const trimmedName = editing.name.trim();
+    if (!trimmedName) {
+      setError("Enter a category name.");
+      return;
+    }
+    setDraftNames((current) => new Map(current).set(editing.id, trimmedName));
+    closeEditor(row);
+  }
+
+  function closeEditor(row: HTMLElement | null): void {
+    setEditing(null);
+    setError(null);
+    focusRename(row);
+  }
+
+  function saveChanges(): void {
+    if (renames.some(({ name }) => !name)) {
+      setError("Enter a category name.");
+      scrollRef.current?.scrollTo({ top: 0 });
+      return;
+    }
+    change({ tenantId, operation: "saveChanges", renames, categoryIds: orderChanged ? active.map(({ id }) => id) : undefined });
+  }
+
+  function focusRename(row: HTMLElement | null): void {
+    requestAnimationFrame(() => row?.querySelector<HTMLButtonElement>("[data-category-rename]")?.focus());
+  }
+
+  function deleteButton(category: ServiceCategoryDTO): React.JSX.Element {
+    return (
+      <Button variant="ghost" size="sm" className="w-8 shrink-0 p-0 text-danger hover:bg-danger-bg max-md:w-11"
+        aria-label={`Delete ${category.name}`} aria-haspopup="dialog" title="Delete category" disabled={pending}
+        onClick={(event) => {
+          deleteTrigger.current = event.currentTarget;
+          setError(null);
+          setDeleting(category);
+        }}>
+        <Icon name="trash" className="size-4" />
+      </Button>
+    );
+  }
+
   return (
-    <Modal open labelledBy={titleId} onClose={dismiss}
-      className="w-[min(36rem,calc(100vw-2rem))] overflow-hidden rounded-2xl p-0"
-      style={{ translate: `${position.x}px ${position.y}px` }}>
-      <div className="flex max-h-[calc(100dvh-5rem-2px)] flex-col">
-        <header className="flex shrink-0 items-start gap-2 border-b border-hairline bg-powder pr-3 sm:pr-4">
-          <div ref={handleRef} onPointerDown={startDrag} onPointerMove={moveDialog}
-            onLostPointerCapture={stopDrag}
-            className={`min-w-0 flex-1 touch-none select-none px-4 py-4 sm:px-6 ${dragging ? "cursor-grabbing" : "cursor-grab"}`}>
-            <h2 id={titleId} className="text-lg font-semibold text-ink">Manage categories</h2>
-            <p className="mt-1 text-sm text-muted">Organize how services are grouped in your catalog.</p>
-          </div>
-          <Button variant="ghost" size="md" className="mt-2.5 size-11 shrink-0 p-0"
-            aria-label="Close manage categories" disabled={pending} onClick={dismiss}>
-            <Icon name="close" className="size-5" />
-          </Button>
-        </header>
-        <div ref={reorder.scrollRef} className="min-h-0 space-y-5 overflow-y-auto overscroll-contain p-4 sm:px-6">
-          <form className="flex flex-col items-stretch gap-2 rounded-xl border border-hairline bg-powder p-3 sm:flex-row sm:items-end" onSubmit={(event) => {
+    <>
+      <CatalogDialog title="Manage categories" description="Organize how services are grouped in your catalog."
+        onClose={requestClose} busy={pending} ref={handleRef} style={{ translate: `${position.x}px ${position.y}px` }}
+        headerProps={{
+          onPointerDown: startDrag, onPointerMove: moveDialog, onLostPointerCapture: stopDrag,
+          className: `touch-none select-none ${dragging ? "cursor-grabbing" : "cursor-grab"}`,
+        }}>
+        <div ref={scrollRef} className={catalogDialogBodyClass} aria-busy={pending}>
+          {error && !deleting && <p role="alert" className={catalogDialogErrorClass}>{error}</p>}
+          <form className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-end" onSubmit={(event) => {
             event.preventDefault();
-            change({ tenantId, operation: "create", name }, "Category added.");
+            change({ tenantId, operation: "create", name });
           }}>
             <label className="min-w-0 flex-1 text-sm font-semibold text-ink">
               New category
@@ -141,26 +209,25 @@ export function CategoryManager({ tenantId, categories, onClose }: {
             </label>
             <Button type="submit" variant="brand" size="form" disabled={pending || !name.trim()}>Add category</Button>
           </form>
-          {pending && <p role="status" className="text-sm text-muted">Saving…</p>}
-          {feedback && <p role={feedback.error ? "alert" : "status"} className={feedback.error ? "text-sm text-danger" : "text-sm text-muted"}>{feedback.message}</p>}
           {active.length === 0 && <EmptyState compact title="No active categories" description="Add a category to organize your services." />}
           {active.length > 0 && (
             <section aria-label="Active categories">
               <h3 className="text-sm font-semibold text-ink">Active categories</h3>
               <p id={reorderHintId} className="mb-2 mt-1 text-xs text-muted">
-                Drag the dotted handle to reorder. With the handle focused, use the Up or Down arrow key.
+                Drag the handles to reorder. Select Save changes to apply your edits.
               </p>
-              <ol ref={reorder.listRef} className="divide-y divide-hairline rounded-xl border border-hairline">
+              <p id={renameHintId} className="sr-only">Select the check button or press Enter to keep this draft name. Select the X or press Escape to cancel this edit.</p>
+              <ol ref={listRef} className="divide-y divide-hairline rounded-xl border border-hairline">
                 {active.map((category, index) => {
                   const target = { tenantId, id: category.id };
                   const drop = reorder.preview?.targetId === category.id ? reorder.preview : null;
                   return (
                     <li key={category.id} data-category-id={category.id}
-                      className={`relative space-y-2 p-3 ${reorder.draggedId === category.id ? "bg-mist" : ""}`}>
+                      className={`relative px-2 py-2 sm:px-3 ${reorder.draggedId === category.id ? "bg-mist" : ""}`}>
                       {drop && <span aria-hidden className={`pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-burnt ${drop.before ? "top-0" : "bottom-0"}`} />}
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <Button variant="ghost" size="md"
-                          className={`size-11 shrink-0 touch-none select-none p-0 text-glyph ${reorder.draggedId === category.id ? "!cursor-grabbing" : "!cursor-grab"}`}
+                      <div className="flex items-center gap-1 sm:gap-2">
+                        <Button variant="ghost" size="sm"
+                          className={`w-8 shrink-0 touch-none select-none p-0 text-glyph max-md:w-11 ${reorder.draggedId === category.id ? "!cursor-grabbing" : "!cursor-grab"}`}
                           aria-label={`Reorder ${category.name}`} aria-describedby={reorderHintId}
                           aria-keyshortcuts="ArrowUp ArrowDown" aria-disabled={pending || active.length < 2}
                           title="Drag to reorder"
@@ -176,38 +243,58 @@ export function CategoryManager({ tenantId, categories, onClose }: {
                             const before = event.key === "ArrowUp";
                             const neighbor = active[index + (before ? -1 : 1)];
                             if (!pending && !reorder.draggedId && neighbor) {
-                              change({ ...target, operation: "move", targetId: neighbor.id, before }, "Category order saved.");
+                              moveCategory(category.id, neighbor.id, before);
                             }
                           }}>
                           <span aria-hidden className="grid grid-cols-2 gap-0.5">
                             {["top-left", "top-right", "middle-left", "middle-right", "bottom-left", "bottom-right"].map((dot) => (
-                              <span key={dot} className="size-1 rounded-full bg-current" />
+                              <span key={dot} className="size-0.5 rounded-full bg-current" />
                             ))}
                           </span>
                         </Button>
-                        <span className="min-w-0 flex-1 basis-28 [overflow-wrap:anywhere] text-sm font-semibold text-ink">{category.name}</span>
-                        <div className="flex flex-wrap gap-1">
-                          <Button variant="ghost" size="sm" disabled={pending} aria-label={`Rename ${category.name}`}
-                            onClick={() => setEditing(category.id)}>Rename</Button>
-                          <Button variant="ghost" size="sm" disabled={pending} aria-label={`Archive ${category.name}`}
-                            onClick={() => change({ ...target, operation: "archive" }, "Category archived. Existing services kept their category.")}>Archive</Button>
+                        {editing?.id === category.id ? (
+                          <form className="relative min-w-0 flex-1"
+                            onSubmit={(event) => {
+                              event.preventDefault();
+                              stageName(event.currentTarget.closest("li"));
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key !== "Escape" || pending) return;
+                              event.preventDefault();
+                              event.stopPropagation();
+                              closeEditor(event.currentTarget.closest("li"));
+                            }}>
+                            <input name="name" aria-label={`Rename ${category.name}`} aria-describedby={renameHintId}
+                              value={editing.name} maxLength={80} autoFocus readOnly={pending}
+                              aria-invalid={Boolean(error)}
+                              className={`${inputClasses(Boolean(error), false, true)} h-11 pl-2 pr-24 text-sm`}
+                              onChange={(event) => setEditing({ id: category.id, name: event.target.value })}
+                              onFocus={(event) => event.currentTarget.select()} />
+                            <div className="absolute inset-y-0 right-0 flex">
+                              <Button variant="ghost" size="sm" className="h-full w-11 p-0 text-glyph" disabled={pending}
+                                aria-label="Cancel category name edit" title="Cancel category name edit"
+                                onClick={(event) => closeEditor(event.currentTarget.closest("li"))}>
+                                <Icon name="close" className="size-4" />
+                              </Button>
+                              <Button type="submit" variant="ghost" size="sm" disabled={pending}
+                                className="h-full w-11 rounded-l-none p-0 text-burnt"
+                                aria-label="Keep draft category name" title="Keep draft category name">
+                                <Icon name="check" className="size-4" />
+                              </Button>
+                            </div>
+                          </form>
+                        ) : (
+                          <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-sm font-semibold text-ink">{category.name}</span>
+                        )}
+                        <div className={editing?.id === category.id ? "hidden" : "flex shrink-0 items-center gap-1"}>
+                          <Button variant="ghost" size="sm" className="px-2" disabled={pending || editing !== null}
+                            data-category-rename aria-label={`Rename ${category.name}`}
+                            onClick={() => { setError(null); setEditing({ id: category.id, name: category.name }); }}>Rename</Button>
+                          <Button variant="outline" size="sm" className="border-hairline px-2" disabled={pending} aria-label={`Archive ${category.name}`}
+                            onClick={() => change({ ...target, operation: "archive" })}>Archive</Button>
+                          {deleteButton(category)}
                         </div>
                       </div>
-                      {editing === category.id && (
-                        <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
-                          event.preventDefault();
-                          const newName = new FormData(event.currentTarget).get("name");
-                          if (typeof newName === "string") change({ ...target, operation: "rename", name: newName }, "Category renamed.");
-                        }}>
-                          <label className="min-w-0 flex-1 basis-40 text-sm font-semibold text-ink">
-                            Category name
-                            <input name="name" required maxLength={80} defaultValue={category.name}
-                              disabled={pending} className={inputClasses() + " mt-1"} />
-                          </label>
-                          <Button type="submit" variant="brand" size="form" disabled={pending}>Save</Button>
-                          <Button variant="secondary" size="form" disabled={pending} onClick={() => setEditing(null)}>Cancel</Button>
-                        </form>
-                      )}
                     </li>
                   );
                 })}
@@ -218,21 +305,38 @@ export function CategoryManager({ tenantId, categories, onClose }: {
             <section className="space-y-2">
               <h3 className="text-sm font-semibold text-ink">Archived categories</h3>
               <ul className="divide-y divide-hairline rounded-xl border border-hairline">
-                {archived.map(({ id, name }) => (
-                  <li key={id} className="flex items-center justify-between gap-2 p-3">
-                    <span className="min-w-0 [overflow-wrap:anywhere] text-sm text-muted">{name}</span>
-                    <Button variant="outline" size="sm" disabled={pending} aria-label={`Restore ${name}`}
-                      onClick={() => change({ tenantId, id, operation: "restore" }, "Category restored.")}>Restore</Button>
+                {archived.map((category) => (
+                  <li key={category.id} className="flex items-center gap-2 px-2 py-2 sm:px-3">
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-sm text-muted">{category.name}</span>
+                    <Button variant="outline" size="sm" className="border-hairline px-2" disabled={pending} aria-label={`Restore ${category.name}`}
+                      onClick={() => change({ tenantId, id: category.id, operation: "restore" })}>Restore</Button>
+                    {deleteButton(category)}
                   </li>
                 ))}
               </ul>
             </section>
           )}
         </div>
-        <footer className="flex shrink-0 justify-end border-t border-hairline px-4 py-3 sm:px-6">
-          <Button variant="outline" size="md" disabled={pending} onClick={dismiss}>Done</Button>
+        <footer className={catalogDialogFooterClass}>
+          <Button variant="secondary" size="form" disabled={pending} onClick={requestDiscard}>Cancel</Button>
+          <Button variant="brand" size="form" disabled={pending || !canSave}
+            onClick={saveChanges}>
+            {savingChanges ? "Saving…" : "Save changes"}
+          </Button>
         </footer>
-      </div>
-    </Modal>
+      </CatalogDialog>
+      {confirmation}
+      {deleting && (
+        <DeleteModal isOpen title={deleting.name} itemType="category" isLoading={pending}
+          error={error ?? undefined}
+          onClose={() => {
+            if (pending) return;
+            setDeleting(null);
+            setError(null);
+            requestAnimationFrame(() => deleteTrigger.current?.focus());
+          }}
+          onConfirm={() => change({ tenantId, id: deleting.id, operation: "delete" })} />
+      )}
+    </>
   );
 }

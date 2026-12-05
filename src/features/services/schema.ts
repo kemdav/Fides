@@ -3,13 +3,24 @@ import { z } from "zod";
 const id = z.uuid();
 const categoryName = z.string().trim().min(1, "Enter a category name.").max(80);
 const categoryTarget = z.object({ tenantId: id, id });
+const categoryOrder = z.array(id).min(2)
+  .refine((ids) => new Set(ids).size === ids.length, "Each category must appear once.");
 
 export const categoryMutationSchema = z.discriminatedUnion("operation", [
   z.object({ operation: z.literal("create"), tenantId: id, name: categoryName }),
   categoryTarget.extend({ operation: z.literal("rename"), name: categoryName }),
+  categoryTarget.extend({ operation: z.literal("delete") }),
   categoryTarget.extend({ operation: z.enum(["archive", "restore", "up", "down"]) }),
   categoryTarget.extend({ operation: z.literal("move"), targetId: id, before: z.boolean() })
     .refine(({ id, targetId }) => id !== targetId, "Choose a different category position."),
+  z.object({ operation: z.literal("reorder"), tenantId: id, categoryIds: categoryOrder }),
+  z.object({
+    operation: z.literal("saveChanges"),
+    tenantId: id,
+    categoryIds: categoryOrder.optional(),
+    renames: z.array(z.object({ id, name: categoryName }))
+      .refine((renames) => new Set(renames.map(({ id }) => id)).size === renames.length, "Each category can be renamed once."),
+  }).refine(({ categoryIds, renames }) => Boolean(categoryIds || renames.length), "Make a change before saving."),
 ]);
 
 export const PHOTO_TYPES = {
