@@ -231,6 +231,7 @@ export async function getWebsiteSettingsAction(
     logoInitials: deriveInitials(displayName),
     subdomain: tenant?.slug || "bellavita",
     logoUrl: tenant?.logo_url || "",
+    isPublished: settings?.is_published === true,
     typography: settings?.typography || "Ovo + Mulish",
     mainColor: tenant?.brand_color || "#FFFFEB",
     secondaryColor: tenant?.secondary_color || "#ADD8E6",
@@ -477,8 +478,8 @@ export async function publishWebsiteSettingsAction(
         social_description: valid.socialDescription,
         social_image_url: valid.socialImageUrl || null,
         social_image_name: valid.socialImageName || null,
-        is_published: true,
-        published_at: new Date().toISOString(),
+        is_published: valid.isPublished,
+        ...(valid.isPublished ? { published_at: new Date().toISOString() } : {}),
         draft_settings: null,
       },
       { onConflict: "tenant_id" }

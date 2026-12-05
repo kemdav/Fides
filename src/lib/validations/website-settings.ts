@@ -71,6 +71,7 @@ const baseWebsiteSettingsFields = {
   subdomain: subdomainSchema,
   customDomain: z.string().max(100).default(""),
   isDomainVerified: z.boolean().default(false),
+  isPublished: z.boolean().default(true),
 
   // Search & sharing
   pageTitle: z.string().max(100).default(""),

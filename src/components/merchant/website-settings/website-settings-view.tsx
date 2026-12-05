@@ -11,6 +11,7 @@ import type {
   ColorType,
   PreviewServiceItem,
 } from "./types";
+import { resolveVisibilityTransition } from "./types";
 import { MerchantSidebar } from "../merchant-sidebar";
 import { Icon } from "@/components/admin/icon";
 import { SelectField } from "@/components/ui/select-field";
@@ -37,7 +38,6 @@ import {
 import { LivePreviewModal } from "./live-preview-modal";
 import {
   saveWebsiteDraftAction,
-  setWebsiteVisibilityAction,
   publishWebsiteSettingsAction,
   discardWebsiteDraftAction,
   uploadTenantMediaAction,
@@ -156,6 +156,7 @@ const INITIAL_SETTINGS: WebsiteSettingsData = {
   subdomain: "bellavita",
   customDomain: "www.bellavita.example",
   isDomainVerified: false,
+  isPublished: true,
 
   pageTitle: "Bella Vita Salon & Spa | Beauty & Wellness in Cebu",
   metaDescription:
@@ -226,6 +227,7 @@ export function WebsiteSettingsView({
   const [savedSettings, setSavedSettings] = React.useState<WebsiteSettingsData>(
     {
       ...INITIAL_SETTINGS,
+      isPublished,
       ...(tenantSlug ? { subdomain: tenantSlug } : {}),
       ...initialData,
     },
@@ -234,6 +236,7 @@ export function WebsiteSettingsView({
   // Current draft state (hydrates from saved draft if present)
   const [form, setForm] = React.useState<WebsiteSettingsData>(() => ({
     ...INITIAL_SETTINGS,
+    isPublished,
     ...(tenantSlug ? { subdomain: tenantSlug } : {}),
     ...initialData,
     ...(initialDraft ?? {}),
@@ -286,9 +289,7 @@ export function WebsiteSettingsView({
     null,
   );
   const [isPublishing, setIsPublishing] = React.useState(false);
-  const [published, setPublished] = React.useState<boolean>(isPublished);
-  const [isUpdatingVisibility, startVisibilityUpdate] = React.useTransition();
-  const [visibilityError, setVisibilityError] = React.useState<string | null>(null);
+  const [lastPublishedState, setLastPublishedState] = React.useState<boolean>(isPublished);
   const [publishError, setPublishError] = React.useState<string | null>(null);
 
   const pendingLogoUpload = React.useRef<File | null>(null);
@@ -436,22 +437,8 @@ export function WebsiteSettingsView({
   };
 
   const handleVisibilityChange = () => {
-    if (!canEdit || !tenantId || isUpdatingVisibility) return;
-    const nextPublished = !published;
-    setVisibilityError(null);
-    startVisibilityUpdate(async () => {
-      try {
-        const result = await setWebsiteVisibilityAction({ tenantId, isPublished: nextPublished });
-        if (!result.ok) {
-          setVisibilityError(result.error);
-          return;
-        }
-        setPublished(nextPublished);
-        router.refresh();
-      } catch {
-        setVisibilityError("Website visibility could not be updated. Try again.");
-      }
-    });
+    if (!canEdit) return;
+    handleChange("isPublished", !form.isPublished);
   };
 
   const handlePublish = async () => {
@@ -465,7 +452,7 @@ export function WebsiteSettingsView({
         return;
       }
       setSavedSettings(form);
-      setPublished(true);
+      setLastPublishedState(form.isPublished);
       branding?.notifyPublished();
       setHasSavedDraft(false);
       setIsPublishReviewOpen(false);
@@ -509,6 +496,9 @@ export function WebsiteSettingsView({
   const isMobilePreview = previewDevice === "mobile";
   const previewFonts = getTypographyFonts(form.typography);
   const previewColors = brandPalette(form.mainColor, form.secondaryColor, form.accentColor);
+
+  const isLive = savedSettings.isPublished;
+  const visibilityTransition = resolveVisibilityTransition(isLive, form.isPublished);
 
   const tabs: { id: ActiveTab; label: string }[] = [
     { id: "branding", label: "Branding & homepage" },
@@ -575,7 +565,7 @@ export function WebsiteSettingsView({
             description="Set your logo, colors and homepage content. Preview your changes before publishing."
             actions={
               <div className="flex flex-wrap items-center gap-2">
-                {published && tenantSlug ? (
+                {isLive && tenantSlug ? (
                   <Link
                     href={`/${tenantSlug}`}
                     target="_blank"
@@ -603,22 +593,46 @@ export function WebsiteSettingsView({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h2 className={sectionTitle}>Public website visibility</h2>
-                <span role="status" className="inline-flex">
-                  <StatusPill tone={published ? "success" : "neutral"} className="gap-1.5">
+                <span role="status" className="inline-flex flex-wrap items-center gap-2">
+                  <StatusPill tone={isLive ? "success" : "neutral"} className="gap-1.5">
                     <span
                       aria-hidden
-                      className={`size-1.5 rounded-full ${published ? "bg-success" : "bg-glyph"}`}
+                      className={`size-1.5 rounded-full ${isLive ? "bg-success" : "bg-glyph"}`}
                     />
-                    {isUpdatingVisibility
-                      ? "Updating…"
-                      : published
-                        ? "Website is live"
-                        : "Website is offline"}
+                    {isLive ? "Website is live" : "Website is offline"}
                   </StatusPill>
+                  {visibilityTransition === "going-offline" && (
+                    <StatusPill tone="warning">
+                      Pending: Going offline
+                    </StatusPill>
+                  )}
+                  {visibilityTransition === "going-online" && (
+                    <StatusPill tone="info">
+                      Pending: Going live
+                    </StatusPill>
+                  )}
                 </span>
               </div>
               <p className={sectionSubtitle}>
-                {published ? (
+                {visibilityTransition === "going-offline" ? (
+                  <>
+                    Your storefront at{" "}
+                    <span className="font-mono font-medium text-ink">
+                      {form.subdomain}.fides.app
+                    </span>{" "}
+                    stays live until you click Publish changes. Publishing will
+                    take it offline and pause customer visits and bookings.
+                  </>
+                ) : visibilityTransition === "going-online" ? (
+                  <>
+                    Your storefront is currently offline. Click Publish changes
+                    to make{" "}
+                    <span className="font-mono font-medium text-ink">
+                      {form.subdomain}.fides.app
+                    </span>{" "}
+                    live to customers.
+                  </>
+                ) : isLive ? (
                   <>
                     Customers can visit{" "}
                     <span className="font-mono font-medium text-ink">
@@ -627,7 +641,7 @@ export function WebsiteSettingsView({
                     , browse services, and book appointments online.
                   </>
                 ) : (
-                  "Your storefront is hidden from visitors. Turn public access on when you’re ready to accept online bookings."
+                  "Your storefront is hidden from visitors. Turn public access on and publish changes when you’re ready to accept online bookings."
                 )}
               </p>
             </div>
@@ -638,28 +652,18 @@ export function WebsiteSettingsView({
                   htmlFor="website-visibility-switch"
                   className="cursor-pointer select-none text-xs font-semibold text-ink"
                 >
-                  {isUpdatingVisibility ? "Saving…" : "Public access"}
+                  Public access
                 </label>
                 <Switch
                   id="website-visibility-switch"
                   label="Public website visibility"
-                  checked={published}
-                  disabled={isUpdatingVisibility || isPublishing || isSavingDraft}
+                  checked={form.isPublished}
+                  disabled={isPublishing || isSavingDraft}
                   onChange={handleVisibilityChange}
                 />
               </div>
             ) : null}
           </Surface>
-
-          {visibilityError && (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-lg border border-danger/25 bg-danger-bg px-4 py-3 text-xs font-medium text-danger-dark"
-            >
-              <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
-              <span className="min-w-0 break-words">{visibilityError}</span>
-            </div>
-          )}
 
           {/* Staff View-Only Banner */}
           {!canEdit && (
@@ -1535,12 +1539,12 @@ export function WebsiteSettingsView({
                         directly.
                       </p>
                     </div>
-                    <StatusPill tone={published ? "success" : "neutral"} className="gap-1.5 shrink-0">
+                    <StatusPill tone={isLive ? "success" : "neutral"} className="gap-1.5 shrink-0">
                       <span
                         aria-hidden
-                        className={`size-1.5 rounded-full ${published ? "bg-success" : "bg-glyph"}`}
+                        className={`size-1.5 rounded-full ${isLive ? "bg-success" : "bg-glyph"}`}
                       />
-                      {published ? "Live · Secure HTTPS" : "Offline · Secure HTTPS"}
+                      {isLive ? "Live · Secure HTTPS" : "Offline · Secure HTTPS"}
                     </StatusPill>
                   </div>
 
@@ -1890,7 +1894,13 @@ export function WebsiteSettingsView({
                 {hasChanges ? "Unpublished changes" : "No unpublished changes"}
               </span>
               <span className="text-xs text-muted hidden sm:block">
-                {published ? "Your current website stays live while you edit." : "You can preview your website while it’s offline."}
+                {visibilityTransition === "going-offline"
+                  ? "Your current website stays live until you publish taking it offline."
+                  : visibilityTransition === "going-online"
+                    ? "Publishing will make your website live to customers."
+                    : isLive
+                      ? "Your current website stays live while you edit."
+                      : "You can preview your website while it’s offline."}
               </span>
             </div>
 
@@ -1904,14 +1914,17 @@ export function WebsiteSettingsView({
               </Button>
               <Button variant="secondary" size="form"
                 type="button"
-                disabled={isSavingDraft || isUpdatingVisibility}
+                disabled={isSavingDraft}
                 onClick={handleSaveDraft}
               >
                 {isSavingDraft ? "Saving…" : "Save draft"}
               </Button>
-              <Button variant="brand" size="form"
+              <Button
+                variant="brand"
+                size="form"
                 type="button"
-                disabled={isPublishing || isUpdatingVisibility}
+                className={hasChanges ? "ring-2 ring-burnt/30 ring-offset-1" : undefined}
+                disabled={!hasChanges || isPublishing || isSavingDraft}
                 onClick={() => setIsPublishReviewOpen(true)}
               >
                 {isPublishing ? "Publishing…" : "Publish changes"}
@@ -1975,6 +1988,8 @@ export function WebsiteSettingsView({
         onClose={() => setIsPublishReviewOpen(false)}
         onPublish={handlePublish}
         siteAddress={`${form.subdomain}.fides.app`}
+        visibilityTransition={visibilityTransition}
+        targetPublished={form.isPublished}
         isPublishing={isPublishing}
         errorMessage={publishError}
       />
@@ -1982,6 +1997,7 @@ export function WebsiteSettingsView({
         isOpen={isPublishedOpen}
         onClose={handleClosePublished}
         siteAddress={`${form.subdomain}.fides.app`}
+        isPublished={lastPublishedState}
       />
       <DraftSavedModal
         isOpen={isDraftSavedOpen}

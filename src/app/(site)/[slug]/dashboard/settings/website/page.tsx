@@ -149,6 +149,7 @@ export default async function MerchantWebsiteSettingsPage({
     subdomain: tenant.slug,
     customDomain: settings?.custom_domain || "",
     isDomainVerified: settings?.custom_domain_status === "active",
+    isPublished: settings?.is_published === true,
     pageTitle: settings?.page_title || "",
     metaDescription: settings?.meta_description || "",
     allowIndexing: settings?.allow_indexing ?? true,

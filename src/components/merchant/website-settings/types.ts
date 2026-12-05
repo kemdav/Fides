@@ -51,6 +51,7 @@ export interface WebsiteSettingsData {
   subdomain: string;
   customDomain: string;
   isDomainVerified: boolean;
+  isPublished: boolean;
 
   // Search & sharing
   pageTitle: string;
@@ -60,6 +61,17 @@ export interface WebsiteSettingsData {
   socialDescription: string;
   socialImageUrl?: string;
   socialImageName?: string;
+}
+
+export type VisibilityTransition = "going-offline" | "going-online" | "unchanged";
+
+export function resolveVisibilityTransition(
+  savedPublished: boolean,
+  draftPublished: boolean,
+): VisibilityTransition {
+  if (savedPublished && !draftPublished) return "going-offline";
+  if (!savedPublished && draftPublished) return "going-online";
+  return "unchanged";
 }
 
 export type ActiveTab =

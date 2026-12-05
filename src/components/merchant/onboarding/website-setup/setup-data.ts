@@ -32,7 +32,7 @@ export function createSetupData(initial: Partial<WebsiteSettingsData>): WebsiteS
     streetAddress: "", cityProvince: "", postalCode: "",
     hoursMonFri: "9:00 AM – 6:00 PM", hoursSat: "10:00 AM – 5:00 PM", hoursSun: "Closed",
     timeZone: "Asia/Manila (UTC+08:00)", showOpeningHours: true,
-    subdomain: "", customDomain: "", isDomainVerified: false,
+    subdomain: "", customDomain: "", isDomainVerified: false, isPublished: true,
     pageTitle: "", metaDescription: "", allowIndexing: true, socialTitle: "", socialDescription: "",
     ...initial,
   };
