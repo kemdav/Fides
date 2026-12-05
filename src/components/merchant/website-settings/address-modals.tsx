@@ -5,7 +5,6 @@ import { subdomainSchema } from "@/lib/validations/website-settings";
 import { updateTenantSubdomainAction } from "@/app/actions/website-settings";
 import { Modal } from "@/components/ui/modal";
 import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
-import { Icon } from "@/components/admin/icon";
 import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import { buttonClasses } from "@/components/ui/button";
 

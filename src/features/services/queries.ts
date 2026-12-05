@@ -10,9 +10,10 @@ const PHOTO_BUCKET = "service-photos";
 
 export function mutateCategory(db: Db, input: CategoryMutation) {
   if (input.operation === "saveChanges") {
-    return db.rpc("save_service_category_changes", {
+    return db.rpc("save_service_category_draft", {
       p_tenant_id: input.tenantId,
       p_category_ids: input.categoryIds,
+      p_deleted_ids: input.deletedIds,
       p_renames: input.renames,
     });
   }

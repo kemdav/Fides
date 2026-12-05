@@ -157,7 +157,15 @@ test("category deletion keeps linked services and clears their category", async 
   const anonymous = createClient(url, publishable, options);
   assert.equal((await anonymous.rpc("delete_service_category", args)).error?.code, "42501");
   assert.equal((await owner.rpc("delete_service_category", { ...args, p_tenant_id: randomUUID() })).error?.code, "P0002");
-  await must(owner.rpc("delete_service_category", args));
+  const draft = { p_tenant_id: tenantId, p_deleted_ids: [categoryId], p_renames: [] };
+  assert.equal((await anonymous.rpc("save_service_category_draft", draft)).error?.code, "42501");
+  assert.equal((await owner.rpc("save_service_category_draft", {
+    ...draft, p_renames: [{ id: randomUUID(), name: "Missing category" }],
+  })).error?.code, "P0002");
+  assert.deepEqual(await must(owner.from("service_categories").select("id").eq("id", categoryId).single()), { id: categoryId });
+  assert.deepEqual(await must(owner.from("services").select("id, category_id").eq("id", serviceId).single()),
+    { id: serviceId, category_id: categoryId });
+  await must(owner.rpc("save_service_category_draft", draft));
   assert.equal(await must(owner.from("service_categories").select("id").eq("id", categoryId).maybeSingle()), null);
   assert.deepEqual(await must(owner.from("services").select("id, category_id").eq("id", serviceId).single()),
     { id: serviceId, category_id: null });

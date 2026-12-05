@@ -18,9 +18,10 @@ export const categoryMutationSchema = z.discriminatedUnion("operation", [
     operation: z.literal("saveChanges"),
     tenantId: id,
     categoryIds: categoryOrder.optional(),
+    deletedIds: z.array(id).refine((ids) => new Set(ids).size === ids.length, "Each category can be deleted once.").default([]),
     renames: z.array(z.object({ id, name: categoryName }))
       .refine((renames) => new Set(renames.map(({ id }) => id)).size === renames.length, "Each category can be renamed once."),
-  }).refine(({ categoryIds, renames }) => Boolean(categoryIds || renames.length), "Make a change before saving."),
+  }).refine(({ categoryIds, renames, deletedIds }) => Boolean(categoryIds || renames.length || deletedIds.length), "Make a change before saving."),
 ]);
 
 export const PHOTO_TYPES = {

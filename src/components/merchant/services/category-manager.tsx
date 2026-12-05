@@ -39,23 +39,26 @@ export function CategoryManager({ tenantId, categories, onClose }: {
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
   const [draftNames, setDraftNames] = useState(() => new Map<string, string>());
+  const [draftDeletions, setDraftDeletions] = useState(() => new Set<string>());
   const [deleting, setDeleting] = useState<ServiceCategoryDTO | null>(null);
   const deleteTrigger = useRef<HTMLButtonElement | null>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [draftOrder, setDraftOrder] = useState<string[]>([]);
-  const savedActive = categories.filter((category) => category.active);
+  const remaining = categories.filter(({ id }) => !draftDeletions.has(id));
+  const savedActive = remaining.filter((category) => category.active);
   const draftRanks = new Map(draftOrder.map((id, index) => [id, index]));
   const active = savedActive.toSorted((a, b) =>
     (draftRanks.get(a.id) ?? draftOrder.length) - (draftRanks.get(b.id) ?? draftOrder.length))
     .map((category) => ({ ...category, name: draftNames.get(category.id) ?? category.name }));
-  const archived = categories.filter((category) => !category.active);
+  const archived = remaining.filter((category) => !category.active);
   const orderChanged = active.some(({ id }, index) => id !== savedActive[index]?.id);
-  const renames = categories.flatMap(({ id, name }) => {
+  const renames = remaining.flatMap(({ id, name }) => {
     const next = editing?.id === id ? editing.name.trim() : draftNames.get(id);
     return next !== undefined && next !== name ? [{ id, name: next }] : [];
   });
-  const canSave = orderChanged || renames.length > 0;
-  const dirty = canSave || categories.some(({ id, name }) => draftNames.has(id) && draftNames.get(id) !== name);
+  const canSave = orderChanged || renames.length > 0 || draftDeletions.size > 0;
+  const dirty = canSave || remaining.some(({ id, name }) => draftNames.has(id) && draftNames.get(id) !== name);
 
   function moveCategory(id: string, targetId: string, before: boolean): void {
     if (pending || id === targetId) return;
@@ -136,7 +139,6 @@ export function CategoryManager({ tenantId, categories, onClose }: {
         }
         if (input.operation === "saveChanges") dismiss();
         if (input.operation === "create") setName("");
-        if (input.operation === "delete") setDeleting(null);
       } catch {
         setError("Could not save the category. Try again.");
         scrollRef.current?.scrollTo({ top: 0 });
@@ -167,7 +169,20 @@ export function CategoryManager({ tenantId, categories, onClose }: {
       scrollRef.current?.scrollTo({ top: 0 });
       return;
     }
-    change({ tenantId, operation: "saveChanges", renames, categoryIds: orderChanged ? active.map(({ id }) => id) : undefined });
+    change({
+      tenantId,
+      operation: "saveChanges",
+      deletedIds: [...draftDeletions],
+      renames,
+      categoryIds: orderChanged ? active.map(({ id }) => id) : undefined,
+    });
+  }
+
+  function stageDeletion(category: ServiceCategoryDTO): void {
+    setDraftDeletions((current) => new Set(current).add(category.id));
+    setDeleting(null);
+    setError(null);
+    requestAnimationFrame(() => saveButton.current?.focus());
   }
 
   function focusRename(row: HTMLElement | null): void {
@@ -319,7 +334,7 @@ export function CategoryManager({ tenantId, categories, onClose }: {
         </div>
         <footer className={catalogDialogFooterClass}>
           <Button variant="secondary" size="form" disabled={pending} onClick={requestDiscard}>Cancel</Button>
-          <Button variant="brand" size="form" disabled={pending || !canSave}
+          <Button ref={saveButton} variant="brand" size="form" disabled={pending || !canSave}
             onClick={saveChanges}>
             {savingChanges ? "Saving…" : "Save changes"}
           </Button>
@@ -328,14 +343,13 @@ export function CategoryManager({ tenantId, categories, onClose }: {
       {confirmation}
       {deleting && (
         <DeleteModal isOpen title={deleting.name} itemType="category" isLoading={pending}
-          error={error ?? undefined}
           onClose={() => {
             if (pending) return;
             setDeleting(null);
             setError(null);
             requestAnimationFrame(() => deleteTrigger.current?.focus());
           }}
-          onConfirm={() => change({ tenantId, id: deleting.id, operation: "delete" })} />
+          onConfirm={() => stageDeletion(deleting)} />
       )}
     </>
   );
