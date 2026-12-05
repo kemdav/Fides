@@ -54,7 +54,7 @@ export async function getMonthlyStaffCommission(db: AdminClient, tenantId: strin
     if (staffId) {
       query = query.or(`staff_id.eq.${staffId},staff_id.is.null`);
     }
-    const lines = await query.order("appointment_id").order("service_id").range(offset, offset + pageSize - 1);
+    const lines = await query.order("appointment_id").order("id").range(offset, offset + pageSize - 1);
     if (lines.error) throw lines.error;
     for (const line of lines.data) {
       const staff = line.staff_id ? line.assignee : line.appointments.primary_staff;
