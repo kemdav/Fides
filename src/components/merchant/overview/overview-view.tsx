@@ -29,6 +29,7 @@ import {
 } from "@/components/merchant/walk-in-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { WebsiteSetupPrompt } from "@/components/merchant/onboarding/website-setup/website-setup-prompt";
+import type { BookingRulesDto } from "@/lib/booking/dtos";
 import type { AppointmentServiceOption, AppointmentStaffOption } from "@/types/appointments";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectField, type SelectOption } from "@/components/ui/select-field";
@@ -69,7 +70,11 @@ export interface OverviewViewProps {
   userRole?: WorkspaceRole;
   tenantId?: string;
   websiteSetupUserId?: string;
-  bookingOptions?: { services: AppointmentServiceOption[]; staff: AppointmentStaffOption[] };
+  bookingOptions?: {
+    services: AppointmentServiceOption[];
+    staff: AppointmentStaffOption[];
+    rules?: BookingRulesDto;
+  };
   todayCount?: number;
   confirmedCount?: number;
   pendingCount?: number;
@@ -1317,6 +1322,7 @@ export function OverviewView({
           key={selectedAppointmentId}
           tenantId={tenantId}
           appointmentId={selectedAppointmentId}
+          rules={bookingOptions?.rules}
           onClose={() => setSelectedAppointmentId(null)}
           onUpdated={() => router.refresh()}
         />
@@ -1328,6 +1334,7 @@ export function OverviewView({
         tenantId={tenantId}
         services={bookingOptions?.services}
         staff={bookingOptions?.staff}
+        rules={bookingOptions?.rules}
         onClose={() => setIsNewBookingOpen(false)}
         onCreated={(result: NewAppointmentResult) => {
           const newRow: AppointmentRow = {
@@ -1348,6 +1355,7 @@ export function OverviewView({
       <WalkInModal
         isOpen={isWalkInOpen}
         tenantId={tenantId}
+        rules={bookingOptions?.rules}
         onClose={() => setIsWalkInOpen(false)}
         onCreated={(result: WalkInResult) => {
           const newRow: AppointmentRow = {

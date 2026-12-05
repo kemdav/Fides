@@ -12,8 +12,13 @@ import { createAppointmentBookingAction } from "@/app/actions/appointments";
 import { customerPageAction } from "@/app/actions/customers";
 import type { CustomerPage } from "@/features/customers/model";
 import { useServerPage } from "@/components/ui/use-server-page";
+import type { BookingRulesDto } from "@/lib/booking/dtos";
+import { getDateKeyInTimezone } from "@/lib/booking/availability";
+import {
+  generateScheduleTimeSlots,
+  resolveEffectiveBufferMinutes,
+} from "@/lib/booking/policies";
 import { getEligibleBookingStaff } from "@/lib/merchant/booking-staff-eligibility";
-import { getManilaDateKey } from "@/lib/date-utils";
 import type {
   AppointmentServiceOption,
   AppointmentStaffOption,
@@ -33,14 +38,6 @@ const RESOURCE_OPTIONS: Record<string, string[]> = {
 };
 
 const ADDON_OPTIONS = ["None selected", "Deep conditioning", "Scalp massage", "Hot towel", "Aromatherapy"];
-
-const TIME_SLOTS = [
-  "09:00 AM","09:30 AM","10:00 AM","10:30 AM","10:45 AM",
-  "11:00 AM","11:30 AM","12:00 PM","12:15 PM","12:30 PM",
-  "01:00 PM","01:30 PM","02:00 PM","02:30 PM","03:00 PM",
-  "03:30 PM","04:00 PM","04:30 PM","05:00 PM",
-];
-
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -70,12 +67,41 @@ const fieldCls =
 
 // ─── Time listbox ─────────────────────────────────────────────────────────────
 
-const timeOptions = TIME_SLOTS.map((time) => ({ value: time, label: time }));
+export function TimeListbox({
+  id,
+  label,
+  required,
+  value,
+  onChange,
+  intervalMinutes = 30,
+}: {
+  id: string;
+  label: string;
+  required?: boolean;
+  value: string;
+  onChange: (v: string) => void;
+  intervalMinutes?: number;
+}): React.JSX.Element {
+  const options = React.useMemo(
+    () =>
+      generateScheduleTimeSlots(intervalMinutes).map((slot) => ({
+        value: slot.label12,
+        label: slot.label12,
+      })),
+    [intervalMinutes]
+  );
 
-export function TimeListbox({ id, label, required, value, onChange }: { id: string; label: string; required?: boolean; value: string; onChange: (v: string) => void }): React.JSX.Element {
   return (
-    <Listbox id={id} label={label} required={required} value={value} placement="above"
-      options={timeOptions} onChange={onChange} placeholder="Select a time" />
+    <Listbox
+      id={id}
+      label={label}
+      required={required}
+      value={value}
+      placement="above"
+      options={options}
+      onChange={onChange}
+      placeholder="Select a time"
+    />
   );
 }
 
@@ -158,6 +184,7 @@ interface Props {
   tenantId?: string;
   services?: AppointmentServiceOption[];
   staff?: AppointmentStaffOption[];
+  rules?: BookingRulesDto;
   onClose: () => void;
   onCreated: (result: NewAppointmentResult) => void;
   bookingMode?: "appointment" | "walk-in";
@@ -172,6 +199,7 @@ export function NewAppointmentModal({
   tenantId,
   services = [],
   staff = [],
+  rules,
   onClose,
   onCreated,
   bookingMode = "appointment",
@@ -210,25 +238,41 @@ export function NewAppointmentModal({
     { enabled: Boolean(isOpen && tenantId && customerType === "existing" && !selectedCustomer && term.length >= 2) }
   );
 
+  const timezone = rules?.timezone ?? "Asia/Manila";
+  const slotIntervalMinutes = rules?.slotIntervalMinutes ?? 30;
+  const staffAssignmentMode = rules?.staffAssignmentMode ?? "any_available";
   const selectedService = services.find((service) => service.id === serviceId);
-  const servicePrice    = selectedService ? Math.round(selectedService.priceCents / 100) : 0;
+  const servicePrice = selectedService ? Math.round(selectedService.priceCents / 100) : 0;
   const serviceDuration = selectedService?.durationMinutes ?? 60;
+  const effectiveBufferMinutes = resolveEffectiveBufferMinutes(
+    selectedService?.bufferMinutes,
+    rules?.defaultBufferMinutes ?? 0
+  );
   const resourceOptions = selectedService
     ? (RESOURCE_OPTIONS[selectedService.name] ?? ["Chair A", "Chair B"])
     : [];
   const displayCustomer = customerType === "existing" ? customerSearch.trim() : customerName.trim();
-  const sourceLabel     = bookingSource === "Walk-in" ? "Walk-In" : "Online";
-  const endTime         = time ? addMinutes(time, serviceDuration)      : null;
-  const bufferEnd       = time ? addMinutes(time, serviceDuration + 10) : null;
+  const sourceLabel = bookingSource === "Walk-in" ? "Walk-In" : "Online";
+  const endTime = time ? addMinutes(time, serviceDuration) : null;
+  const bufferEnd = time && effectiveBufferMinutes > 0
+    ? addMinutes(time, serviceDuration + effectiveBufferMinutes)
+    : null;
 
   const eligibleStaff = getEligibleBookingStaff(selectedService, staff);
+  const allowAnyStaff =
+    staffAssignmentMode === "any_available" || eligibleStaff.length === 0;
   const selectedStaff = eligibleStaff.find((member) => member.id === requestedStaffId);
-  const staffId = eligibleStaff.length > 0 && requestedStaffId
-    ? (selectedStaff?.id ?? "any")
-    : "";
+  const staffId =
+    eligibleStaff.length > 0 && requestedStaffId
+      ? requestedStaffId === "any"
+        ? allowAnyStaff
+          ? "any"
+          : (eligibleStaff[0]?.id ?? "")
+        : (selectedStaff?.id ?? (allowAnyStaff ? "any" : ""))
+      : "";
   const noEligibleStaff = Boolean(selectedService) && eligibleStaff.length === 0;
   const staffDropdownOptions = [
-    { value: "any", label: "Any available" },
+    ...(allowAnyStaff ? [{ value: "any", label: "Any available" }] : []),
     ...eligibleStaff.map((member) => ({ value: member.id, label: member.fullName })),
   ];
   const serviceDropdownOptions = services.map((service) => {
@@ -243,7 +287,7 @@ export function NewAppointmentModal({
     const nextService = services.find((service) => service.id === id);
     if (requestedStaffId && requestedStaffId !== "any"
       && !getEligibleBookingStaff(nextService, staff).some((member) => member.id === requestedStaffId)) {
-      setRequestedStaffId("any");
+      setRequestedStaffId(allowAnyStaff ? "any" : "");
     }
     setServiceId(id);
     setStep2Error(null);
@@ -623,7 +667,7 @@ export function NewAppointmentModal({
                     id="appt-date"
                     label="Date"
                     required
-                    min={getManilaDateKey()}
+                    min={getDateKeyInTimezone(new Date(), timezone)}
                     value={date}
                     onChange={(v) => { setDate(v); setStep2Error(null); setConflictWarning(null); }}
                   />
@@ -631,18 +675,22 @@ export function NewAppointmentModal({
                     id="time-select"
                     label="Available start time"
                     required
+                    intervalMinutes={slotIntervalMinutes}
                     value={time}
                     onChange={(v) => { setTime(v); setStep2Error(null); setConflictWarning(null); }}
                   />
                 </div>
 
                 {/* End time / buffer */}
-                {endTime && bufferEnd && (
+                {endTime && (
                   <p className="text-xs text-burnt">
-                    End {endTime} · {serviceDuration} min service · 10 min cleanup buffer until {bufferEnd}
+                    End {endTime} · {serviceDuration} min service
+                    {bufferEnd
+                      ? ` · ${effectiveBufferMinutes} min cleanup buffer until ${bufferEnd}`
+                      : ""}
                   </p>
                 )}
-                <p className="text-xs text-muted -mt-2">Asia/Manila (UTC+8)</p>
+                <p className="text-xs text-muted -mt-2">{timezone}</p>
               </div>
 
               {/* Error / conflict banners */}

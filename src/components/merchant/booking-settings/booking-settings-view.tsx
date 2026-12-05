@@ -365,7 +365,7 @@ export function BookingSettingsView({
         basePath={basePath}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-clip lg:h-dvh lg:overflow-y-auto">
         <main className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 lg:p-8">
           <PageHeading
             title="Booking Settings"
@@ -761,7 +761,7 @@ export function BookingSettingsView({
         </main>
 
         {/* Sticky Footer Save Bar */}
-        <footer className="sticky bottom-0 z-20 border-t border-hairline bg-white/95 backdrop-blur-xs">
+        <footer className="sticky bottom-0 z-20 shrink-0 border-t border-hairline bg-white/95 backdrop-blur-xs">
           <div className="flex w-full flex-col gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
             <div className="rounded-lg bg-mist px-3.5 py-2 text-xs text-muted">
               Changes apply to new bookings after saving. Existing confirmed

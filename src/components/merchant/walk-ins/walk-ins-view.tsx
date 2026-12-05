@@ -505,6 +505,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
         tenantId={data.tenantId}
         services={data.services}
         staff={data.staff}
+        rules={data.rules}
         defaultStaffId={defaultModalStaffId}
         onClose={() => setWalkInOpen(false)}
         onCreated={() => void refreshData()}
