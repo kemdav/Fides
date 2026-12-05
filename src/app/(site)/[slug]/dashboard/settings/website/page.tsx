@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { WebsiteSettingsView } from "@/components/merchant/website-settings/website-settings-view";
 import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
+import { getStorefrontServices } from "@/lib/storefront";
 import type {
   PreviewServiceItem,
   WebsiteSettingsData,
@@ -78,7 +79,7 @@ export default async function MerchantWebsiteSettingsPage({
     { data: profile },
     { data: membership },
     { data: settings },
-    { data: services },
+    storefrontServices,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -96,13 +97,7 @@ export default async function MerchantWebsiteSettingsPage({
       .select("*")
       .eq("tenant_id", tenant.id)
       .maybeSingle(),
-    supabase
-      .from("services")
-      .select("id, name, duration_minutes, price_cents")
-      .eq("tenant_id", tenant.id)
-      .eq("active", true)
-      .order("created_at", { ascending: true })
-      .limit(3),
+    getStorefrontServices(tenant.id),
   ]);
 
   const isMember = Boolean(membership) || profile?.tenant_id === tenant.id;
@@ -166,12 +161,20 @@ export default async function MerchantWebsiteSettingsPage({
       ? (settings.draft_settings as Partial<WebsiteSettingsData>)
       : null;
 
-  const previewServices: PreviewServiceItem[] = (services ?? []).map((svc) => ({
-    id: svc.id,
-    name: svc.name,
-    durationMinutes: svc.duration_minutes,
-    priceCents: svc.price_cents,
-  }));
+  const explicitFeatured = storefrontServices.filter((svc) => svc.featured);
+  const previewServices: PreviewServiceItem[] = (
+    explicitFeatured.length > 0 ? explicitFeatured : storefrontServices
+  )
+    .slice(0, 3)
+    .map((svc) => ({
+      id: svc.id,
+      name: svc.name,
+      durationMinutes: svc.durationMinutes,
+      priceCents: svc.priceCents,
+      categoryName: svc.categoryName,
+      imageUrl: svc.imageUrl,
+      featured: svc.featured,
+    }));
 
   return (
     <WebsiteSettingsView

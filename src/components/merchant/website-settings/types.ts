@@ -10,6 +10,9 @@ export interface PreviewServiceItem {
   name: string;
   durationMinutes: number;
   priceCents: number;
+  categoryName?: string | null;
+  imageUrl?: string | null;
+  featured?: boolean;
 }
 
 export interface WebsiteSettingsData {

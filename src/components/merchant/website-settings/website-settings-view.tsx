@@ -36,6 +36,7 @@ import {
   DiscardModal,
 } from "./status-modals";
 import { LivePreviewModal } from "./live-preview-modal";
+import { StorefrontPreviewFrame } from "./storefront-preview-frame";
 import {
   saveWebsiteDraftAction,
   publishWebsiteSettingsAction,
@@ -48,43 +49,16 @@ import {
   ALLOWED_MIME_TYPES,
   MAX_FILE_SIZES,
 } from "@/lib/validations/website-settings";
-import { brandPalette, DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
+import {
+  DEFAULT_BRAND_COLORS,
+  STOREFRONT_GOOGLE_FONTS_HREF,
+} from "@/lib/brand-colors";
 import { useTenantBranding } from "@/providers/tenant-branding";
 import { Switch } from "@/components/ui/switch";
 import { PhoneCollapse } from "@/components/ui/phone-collapse";
 
 const DEFAULT_COVER_IMAGE =
   "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=600&q=80";
-
-const GOOGLE_FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Lora:wght@500;600;700&family=Montserrat:wght@400;500;600;700&family=Mulish:wght@400;500;600;700&family=Ovo&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap";
-
-const TYPOGRAPHY_FONT_MAP: Record<string, { display: string; body: string }> = {
-  "Ovo + Mulish": {
-    display: "'Ovo', Georgia, serif",
-    body: "'Mulish', system-ui, sans-serif",
-  },
-  "Playfair + Inter": {
-    display: "'Playfair Display', Georgia, serif",
-    body: "'Inter', system-ui, sans-serif",
-  },
-  "Cormorant + Plus Jakarta Sans": {
-    display: "'Cormorant Garamond', Georgia, serif",
-    body: "'Plus Jakarta Sans', system-ui, sans-serif",
-  },
-  "DM Serif + Montserrat": {
-    display: "'DM Serif Display', Georgia, serif",
-    body: "'Montserrat', system-ui, sans-serif",
-  },
-  "Lora + Source Sans 3": {
-    display: "'Lora', Georgia, serif",
-    body: "'Source Sans 3', system-ui, sans-serif",
-  },
-};
-
-function getTypographyFonts(typography: string) {
-  return TYPOGRAPHY_FONT_MAP[typography] ?? TYPOGRAPHY_FONT_MAP["Ovo + Mulish"];
-}
 
 const TYPOGRAPHY_OPTIONS = [
   { value: "Ovo + Mulish", label: "Ovo + Mulish" },
@@ -102,27 +76,6 @@ const BUSINESS_CATEGORY_OPTIONS = [
   { value: "Healthcare", label: "Healthcare" },
   { value: "Fitness", label: "Fitness" },
   { value: "Professional services", label: "Professional services" },
-];
-
-const FALLBACK_PREVIEW_SERVICES: PreviewServiceItem[] = [
-  {
-    id: "fallback-1",
-    name: "Signature haircut",
-    durationMinutes: 45,
-    priceCents: 65000,
-  },
-  {
-    id: "fallback-2",
-    name: "Wellness massage",
-    durationMinutes: 60,
-    priceCents: 120000,
-  },
-  {
-    id: "fallback-3",
-    name: "Facial treatment",
-    durationMinutes: 50,
-    priceCents: 95000,
-  },
 ];
 
 const INITIAL_SETTINGS: WebsiteSettingsData = {
@@ -219,7 +172,7 @@ export function WebsiteSettingsView({
     const link = document.createElement("link");
     link.id = linkId;
     link.rel = "stylesheet";
-    link.href = GOOGLE_FONTS_HREF;
+    link.href = STOREFRONT_GOOGLE_FONTS_HREF;
     document.head.appendChild(link);
   }, []);
 
@@ -488,14 +441,9 @@ export function WebsiteSettingsView({
     logoSuggestion?.logoUrl === form.logoUrl ? logoSuggestion : null;
   const suggestedPalettes = currentLogoSuggestion?.palettes;
 
-  const displayedPreviewServices =
-    previewServices.length > 0 ? previewServices : FALLBACK_PREVIEW_SERVICES;
-
   const resolvedCoverImage = form.coverPhotoUrl || DEFAULT_COVER_IMAGE;
   const resolvedSocialImage = form.socialImageUrl || resolvedCoverImage;
   const isMobilePreview = previewDevice === "mobile";
-  const previewFonts = getTypographyFonts(form.typography);
-  const previewColors = brandPalette(form.mainColor, form.secondaryColor, form.accentColor);
 
   const isLive = savedSettings.isPublished;
   const visibilityTransition = resolveVisibilityTransition(isLive, form.isPublished);
@@ -1141,152 +1089,19 @@ export function WebsiteSettingsView({
                     </button>
                   </div>
 
-                  {/* Scaled preview frame */}
-                  <div
-                    className={`rounded-xl border border-black/5 overflow-hidden transition-all duration-200 ${
+                  {/* 1:1 live storefront preview frame */}
+                  <StorefrontPreviewFrame
+                    data={form}
+                    slug={tenantSlug}
+                    services={previewServices}
+                    device={previewDevice}
+                    displayHeight={isMobilePreview ? 520 : 460}
+                    className={
                       isMobilePreview
-                        ? "max-w-[290px] mx-auto shadow-md"
+                        ? "mx-auto max-w-[290px] shadow-md"
                         : "w-full"
-                    }`}
-                    style={{
-                      backgroundColor: previewColors.main,
-                      fontFamily: previewFonts.body,
-                    }}
-                  >
-                    <div className="px-4 py-3 flex items-center justify-between gap-2 border-b border-black/5 bg-white/40">
-                      <span
-                        className="text-sm font-semibold text-ink truncate min-w-0"
-                        style={{ fontFamily: previewFonts.display }}
-                      >
-                        {form.businessName || "Bella Vita"}
-                      </span>
-                      <div className="flex items-center gap-2.5 text-[10px] shrink-0">
-                        {!isMobilePreview && (
-                          <>
-                            <span className="hidden sm:inline text-body">
-                              Home
-                            </span>
-                            <span className="hidden sm:inline text-body">
-                              Services
-                            </span>
-                            <span className="hidden sm:inline text-body">
-                              Contact
-                            </span>
-                          </>
-                        )}
-                        <span
-                          className="px-2.5 py-1 rounded-md text-[10px] font-bold shadow-sm whitespace-nowrap"
-                          style={{ backgroundColor: previewColors.accent, color: previewColors.onAccent }}
-                        >
-                          Book now
-                        </span>
-                      </div>
-                    </div>
-
-                    <div
-                      className={`p-4 grid gap-3 items-center ${
-                        isMobilePreview
-                          ? "grid-cols-1"
-                          : "grid-cols-1 sm:grid-cols-12"
-                      }`}
-                    >
-                      <div
-                        className={`${
-                          isMobilePreview ? "" : "sm:col-span-7"
-                        } space-y-1.5 min-w-0`}
-                      >
-                        <span
-                          className="text-[9px] uppercase tracking-wider font-bold block truncate"
-                          style={{ color: previewColors.accentText }}
-                        >
-                          {form.businessCategory.toUpperCase()}
-                        </span>
-                        <h3
-                          className="text-base font-medium text-ink leading-snug break-words"
-                          style={{ fontFamily: previewFonts.display }}
-                        >
-                          {form.headline}
-                        </h3>
-                        <p className="text-[10px] text-body leading-relaxed line-clamp-2">
-                          {form.supportingMessage}
-                        </p>
-                        <div className="pt-1">
-                          <span
-                            className="inline-block px-3 py-1 rounded-md text-[10px] font-semibold shadow-sm"
-                            style={{ backgroundColor: previewColors.accent, color: previewColors.onAccent }}
-                          >
-                            Book an appointment
-                          </span>
-                        </div>
-                      </div>
-                      <div
-                        className={`${
-                          isMobilePreview
-                            ? "h-32"
-                            : "sm:col-span-5 h-28 sm:h-24"
-                        } w-full rounded-lg overflow-hidden bg-mist relative`}
-                      >
-                        <Image
-                          src={resolvedCoverImage}
-                          alt="Specialist"
-                          fill
-                          unoptimized
-                          className="object-cover"
-                        />
-                      </div>
-                    </div>
-
-                    {form.showFeaturedServices && (
-                      <div
-                        className="p-3.5 space-y-2"
-                        style={{ backgroundColor: previewColors.secondary }}
-                      >
-                        <span
-                          className="text-[11px] font-semibold block"
-                          style={{ fontFamily: previewFonts.display, color: previewColors.onSecondary }}
-                        >
-                          Find your moment of care
-                        </span>
-                        <div
-                          className={`grid gap-1.5 text-[9px] ${
-                            isMobilePreview
-                              ? "grid-cols-1"
-                              : "grid-cols-1 sm:grid-cols-3"
-                          }`}
-                        >
-                          {displayedPreviewServices.slice(0, 3).map((svc) => {
-                            const formattedPrice = `₱${Math.round(
-                              svc.priceCents / 100,
-                            ).toLocaleString("en-PH")}`;
-                            return (
-                              <div
-                                key={svc.id}
-                                className="bg-white/90 p-2 rounded border border-black/5 min-w-0"
-                              >
-                                <span className="font-semibold text-ink block truncate">
-                                  {svc.name}
-                                </span>
-                                <span className="text-muted block text-[8px] truncate">
-                                  {svc.durationMinutes} min · {formattedPrice}
-                                </span>
-                                <span
-                                  className="text-[8px] font-medium mt-1 block"
-                                  style={{ color: previewColors.accentText }}
-                                >
-                                  View service
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="px-4 py-2 border-t border-black/5 flex flex-wrap items-center justify-between gap-2 text-[9px] text-muted">
-                      <span className="truncate">{form.businessName}</span>
-                      <span className="shrink-0">Powered by Fides</span>
-                    </div>
-                  </div>
+                    }
+                  />
 
                   <p className="text-xs text-muted flex items-center gap-1.5 pt-1">
                     <Icon name="check" className="w-3.5 h-3.5 shrink-0 text-glyph" />
@@ -2012,6 +1827,7 @@ export function WebsiteSettingsView({
         isOpen={isLivePreviewOpen}
         onClose={() => setIsLivePreviewOpen(false)}
         data={form}
+        slug={tenantSlug}
         services={previewServices}
       />
     </div>

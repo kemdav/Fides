@@ -2,74 +2,28 @@
 
 import * as React from "react";
 import { Icon } from "@/components/admin/icon";
-import Image from "next/image";
 import { Modal } from "@/components/ui/modal";
-import type { WebsiteSettingsData, PreviewServiceItem } from "./types";
-import { brandPalette } from "@/lib/brand-colors";
-
-const FALLBACK_SERVICES: PreviewServiceItem[] = [
-  {
-    id: "fallback-1",
-    name: "Signature haircut",
-    durationMinutes: 45,
-    priceCents: 65000,
-  },
-  {
-    id: "fallback-2",
-    name: "Wellness massage",
-    durationMinutes: 60,
-    priceCents: 120000,
-  },
-  {
-    id: "fallback-3",
-    name: "Facial treatment",
-    durationMinutes: 50,
-    priceCents: 95000,
-  },
-];
+import { StorefrontPreviewFrame } from "./storefront-preview-frame";
+import type { PreviewServiceItem, WebsiteSettingsData } from "./types";
 
 interface LivePreviewModalProps {
   isOpen: boolean;
   onClose: () => void;
   data: WebsiteSettingsData;
+  slug?: string;
   services?: PreviewServiceItem[];
-  fonts?: { heading: string; body: string };
 }
 
 export function LivePreviewModal({
   isOpen,
   onClose,
   data,
+  slug,
   services = [],
-  fonts,
 }: LivePreviewModalProps) {
-  const colors = brandPalette(data.mainColor, data.secondaryColor, data.accentColor);
-  const dialogRef = React.useRef<HTMLDialogElement>(null);
-
-  React.useEffect(() => {
-    if (!isOpen) return;
-    const dialog = dialogRef.current;
-    const previousFocus = document.activeElement;
-    dialog?.showModal();
-    return () => {
-      dialog?.close();
-      if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
-    };
-  }, [isOpen]);
+  const [device, setDevice] = React.useState<"desktop" | "mobile">("desktop");
 
   if (!isOpen) return null;
-
-  const bodyFont = fonts && { fontFamily: fonts.body };
-
-  const displayedServices =
-    services.length > 0 ? services.slice(0, 3) : FALLBACK_SERVICES;
-
-  const locationText = [data.streetAddress, data.cityProvince]
-    .filter(Boolean)
-    .join(", ");
-  const contactText = [data.businessEmail, data.phoneNumber]
-    .filter(Boolean)
-    .join(" · ");
 
   return (
     <Modal
@@ -77,219 +31,65 @@ export function LivePreviewModal({
       onClose={onClose}
       unstyled
       labelledBy="live-preview-title"
-      className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-outline bg-white shadow-2xl"
+      className="relative flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-6xl flex-col overflow-hidden rounded-2xl border border-outline bg-white shadow-2xl"
     >
       <h2 id="live-preview-title" className="sr-only">Website preview</h2>
       <div className="flex min-h-0 flex-1 flex-col">
         {/* Preview header bar */}
-        <div className="flex items-center justify-between px-5 py-3.5 bg-ink text-white select-none">
-          <div className="flex items-center gap-3">
-            <span className="flex gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-body" />
-              <span className="w-2.5 h-2.5 rounded-full bg-body" />
-              <span className="w-2.5 h-2.5 rounded-full bg-body" />
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-ink px-4 py-3 text-white select-none sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="hidden gap-1.5 sm:flex">
+              <span className="h-2.5 w-2.5 rounded-full bg-body" />
+              <span className="h-2.5 w-2.5 rounded-full bg-body" />
+              <span className="h-2.5 w-2.5 rounded-full bg-body" />
             </span>
-            <div className="px-3 py-1 rounded-md bg-ink text-xs font-mono text-outline flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-success" />
-              <span>{data.subdomain}.fides.app</span>
+            <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-white/10 px-3 py-1 font-mono text-xs text-outline">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
+              <span className="truncate">{data.subdomain}.fides.app</span>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium text-outline hover:text-white hover:bg-ink transition"
-          >
-            <span>Close preview</span>
-            <Icon name="close" className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center rounded-lg border border-white/15 bg-white/10 p-0.5 text-outline">
+              {(["desktop", "mobile"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setDevice(mode)}
+                  className={`rounded p-1.5 transition-colors ${
+                    device === mode ? "bg-white text-ink" : "hover:text-white"
+                  }`}
+                  aria-label={`${mode} preview`}
+                >
+                  <Icon
+                    name={mode === "desktop" ? "monitor" : "smartphone"}
+                    className="size-3.5"
+                  />
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-outline transition hover:bg-white/10 hover:text-white"
+            >
+              <span>Close preview</span>
+              <Icon name="close" className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
-        {/* Live Client Website Content Container */}
-        <div
-          role="region"
-          aria-label="Website preview content"
-          tabIndex={0}
-          className="min-h-0 flex-1 overflow-y-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-600"
-          style={{
-            backgroundColor: colors.main,
-            fontFamily: fonts?.heading ?? (data.typography.includes("Ovo")
-              ? "var(--font-display), Georgia, serif"
-              : "inherit"),
-          }}
-        >
-          {/* Client Site Navbar */}
-          <header className="px-6 sm:px-12 py-5 flex items-center justify-between border-b border-black/5 bg-white/40 backdrop-blur-xs sticky top-0 z-10">
-            <div className="flex items-center gap-3">
-              <div
-                className="relative w-9 h-9 rounded-full overflow-hidden flex items-center justify-center text-xs font-bold shadow-xs shrink-0"
-                style={{ backgroundColor: colors.accent, color: colors.onAccent }}
-              >
-                {data.logoUrl ? (
-                  <Image
-                    src={data.logoUrl}
-                    alt={`${data.businessName || "Business"} logo`}
-                    fill
-                    unoptimized
-                    className="object-cover"
-                  />
-                ) : (
-                  data.logoInitials || "BV"
-                )}
-              </div>
-              <div>
-                <span className="text-base font-semibold tracking-tight text-ink">
-                  {data.businessName || "Bella Vita"}
-                </span>
-                <span className="block text-[10px] uppercase tracking-wider font-semibold text-muted">
-                  {data.businessCategory || "BEAUTY & WELLNESS"}
-                </span>
-              </div>
-            </div>
-
-            <nav className="flex items-center gap-6">
-              <div className="hidden sm:flex items-center gap-5 text-xs font-medium text-body">
-                <span className="cursor-pointer hover:text-black">Home</span>
-                <span className="cursor-pointer hover:text-black">
-                  Services
-                </span>
-                <span className="cursor-pointer hover:text-black">Contact</span>
-              </div>
-              <button
-                type="button"
-                className="px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-xs transition"
-                style={{ backgroundColor: colors.accent, color: colors.onAccent }}
-              >
-                Book now
-              </button>
-            </nav>
-          </header>
-
-          {/* Hero Section */}
-          <section className="px-6 sm:px-12 py-10 sm:py-16 max-w-4xl grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-            <div className="md:col-span-7">
-              <span
-                className="inline-block text-[11px] uppercase tracking-widest font-bold mb-2.5"
-                style={{ color: colors.accentText }}
-              >
-                {data.businessCategory || "BEAUTY & WELLNESS"}
-              </span>
-              <h1 className="text-3xl sm:text-4xl font-medium tracking-tight text-ink leading-tight">
-                {data.headline || "A little time for yourself."}
-              </h1>
-              <p className="mt-3 text-xs sm:text-sm text-body leading-relaxed font-sans max-w-md">
-                {data.supportingMessage ||
-                  "Thoughtful care, experienced specialists, and effortless booking."}
-              </p>
-              <div className="mt-6">
-                <button
-                  type="button"
-                  className="px-5 py-2 rounded-full text-xs font-semibold shadow-md hover:opacity-95 transition"
-                  style={{ backgroundColor: colors.accent, color: colors.onAccent }}
-                >
-                  Book an appointment
-                </button>
-              </div>
-            </div>
-
-            <div className="md:col-span-5">
-              <div className="w-full h-44 sm:h-52 rounded-2xl overflow-hidden relative shadow-sm border border-black/10">
-                <Image
-                  src={
-                    data.coverPhotoUrl ||
-                    "/images/storefront/hero Image.png"
-                  }
-                  alt="Salon Studio"
-                  fill
-                  unoptimized
-                  className="object-cover"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Featured Services Section */}
-          {data.showFeaturedServices && (
-            <section
-              className="px-6 sm:px-12 py-10 sm:py-14 border-t border-black/5"
-              style={{ backgroundColor: colors.secondary }}
-            >
-              <div className="max-w-4xl">
-                <h2 className="text-xl sm:text-2xl font-semibold mb-6" style={{ color: colors.onSecondary }}>
-                  Find your moment of care
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-sans" style={bodyFont}>
-                  {displayedServices.map((svc) => {
-                    const formattedPrice = `₱${Math.round(
-                      svc.priceCents / 100,
-                    ).toLocaleString("en-PH")}`;
-                    return (
-                      <div
-                        key={svc.id}
-                        className="rounded-xl bg-white/85 p-5 shadow-xs border border-black/5 flex flex-col justify-between"
-                      >
-                        <div>
-                          <h3 className="font-semibold text-sm text-ink">
-                            {svc.name}
-                          </h3>
-                          <p className="text-xs text-muted mt-1">
-                            {svc.durationMinutes} min · {formattedPrice}
-                          </p>
-                        </div>
-                        <span
-                          className="mt-4 inline-flex items-center gap-1 text-xs font-semibold"
-                          style={{ color: colors.accentText }}
-                        >
-                          View service{" "}
-                          <Icon name="arrow-right" className="w-3.5 h-3.5" />
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* Contact Details Section if enabled */}
-          {data.showContactDetails && (
-            <section className="px-6 sm:px-12 py-8 border-t border-black/5 text-xs text-body font-sans">
-              <div className="max-w-4xl flex flex-wrap gap-8 items-center justify-between">
-                {locationText && (
-                  <div>
-                    <span className="font-semibold text-ink block mb-0.5">
-                      Location
-                    </span>
-                    <span>{locationText}</span>
-                  </div>
-                )}
-                {contactText && (
-                  <div>
-                    <span className="font-semibold text-ink block mb-0.5">
-                      Contact
-                    </span>
-                    <span>{contactText}</span>
-                  </div>
-                )}
-                {data.showOpeningHours && (
-                  <div>
-                    <span className="font-semibold text-ink block mb-0.5">
-                      Hours
-                    </span>
-                    <span>
-                      Mon-Fri: {data.hoursMonFri} · Sat: {data.hoursSat}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
-
-          {/* Client Site Footer */}
-          <footer className="px-6 sm:px-12 py-6 border-t border-black/10 flex items-center justify-between text-xs text-body font-sans">
-            <div>{data.businessName || "Bella Vita Salon & Spa"}</div>
-            <div className="text-[11px] text-muted">Powered by Fides</div>
-          </footer>
+        {/* Live storefront replica viewport */}
+        <div className="min-h-0 flex-1 overflow-y-auto bg-mist p-3 sm:p-5">
+          <StorefrontPreviewFrame
+            data={data}
+            slug={slug}
+            services={services}
+            device={device}
+            displayHeight={device === "mobile" ? 640 : 620}
+            className={device === "mobile" ? "mx-auto max-w-[390px] shadow-lg" : "w-full shadow-md"}
+          />
         </div>
       </div>
     </Modal>

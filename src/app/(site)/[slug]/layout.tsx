@@ -1,9 +1,13 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { reviewsWorkspace } from "@/components/reviews/review-data";
 import { ReviewsProvider } from "@/components/reviews/reviews-context";
-import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
+import {
+  DEFAULT_BRAND_COLORS,
+  getStorefrontTypographyStyle,
+  STOREFRONT_GOOGLE_FONTS_HREF,
+} from "@/lib/brand-colors";
 import {
   isWorkspaceUtilityRoute,
   loadSuspendedViewerState,
@@ -23,37 +27,6 @@ import {
   TenantProvider,
   type TenantContextValue,
 } from "@/providers/tenant-provider";
-
-const GOOGLE_FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Lora:wght@500;600;700&family=Montserrat:wght@400;500;600;700&family=Mulish:wght@400;500;600;700&family=Ovo&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap";
-
-const TYPOGRAPHY_FONT_MAP: Record<string, { display: string; body: string }> = {
-  "Ovo + Mulish": {
-    display: "'Ovo', Georgia, serif",
-    body: "'Mulish', system-ui, sans-serif",
-  },
-  "Playfair + Inter": {
-    display: "'Playfair Display', Georgia, serif",
-    body: "'Inter', system-ui, sans-serif",
-  },
-  "Cormorant + Plus Jakarta Sans": {
-    display: "'Cormorant Garamond', Georgia, serif",
-    body: "'Plus Jakarta Sans', system-ui, sans-serif",
-  },
-  "DM Serif + Montserrat": {
-    display: "'DM Serif Display', Georgia, serif",
-    body: "'Montserrat', system-ui, sans-serif",
-  },
-  "Lora + Source Sans 3": {
-    display: "'Lora', Georgia, serif",
-    body: "'Source Sans 3', system-ui, sans-serif",
-  },
-};
-
-function getTypographyFonts(typography?: string | null) {
-  if (!typography) return TYPOGRAPHY_FONT_MAP["Ovo + Mulish"];
-  return TYPOGRAPHY_FONT_MAP[typography] ?? TYPOGRAPHY_FONT_MAP["Ovo + Mulish"];
-}
 
 interface TenantLayoutProps {
   children: ReactNode;
@@ -124,15 +97,7 @@ export default async function TenantLayout({
     show_contact_details: theme?.showContactDetails ?? true,
   };
 
-  const fonts = getTypographyFonts(theme?.typography);
-
-  const typography = {
-    "--font-display": fonts.display,
-    "--font-ovo": fonts.display,
-    "--font-sans": fonts.body,
-    "--font-mulish": fonts.body,
-    fontFamily: fonts.body,
-  } as CSSProperties;
+  const typography = getStorefrontTypographyStyle(theme?.typography);
 
   return (
     <TenantBranding
@@ -145,7 +110,7 @@ export default async function TenantLayout({
       }}
       typography={typography}
     >
-      <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+      <link rel="stylesheet" href={STOREFRONT_GOOGLE_FONTS_HREF} />
       <TenantProvider tenant={tenantContextValue}>
         {showOfflineGate && !canPreviewOffline ? (
           <StorefrontOfflineView businessName={businessName} />
