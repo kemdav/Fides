@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
 import { notFound } from "next/navigation";
+import { reviewsWorkspace } from "@/components/reviews/review-data";
+import { StorefrontReviews } from "@/components/storefront/storefront-reviews";
 import {
   StorefrontHeader,
   StorefrontHero,
@@ -113,6 +115,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
           imageSrc={heroImageSrc}
           imageAlt={`About ${businessName}`}
         />
+        {slug === reviewsWorkspace && <StorefrontReviews businessName={businessName} />}
       </main>
 
       <StorefrontFooter

@@ -2,14 +2,10 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
-import { Icon } from "@/components/admin/icon";
+import { ToastRegion } from "./toast-region";
+import type { ToastMessage } from "./toast-region";
 
-export interface ToastMessage {
-  id: string;
-  type: "error" | "success" | "warning" | "info";
-  title: string;
-  description?: string;
-}
+export type { ToastMessage } from "./toast-region";
 
 /**
  * Global Toast Listener Component.
@@ -82,38 +78,5 @@ export function ToastListener() {
   };
 
   if (toasts.length === 0) return null;
-
-  return (
-    <div
-      role="region"
-      aria-live="polite"
-      className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"
-    >
-      {toasts.map((toast) => (
-        <div
-          key={toast.id}
-          className={`pointer-events-auto flex items-start gap-3 p-4 rounded-lg shadow-lg border text-sm transition-all animate-in fade-in slide-in-from-bottom-2 ${
-            toast.type === "error"
-              ? "bg-danger-dark/90 border-danger-dark text-danger-bg"
-              : "bg-ink/90 border-body text-mist"
-          }`}
-        >
-          <div className="flex-1">
-            <h4 className="font-semibold">{toast.title}</h4>
-            {toast.description && (
-              <p className="mt-1 text-xs opacity-90">{toast.description}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => removeToast(toast.id)}
-            className="text-xs opacity-60 hover:opacity-100 cursor-pointer p-1"
-            aria-label="Close notification"
-          >
-            <Icon name="close" className="size-4" />
-          </button>
-        </div>
-      ))}
-    </div>
-  );
+  return <ToastRegion toasts={toasts} onDismiss={removeToast} />;
 }

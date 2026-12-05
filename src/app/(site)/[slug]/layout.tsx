@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { reviewsWorkspace } from "@/components/reviews/review-data";
+import { ReviewsProvider } from "@/components/reviews/reviews-context";
 import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
 import {
   loadSuspendedViewerState,
@@ -131,7 +133,9 @@ export default async function TenantLayout({
       typography={typography}
     >
       <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
-      <TenantProvider tenant={tenantContextValue}>{children}</TenantProvider>
+      <TenantProvider tenant={tenantContextValue}>
+        {tenant.slug === reviewsWorkspace ? <ReviewsProvider>{children}</ReviewsProvider> : children}
+      </TenantProvider>
     </TenantBranding>
   );
 }
