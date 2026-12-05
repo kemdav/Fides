@@ -12,7 +12,10 @@ export const metadata: Metadata = {
 
 type BookingPageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ service?: string | string[] }>;
+  searchParams: Promise<{
+    service?: string | string[];
+    package?: string | string[];
+  }>;
 };
 
 export default async function BookingPage({
@@ -20,7 +23,11 @@ export default async function BookingPage({
   searchParams,
 }: BookingPageProps): Promise<React.JSX.Element> {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const bootstrap = await getBookingBootstrapData(slug, query.service);
+  const bootstrap = await getBookingBootstrapData(
+    slug,
+    query.service,
+    query.package
+  );
 
   if (!bootstrap) {
     notFound();
