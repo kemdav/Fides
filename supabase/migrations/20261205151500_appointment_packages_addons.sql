@@ -30,32 +30,41 @@ WHERE id IS NULL;
 ALTER TABLE public.appointment_services
   ALTER COLUMN id SET NOT NULL;
 
-ALTER TABLE public.appointment_services
-  ALTER COLUMN service_id DROP NOT NULL;
-
 -- Replace legacy (appointment_id, service_id) primary key with surrogate id PK
 DO $$
 DECLARE
+  v_pk_name NAME;
   v_pk_cols TEXT[];
 BEGIN
-  SELECT array_agg(att.attname::TEXT ORDER BY ord.pos)
-  INTO v_pk_cols
+  SELECT
+    con.conname,
+    array_agg(att.attname::TEXT ORDER BY ord.pos)
+  INTO v_pk_name, v_pk_cols
   FROM pg_constraint con
   JOIN LATERAL unnest(con.conkey) WITH ORDINALITY AS ord(attnum, pos) ON TRUE
   JOIN pg_attribute att
     ON att.attrelid = con.conrelid
    AND att.attnum = ord.attnum
   WHERE con.conrelid = 'public.appointment_services'::regclass
-    AND con.contype = 'p';
+    AND con.contype = 'p'
+  GROUP BY con.conname;
 
   IF v_pk_cols IS DISTINCT FROM ARRAY['id']::TEXT[] THEN
-    ALTER TABLE public.appointment_services
-      DROP CONSTRAINT IF EXISTS appointment_services_pkey;
+    IF v_pk_name IS NOT NULL THEN
+      EXECUTE format(
+        'ALTER TABLE public.appointment_services DROP CONSTRAINT %I',
+        v_pk_name
+      );
+    END IF;
     ALTER TABLE public.appointment_services
       ADD CONSTRAINT appointment_services_pkey PRIMARY KEY (id);
   END IF;
 END;
 $$;
+
+-- Only drop NOT NULL on service_id after it is no longer part of the primary key
+ALTER TABLE public.appointment_services
+  ALTER COLUMN service_id DROP NOT NULL;
 
 -- Allow duration_minutes = 0 for non-duration add-ons while keeping >= 0
 ALTER TABLE public.appointment_services
@@ -123,18 +132,17 @@ BEGIN
 END;
 $$;
 
--- Prevent duplicate line items of the same catalog entry on one appointment
+-- Prevent duplicate line items of the same catalog entry on one appointment.
+-- Keep these non-partial so NULL package_id/addon_id/service_id values remain distinct
+-- while ON CONFLICT (appointment_id, service_id) in seed/SQL infers the unique index.
 CREATE UNIQUE INDEX IF NOT EXISTS appointment_services_appt_service_uniq
-  ON public.appointment_services (appointment_id, service_id)
-  WHERE service_id IS NOT NULL;
+  ON public.appointment_services (appointment_id, service_id);
 
 CREATE UNIQUE INDEX IF NOT EXISTS appointment_services_appt_package_uniq
-  ON public.appointment_services (appointment_id, package_id)
-  WHERE package_id IS NOT NULL;
+  ON public.appointment_services (appointment_id, package_id);
 
 CREATE UNIQUE INDEX IF NOT EXISTS appointment_services_appt_addon_uniq
-  ON public.appointment_services (appointment_id, addon_id)
-  WHERE addon_id IS NOT NULL;
+  ON public.appointment_services (appointment_id, addon_id);
 
 CREATE INDEX IF NOT EXISTS appointment_services_tenant_package_idx
   ON public.appointment_services (tenant_id, package_id)
