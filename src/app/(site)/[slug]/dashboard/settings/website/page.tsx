@@ -180,6 +180,7 @@ export default async function MerchantWebsiteSettingsPage({
       tenantId={tenant.id}
       basePath={`/${tenant.slug}`}
       canEdit={canEdit}
+      isPublished={settings?.is_published === true}
       previewServices={previewServices}
       customDomainToken={
         settings?.custom_domain_token ||

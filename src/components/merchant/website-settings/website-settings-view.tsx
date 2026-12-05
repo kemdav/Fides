@@ -1,8 +1,9 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import * as React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type {
   WebsiteSettingsData,
@@ -36,6 +37,7 @@ import {
 import { LivePreviewModal } from "./live-preview-modal";
 import {
   saveWebsiteDraftAction,
+  setWebsiteVisibilityAction,
   publishWebsiteSettingsAction,
   discardWebsiteDraftAction,
   uploadTenantMediaAction,
@@ -183,6 +185,7 @@ interface WebsiteSettingsViewProps {
   tenantId?: string;
   basePath?: string;
   canEdit?: boolean;
+  isPublished?: boolean;
   previewServices?: PreviewServiceItem[];
   customDomainToken?: string;
   userName?: string;
@@ -197,6 +200,7 @@ export function WebsiteSettingsView({
   tenantId,
   basePath,
   canEdit = true,
+  isPublished = true,
   previewServices = [],
   customDomainToken,
   userName = "Maria Santos",
@@ -282,6 +286,9 @@ export function WebsiteSettingsView({
     null,
   );
   const [isPublishing, setIsPublishing] = React.useState(false);
+  const [published, setPublished] = React.useState<boolean>(isPublished);
+  const [isUpdatingVisibility, startVisibilityUpdate] = React.useTransition();
+  const [visibilityError, setVisibilityError] = React.useState<string | null>(null);
   const [publishError, setPublishError] = React.useState<string | null>(null);
 
   const pendingLogoUpload = React.useRef<File | null>(null);
@@ -428,6 +435,25 @@ export function WebsiteSettingsView({
     }
   };
 
+  const handleVisibilityChange = () => {
+    if (!canEdit || !tenantId || isUpdatingVisibility) return;
+    const nextPublished = !published;
+    setVisibilityError(null);
+    startVisibilityUpdate(async () => {
+      try {
+        const result = await setWebsiteVisibilityAction({ tenantId, isPublished: nextPublished });
+        if (!result.ok) {
+          setVisibilityError(result.error);
+          return;
+        }
+        setPublished(nextPublished);
+        router.refresh();
+      } catch {
+        setVisibilityError("Website visibility could not be updated. Try again.");
+      }
+    });
+  };
+
   const handlePublish = async () => {
     if (!canEdit) return;
     setIsPublishing(true);
@@ -439,10 +465,12 @@ export function WebsiteSettingsView({
         return;
       }
       setSavedSettings(form);
+      setPublished(true);
       branding?.notifyPublished();
       setHasSavedDraft(false);
       setIsPublishReviewOpen(false);
       setIsPublishedOpen(true);
+      router.refresh();
     } catch (err: unknown) {
       setPublishError(
         err instanceof Error ? err.message : "Failed to publish settings.",
@@ -547,11 +575,19 @@ export function WebsiteSettingsView({
             description="Set your logo, colors and homepage content. Preview your changes before publishing."
             actions={
               <div className="flex flex-wrap items-center gap-2">
-                <StatusPill tone="success" className="gap-1.5">
-                  <span className="size-1.5 rounded-full bg-success" />
-                  Website is live
-                </StatusPill>
-                <Button variant="secondary" size="form"
+                {published && tenantSlug ? (
+                  <Link
+                    href={`/${tenantSlug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonClasses({ variant: "brand-outline", size: "form" })}
+                  >
+                    View live site
+                  </Link>
+                ) : null}
+                <Button
+                  variant="secondary"
+                  size="form"
                   className="gap-2"
                   onClick={() => setIsLivePreviewOpen(true)}
                 >
@@ -561,6 +597,69 @@ export function WebsiteSettingsView({
               </div>
             }
           />
+
+          {/* Website Visibility Status & Toggle */}
+          <Surface className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className={sectionTitle}>Public website visibility</h2>
+                <span role="status" className="inline-flex">
+                  <StatusPill tone={published ? "success" : "neutral"} className="gap-1.5">
+                    <span
+                      aria-hidden
+                      className={`size-1.5 rounded-full ${published ? "bg-success" : "bg-glyph"}`}
+                    />
+                    {isUpdatingVisibility
+                      ? "Updating…"
+                      : published
+                        ? "Website is live"
+                        : "Website is offline"}
+                  </StatusPill>
+                </span>
+              </div>
+              <p className={sectionSubtitle}>
+                {published ? (
+                  <>
+                    Customers can visit{" "}
+                    <span className="font-mono font-medium text-ink">
+                      {form.subdomain}.fides.app
+                    </span>
+                    , browse services, and book appointments online.
+                  </>
+                ) : (
+                  "Your storefront is hidden from visitors. Turn public access on when you’re ready to accept online bookings."
+                )}
+              </p>
+            </div>
+
+            {canEdit && tenantId ? (
+              <div className="flex min-h-11 shrink-0 items-center justify-between gap-4 rounded-lg border border-hairline bg-mist px-3.5 py-2 sm:justify-end">
+                <label
+                  htmlFor="website-visibility-switch"
+                  className="cursor-pointer select-none text-xs font-semibold text-ink"
+                >
+                  {isUpdatingVisibility ? "Saving…" : "Public access"}
+                </label>
+                <Switch
+                  id="website-visibility-switch"
+                  label="Public website visibility"
+                  checked={published}
+                  disabled={isUpdatingVisibility || isPublishing || isSavingDraft}
+                  onChange={handleVisibilityChange}
+                />
+              </div>
+            ) : null}
+          </Surface>
+
+          {visibilityError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-lg border border-danger/25 bg-danger-bg px-4 py-3 text-xs font-medium text-danger-dark"
+            >
+              <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
+              <span className="min-w-0 break-words">{visibilityError}</span>
+            </div>
+          )}
 
           {/* Staff View-Only Banner */}
           {!canEdit && (
@@ -1436,10 +1535,13 @@ export function WebsiteSettingsView({
                         directly.
                       </p>
                     </div>
-                    <span className="inline-flex items-center rounded-md bg-wash px-2 py-1 text-xs font-semibold leading-[18px] text-success whitespace-nowrap shrink-0">
-                      <span className="w-1.5 h-1.5 rounded-full bg-success mr-1.5" />
-                      Live · Secure HTTPS
-                    </span>
+                    <StatusPill tone={published ? "success" : "neutral"} className="gap-1.5 shrink-0">
+                      <span
+                        aria-hidden
+                        className={`size-1.5 rounded-full ${published ? "bg-success" : "bg-glyph"}`}
+                      />
+                      {published ? "Live · Secure HTTPS" : "Offline · Secure HTTPS"}
+                    </StatusPill>
                   </div>
 
                   <div className="rounded-lg border border-hairline bg-mist p-4 space-y-3">
@@ -1785,10 +1887,10 @@ export function WebsiteSettingsView({
             <div className="min-w-0">
               <span className="text-sm font-semibold text-ink block">
                 Draft ·{" "}
-                {hasChanges ? "Unpublished changes" : "All changes published"}
+                {hasChanges ? "Unpublished changes" : "No unpublished changes"}
               </span>
               <span className="text-xs text-muted hidden sm:block">
-                Your current website stays live while you edit.
+                {published ? "Your current website stays live while you edit." : "You can preview your website while it’s offline."}
               </span>
             </div>
 
@@ -1802,14 +1904,14 @@ export function WebsiteSettingsView({
               </Button>
               <Button variant="secondary" size="form"
                 type="button"
-                disabled={isSavingDraft}
+                disabled={isSavingDraft || isUpdatingVisibility}
                 onClick={handleSaveDraft}
               >
                 {isSavingDraft ? "Saving…" : "Save draft"}
               </Button>
               <Button variant="brand" size="form"
                 type="button"
-                disabled={isPublishing}
+                disabled={isPublishing || isUpdatingVisibility}
                 onClick={() => setIsPublishReviewOpen(true)}
               >
                 {isPublishing ? "Publishing…" : "Publish changes"}

@@ -16,6 +16,10 @@ import {
   MAX_FILE_SIZES,
 } from "@/lib/validations/website-settings";
 import type { WebsiteSettingsData } from "@/components/merchant/website-settings/types";
+import { resolveTenantAccess } from "@/lib/merchant/access";
+import { fail, ok } from "@/lib/result";
+import type { ActionResult as WebsiteVisibilityResult } from "@/lib/result";
+import { setWebsiteVisibility, websiteVisibilitySchema } from "@/features/website-settings";
 import { hasPlanFeature } from "@/features/plans/limits";
 
 const CUSTOM_DOMAIN_NOT_IN_PLAN = "A custom domain is not part of your plan. Change plan under Subscription to use one.";
@@ -323,6 +327,19 @@ export async function saveWebsiteDraftAction(
 
   revalidateWebsitePaths(auth.tenantSlug);
   return { success: true, message: "Draft saved successfully." };
+}
+
+export async function setWebsiteVisibilityAction(raw: unknown): Promise<WebsiteVisibilityResult> {
+  const parsed = websiteVisibilitySchema.safeParse(raw);
+  if (!parsed.success) return fail("VALIDATION", "Invalid website visibility request.");
+
+  const client = await createClient();
+  const access = await resolveTenantAccess(client, parsed.data.tenantId);
+  const result = await setWebsiteVisibility(client, access, parsed.data.isPublished);
+  if (!result.ok) return result;
+
+  revalidateWebsitePaths(result.value.slug);
+  return ok(undefined);
 }
 
 /**
