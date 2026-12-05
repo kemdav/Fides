@@ -22,6 +22,8 @@ type MetricCardProps = {
   iconWeight?: "regular" | "bold" | "fill";
   valuePrefix?: string;
   valueSuffix?: string;
+  compact?: boolean;
+  stackOnMobile?: boolean;
 };
 
 export function MetricCard({
@@ -40,16 +42,22 @@ export function MetricCard({
   iconWeight,
   valuePrefix,
   valueSuffix,
+  compact = false,
+  stackOnMobile = false,
 }: MetricCardProps) {
   const className = cn(
-    "flex min-w-0 flex-col gap-2 overflow-hidden rounded-[10px] p-3 text-left shadow-card-sm sm:min-h-[184px] sm:gap-3 sm:p-6",
+    "flex min-w-0 flex-col gap-2 overflow-hidden rounded-[10px] p-3 text-left shadow-card-sm sm:gap-3 sm:px-6",
+    compact
+      ? "sm:min-h-40 sm:py-5 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1 max-sm:p-4"
+      : "sm:min-h-[184px] sm:py-6",
+    stackOnMobile && "max-sm:px-3",
     featured ? "bg-burnt text-main" : "bg-white text-ink",
     (href || onClick) && interactiveRing,
   );
 
   const content = (
     <>
-      <div className="flex min-h-5 items-start gap-2">
+      <div className={cn("flex min-h-5 items-start gap-2", stackOnMobile && "max-sm:col-span-2")}>
         {icon ? (
           <Icon
             name={icon}
@@ -68,6 +76,7 @@ export function MetricCard({
         className={cn(
           "flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap",
           typeof value === "number" ? "min-h-8 sm:h-9" : "min-h-9",
+          stackOnMobile && "max-sm:col-span-2",
         )}
       >
         <p
@@ -85,7 +94,7 @@ export function MetricCard({
         {badge}
       </div>
       {miniChart ? (
-        <div className="mt-auto flex items-center gap-2 sm:min-h-10 sm:gap-5">
+        <div className={cn("mt-auto flex items-center gap-2 sm:min-h-10 sm:gap-5", compact && "max-sm:col-span-2")}>
           <div
             className="hidden h-8 shrink-0 items-end gap-1 sm:flex sm:h-10 sm:gap-1.5"
             aria-hidden
@@ -126,6 +135,7 @@ export function MetricCard({
           <p
             className={cn(
               "wrap-anywhere text-[13px] leading-[18px]",
+              compact && "max-sm:col-span-2",
               featured ? "text-main" : "text-muted",
             )}
           >

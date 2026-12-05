@@ -1660,8 +1660,11 @@ type DatabaseCore = {
           allow_indexing: boolean;
           auto_confirm: boolean;
           booking_lead_time_minutes: number;
+          booking_settings_updated_at: string | null;
+          booking_settings_updated_by: string | null;
           business_category: string;
           business_email: string | null;
+          cancellation_policy_notes: string | null;
           cancellation_window_hours: number;
           city_province: string | null;
           cover_photo_name: string | null;
@@ -1672,6 +1675,7 @@ type DatabaseCore = {
           custom_domain_last_checked_at: string | null;
           custom_domain_status: string;
           custom_domain_token: string | null;
+          default_buffer_minutes: number;
           deposit_percent: number;
           display_name: string | null;
           draft_settings: Json | null;
@@ -1698,6 +1702,7 @@ type DatabaseCore = {
           social_image_name: string | null;
           social_image_url: string | null;
           social_title: string | null;
+          staff_assignment_mode: string;
           street_address: string | null;
           supporting_message: string | null;
           tagline: string | null;
@@ -1714,8 +1719,11 @@ type DatabaseCore = {
           allow_indexing?: boolean;
           auto_confirm?: boolean;
           booking_lead_time_minutes?: number;
+          booking_settings_updated_at?: string | null;
+          booking_settings_updated_by?: string | null;
           business_category?: string;
           business_email?: string | null;
+          cancellation_policy_notes?: string | null;
           cancellation_window_hours?: number;
           city_province?: string | null;
           cover_photo_name?: string | null;
@@ -1726,6 +1734,7 @@ type DatabaseCore = {
           custom_domain_last_checked_at?: string | null;
           custom_domain_status?: string;
           custom_domain_token?: string | null;
+          default_buffer_minutes?: number;
           deposit_percent?: number;
           display_name?: string | null;
           draft_settings?: Json | null;
@@ -1752,6 +1761,7 @@ type DatabaseCore = {
           social_image_name?: string | null;
           social_image_url?: string | null;
           social_title?: string | null;
+          staff_assignment_mode?: string;
           street_address?: string | null;
           supporting_message?: string | null;
           tagline?: string | null;
@@ -1767,8 +1777,11 @@ type DatabaseCore = {
           allow_indexing?: boolean;
           auto_confirm?: boolean;
           booking_lead_time_minutes?: number;
+          booking_settings_updated_at?: string | null;
+          booking_settings_updated_by?: string | null;
           business_category?: string;
           business_email?: string | null;
+          cancellation_policy_notes?: string | null;
           cancellation_window_hours?: number;
           city_province?: string | null;
           cover_photo_name?: string | null;
@@ -1779,6 +1792,7 @@ type DatabaseCore = {
           custom_domain_last_checked_at?: string | null;
           custom_domain_status?: string;
           custom_domain_token?: string | null;
+          default_buffer_minutes?: number;
           deposit_percent?: number;
           display_name?: string | null;
           draft_settings?: Json | null;
@@ -1805,6 +1819,7 @@ type DatabaseCore = {
           social_image_name?: string | null;
           social_image_url?: string | null;
           social_title?: string | null;
+          staff_assignment_mode?: string;
           street_address?: string | null;
           supporting_message?: string | null;
           tagline?: string | null;
@@ -2157,6 +2172,49 @@ type DatabaseCore = {
       reschedule_appointment: {
         Args: { p_tenant_id: string; p_appointment_id: string; p_date: string; p_time: string; p_expected_start: string }
         Returns: undefined
+      }
+      cancel_customer_appointment: {
+        Args: { p_tenant_id: string; p_appointment_id: string; p_reason?: string | null }
+        Returns: {
+          appointment_id: string;
+          status: Database["public"]["Enums"]["appointment_status"];
+        }[];
+      }
+      reschedule_customer_appointment: {
+        Args: { p_tenant_id: string; p_appointment_id: string; p_starts_at: string; p_expected_start: string }
+        Returns: {
+          appointment_id: string;
+          status: Database["public"]["Enums"]["appointment_status"];
+          starts_at: string;
+          ends_at: string;
+        }[];
+      }
+      create_public_booking: {
+        Args: {
+          p_tenant_id: string;
+          p_service_id: string;
+          p_extra_service_ids?: string[];
+          p_addon_ids?: string[];
+          p_staff_id?: string | null;
+          p_starts_at?: string;
+          p_customer_name?: string;
+          p_customer_email?: string;
+          p_customer_phone?: string;
+          p_notes?: string | null;
+          p_customer_profile_id?: string | null;
+        }
+        Returns: {
+          appointment_id: string;
+          status: Database["public"]["Enums"]["appointment_status"];
+          starts_at: string;
+          ends_at: string;
+          staff_id: string;
+          staff_name: string;
+          total_cents: number;
+          total_duration_minutes: number;
+          buffer_minutes: number;
+          timezone: string;
+        }[];
       }
       reserve_staff_invitation: {
         Args: {

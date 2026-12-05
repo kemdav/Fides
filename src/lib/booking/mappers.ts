@@ -1,9 +1,7 @@
 import type { StorefrontService, StorefrontStaff } from "@/lib/storefront";
-import type { TenantBookingSettingsRecord } from "@/lib/validations/booking";
 import {
   buildWeeklyHoursArray,
   getDateKeyInTimezone,
-  normalizeTimezone,
   resolvePreselectedServiceId,
   type AvailabilityBusinessHour,
   type WeeklyOpeningHoursFallback,
@@ -15,6 +13,8 @@ import type {
   BookingRulesDto,
   BookingServiceDto,
 } from "./dtos";
+
+export { mapBookingRulesDto } from "./policies";
 
 export interface RawServiceExtraRow {
   id: string;
@@ -29,21 +29,6 @@ export interface RawBookingAddonRow {
   durationMinutes: number;
   priceCents: number;
   linkedServiceIds: string[];
-}
-
-export function mapBookingRulesDto(
-  tenantTimezone: string | null | undefined,
-  settings: TenantBookingSettingsRecord
-): BookingRulesDto {
-  return {
-    timezone: normalizeTimezone(tenantTimezone, settings.time_zone),
-    bookingLeadTimeMinutes: settings.booking_lead_time_minutes,
-    maxAdvanceDays: settings.max_advance_days,
-    slotIntervalMinutes: settings.slot_interval_minutes,
-    defaultBufferMinutes: settings.default_buffer_minutes,
-    staffAssignmentMode: settings.staff_assignment_mode,
-    autoConfirm: settings.auto_confirm,
-  };
 }
 
 export function mapStorefrontServiceToBookingDto(

@@ -138,6 +138,33 @@ export const createPublicBookingInputSchema = z.object({
 
 export type CreatePublicBookingInput = z.infer<typeof createPublicBookingInputSchema>;
 
+export const customerCancelAppointmentInputSchema = z.object({
+  tenantId: z.uuid("Invalid business identifier."),
+  appointmentId: z.uuid("Invalid appointment identifier."),
+  reason: z.string().trim().max(300).optional(),
+});
+
+export type CustomerCancelAppointmentInput = z.infer<
+  typeof customerCancelAppointmentInputSchema
+>;
+
+export const customerRescheduleAppointmentInputSchema = z.object({
+  tenantId: z.uuid("Invalid business identifier."),
+  appointmentId: z.uuid("Invalid appointment identifier."),
+  startsAt: z.iso.datetime({
+    offset: true,
+    message: "Choose a valid ISO-8601 appointment time.",
+  }),
+  expectedStart: z.iso.datetime({
+    offset: true,
+    message: "Missing current appointment timestamp.",
+  }),
+});
+
+export type CustomerRescheduleAppointmentInput = z.infer<
+  typeof customerRescheduleAppointmentInputSchema
+>;
+
 /**
  * Boundary parser for `tenant_settings` rows (reads both generated columns
  * and newer booking_settings migration columns without unsafe casts).
@@ -147,6 +174,9 @@ export const tenantBookingSettingsRowSchema = z.object({
   max_advance_days: z.number().int().min(0).optional().default(60),
   slot_interval_minutes: z.number().int().min(5).optional().default(30),
   default_buffer_minutes: z.number().int().min(0).optional().default(0),
+  cancellation_window_hours: z.number().int().min(0).optional().default(24),
+  reschedule_window_hours: z.number().int().min(0).optional().default(24),
+  cancellation_policy_notes: z.string().nullable().optional().default(null),
   staff_assignment_mode: z
     .enum(["specific_staff", "any_available"])
     .optional()

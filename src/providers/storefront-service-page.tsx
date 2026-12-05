@@ -19,6 +19,7 @@ import {
   addDaysToDateKey,
   resolveEligibleStaffForServices,
 } from "@/lib/booking/availability";
+import { formatBookingPolicySummary } from "@/lib/booking/policies";
 import type {
   AvailableDayDto,
   BookableStaffDto,
@@ -1101,6 +1102,9 @@ export function StorefrontServicePage({
                 <p className="mt-4 rounded-lg bg-selected px-4 py-3 text-sm/6 text-muted">
                   Continue to the customer account screen to sign in and finish
                   your booking.
+                </p>
+                <p className="mt-2.5 text-xs/5 text-muted">
+                  {formatBookingPolicySummary(rules)}
                 </p>
               </div>
             ) : null}

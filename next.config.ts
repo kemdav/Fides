@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
 
+  // keep the floating dev badge off dashboard controls
+  devIndicators: false,
+
   // Never advertise the framework version.
   poweredByHeader: false,
 
