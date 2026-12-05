@@ -128,7 +128,7 @@ export async function recordPaymentAction(
       notes,
       customers(full_name),
       staff_members(full_name),
-      appointment_services(services(name)),
+      appointment_services(line_type, item_name, services(name), packages(name), service_addons(name)),
       payments(id, amount_cents, status)
     `)
     .eq("id", input.appointmentId)

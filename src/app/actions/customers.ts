@@ -96,7 +96,10 @@ interface RawNoteRow {
 
 interface RawAppointmentServiceRow {
   appointment_id: string;
-  service_id: string;
+  service_id: string | null;
+  package_id: string | null;
+  addon_id: string | null;
+  item_name: string | null;
   price_cents: number;
 }
 
@@ -449,7 +452,7 @@ export async function getCustomerProfileAction(
   if (appointmentIds.length > 0) {
     const { data: apptServices } = await db
       .from("appointment_services")
-      .select("appointment_id, service_id, price_cents")
+      .select("appointment_id, service_id, package_id, addon_id, item_name, price_cents")
       .eq("tenant_id", meta.tenantId)
       .in("appointment_id", appointmentIds);
 
@@ -497,7 +500,7 @@ export async function getCustomerProfileAction(
   const visits: CustomerVisitItem[] = rawAppointments.map((appt) => {
     const lines = serviceLinesByAppointment.get(appt.id) ?? [];
     const serviceNames = lines
-      .map((line) => serviceNameMap.get(line.service_id))
+      .map((line) => line.item_name?.trim() || (line.service_id ? serviceNameMap.get(line.service_id) : undefined))
       .filter((name): name is string => Boolean(name));
 
     const linkedPayments = paymentsByAppointment.get(appt.id) ?? [];
