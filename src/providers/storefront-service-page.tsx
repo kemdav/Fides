@@ -19,6 +19,7 @@ import {
   resolveEligibleStaffForServices,
 } from "@/lib/booking/availability";
 import { formatBookingPolicySummary } from "@/lib/booking/policies";
+import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
 import type {
   AvailableDayDto,
   BookableStaffDto,
@@ -649,7 +650,7 @@ export function StorefrontServicePage({
       return;
     }
 
-    router.push("/login");
+    router.push(storefrontBookingLoginPath(slug));
   }
 
   return (
