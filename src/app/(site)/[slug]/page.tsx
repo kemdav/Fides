@@ -26,6 +26,8 @@ export async function generateMetadata({
   const { slug } = await params;
   const data = await getStorefrontHomeData(slug);
   const tenant = data?.tenant;
+  if (!data) return { robots: { index: false, follow: false } };
+
   const businessName =
     tenant?.displayName?.trim() || tenant?.name || "Storefront";
 
@@ -55,7 +57,7 @@ export async function generateMetadata({
 
 export default async function StorefrontPage({ params }: StorefrontPageProps) {
   const { slug } = await params;
-  const data = await getStorefrontHomeData(slug);
+  const data = await getStorefrontHomeData(slug, true);
 
   if (!data) {
     notFound();

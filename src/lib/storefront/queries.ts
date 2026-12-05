@@ -3,7 +3,6 @@ import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
-import { isSitePublic } from "./visibility";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -304,52 +303,4 @@ export async function getStorefrontStaff(
     bio: member.bio,
     imageUrl: member.image_url,
   }));
-}
-
-// ─── Composite Queries ──────────────────────────────────────────────────────
-
-/**
- * Fetches all data needed for the storefront home page in parallel:
- * tenant info, featured services (first 3), and staff members.
- */
-export async function getStorefrontHomeData(
-  slug: string
-): Promise<StorefrontHomeData | null> {
-  const tenant = await getStorefrontTenant(slug);
-  if (!tenant || !isSitePublic(tenant.status, tenant.isPublished)) return null;
-
-  const [services, staff] = await Promise.all([
-    getStorefrontServices(tenant.id),
-    getStorefrontStaff(tenant.id),
-  ]);
-
-  const explicitFeatured = services.filter((service) => service.featured);
-
-  return {
-    tenant,
-    featuredServices: (explicitFeatured.length > 0 ? explicitFeatured : services).slice(0, 3),
-    staff,
-  };
-}
-
-/**
- * Fetches all data needed for the storefront services page in parallel:
- * tenant info, all active services, and service categories.
- */
-export async function getStorefrontServicesData(
-  slug: string
-): Promise<StorefrontServicesData | null> {
-  const tenant = await getStorefrontTenant(slug);
-  if (!tenant || !isSitePublic(tenant.status, tenant.isPublished)) return null;
-
-  const [services, categories] = await Promise.all([
-    getStorefrontServices(tenant.id),
-    getStorefrontCategories(tenant.id),
-  ]);
-
-  return {
-    tenant,
-    services,
-    categories,
-  };
 }

@@ -8,6 +8,7 @@ import {
 } from "@/components/storefront";
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
 import { getTenantBySlug } from "@/lib/supabase/queries";
+import { canViewStorefront } from "@/lib/storefront";
 import { isSitePublic } from "@/lib/storefront/visibility";
 
 interface ContactPageProps {
@@ -19,6 +20,10 @@ export async function generateMetadata({
 }: ContactPageProps): Promise<Metadata> {
   const { slug } = await params;
   const tenant = await getTenantBySlug(slug);
+  if (!tenant || !isSitePublic(tenant.status, tenant.is_published)) {
+    return { robots: { index: false, follow: false } };
+  }
+
   const businessName =
     tenant?.display_name?.trim() || tenant?.name || "Storefront";
 
@@ -37,7 +42,7 @@ export default async function ContactPage({ params }: ContactPageProps) {
   const { slug } = await params;
   const tenant = await getTenantBySlug(slug);
 
-  if (!tenant || !isSitePublic(tenant.status, tenant.is_published)) {
+  if (!tenant || !(await canViewStorefront(tenant.id, tenant.status, tenant.is_published, true))) {
     notFound();
   }
 

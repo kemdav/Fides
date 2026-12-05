@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { canBookOnline } from "@/features/plans/limits";
 import { getBookingBootstrapData } from "@/lib/booking/queries";
 import { getStorefrontTenant } from "@/lib/storefront";
+import { isSitePublic } from "@/lib/storefront/visibility";
 import { StorefrontServicePage } from "@/providers/storefront-service-page";
 
 export const metadata: Metadata = {
@@ -20,6 +21,11 @@ export default async function BookingPage({
   searchParams,
 }: BookingPageProps): Promise<React.JSX.Element> {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const tenant = await getStorefrontTenant(slug);
+  if (!tenant || !isSitePublic(tenant.status, tenant.isPublished)) {
+    notFound();
+  }
+
   const bootstrap = await getBookingBootstrapData(slug, query.service);
 
   if (!bootstrap) {
@@ -27,8 +33,7 @@ export default async function BookingPage({
   }
 
   // the business reached its plan's monthly bookings. the database refuses online ones too
-  const tenant = await getStorefrontTenant(slug);
-  const open = tenant ? await canBookOnline(tenant.id) : true;
+  const open = await canBookOnline(tenant.id);
 
   return (
     <>

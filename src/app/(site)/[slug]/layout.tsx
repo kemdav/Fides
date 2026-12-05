@@ -11,7 +11,7 @@ import {
 } from "@/lib/merchant/tenant-status";
 import { getTenantBySlug } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
-import { getStorefrontTenant } from "@/lib/storefront";
+import { canViewStorefront, getStorefrontTenant } from "@/lib/storefront";
 import { TenantBranding } from "@/providers/tenant-branding";
 import {
   TenantProvider,
@@ -68,8 +68,8 @@ export default async function TenantLayout({
     notFound();
   }
 
+  const pathname = headerStore.get("x-pathname") ?? "";
   if (tenant.status === "suspended") {
-    const pathname = headerStore.get("x-pathname") ?? "";
     const routeAction = resolveSuspendedRouteAction(tenant.slug, pathname);
     if (routeAction === "redirect") {
       redirect(suspendedWorkspacePath(tenant.slug));
@@ -80,6 +80,16 @@ export default async function TenantLayout({
         redirect(suspendedWorkspacePath(tenant.slug));
       }
     }
+  }
+
+  const [, workspace, section] = pathname.split("/");
+  const isWorkspaceRoute =
+    (workspace === tenant.slug || workspace === encodeURIComponent(tenant.slug)) &&
+    (section === "dashboard" || section === "login" || section === "forgot-password" || section === "suspended");
+
+  if (tenant.status === "active" && !isWorkspaceRoute &&
+      !(await canViewStorefront(tenant.id, tenant.status, tenant.is_published, true))) {
+    notFound();
   }
 
   const businessName = tenant.display_name?.trim() || tenant.name;

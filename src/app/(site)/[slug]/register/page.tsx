@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactElement } from "react";
+import { notFound } from "next/navigation";
+import { getStorefrontTenant } from "@/lib/storefront";
+import { isSitePublic } from "@/lib/storefront/visibility";
 import { CustomerRegisterView } from "@/components/customer";
 
 export const metadata: Metadata = {
@@ -15,5 +18,8 @@ export default async function CustomerRegisterPage({
   params,
 }: CustomerRegisterPageProps): Promise<ReactElement> {
   const { slug } = await params;
+  const tenant = await getStorefrontTenant(slug);
+  if (!tenant || !isSitePublic(tenant.status, tenant.isPublished)) notFound();
+
   return <CustomerRegisterView slug={slug} />;
 }
