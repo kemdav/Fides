@@ -1,7 +1,7 @@
-import type { Enums, Tables, TablesInsert } from "./database.types";
+import type { ActivityCategory as DatabaseActivityCategory, Enums, Tables, TablesInsert } from "./database.types";
 
 export type AppRole = Enums<"app_role">;
-export type ActivityCategory = "verification" | "account" | "pricing";
+export type ActivityCategory = DatabaseActivityCategory;
 
 export type AccountApplicationRow = Tables<"account_applications">;
 export type RejectedAccountRow = Tables<"rejected_accounts">;

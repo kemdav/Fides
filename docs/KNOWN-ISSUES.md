@@ -164,6 +164,8 @@ The Payments dashboard read now runs through a server-only service and queries a
 
 Local databases initialized from the legacy numbered migrations can also lack the Payments dashboard columns. Applying the existing `20261124192400_payments_module.sql` migration restores payment details, appointment balances, and the VAT setting.
 
+The admin shell's billing attention counts also require `20261202073154_billing.sql`, which adds `verified_amount_cents`. If that column is missing locally, apply pending local migrations with `supabase migration up --include-all`; this does not reset the database. For hosted environments, follow H3's dry-run and migration procedure instead.
+
 Removed bottom-right success toasts from catalog, appointment, and walk-in actions. Existing confirmation dialogs and error messages still provide feedback.
 
 Local databases initialized from the legacy numbered migrations can lack the catalog columns needed by Services. The existing `20261122141500_service_management.sql` migration restores the Services, Packages, and Add-ons columns without a database reset.
