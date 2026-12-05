@@ -3,6 +3,7 @@ export interface AppointmentServiceOption {
   name: string;
   priceCents: number;
   durationMinutes: number;
+  bufferMinutes?: number;
   eligibleStaffIds: string[];
 }
 

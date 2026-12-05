@@ -8,6 +8,11 @@ import { AppointmentCheckInCode } from "@/components/merchant/appointments/appoi
 import { StatusPill } from "@/components/admin/primitives";
 import { StaffConfirmationDialog, StaffSuccessDialog, type StaffSuccessDetails } from "@/components/merchant/staff/staff-confirmation-dialog";
 import { DatePicker, SelectField, type SelectOption } from "@/components/ui";
+import type { BookingRulesDto } from "@/lib/booking/dtos";
+import {
+  evaluateCustomerSelfServiceWindow,
+  generateScheduleTimeSlots,
+} from "@/lib/booking/policies";
 import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
 import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { getInitials } from "@/lib/utils";
@@ -20,19 +25,23 @@ function timeLabel(value: string): string {
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
 
-const quarterHours: SelectOption[] = Array.from({ length: 96 }, (_, index) => {
-  const value = `${String(Math.floor(index / 4)).padStart(2, "0")}:${String((index % 4) * 15).padStart(2, "0")}`;
-  return { value, label: timeLabel(value) };
-});
-
-/** 15-minute choices, plus the current time when it falls between them */
-function timeOptionsFor(current: string): SelectOption[] {
-  return current && !quarterHours.some((option) => option.value === current) ? [...quarterHours, { value: current, label: timeLabel(current) }].sort((a, b) => a.value.localeCompare(b.value)) : quarterHours;
+function timeOptionsFor(current: string, intervalMinutes = 15): SelectOption[] {
+  const generated: SelectOption[] = generateScheduleTimeSlots(
+    intervalMinutes,
+    0,
+    23 * 60 + 59
+  ).map((slot) => ({ value: slot.label24, label: slot.label12 }));
+  return current && !generated.some((option) => option.value === current)
+    ? [...generated, { value: current, label: timeLabel(current) }].sort((a, b) =>
+        a.value.localeCompare(b.value)
+      )
+    : generated;
 }
 
-export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUpdated, checkInFlow, demoDetails }: {
+export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClose, onUpdated, checkInFlow, demoDetails }: {
   tenantId: string;
   appointmentId: string;
+  rules?: BookingRulesDto;
   onClose: () => void;
   onUpdated: () => void;
   checkInFlow?: { onBack: () => void; onCheckedIn: () => void };
@@ -71,6 +80,25 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
   const canCancel = canReschedule || details?.status === "checked_in";
   const status = details?.status;
   const statusText = status ? status[0].toUpperCase() + status.slice(1).replaceAll("_", " ") : "";
+  const slotIntervalMinutes = rules?.slotIntervalMinutes ?? 15;
+  const selfServiceCancelWindow =
+    details && mode === "cancel" && rules
+      ? evaluateCustomerSelfServiceWindow({
+          action: "cancel",
+          appointmentStartsAt: details.starts_at,
+          cancellationWindowHours: rules.cancellationWindowHours,
+          rescheduleWindowHours: rules.rescheduleWindowHours,
+        })
+      : null;
+  const selfServiceRescheduleWindow =
+    details && mode === "reschedule" && rules
+      ? evaluateCustomerSelfServiceWindow({
+          action: "reschedule",
+          appointmentStartsAt: details.starts_at,
+          cancellationWindowHours: rules.cancellationWindowHours,
+          rescheduleWindowHours: rules.rescheduleWindowHours,
+        })
+      : null;
   const statusTone = status === "confirmed" ? "success" : status === "pending_approval" ? "warning"
     : status === "checked_in" || status === "in_service" ? "info" : status === "cancelled" ? "danger" : "neutral";
 
@@ -186,13 +214,27 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
               {status === "confirmed" && mode === "details" && !checkInFlow && !demoDetails && (
                 <AppointmentCheckInCode code={details.id} />
               )}
-              {mode === "cancel" && <p className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">Cancel this appointment for {details.customerName}?</p>}
+              {mode === "cancel" && (
+                <div className="space-y-2">
+                  <p className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">Cancel this appointment for {details.customerName}?</p>
+                  {selfServiceCancelWindow && !selfServiceCancelWindow.allowed && (
+                    <p className="rounded-lg bg-warn-bg px-3 py-2 text-xs text-warn-fg">
+                      Within the customer {selfServiceCancelWindow.cutoffHours}h cancellation cutoff — operator override applies.
+                    </p>
+                  )}
+                </div>
+              )}
               {mode === "reschedule" && start && (
                 <div className="space-y-4">
                   <dl className="rounded-lg bg-mist px-4 py-3">
                     <dt className="text-xs text-muted">Current schedule</dt>
                     <dd className="mt-1 text-sm font-semibold">{dateLabel.format(start)} at {timeLabel.format(start)}</dd>
                   </dl>
+                  {selfServiceRescheduleWindow && !selfServiceRescheduleWindow.allowed && (
+                    <p className="rounded-lg bg-warn-bg px-3 py-2 text-xs text-warn-fg">
+                      Within the customer {selfServiceRescheduleWindow.cutoffHours}h rescheduling cutoff — operator override applies.
+                    </p>
+                  )}
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="flex flex-col gap-2">
                       <label htmlFor="reschedule-date" className="text-sm font-semibold text-ink">New date</label>
@@ -200,7 +242,7 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, onClose, onUp
                     </div>
                     <div className="flex flex-col gap-2">
                       <label htmlFor="reschedule-time" className="text-sm font-semibold text-ink">New time</label>
-                      <SelectField id="reschedule-time" value={time} options={timeOptionsFor(time)} onChange={setTime} disabled={busy} placeholder="Select a time" floating />
+                      <SelectField id="reschedule-time" value={time} options={timeOptionsFor(time, slotIntervalMinutes)} onChange={setTime} disabled={busy} placeholder="Select a time" floating />
                     </div>
                   </div>
                   <p className="text-xs text-muted">Times are shown in {timezone}.</p>
