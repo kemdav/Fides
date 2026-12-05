@@ -7,6 +7,7 @@ import { Modal } from "@/components/ui/modal";
 import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import { buttonClasses } from "@/components/ui/button";
+import { storefrontUrl, useStorefrontOrigin } from "@/lib/tenant/use-storefront-origin";
 
 interface ChangeAddressModalProps {
   isOpen: boolean;
@@ -41,6 +42,7 @@ function ChangeAddressDialogContent({
   onClose,
   onConfirm,
 }: Omit<ChangeAddressModalProps, "isOpen">) {
+  const origin = useStorefrontOrigin();
   const [subdomain, setSubdomain] = React.useState(currentSubdomain);
   const [error, setError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -91,7 +93,7 @@ function ChangeAddressDialogContent({
             Change your website address
           </h3>
           <p className="mt-1 text-xs text-subtle leading-relaxed">
-            Change only your website name. The .fides.app suffix stays fixed.
+            Choose a new website name to change the storefront address.
           </p>
         </div>
 
@@ -111,10 +113,9 @@ function ChangeAddressDialogContent({
                 placeholder="bellavita-studio"
                 className="w-full px-3 py-2 bg-white text-xs text-ink focus:outline-none"
               />
-              <span className="px-3 py-2 text-xs text-subtle font-medium bg-mist border-l border-hairline select-none">
-                .fides.app
-              </span>
+
             </div>
+            <p className="mt-1 wrap-anywhere font-mono text-xs text-muted">{storefrontUrl(origin, subdomain)}</p>
             {error && (
               <p className="mt-1 text-xs text-danger font-medium">{error}</p>
             )}
@@ -156,13 +157,13 @@ function ChangeAddressDialogContent({
 interface AddressUpdatedModalProps {
   isOpen: boolean;
   onClose: () => void;
-  subdomain: string;
+  siteAddress: string;
 }
 
 export function AddressUpdatedModal({
   isOpen,
   onClose,
-  subdomain,
+  siteAddress,
 }: AddressUpdatedModalProps) {
   if (!isOpen) return null;
 
@@ -181,11 +182,11 @@ export function AddressUpdatedModal({
         </div>
 
         <div className="mt-4 rounded-xl bg-mist/80 border border-hairline p-3.5 space-y-1.5">
-          <span className="inline-block text-xs font-semibold text-success-deep bg-success/80 px-2 py-0.5 rounded-full">
+          <span className="inline-block text-xs font-semibold bg-wash text-success-deep px-2 py-0.5 rounded-full">
             Address confirmed
           </span>
-          <div className="font-mono text-xs font-semibold text-ink">
-            {subdomain}.fides.app
+          <div className="wrap-anywhere font-mono text-xs font-semibold text-ink">
+            {siteAddress}
           </div>
         </div>
 

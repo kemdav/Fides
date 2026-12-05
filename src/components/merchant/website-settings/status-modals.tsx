@@ -20,8 +20,6 @@ export function ShareWebsiteModal({
 }: ShareWebsiteModalProps) {
   if (!isOpen) return null;
 
-  const displayUrl = url.replace(/^https?:\/\//, "");
-
   return (
     <Modal open onClose={onClose} labelledBy="share-website-title" unstyled className="w-[calc(100%-1rem)] max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-hairline overflow-visible text-ink">
         <div className="mb-4">
@@ -37,11 +35,11 @@ export function ShareWebsiteModal({
         </div>
 
         <div className="mt-4 rounded-xl bg-mist/80 border border-hairline p-3.5 space-y-1.5">
-          <span className="inline-block text-xs font-semibold text-success-deep bg-success/80 px-2 py-0.5 rounded-full">
+          <span className="inline-block text-xs font-semibold bg-wash text-success-deep px-2 py-0.5 rounded-full">
             Website link
           </span>
-          <div className="font-mono text-xs font-semibold text-ink">
-            {displayUrl}
+          <div className="wrap-anywhere font-mono text-xs font-semibold text-ink">
+            {url}
           </div>
         </div>
 
@@ -81,7 +79,6 @@ export function PublishReviewModal({
 }: PublishReviewModalProps) {
   if (!isOpen) return null;
 
-  const cleanAddress = siteAddress.replace(/^https?:\/\//, "");
   const isGoingOffline = visibilityTransition === "going-offline";
   const isGoingOnline = visibilityTransition === "going-online";
 
@@ -131,7 +128,7 @@ export function PublishReviewModal({
             {isGoingOffline ? (
               <>
                 Publishing these changes will take{" "}
-                <span className="font-medium text-ink">{cleanAddress}</span>{" "}
+                <span className="wrap-anywhere font-medium text-ink">{siteAddress}</span>{" "}
                 offline. Customers will no longer be able to view your
                 storefront or book appointments online until you turn public
                 access back on.
@@ -139,20 +136,20 @@ export function PublishReviewModal({
             ) : isGoingOnline ? (
               <>
                 Publishing these changes will make{" "}
-                <span className="font-medium text-ink">{cleanAddress}</span>{" "}
+                <span className="wrap-anywhere font-medium text-ink">{siteAddress}</span>{" "}
                 live and accessible so customers can browse services and book
                 online.
               </>
             ) : targetPublished ? (
               <>
                 Publish your saved website settings to{" "}
-                <span className="font-medium text-ink">{cleanAddress}</span>.
+                <span className="wrap-anywhere font-medium text-ink">{siteAddress}</span>.
                 Review your details before updating what customers see.
               </>
             ) : (
               <>
                 Save your pending updates for{" "}
-                <span className="font-medium text-ink">{cleanAddress}</span>.
+                <span className="wrap-anywhere font-medium text-ink">{siteAddress}</span>.
                 Your storefront will remain offline and hidden from customers.
               </>
             )}
@@ -257,7 +254,6 @@ export function PublishedModal({
 }: PublishedModalProps) {
   if (!isOpen) return null;
 
-  const cleanAddress = siteAddress.replace(/^https?:\/\//, "");
 
   return (
     <Modal open onClose={onClose} labelledBy="published-modal-title" unstyled className="w-[calc(100%-1rem)] max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-hairline text-center overflow-visible text-ink">
@@ -288,18 +284,24 @@ export function PublishedModal({
           <span
             className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-full ${
               isPublished
-                ? "text-success-deep bg-success/80"
+                ? "bg-wash text-success-deep"
                 : "text-ink bg-hairline"
             }`}
           >
             {isPublished ? "Website published" : "Website offline"}
           </span>
-          <div className="font-mono text-xs font-semibold text-ink">
-            {cleanAddress}
+          <div className="wrap-anywhere font-mono text-xs font-semibold text-ink">
+            {siteAddress}
           </div>
         </div>
 
-        <div className="mt-6 flex items-center justify-center">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+          {isPublished && (
+            <a href={siteAddress} target="_blank" rel="noopener noreferrer"
+              className={buttonClasses({ variant: "outline", size: "xs" })}>
+              Visit website
+            </a>
+          )}
           <button
             type="button"
             onClick={onClose}

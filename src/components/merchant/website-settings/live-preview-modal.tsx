@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Icon } from "@/components/admin/icon";
+import { storefrontUrl, useStorefrontOrigin } from "@/lib/tenant/use-storefront-origin";
 import { Modal } from "@/components/ui/modal";
 import { StorefrontPreviewFrame } from "./storefront-preview-frame";
 import type { PreviewServiceItem, WebsiteSettingsData } from "./types";
@@ -21,6 +22,7 @@ export function LivePreviewModal({
   slug,
   services = [],
 }: LivePreviewModalProps) {
+  const origin = useStorefrontOrigin();
   const [device, setDevice] = React.useState<"desktop" | "mobile">("desktop");
 
   if (!isOpen) return null;
@@ -45,7 +47,7 @@ export function LivePreviewModal({
             </span>
             <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-white/10 px-3 py-1 font-mono text-xs text-outline">
               <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
-              <span className="truncate">{data.subdomain}.fides.app</span>
+              <span className="truncate">{storefrontUrl(origin, data.subdomain)}</span>
             </div>
           </div>
 

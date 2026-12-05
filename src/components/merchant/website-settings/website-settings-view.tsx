@@ -8,10 +8,9 @@ import { useRouter } from "next/navigation";
 import type {
   WebsiteSettingsData,
   ActiveTab,
-  ColorType,
   PreviewServiceItem,
 } from "./types";
-import { resolveVisibilityTransition } from "./types";
+import { deriveBrandInitials, resolveVisibilityTransition } from "./types";
 import { MerchantSidebar } from "../merchant-sidebar";
 import { Icon } from "@/components/admin/icon";
 import { SelectField } from "@/components/ui/select-field";
@@ -21,7 +20,9 @@ import {
   StatusPill,
   Surface,
 } from "@/components/admin/primitives";
-import { ColorPickerModal } from "./color-picker-modal";
+import { ColorPickerField } from "@/components/ui/color-picker-field";
+import { storefrontUrl, useStorefrontOrigin } from "@/lib/tenant/use-storefront-origin";
+import { WEBSITE_COLOR_PRESETS } from "./website-color-presets";
 import {
   suggestLogoPalettes,
   type LogoPaletteSuggestion,
@@ -35,6 +36,7 @@ import {
   DraftSavedModal,
   DiscardModal,
 } from "./status-modals";
+import { BrandInitialsModal } from "./brand-initials-modal";
 import { openWebsitePreview } from "./website-preview-session";
 import { StorefrontPreviewFrame } from "./storefront-preview-frame";
 import {
@@ -51,6 +53,7 @@ import {
 } from "@/lib/validations/website-settings";
 import {
   DEFAULT_BRAND_COLORS,
+  getBrandBadgeStyle,
   STOREFRONT_GOOGLE_FONTS_HREF,
 } from "@/lib/brand-colors";
 import { useTenantBranding } from "@/providers/tenant-branding";
@@ -196,6 +199,9 @@ export function WebsiteSettingsView({
     ...(canEdit ? branding?.draftColors : null),
   }));
 
+  const origin = useStorefrontOrigin();
+  const websiteUrl = storefrontUrl(origin, form.subdomain);
+  const liveWebsiteUrl = storefrontUrl(origin, tenantSlug ?? savedSettings.subdomain);
   const { mainColor, secondaryColor, accentColor } = form;
   const changedColors = mainColor !== savedSettings.mainColor || secondaryColor !== savedSettings.secondaryColor || accentColor !== savedSettings.accentColor;
   React.useLayoutEffect(() => {
@@ -216,8 +222,6 @@ export function WebsiteSettingsView({
   }, [form, savedSettings, hasSavedDraft]);
 
   // Modals state
-  const [activeColorPicker, setActiveColorPicker] =
-    React.useState<ColorType | null>(null);
   const [isConnectDomainOpen, setIsConnectDomainOpen] = React.useState(false);
   const [isWaitingDnsOpen, setIsWaitingDnsOpen] = React.useState(false);
   const [isChangeAddressOpen, setIsChangeAddressOpen] = React.useState(false);
@@ -227,10 +231,13 @@ export function WebsiteSettingsView({
   const [isPublishedOpen, setIsPublishedOpen] = React.useState(false);
   const [isDraftSavedOpen, setIsDraftSavedOpen] = React.useState(false);
   const [isDiscardOpen, setIsDiscardOpen] = React.useState(false);
+  const [isInitialsModalOpen, setIsInitialsModalOpen] = React.useState(false);
   const [previewError, setPreviewError] = React.useState(false);
   const [linkCopiedToast, setLinkCopiedToast] = React.useState(false);
+  const [copyLinkError, setCopyLinkError] = React.useState(false);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
   const [isUploadingLogo, setIsUploadingLogo] = React.useState(false);
+  const [localLogoPreviewUrl, setLocalLogoPreviewUrl] = React.useState<string | null>(null);
   const [logoSuggestion, setLogoSuggestion] = React.useState<{
     logoUrl: string;
     palettes: LogoPaletteSuggestion[] | null;
@@ -250,12 +257,27 @@ export function WebsiteSettingsView({
   const coverInputRef = React.useRef<HTMLInputElement | null>(null);
   const socialInputRef = React.useRef<HTMLInputElement | null>(null);
 
+  React.useEffect(() => {
+    if (!localLogoPreviewUrl) return;
+    return () => {
+      URL.revokeObjectURL(localLogoPreviewUrl);
+    };
+  }, [localLogoPreviewUrl]);
+
   const handleChange = <K extends keyof WebsiteSettingsData>(
     key: K,
     val: WebsiteSettingsData[K],
   ) => {
     if (!canEdit) return;
     setForm((prev) => ({ ...prev, [key]: val }));
+  };
+
+  const handleRemoveLogo = () => {
+    if (!canEdit || isUploadingLogo) return;
+    pendingLogoUpload.current = null;
+    setLocalLogoPreviewUrl(null);
+    handleChange("logoUrl", "");
+    setLogoSuggestion(null);
   };
 
   const handleFileUpload = async (
@@ -298,6 +320,7 @@ export function WebsiteSettingsView({
     if (assetType === "logo") {
       if (isUploadingLogo) return;
       pendingLogoUpload.current = file;
+      setLocalLogoPreviewUrl(URL.createObjectURL(file));
       setIsUploadingLogo(true);
     } else if (assetType === "cover") setIsUploadingCover(true);
     else setIsUploadingSocial(true);
@@ -312,9 +335,10 @@ export function WebsiteSettingsView({
       if (assetType === "logo" && pendingLogoUpload.current !== file) return;
       if (res.success && res.data) {
         if (assetType === "logo") {
+          handleChange("logoUrl", res.data.url);
+          setLocalLogoPreviewUrl(null);
           const palettes = await suggestLogoPalettes(file);
           if (pendingLogoUpload.current !== file) return;
-          handleChange("logoUrl", res.data.url);
           setLogoSuggestion({ logoUrl: res.data.url, palettes });
         } else if (assetType === "cover") {
           handleChange("coverPhotoName", res.data.filename);
@@ -324,10 +348,12 @@ export function WebsiteSettingsView({
           handleChange("socialImageUrl", res.data.url);
         }
       } else if (!res.success) {
+        if (assetType === "logo") setLocalLogoPreviewUrl(null);
         setUploadError(res.error || "Upload failed");
       }
     } catch (err: unknown) {
       if (assetType === "logo" && pendingLogoUpload.current !== file) return;
+      if (assetType === "logo") setLocalLogoPreviewUrl(null);
       setUploadError(
         err instanceof Error ? err.message : "Failed to upload file",
       );
@@ -339,12 +365,6 @@ export function WebsiteSettingsView({
       else setIsUploadingSocial(false);
       event.target.value = "";
     }
-  };
-
-  const handleApplyColor = (type: ColorType, hex: string) => {
-    if (type === "main") handleChange("mainColor", hex);
-    if (type === "secondary") handleChange("secondaryColor", hex);
-    if (type === "accent") handleChange("accentColor", hex);
   };
 
   const handleConfirmAddress = (newSubdomain: string) => {
@@ -361,11 +381,15 @@ export function WebsiteSettingsView({
     }
   };
 
-  const handleCopyLink = () => {
-    const url = `https://${form.subdomain}.fides.app`;
-    void navigator.clipboard?.writeText(url);
-    setLinkCopiedToast(true);
-    setTimeout(() => setLinkCopiedToast(false), 2200);
+  const handleCopyLink = async () => {
+    setCopyLinkError(false);
+    try {
+      await navigator.clipboard.writeText(storefrontUrl(window.location.origin, form.subdomain));
+      setLinkCopiedToast(true);
+      setTimeout(() => setLinkCopiedToast(false), 2200);
+    } catch {
+      setCopyLinkError(true);
+    }
   };
 
   const handleSaveDraft = async () => {
@@ -430,12 +454,25 @@ export function WebsiteSettingsView({
   const handleDiscard = async () => {
     if (!canEdit) return;
     pendingLogoUpload.current = null;
+    setLocalLogoPreviewUrl(null);
     setLogoSuggestion(null);
     setForm(savedSettings);
     setHasSavedDraft(false);
     await discardWebsiteDraftAction(tenantId);
     setIsDiscardOpen(false);
   };
+
+  const activeLogoUrl = localLogoPreviewUrl || form.logoUrl || "";
+  const previewForm = React.useMemo(
+    () => (localLogoPreviewUrl ? { ...form, logoUrl: localLogoPreviewUrl } : form),
+    [form, localLogoPreviewUrl],
+  );
+  const brandBadgeStyle = React.useMemo(
+    () => getBrandBadgeStyle(form.mainColor, form.accentColor, form.typography),
+    [form.accentColor, form.mainColor, form.typography],
+  );
+  const displayInitials =
+    form.logoInitials.trim() || deriveBrandInitials(form.businessName);
 
   const currentLogoSuggestion =
     logoSuggestion?.logoUrl === form.logoUrl ? logoSuggestion : null;
@@ -515,7 +552,7 @@ export function WebsiteSettingsView({
               <div className="flex flex-wrap items-center gap-2">
                 {isLive && tenantSlug ? (
                   <Link
-                    href={`/${tenantSlug}`}
+                    href={liveWebsiteUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={buttonClasses({ variant: "brand-outline", size: "form" })}
@@ -527,7 +564,7 @@ export function WebsiteSettingsView({
                   variant="secondary"
                   size="form"
                   className="gap-2"
-                  onClick={() => setPreviewError(!openWebsitePreview(form, previewServices, tenantSlug))}
+                  onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug))}
                 >
                   <Icon name="eye" className="w-3.5 h-3.5" />
                   Preview website
@@ -571,8 +608,8 @@ export function WebsiteSettingsView({
                 {visibilityTransition === "going-offline" ? (
                   <>
                     Your storefront at{" "}
-                    <span className="font-mono font-medium text-ink">
-                      {form.subdomain}.fides.app
+                    <span className="wrap-anywhere font-mono font-medium text-ink">
+                      {liveWebsiteUrl}
                     </span>{" "}
                     stays live until you click Publish changes. Publishing will
                     take it offline and pause customer visits and bookings.
@@ -581,16 +618,16 @@ export function WebsiteSettingsView({
                   <>
                     Your storefront is currently offline. Click Publish changes
                     to make{" "}
-                    <span className="font-mono font-medium text-ink">
-                      {form.subdomain}.fides.app
+                    <span className="wrap-anywhere font-mono font-medium text-ink">
+                      {websiteUrl}
                     </span>{" "}
                     live to customers.
                   </>
                 ) : isLive ? (
                   <>
                     Customers can visit{" "}
-                    <span className="font-mono font-medium text-ink">
-                      {form.subdomain}.fides.app
+                    <span className="wrap-anywhere font-mono font-medium text-ink">
+                      {liveWebsiteUrl}
                     </span>
                     , browse services, and book appointments online.
                   </>
@@ -669,100 +706,117 @@ export function WebsiteSettingsView({
                     </p>
                   </div>
 
-                  {/* Logo, Display Name, Typography */}
-                  <div className="flex flex-col sm:flex-row gap-5 items-start">
-                    {/* Business logo */}
-                    <div className="shrink-0">
-                      <span className="block text-xs font-semibold text-ink mb-1.5">
-                        Business logo
-                      </span>
-                      <input
-                        ref={logoInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                        className="hidden"
-                        disabled={!canEdit || isUploadingLogo}
-                        onChange={(e) => handleFileUpload(e, "logo")}
-                      />
-                      <div className="w-16 h-16 rounded-xl bg-powder border border-hairline flex items-center justify-center font-display text-2xl font-bold text-burnt shadow-sm overflow-hidden relative">
-                        {form.logoUrl ? (
-                          <Image
-                            src={form.logoUrl}
-                            alt="Logo"
-                            fill
-                            unoptimized
-                            className="object-cover"
-                          />
-                        ) : (
-                          form.logoInitials
-                        )}
+                  {/* Business logo */}
+                  <div className="rounded-xl border border-hairline bg-mist/40 p-4">
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      className="hidden"
+                      disabled={!canEdit || isUploadingLogo}
+                      onChange={(e) => handleFileUpload(e, "logo")}
+                    />
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <div
+                          style={activeLogoUrl ? undefined : brandBadgeStyle}
+                          className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-black/10 font-display text-2xl font-bold tracking-tight shadow-sm"
+                        >
+                          {activeLogoUrl ? (
+                            <Image
+                              src={activeLogoUrl}
+                              alt={`${form.businessName || "Business"} logo`}
+                              fill
+                              unoptimized
+                              className="bg-white object-contain p-1"
+                            />
+                          ) : (
+                            displayInitials
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <span className="block text-xs font-semibold text-ink">
+                            Business logo
+                          </span>
+                          <p className="mt-0.5 text-xs text-muted">
+                            {isUploadingLogo
+                              ? "Uploading logo…"
+                              : activeLogoUrl
+                                ? `Uploaded logo active · Fallback initials: ${displayInitials}`
+                                : `Using initials badge (${displayInitials})`}
+                          </p>
+                          <p className="mt-0.5 text-xs text-subtle">
+                            PNG, JPG, SVG, or WebP · max 2 MB
+                          </p>
+                        </div>
                       </div>
-                      <span className="block text-xs text-subtle mt-1 whitespace-nowrap">
-                        PNG or SVG · 2 MB
-                      </span>
-                      <div className="flex items-center gap-2 mt-2">
-                        <button
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <Button
                           type="button"
+                          variant="secondary"
+                          size="xs"
                           disabled={!canEdit || isUploadingLogo}
                           onClick={() => logoInputRef.current?.click()}
-                          className="text-xs font-semibold text-burnt hover:text-burnt-dark underline whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         >
-                          {isUploadingLogo
-                            ? "Uploading…"
-                            : form.logoUrl
-                              ? "Replace logo"
-                              : "Upload logo"}
-                        </button>
-                        <button
+                          <Icon name="upload" className="size-3.5" />
+                          {isUploadingLogo ? "Uploading…" : "Upload logo"}
+                        </Button>
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="xs"
                           disabled={!canEdit}
-                          onClick={() => {
-                            const val =
-                              prompt(
-                                "Logo initials (1-3 letters):",
-                                form.logoInitials,
-                              ) || form.logoInitials;
-                            handleChange(
-                              "logoInitials",
-                              val.toUpperCase().slice(0, 3),
-                            );
-                          }}
-                          className="text-xs text-muted hover:text-ink underline whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                          onClick={() => setIsInitialsModalOpen(true)}
                         >
+                          <Icon name="sparkles" className="size-3.5" />
                           Initials
-                        </button>
+                        </Button>
+                        {activeLogoUrl && canEdit && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            disabled={isUploadingLogo}
+                            onClick={handleRemoveLogo}
+                            aria-label="Remove uploaded logo"
+                          >
+                            <Icon name="trash" className="size-3.5 text-danger" />
+                            Remove
+                          </Button>
+                        )}
                       </div>
                     </div>
+                  </div>
 
-                    {/* Display name & Typography */}
-                    <div className="flex-1 min-w-0 w-full grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="min-w-0">
-                        <label className="block text-xs font-semibold text-ink mb-1.5">
-                          Business display name
-                        </label>
-                        <input
-                          type="text"
-                          disabled={!canEdit}
-                          value={form.businessName}
-                          onChange={(e) =>
-                            handleChange("businessName", e.target.value)
-                          }
-                          className={fieldInput}
-                        />
-                      </div>
+                  {/* Display name & Typography */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="min-w-0">
+                      <label className="block text-xs font-semibold text-ink mb-1.5">
+                        Business display name
+                      </label>
+                      <input
+                        type="text"
+                        disabled={!canEdit}
+                        value={form.businessName}
+                        onChange={(e) =>
+                          handleChange("businessName", e.target.value)
+                        }
+                        className={fieldInput}
+                      />
+                    </div>
 
-                      <div className="min-w-0">
-                        <label className="block text-xs font-semibold text-ink mb-1.5">
-                          Website typography
-                        </label>
-                        <SelectField
-                          ariaLabel="Website typography"
-                          value={form.typography}
-                          options={TYPOGRAPHY_OPTIONS}
-                          disabled={!canEdit}
-                          onChange={(val) => handleChange("typography", val)}
-                        />
-                      </div>
+                    <div className="min-w-0">
+                      <label className="block text-xs font-semibold text-ink mb-1.5">
+                        Website typography
+                      </label>
+                      <SelectField
+                        ariaLabel="Website typography"
+                        value={form.typography}
+                        options={TYPOGRAPHY_OPTIONS}
+                        disabled={!canEdit}
+                        onChange={(val) => handleChange("typography", val)}
+                      />
                     </div>
                   </div>
 
@@ -838,61 +892,21 @@ export function WebsiteSettingsView({
                       </fieldset>
                     )}
                     <div className="grid grid-cols-[repeat(auto-fit,minmax(145px,1fr))] gap-3">
-                      {(["main", "secondary", "accent"] as ColorType[]).map(
-                        (type) => {
-                          const labels = {
-                            main: "Main",
-                            secondary: "Secondary",
-                            accent: "Accent",
-                          };
-                          const descs = {
-                            main: "Backgrounds",
-                            secondary: "Sections & cards",
-                            accent: "Buttons & links",
-                          };
-                          const percents = {
-                            main: "60%",
-                            secondary: "30%",
-                            accent: "10%",
-                          };
-                          const color =
-                            type === "main"
-                              ? form.mainColor
-                              : type === "secondary"
-                                ? form.secondaryColor
-                                : form.accentColor;
-                          return (
-                            <button
-                              key={type}
-                              type="button"
-                              disabled={!canEdit}
-                              onClick={() => setActiveColorPicker(type)}
-                              className="p-3 rounded-[10px] border border-hairline bg-white hover:border-outline transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60 disabled:cursor-not-allowed"
-                            >
-                              <div className="flex items-center justify-between text-xs mb-1.5">
-                                <span className="font-semibold text-ink">
-                                  {labels[type]}
-                                </span>
-                                <span className="text-xs text-subtle">
-                                  {percents[type]}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2 p-1 rounded-lg bg-mist border border-hairline">
-                                <span
-                                  className="w-5 h-5 rounded border border-black/10 shrink-0"
-                                  style={{ backgroundColor: color }}
-                                />
-                                <span className="font-mono text-xs uppercase font-medium text-body truncate">
-                                  {color}
-                                </span>
-                              </div>
-                              <span className="block text-xs text-subtle mt-1.5">
-                                {descs[type]}
-                              </span>
-                            </button>
-                          );
-                        },
-                      )}
+                      {([
+                        { type: "main", field: "mainColor", label: "Primary", description: "Backgrounds" },
+                        { type: "secondary", field: "secondaryColor", label: "Secondary", description: "Sections & cards" },
+                        { type: "accent", field: "accentColor", label: "Accent", description: "Buttons & links" },
+                      ] as const).map(({ type, field, label, description }) => (
+                        <ColorPickerField
+                          key={type}
+                          label={label}
+                          description={description}
+                          value={form[field]}
+                          onChange={(color) => handleChange(field, color)}
+                          presets={WEBSITE_COLOR_PRESETS[type].presets}
+                          disabled={!canEdit}
+                        />
+                      ))}
                     </div>
                     <div className="w-full h-1.5 rounded-full overflow-hidden flex my-3 border border-black/5">
                       <div
@@ -1083,12 +1097,12 @@ export function WebsiteSettingsView({
                     <div className="flex items-center gap-2 min-w-0 flex-1">
                       <Icon name="globe" className="size-3.5 text-glyph shrink-0" />
                       <span className="truncate">
-                        {form.subdomain}.fides.app
+                        {websiteUrl}
                       </span>
                     </div>
                     <button
                       type="button"
-                      onClick={() => setPreviewError(!openWebsitePreview(form, previewServices, tenantSlug))}
+                      onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug))}
                       className="text-glyph hover:text-ink shrink-0 transition-colors"
                       aria-label="Open in full preview"
                     >
@@ -1098,7 +1112,7 @@ export function WebsiteSettingsView({
 
                   {/* 1:1 live storefront preview frame */}
                   <StorefrontPreviewFrame
-                    data={form}
+                    data={previewForm}
                     slug={tenantSlug}
                     services={previewServices}
                     device={previewDevice}
@@ -1376,18 +1390,21 @@ export function WebsiteSettingsView({
                       Fides website address
                     </span>
                     <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-hairline rounded-lg px-3 py-2 font-mono text-sm text-ink">
-                      <span className="truncate min-w-0">
-                        {form.subdomain}.fides.app
+                      <span className="min-w-0 wrap-anywhere">
+                        {websiteUrl}
                       </span>
                       <button
                         type="button"
-                        onClick={handleCopyLink}
+                        onClick={() => void handleCopyLink()}
                         className="inline-flex items-center gap-1 shrink-0 text-xs text-muted hover:text-ink font-sans transition-colors"
                       >
                         <Icon name="copy" className="w-3.5 h-3.5" />
                         <span>Copy link</span>
                       </button>
                     </div>
+                    {copyLinkError && (
+                      <p role="alert" className="text-xs text-danger-dark">Couldn&apos;t copy the link. You can select and copy the address above.</p>
+                    )}
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <Button variant="brand" size="xs"
                         disabled={!canEdit}
@@ -1474,7 +1491,7 @@ export function WebsiteSettingsView({
                       {form.businessName}
                     </span>
                     <span className="font-mono text-xs text-muted block break-all">
-                      {form.subdomain}.fides.app
+                      {websiteUrl}
                     </span>
                     <span className="text-xs text-subtle block pt-1">
                       Services · Online booking · About &amp; contact
@@ -1667,7 +1684,7 @@ export function WebsiteSettingsView({
                     {form.businessName}
                   </div>
                   <div className="text-xs text-subtle font-mono break-all">
-                    https://{form.subdomain}.fides.app
+                    {websiteUrl}
                   </div>
                   <h4 className="text-sm font-semibold text-info break-words">
                     {form.pageTitle}
@@ -1737,7 +1754,7 @@ export function WebsiteSettingsView({
               </Button>
               <Button variant="secondary" size="form"
                 type="button"
-                disabled={isSavingDraft}
+                disabled={isSavingDraft || isUploadingLogo}
                 onClick={handleSaveDraft}
               >
                 {isSavingDraft ? "Saving…" : "Save draft"}
@@ -1747,7 +1764,7 @@ export function WebsiteSettingsView({
                 size="form"
                 type="button"
                 className={hasChanges ? "ring-2 ring-burnt/30 ring-offset-1" : undefined}
-                disabled={!hasChanges || isPublishing || isSavingDraft}
+                disabled={!hasChanges || isPublishing || isSavingDraft || isUploadingLogo}
                 onClick={() => setIsPublishReviewOpen(true)}
               >
                 {isPublishing ? "Publishing…" : "Publish changes"}
@@ -1758,21 +1775,6 @@ export function WebsiteSettingsView({
       </div>
 
       {/* Modals */}
-      <ColorPickerModal
-        type={activeColorPicker}
-        currentColor={
-          activeColorPicker === "main"
-            ? form.mainColor
-            : activeColorPicker === "secondary"
-              ? form.secondaryColor
-              : activeColorPicker === "accent"
-                ? form.accentColor
-                : "#FFFFFF"
-        }
-        isOpen={canEdit && activeColorPicker !== null}
-        onClose={() => setActiveColorPicker(null)}
-        onApply={handleApplyColor}
-      />
       <ConnectDomainModal
         isOpen={canEdit && isConnectDomainOpen}
         onClose={() => setIsConnectDomainOpen(false)}
@@ -1799,18 +1801,18 @@ export function WebsiteSettingsView({
       <AddressUpdatedModal
         isOpen={isAddressUpdatedOpen}
         onClose={handleCloseAddressUpdated}
-        subdomain={form.subdomain}
+        siteAddress={websiteUrl}
       />
       <ShareWebsiteModal
         isOpen={isShareModalOpen}
         onClose={() => setIsShareModalOpen(false)}
-        url={`https://${form.subdomain}.fides.app`}
+        url={websiteUrl}
       />
       <PublishReviewModal
         isOpen={canEdit && isPublishReviewOpen}
         onClose={() => setIsPublishReviewOpen(false)}
         onPublish={handlePublish}
-        siteAddress={`${form.subdomain}.fides.app`}
+        siteAddress={websiteUrl}
         visibilityTransition={visibilityTransition}
         targetPublished={form.isPublished}
         isPublishing={isPublishing}
@@ -1819,7 +1821,7 @@ export function WebsiteSettingsView({
       <PublishedModal
         isOpen={isPublishedOpen}
         onClose={handleClosePublished}
-        siteAddress={`${form.subdomain}.fides.app`}
+        siteAddress={websiteUrl}
         isPublished={lastPublishedState}
       />
       <DraftSavedModal
@@ -1830,6 +1832,17 @@ export function WebsiteSettingsView({
         isOpen={canEdit && isDiscardOpen}
         onClose={() => setIsDiscardOpen(false)}
         onDiscard={handleDiscard}
+      />
+      <BrandInitialsModal
+        isOpen={canEdit && isInitialsModalOpen}
+        onClose={() => setIsInitialsModalOpen(false)}
+        currentInitials={form.logoInitials}
+        businessName={form.businessName}
+        mainColor={form.mainColor}
+        accentColor={form.accentColor}
+        typography={form.typography}
+        hasUploadedLogo={Boolean(activeLogoUrl)}
+        onSave={(initials) => handleChange("logoInitials", initials)}
       />
     </div>
   );

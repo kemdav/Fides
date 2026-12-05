@@ -37,6 +37,21 @@ export function getStorefrontTypographyStyle(typography?: string | null): CSSPro
   } as CSSProperties;
 }
 
+export function getBrandBadgeStyle(
+  mainColor: string | null | undefined,
+  accentColor: string | null | undefined,
+  typography?: string | null,
+): CSSProperties {
+  const bg = normalizeBrandColor(mainColor ?? null, DEFAULT_BRAND_COLORS.mainColor);
+  const accent = normalizeBrandColor(accentColor ?? null, DEFAULT_BRAND_COLORS.accentColor);
+  const fg = contrastRatio(bg, accent) >= 4.5 ? accent : readableForeground(bg, "#09101d");
+  return {
+    ...getStorefrontTypographyStyle(typography),
+    backgroundColor: bg,
+    color: fg,
+  };
+}
+
 export const merchantNameTypography =
   "break-words font-display text-[clamp(24px,3.2vh,32px)] leading-[clamp(29px,4vh,38px)] tracking-tight";
 

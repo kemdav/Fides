@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { resolveVisibilityTransition } from "../../components/merchant/website-settings/types.ts";
+import {
+  deriveBrandInitials,
+  normalizeBrandInitials,
+  resolveVisibilityTransition,
+} from "../../components/merchant/website-settings/types.ts";
 
 describe("website visibility transition", () => {
   it("detects taking a live website offline", () => {
@@ -14,5 +18,19 @@ describe("website visibility transition", () => {
   it("treats matching saved and draft visibility as unchanged", () => {
     assert.equal(resolveVisibilityTransition(true, true), "unchanged");
     assert.equal(resolveVisibilityTransition(false, false), "unchanged");
+  });
+});
+
+describe("brand initials helpers", () => {
+  it("derives initials from multi-word, single-word, and empty names", () => {
+    assert.equal(deriveBrandInitials("Bella Vita Salon & Spa"), "BV");
+    assert.equal(deriveBrandInitials("Fides"), "FI");
+    assert.equal(deriveBrandInitials("   "), "BV");
+  });
+
+  it("trims, strips spaces, uppercases, and caps initials at 3 characters", () => {
+    assert.equal(normalizeBrandInitials("  b v s  "), "BVS");
+    assert.equal(normalizeBrandInitials("abcd"), "ABC");
+    assert.equal(normalizeBrandInitials("  "), "");
   });
 });
