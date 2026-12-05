@@ -56,5 +56,31 @@ export const saveServiceSchema = z.object({
   }
 });
 
+export const catalogItemSchema = z.object({ tenantId: id, id });
+export const catalogStatusSchema = catalogItemSchema.extend({ active: z.boolean() });
+
+const itemFields = {
+  tenantId: id,
+  description: z.string().trim().max(5000, "Descriptions can be up to 5,000 characters.").optional(),
+  priceCents: z.int32("Enter a valid price.").nonnegative("Price cannot be negative."),
+  durationMinutes: z.int32("Enter a whole number of minutes.").nonnegative("Duration cannot be negative."),
+  active: z.boolean().optional(),
+};
+const serviceList = z.array(id).max(100).refine((ids) => new Set(ids).size === ids.length, "Each service can be chosen once.");
+
+export const createPackageSchema = z.object({
+  ...itemFields,
+  name: z.string().trim().min(1, "Package name is required.").max(160),
+  serviceIds: serviceList.min(1, "At least one service must be bundled in the package."),
+});
+export const updatePackageSchema = createPackageSchema.extend({ id });
+
+export const createAddonSchema = z.object({
+  ...itemFields,
+  name: z.string().trim().min(1, "Add-on name is required.").max(160),
+  applicableServiceIds: serviceList.optional(),
+});
+export const updateAddonSchema = createAddonSchema.extend({ id });
+
 export type CategoryMutation = z.infer<typeof categoryMutationSchema>;
 export type SaveServiceInput = z.infer<typeof saveServiceSchema>;
