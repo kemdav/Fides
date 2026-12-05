@@ -575,7 +575,7 @@ export function ServicesView({
     if (res.success) {
       if (nextStatus) {
         setSuccessModal({
-          title: "Service active",
+          title: "Service Active",
           description: `“${service.name}” is now visible and bookable.`,
         });
       }
@@ -641,7 +641,7 @@ export function ServicesView({
         setServiceModalOpen(false);
         setEditingService(null);
         setSuccessModal({
-          title: "Service updated",
+          title: "Service Updated",
           description: `Changes to “${data.name}” have been saved.`,
         });
       } else {
@@ -692,7 +692,7 @@ export function ServicesView({
         setServices((prev) => [newService, ...prev]);
         setServiceModalOpen(false);
         setSuccessModal({
-          title: "Service created",
+          title: "Service Created",
           description: `“${data.name}” has been added to your service catalog.`,
         });
       }
@@ -715,7 +715,7 @@ export function ServicesView({
     if (res.success) {
       if (nextStatus) {
         setSuccessModal({
-          title: "Package active",
+          title: "Package Active",
           description: `“${pkg.name}” is now visible and bookable.`,
         });
       }
@@ -779,7 +779,7 @@ export function ServicesView({
         setPackageModalOpen(false);
         setEditingPackage(null);
         setSuccessModal({
-          title: "Package updated",
+          title: "Package Updated",
           description: `Changes to “${data.name}” have been saved.`,
         });
       } else {
@@ -831,7 +831,7 @@ export function ServicesView({
         setPackages((prev) => [newPkg, ...prev]);
         setPackageModalOpen(false);
         setSuccessModal({
-          title: "Package created",
+          title: "Package Created",
           description: `“${data.name}” has been created.`,
         });
       }
@@ -854,7 +854,7 @@ export function ServicesView({
     if (res.success) {
       if (nextStatus) {
         setSuccessModal({
-          title: "Add-on active",
+          title: "Add-On Active",
           description: `“${addon.name}” is now visible and bookable.`,
         });
       }
@@ -909,7 +909,7 @@ export function ServicesView({
         setAddonModalOpen(false);
         setEditingAddon(null);
         setSuccessModal({
-          title: "Add-on updated",
+          title: "Add-On Updated",
           description: `Changes to “${data.name}” have been saved.`,
         });
       } else {
@@ -951,7 +951,7 @@ export function ServicesView({
         setAddons((prev) => [newAddon, ...prev]);
         setAddonModalOpen(false);
         setSuccessModal({
-          title: "Add-on created",
+          title: "Add-On Created",
           description: `“${data.name}” has been created.`,
         });
       }
@@ -975,7 +975,7 @@ export function ServicesView({
           );
           setArchiveTarget(null);
           setSuccessModal({
-            title: "Service hidden",
+            title: "Service Hidden",
             description: `“${item.name}” is now hidden from your public booking menu.`,
           });
         } else {
@@ -990,7 +990,7 @@ export function ServicesView({
           );
           setArchiveTarget(null);
           setSuccessModal({
-            title: "Package hidden",
+            title: "Package Hidden",
             description: `“${item.name}” is now hidden from your public booking menu.`,
           });
         } else {
@@ -1005,7 +1005,7 @@ export function ServicesView({
           );
           setArchiveTarget(null);
           setSuccessModal({
-            title: "Add-on hidden",
+            title: "Add-On Hidden",
             description: `“${item.name}” is now hidden from your public booking menu.`,
           });
         } else {
@@ -1028,7 +1028,7 @@ export function ServicesView({
         setServiceModalOpen(false);
         setEditingService(null);
         setSuccessModal({
-          title: "Service archived",
+          title: "Service Archived",
           description: `“${item.name}” has been hidden and archived.`,
         });
       } else {
@@ -1047,7 +1047,7 @@ export function ServicesView({
         setPackageModalOpen(false);
         setEditingPackage(null);
         setSuccessModal({
-          title: "Package archived",
+          title: "Package Archived",
           description: `“${item.name}” has been hidden and archived.`,
         });
       } else {
@@ -1066,7 +1066,7 @@ export function ServicesView({
         setAddonModalOpen(false);
         setEditingAddon(null);
         setSuccessModal({
-          title: "Add-on archived",
+          title: "Add-On Archived",
           description: `“${item.name}” has been hidden and archived.`,
         });
       } else {
@@ -1089,7 +1089,7 @@ export function ServicesView({
         setServiceModalOpen(false);
         setEditingService(null);
         setSuccessModal({
-          title: "Service deleted",
+          title: "Service Deleted",
           description: `“${item.name}” was permanently deleted.`,
         });
       } else {
@@ -1112,7 +1112,7 @@ export function ServicesView({
         setPackageModalOpen(false);
         setEditingPackage(null);
         setSuccessModal({
-          title: "Package deleted",
+          title: "Package Deleted",
           description: `“${item.name}” was permanently deleted.`,
         });
       } else {
@@ -1127,7 +1127,7 @@ export function ServicesView({
         setAddonModalOpen(false);
         setEditingAddon(null);
         setSuccessModal({
-          title: "Add-on deleted",
+          title: "Add-On Deleted",
           description: `“${item.name}” was permanently deleted.`,
         });
       } else {
@@ -1144,7 +1144,7 @@ export function ServicesView({
           prev.map((s) => (s.id === item.id ? { ...s, isArchived: false, active: true } : s))
         );
         setSuccessModal({
-          title: "Service restored",
+          title: "Service Restored",
           description: `“${item.name}” has been restored to your service catalog.`,
         });
       } else {
@@ -1157,7 +1157,7 @@ export function ServicesView({
           prev.map((p) => (p.id === item.id ? { ...p, isArchived: false, active: true } : p))
         );
         setSuccessModal({
-          title: "Package restored",
+          title: "Package Restored",
           description: `“${item.name}” has been restored to Packages.`,
         });
       } else {
@@ -1170,7 +1170,7 @@ export function ServicesView({
           prev.map((a) => (a.id === item.id ? { ...a, isArchived: false, active: true } : a))
         );
         setSuccessModal({
-          title: "Add-on restored",
+          title: "Add-On Restored",
           description: `“${item.name}” has been restored to Add-ons.`,
         });
       } else {
@@ -1228,7 +1228,7 @@ export function ServicesView({
 
           <MetricGrid>
             <MetricCard
-              label="Active services"
+              label="Active Services"
               value={activeServicesCount}
               caption="Visible and bookable"
               icon="layers"
@@ -1248,7 +1248,7 @@ export function ServicesView({
               onClick={() => setActiveTab("packages")}
             />
             <MetricCard
-              label="Add-ons"
+              label="Add-Ons"
               value={totalAddonsCount}
               caption="Extra time and service value"
               icon="check"
@@ -1258,7 +1258,7 @@ export function ServicesView({
               onClick={() => setActiveTab("addons")}
             />
             <MetricCard
-              label="Hidden services"
+              label="Hidden Services"
               value={inactiveOrArchivedCount}
               caption="Not bookable · Records kept"
               icon="alert"
@@ -1274,10 +1274,10 @@ export function ServicesView({
               <div className="flex items-center gap-2">
                 <Icon name="layers" className="size-5 text-glyph" />
                 <h2 className="text-base font-semibold leading-6 text-ink">
-                  {activeTab === "services" && "Service catalog"}
+                  {activeTab === "services" && "Service Catalog"}
                   {activeTab === "packages" && "Packages"}
                   {activeTab === "addons" && "Add-Ons"}
-                  {activeTab === "archived" && "Hidden services"}
+                  {activeTab === "archived" && "Hidden Services"}
                 </h2>
               </div>
 
@@ -1372,8 +1372,8 @@ export function ServicesView({
                         compact
                         title={
                           searchQuery || statusFilter !== "all" || categoryFilter !== "all"
-                            ? "No matching services"
-                            : "No services yet"
+                            ? "No Matching Services"
+                            : "No Services Yet"
                         }
                         description={
                           searchQuery || statusFilter !== "all" || categoryFilter !== "all"
@@ -1520,8 +1520,8 @@ export function ServicesView({
                         compact
                         title={
                           searchQuery || statusFilter !== "all"
-                            ? "No matching packages"
-                            : "No packages created"
+                            ? "No Matching Packages"
+                            : "No Packages Created"
                         }
                         description={
                           searchQuery || statusFilter !== "all"
@@ -1656,8 +1656,8 @@ export function ServicesView({
                         compact
                         title={
                           searchQuery || statusFilter !== "all"
-                            ? "No matching add-ons"
-                            : "No add-ons created"
+                            ? "No Matching Add-Ons"
+                            : "No Add-Ons Created"
                         }
                         description={
                           searchQuery || statusFilter !== "all"
@@ -1792,7 +1792,7 @@ export function ServicesView({
                   {filteredArchived.length === 0 ? (
                     <EmptyState
                       compact
-                      title="No hidden services"
+                      title="No Hidden Services"
                       description="When you deactivate or archive services, packages, or add-ons, they will appear here so you can reactivate or restore them anytime."
                       className="py-16"
                     />
@@ -2012,7 +2012,7 @@ export function ServicesView({
               )
             );
             setSuccessModal({
-              title: "Service archived",
+              title: "Service Archived",
               description: `“${srv.name}” has been archived instead to keep appointment records safe.`,
             });
           } else {
@@ -2042,7 +2042,7 @@ export function ServicesView({
         document.body
       )}
 
-      <Modal open={errorMessage !== null} onClose={() => showError(null)} title="That did not work">
+      <Modal open={errorMessage !== null} onClose={() => showError(null)} title="That Did Not Work">
         <p role="alert" className="text-sm leading-relaxed text-muted">{errorMessage}</p>
         <div className="mt-5 flex justify-end">
           <Button variant="brand" size="dialog" onClick={() => showError(null)}>OK</Button>

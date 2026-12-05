@@ -15,12 +15,12 @@ import { CustomerReceiptDetails } from "./customer-receipt-details";
 import styles from "./customer-receipt.module.css";
 
 const titles: Record<CustomerDialog["kind"], string> = {
-  booking: "Appointment details",
-  reschedule: "Reschedule appointment",
-  cancel: "Cancel booking?",
-  receipt: "Receipt details",
-  book: "Book appointment",
-  logout: "Log out of the customer preview?",
+  booking: "Appointment Details",
+  reschedule: "Reschedule Appointment",
+  cancel: "Cancel Booking?",
+  receipt: "Receipt Details",
+  book: "Book Appointment",
+  logout: "Log Out of the Customer Preview?",
 };
 
 const descriptions: Partial<Record<CustomerDialog["kind"], string>> = {

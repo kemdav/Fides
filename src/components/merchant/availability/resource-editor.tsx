@@ -47,14 +47,14 @@ export function ResourceEditor({ resource, services, mutationError, onClose, onM
   }
 
   if (resource && confirm === "archive") {
-    return <AvailabilityConfirmation title="Archive resource?" warning
+    return <AvailabilityConfirmation title="Archive Resource?" warning
       description="New bookings can no longer be assigned to this pool. Existing bookings are retained."
       error={mutationError} onClose={() => setConfirm(null)}
       action={{ label: "Archive resource", onSelect: () => onMutate({ operation: "archiveResource", id: resource.id }) }} />;
   }
 
   return (
-    <AvailabilityDialog title={resource ? "Edit shared resource" : "Add shared resource"}
+    <AvailabilityDialog title={resource ? "Edit Shared Resource" : "Add Shared Resource"}
       description="Link a room, chair, or piece of equipment to eligible services." onClose={requestClose} onSubmit={save}
       footer={<DialogButtons onCancel={requestClose} submit="Save resource"
         destructive={resource ? { label: "Archive resource", onSelect: () => setConfirm("archive") } : undefined} />}>

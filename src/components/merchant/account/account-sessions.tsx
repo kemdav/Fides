@@ -58,7 +58,7 @@ export function AccountSessions({ onNotify }: { onNotify: (message: string) => v
       </div>
 
       {dialog === "sign-out" && (
-        <AccountPreviewDialog title="Sign out other devices?" onClose={close} actions={
+        <AccountPreviewDialog title="Sign Out Other Devices?" onClose={close} actions={
           <>
             <Button variant="secondary" onClick={close}>Cancel</Button>
             <Button variant="danger" onClick={signOutOthers}>Sign out other devices</Button>

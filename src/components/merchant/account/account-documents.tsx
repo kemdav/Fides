@@ -10,13 +10,11 @@ import { SelectField } from "@/components/ui/select-field";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { AccountDocumentDropzone, type SelectedDocument } from "./account-document-dropzone";
+import { primaryDocumentFiles, primaryDocumentTypes } from "./account-document-samples";
 import { AccountPreviewDialog, useAccountPreviewDialog } from "./account-preview-dialog";
 
 const documentTypes = [
-  { id: "bir", title: "BIR Certificate of Registration (Form 2303)", type: "BIR Form 2303", category: "Tax registration", group: "primary" },
-  { id: "permit", title: "Mayor’s / Business Permit", type: "Business Permit", category: "Local government permit", group: "primary" },
-  { id: "id", title: "Owner Valid Government ID", type: "Valid ID", category: "Owner identification", group: "primary" },
-  { id: "registration", title: "DTI Business Name Certificate", type: "DTI/SEC Registration", category: "Business registration", group: "primary" },
+  ...primaryDocumentTypes,
   { id: "lease", title: "Lease / Studio Contract", type: "Lease / Studio Contract", category: "Studio premises", group: "supporting" },
   { id: "clearance", title: "Sanitary / Health Clearance", type: "Sanitary / Health Clearance", category: "Health compliance", group: "supporting" },
   { id: "other", title: "Additional Supporting Document", type: "Additional Supporting Document", category: "Additional records", group: "supporting" },
@@ -36,12 +34,7 @@ type UploadRequest = { kind: "upload"; type: DocumentType | ""; slotId?: string 
 type DocumentDialog = UploadRequest | { kind: "preview" | "remove"; document: AccountDocument & { file: DocumentFile } };
 type DocumentAction = { label: "Preview" | "Replace" | "Delete" | "Upload"; variant: ButtonVariant; request: DocumentDialog };
 
-const sampleFiles: Partial<Record<DocumentType, DocumentFile>> = {
-  bir: { name: "BIR_COR_2303_BellaVita.pdf", uploadedAt: "2026-11-12T01:00:00Z", status: "Verified" },
-  permit: { name: "Mayors_Permit_2026.pdf", uploadedAt: "2026-11-12T01:00:00Z", status: "Verified" },
-  id: { name: "Primary_ID_MSantos.jpg", uploadedAt: "2026-11-14T01:00:00Z", status: "On file" },
-  registration: { name: "DTI_Cert_BellaVita.pdf", uploadedAt: "2026-11-14T01:00:00Z", status: "Pending review" },
-};
+const sampleFiles: Partial<Record<DocumentType, DocumentFile>> = primaryDocumentFiles;
 
 const initialDocuments: AccountDocument[] = documentTypes
   .filter(({ id }) => id !== "other")

@@ -54,7 +54,7 @@ export function SuspendedGate({
   return (
     <main className="grid min-h-dvh place-items-center bg-powder px-4 py-8 text-ink">
       <section className="flex w-full max-w-md flex-col gap-4 rounded-2xl border border-line bg-white p-6 shadow-lg sm:p-8">
-        <h1 className="font-display text-[28px] leading-tight">{billingRestricted ? "This account is restricted" : "This account is suspended"}</h1>
+        <h1 className="font-display text-[28px] leading-tight">{billingRestricted ? "This Account Is Restricted" : "This Account Is Suspended"}</h1>
         <p className="break-words text-sm leading-relaxed text-muted">
           {isOwner && billingRestricted
             ? `${businessName} cannot make changes and its website is hidden until the open invoice is paid. Open billing, pay it and send your proof of payment.`

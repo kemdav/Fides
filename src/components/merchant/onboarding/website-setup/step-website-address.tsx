@@ -99,7 +99,7 @@ export function StepWebsiteAddress({ data, onChange, confirmedSubdomain, onConfi
         </div>
       </details>
       {domainOpen && (
-        <SetupDialog title="Custom domain setup" onClose={() => setDomainOpen(false)} actions={
+        <SetupDialog title="Custom Domain Setup" onClose={() => setDomainOpen(false)} actions={
           <Button variant="brand" size="xs" onClick={() => setDomainOpen(false)}>Done</Button>
         }>
           <p className="break-all font-semibold">{data.customDomain}</p>

@@ -124,7 +124,7 @@ export function AccountSecurity({ onNotify }: { onNotify: (message: string) => v
         }} />
       )}
       {dialog === "disable" && (
-        <AccountPreviewDialog key="disable" title="Disable two-factor authentication?" onClose={close} actions={
+        <AccountPreviewDialog key="disable" title="Disable Two-Factor Authentication?" onClose={close} actions={
           <>
             <Button variant="secondary" onClick={close}>Cancel</Button>
             <Button variant="danger" onClick={disable}>Disable 2FA</Button>
@@ -148,7 +148,7 @@ function AuthenticatorDialog({ enabled, onClose, onVerify }: {
   const [feedback, setFeedback] = useState("");
 
   return (
-    <AccountPreviewDialog title={enabled ? "Manage authenticator" : "Set up authenticator"} onClose={onClose}
+    <AccountPreviewDialog title={enabled ? "Manage Authenticator" : "Set Up Authenticator"} onClose={onClose}
       onSubmit={(event) => {
         event.preventDefault();
         if (code === demoCode) onVerify();
@@ -197,7 +197,7 @@ function RecoveryCodesDialog({ codes, regenerating, onClose, onRegenerate }: {
   const [feedback, setFeedback] = useState("");
 
   return (
-    <AccountPreviewDialog title={regenerating ? "Regenerate recovery codes?" : "Recovery codes"} onClose={onClose} actions={
+    <AccountPreviewDialog title={regenerating ? "Regenerate Recovery Codes?" : "Recovery Codes"} onClose={onClose} actions={
       regenerating ? (
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>

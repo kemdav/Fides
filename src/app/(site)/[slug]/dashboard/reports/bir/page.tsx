@@ -7,7 +7,7 @@ import type { LedgerQuery, Quarter } from "@/features/reports/model";
 import { loadLedgerPage, loadLedgerSetup } from "@/features/reports/service";
 import { getTenantBySlug } from "@/lib/supabase/queries";
 
-export const metadata: Metadata = { title: "BIR report view" };
+export const metadata: Metadata = { title: "BIR Report View" };
 
 export default async function BirReportsPage({ params }: { params: Promise<{ slug: string }> }): Promise<ReactElement> {
   const { slug } = await params;

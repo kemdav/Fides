@@ -201,7 +201,7 @@ export function ServiceFormModal({
 
   return (
     <CatalogFormDialog
-      title={isEdit ? "Edit service" : "Add service"}
+      title={isEdit ? "Edit Service" : "Add Service"}
       description={
         isEdit
           ? "Update pricing, duration, and staff assignments."
@@ -466,7 +466,7 @@ export function PackageFormModal({
 
   return (
     <CatalogFormDialog
-      title={isEdit ? "Edit package" : "Add package"}
+      title={isEdit ? "Edit Package" : "Add Package"}
       description="Bundle multiple services together at a special bundle price."
       submitLabel={isEdit ? "Save changes" : "Create Package"}
       error={error}
@@ -522,7 +522,7 @@ export function PackageFormModal({
         </div>
 
         {availableServices.length === 0 ? (
-          <EmptyState compact title="No services to bundle" description="Create an active service first." />
+          <EmptyState compact title="No Services to Bundle" description="Create an active service first." />
         ) : (
           <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
             {availableServices.map((srv) => {
@@ -706,7 +706,7 @@ export function AddonFormModal({
 
   return (
     <CatalogFormDialog
-      title={isEdit ? "Edit add-on" : "Add add-on"}
+      title={isEdit ? "Edit Add-On" : "Add Add-On"}
       description="Optional upgrades or extras clients can attach to their appointment."
       submitLabel={isEdit ? "Save changes" : "Add Add-on"}
       error={error}

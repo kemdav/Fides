@@ -22,7 +22,7 @@ export async function generateMetadata({
   return {
     title: tenant?.name?.trim()
       ? `${tenant.name.trim()} · Customer Profile`
-      : "Customer profile · Merchant workspace",
+      : "Customer Profile · Merchant Workspace",
     description:
       "View customer details, account invitation status, staff notes, and visit history.",
   };

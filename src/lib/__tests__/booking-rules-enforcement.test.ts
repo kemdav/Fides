@@ -23,6 +23,7 @@ import {
 const SERVICE_ID = "22222222-2222-4222-8222-222222222201";
 const TENANT_ID = "11111111-1111-4111-8111-111111111101";
 const APPT_ID = "44444444-4444-4444-8444-444444444401";
+const BRANCH_ID = "55555555-5555-4555-8555-555555555501";
 const STAFF_A = "33333333-3333-4333-8333-333333333301";
 const STAFF_B = "33333333-3333-4333-8333-333333333302";
 
@@ -271,6 +272,7 @@ describe("Tenant Booking Rule Enforcement Helpers", () => {
       slug: "bella-vita",
       serviceId: SERVICE_ID,
       staffId: "any",
+      branchId: BRANCH_ID,
       startsAt: "2026-12-01T10:00:00+08:00",
       customerName: "Maria Santos",
       customerEmail: "maria@example.com",
@@ -279,6 +281,7 @@ describe("Tenant Booking Rule Enforcement Helpers", () => {
     assert.equal(bookingOk.success, true);
     if (bookingOk.success) {
       assert.equal(bookingOk.data.staffId, null);
+      assert.equal(bookingOk.data.branchId, BRANCH_ID);
     }
 
     const cancelOk = customerCancelAppointmentInputSchema.safeParse({

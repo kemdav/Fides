@@ -102,6 +102,7 @@ export interface BookingBootstrapDto {
   rules: BookingRulesDto;
   weeklyHours: readonly OpeningHoursWindowDto[];
   todayDateKey: string;
+  branchId?: string | null;
 }
 
 export interface TimeSlotDto {

@@ -90,6 +90,7 @@ export async function getAvailableSlots(
       slug: input.slug,
       fromDate: input.fromDate,
       toDate: input.toDate,
+      branchId: input.branchId,
     });
 
     if (!context) {
@@ -176,6 +177,7 @@ export async function previewAppointmentConflict(
     const context = await getBookingConflictContextForTimestamp({
       slug: input.slug,
       startsAtIso: input.startsAt,
+      branchId: input.branchId,
     });
 
     if (!context) {
@@ -282,6 +284,7 @@ export async function submitPublicBooking(
     const resolved = await getBookingConflictContextWithMeta({
       slug: input.slug,
       startsAtIso: input.startsAt,
+      branchId: input.branchId,
     });
     if (!resolved) {
       return fail("NOT_FOUND", "This booking portal is unavailable.");

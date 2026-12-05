@@ -5,7 +5,7 @@ import { Modal } from "@/components/ui/modal";
 import * as React from "react";
 import { Icon, type IconName } from "@/components/admin/icon";
 
-const itemTitles = { service: "Service", package: "Package", "add-on": "Add-on" };
+const itemTitles = { service: "Service", package: "Package", "add-on": "Add-On" };
 const iconColors = {
   success: "text-success",
   warning: "text-burnt",
@@ -143,7 +143,7 @@ export function BlockedDeleteModal({
 
   return (
     <CatalogFeedbackDialog onClose={onClose}
-      title="Cannot delete service"
+      title="Cannot Delete Service"
       icon="lock"
       tone="danger"
       description={errorMessage || `“${title}” is linked to existing customer appointments. To protect your appointment records, booked services cannot be hard-deleted. You can archive it instead to hide it from your public booking menu.`}

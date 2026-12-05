@@ -43,7 +43,7 @@ export function ModalShell({
         maxWidthClass,
       )}
     >
-      {hideHeader && <h2 id={titleId} className="sr-only">{title ?? "Subscription dialog"}</h2>}
+      {hideHeader && <h2 id={titleId} className="sr-only">{title ?? "Subscription Dialog"}</h2>}
         {!hideHeader && (
           <div className="flex items-start justify-between gap-4 px-6 pt-6 sm:px-7 sm:pt-7">
             <div className="min-w-0">
@@ -153,7 +153,7 @@ export function CancelFinalConfirmModal({
           <Icon name="alert" weight="bold" className="size-6" />
         </div>
         <h3 className="mt-4 text-[22px] font-semibold leading-[28px] text-ink">
-          Cancel subscription?
+          Cancel Subscription?
         </h3>
         <p className="mt-2 max-w-[380px] text-sm leading-[21px] text-body">
           Your {planName} plan remains available until {periodEndLabel}. After

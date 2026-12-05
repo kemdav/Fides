@@ -24,7 +24,7 @@ export function MerchantSidebarLogout({ workspace }: { workspace: string }): JSX
     <>
       <DashboardSidebarLogoutButton onClick={() => setOpen(true)} />
       <Modal open={open} onClose={() => setOpen(false)} labelledBy={titleId}
-        title={<span id={titleId}>Log out of your workspace?</span>}>
+        title={<span id={titleId}>Log Out of Your Workspace?</span>}>
         <form action={logout} className="flex justify-end gap-2">
           <input type="hidden" name="workspace" value={workspace} />
           <Button autoFocus variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>

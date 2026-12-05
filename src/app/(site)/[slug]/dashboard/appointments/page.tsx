@@ -24,7 +24,7 @@ export async function generateMetadata({
   return {
     title: tenant?.name?.trim()
       ? `${tenant.name.trim()} Appointments`
-      : "Merchant appointments",
+      : "Merchant Appointments",
     description: "Manage bookings, approvals, and appointment outcomes.",
   };
 }
