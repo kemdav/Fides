@@ -112,9 +112,9 @@ export function StorefrontLiveReplica({
       {aboutPage ? (
         <StorefrontAboutPage
           {...aboutPage}
+          showPlaceholders
           businessName={businessName}
           aboutText={data.about}
-          coverPhotoUrl={data.coverPhotoUrl}
           contactHref={contactHref}
           bookHref={bookHref}
         />

@@ -22,6 +22,7 @@ export const websitePreviewSessionSchema = z.object({
   aboutPage: z.object({
     content: aboutPageSchema.optional(),
     logoUrl: z.string().optional(),
+    logoInitials: z.string().optional(),
     address: z.string(),
     phone: z.string(),
     hoursMonFri: z.string(),
@@ -64,6 +65,7 @@ export function createWebsitePreviewSnapshot(
     aboutPage: showAboutPage ? {
       content: data.aboutPage,
       logoUrl: data.logoUrl,
+      logoInitials: data.logoInitials,
       address: [data.streetAddress, data.cityProvince, data.postalCode].filter(Boolean).join(", "),
       phone: data.phoneNumber,
       hoursMonFri: data.hoursMonFri,

@@ -40,6 +40,7 @@ import {
 } from "./status-modals";
 import { BrandInitialsModal } from "./brand-initials-modal";
 import { openWebsitePreview } from "./website-preview-session";
+import { WebsitePhotoUpload } from "./website-photo-upload";
 import { AboutPageFields } from "./about-page-fields";
 import { StorefrontPreviewFrame } from "./storefront-preview-frame";
 import {
@@ -253,7 +254,6 @@ export function WebsiteSettingsView({
 
   const pendingLogoUpload = React.useRef<File | null>(null);
   const logoInputRef = React.useRef<HTMLInputElement | null>(null);
-  const coverInputRef = React.useRef<HTMLInputElement | null>(null);
   const socialInputRef = React.useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
@@ -285,17 +285,13 @@ export function WebsiteSettingsView({
   };
 
   const handleFileUpload = async (
-    event: React.ChangeEvent<HTMLInputElement>,
+    file: File,
     assetType: WebsiteAssetType,
   ) => {
     if (!canEdit || isUploadingMedia || isSavingDraft || isPublishing) return;
-    const file = event.target.files?.[0];
-    if (!file) return;
-
     const issue = validateWebsiteAsset(file, assetType);
     if (issue) {
       setUploadError(issue);
-      event.target.value = "";
       return;
     }
 
@@ -349,8 +345,13 @@ export function WebsiteSettingsView({
       } else if (assetType === "cover") setIsUploadingCover(false);
       else if (assetType === "social") setIsUploadingSocial(false);
       else setUploadingAboutPhoto(null);
-      event.target.value = "";
     }
+  };
+
+  const handleMediaInput = (event: React.ChangeEvent<HTMLInputElement>, assetType: WebsiteAssetType) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (file) void handleFileUpload(file, assetType);
   };
 
   const handleConfirmAddress = (newSubdomain: string) => {
@@ -468,7 +469,7 @@ export function WebsiteSettingsView({
   const tabs: { id: ActiveTab; label: string }[] = [
     { id: "branding", label: "Branding & homepage" },
     { id: "business-info", label: "Business information" },
-    { id: "about-page", label: "About page" },
+    { id: "about-page", label: "About us" },
     { id: "website-address", label: "Website address" },
     { id: "search-sharing", label: "Search & sharing" },
   ];
@@ -534,7 +535,7 @@ export function WebsiteSettingsView({
         services={previewServices}
         device={previewDevice}
         showAboutPage={showAboutPreview}
-        displayHeight={isMobilePreview ? 520 : 460}
+        displayHeight={showAboutPreview ? (isMobilePreview ? 740 : 680) : (isMobilePreview ? 520 : 460)}
         className={`${isMobilePreview ? "mx-auto max-w-[290px] shadow-md" : ""} ${showAboutPreview ? "shrink-0" : "xl:min-h-0 xl:flex-1"}`}
       />
 
@@ -769,7 +770,7 @@ export function WebsiteSettingsView({
                       accept="image/png,image/jpeg,image/webp,image/svg+xml"
                       className="hidden"
                       disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
-                      onChange={(e) => handleFileUpload(e, "logo")}
+                      onChange={(e) => handleMediaInput(e, "logo")}
                     />
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex min-w-0 items-center gap-3.5">
@@ -1031,49 +1032,20 @@ export function WebsiteSettingsView({
                   </div>
 
                   <div className="pt-1 grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-                    {/* Cover photo */}
-                    <div className="md:col-span-5 flex items-center gap-3 min-w-0">
-                      <input
+                    <div className="min-w-0 md:col-span-6">
+                      <WebsitePhotoUpload
                         id="homepage-cover-photo"
-                        ref={coverInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="hidden"
-                        disabled={!canEdit}
-                        onChange={(e) => handleFileUpload(e, "cover")}
+                        label="Cover photo (required)"
+                        url={resolvedCoverImage}
+                        hint="PNG, JPEG, or WebP. Recommended size: 1600 ? 900."
+                        disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
+                        uploading={isUploadingCover}
+                        onSelect={(file) => { void handleFileUpload(file, "cover"); }}
                       />
-                      <div className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-hairline bg-mist">
-                        {resolvedCoverImage ? (
-                          <Image src={resolvedCoverImage} alt="Homepage cover photo" fill unoptimized className="object-cover" />
-                        ) : (
-                          <Icon name="gallery" className="size-6 text-glyph" />
-                        )}
-                      </div>
-                      <div className="text-xs min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="font-semibold text-ink">
-                            Cover photo <span className="text-muted">(required)</span>
-                          </span>
-                          <button
-                            type="button"
-                            disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
-                            onClick={() => coverInputRef.current?.click()}
-                            className="text-burnt hover:underline font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                          >
-                            {isUploadingCover ? "Uploading…" : resolvedCoverImage ? "Change" : "Upload photo"}
-                          </button>
-                        </div>
-                        <span className="text-muted block truncate">
-                          {resolvedCoverImage ? form.coverPhotoName || "Uploaded cover photo" : "No photo uploaded"}
-                        </span>
-                        <span className="text-subtle text-xs block">
-                          Recommended: 1600 × 900
-                        </span>
-                      </div>
                     </div>
 
                     {/* Toggles */}
-                    <div className="md:col-span-7 space-y-3 min-w-0">
+                    <div className="md:col-span-6 space-y-3 min-w-0">
                       {[
                         {
                           key: "showFeaturedServices" as const,
@@ -1657,7 +1629,7 @@ export function WebsiteSettingsView({
                       accept="image/png,image/jpeg,image/webp,image/svg+xml"
                       className="hidden"
                       disabled={!canEdit}
-                      onChange={(e) => handleFileUpload(e, "social")}
+                      onChange={(e) => handleMediaInput(e, "social")}
                     />
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg border border-hairline bg-mist">

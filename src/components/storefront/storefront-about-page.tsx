@@ -1,9 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui";
+import { AboutPreviewPlaceholder } from "./about-preview-placeholder";
 import { StorefrontAboutHero } from "./storefront-about-hero";
 
 import type { JSX, ReactNode } from "react";
+import { ABOUT_EXPECTATION_COUNT } from "@/lib/validations/website-settings";
 import type { AboutPageContent } from "@/lib/validations/website-settings";
 
 export interface StorefrontAboutPageProps {
@@ -11,7 +13,8 @@ export interface StorefrontAboutPageProps {
   contactHref?: string;
   bookHref?: string;
   content?: AboutPageContent;
-  coverPhotoUrl?: string | null;
+  logoUrl?: string | null;
+  logoInitials?: string;
   aboutText?: string | null;
   address?: string | null;
   phone?: string | null;
@@ -19,6 +22,7 @@ export interface StorefrontAboutPageProps {
   hoursSat?: string | null;
   hoursSun?: string | null;
   showOpeningHours?: boolean;
+  showPlaceholders?: boolean;
 }
 
 const sectionLayout = "mx-auto max-w-[1440px] px-5 py-8 sm:px-8 sm:py-12 lg:px-[90px] lg:py-16";
@@ -50,7 +54,8 @@ export function StorefrontAboutPage({
   contactHref = "#contact",
   bookHref = "#book",
   content,
-  coverPhotoUrl,
+  logoUrl,
+  logoInitials,
   aboutText,
   address,
   phone,
@@ -58,10 +63,14 @@ export function StorefrontAboutPage({
   hoursSat,
   hoursSun,
   showOpeningHours = true,
+  showPlaceholders = false,
 }: StorefrontAboutPageProps): JSX.Element {
-  const heroPhoto = content?.heroPhotoUrl || coverPhotoUrl;
   const missionPhoto = content?.missionPhotoUrl;
-  const cards = content?.expectationCards?.filter(({ title, description }) => title || description) ?? [];
+  const cards = Array.from({ length: ABOUT_EXPECTATION_COUNT }, (_, index) => {
+    const card = content?.expectationCards?.[index];
+    return { title: card?.title.trim(), description: card?.description.trim(), index };
+  }).filter(({ title, description }) => showPlaceholders || title || description);
+  const hasHours = showOpeningHours && Boolean(hoursMonFri);
 
   return (
     <main className="flex-1">
@@ -69,24 +78,26 @@ export function StorefrontAboutPage({
         businessName={businessName}
         heading={content?.heading}
         description={aboutText}
-        photoUrl={heroPhoto}
-        photoAlt={content?.heroPhotoUrl ? content.heroPhotoAlt : undefined}
-        bookHref={bookHref}
+        logoUrl={logoUrl}
+        logoInitials={logoInitials}
+        showPlaceholders={showPlaceholders}
       />
 
-      {(content?.storyHeading || content?.story) && (
+      {(showPlaceholders || content?.storyHeading || content?.story) && (
         <section className="bg-white">
           <div className={`${sectionLayout} grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16`}>
-            <SectionIntro label="Our story" heading={content.storyHeading} />
-            {content.story && <p className={bodyCopy}>{content.story}</p>}
+            <SectionIntro label="Our story" heading={content?.storyHeading} />
+            {content?.story?.trim()
+              ? <p className={bodyCopy}>{content.story}</p>
+              : showPlaceholders && <AboutPreviewPlaceholder label="Your business story" />}
           </div>
         </section>
       )}
 
-      {(content?.missionHeading || content?.mission || missionPhoto) && (
+      {(showPlaceholders || content?.missionHeading || content?.mission || missionPhoto) && (
         <section className="bg-powder">
-          <div className={`${sectionLayout} grid items-center gap-8 ${missionPhoto ? "lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16" : ""}`}>
-            {missionPhoto && (
+          <div className={`${sectionLayout} grid items-center gap-8 ${missionPhoto || showPlaceholders ? "lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16" : ""}`}>
+            {missionPhoto ? (
               <div className="relative aspect-[1.35/1] overflow-hidden rounded-lg">
                 <Image
                   src={missionPhoto}
@@ -97,9 +108,13 @@ export function StorefrontAboutPage({
                   sizes="(min-width: 1024px) 40vw, 100vw"
                 />
               </div>
+            ) : showPlaceholders && (
+              <AboutPreviewPlaceholder label="Your mission photo" photo className="aspect-[1.35/1]" />
             )}
             <SectionIntro label="Our mission" heading={content?.missionHeading}>
-              {content?.mission && <p className={`mt-5 ${bodyCopy}`}>{content.mission}</p>}
+              {content?.mission?.trim()
+                ? <p className={`mt-5 ${bodyCopy}`}>{content.mission}</p>
+                : showPlaceholders && <AboutPreviewPlaceholder label="Your mission statement" className="mt-5" />}
             </SectionIntro>
           </div>
         </section>
@@ -109,11 +124,15 @@ export function StorefrontAboutPage({
         <section className="bg-white">
           <div className={sectionLayout}>
             <SectionIntro label="Your time with us" heading={content?.expectationsHeading || `What you can expect at ${businessName}`}>
-              {content?.expectations && <p className={`mt-5 max-w-prose ${bodyCopy}`}>{content.expectations}</p>}
+              {content?.expectations?.trim()
+                ? <p className={`mt-5 max-w-prose ${bodyCopy}`}>{content.expectations}</p>
+                : showPlaceholders && <AboutPreviewPlaceholder label="Your expectations introduction" className="mt-5 max-w-prose" />}
             </SectionIntro>
             {cards.length > 0 && (
               <div className="mt-6 grid gap-6 sm:grid-cols-3">
-                {cards.map(({ title, description }, index) => (
+                {cards.map(({ title, description, index }) => !title && !description ? (
+                  <AboutPreviewPlaceholder key={index} label={`Expectation ${index + 1}`} />
+                ) : (
                   <div key={index} className="min-w-0">
                     <span className="block h-px w-10 bg-burnt" />
                     {title && <h3 className="mt-4 break-words text-base font-semibold text-ink">{title}</h3>}
@@ -126,7 +145,7 @@ export function StorefrontAboutPage({
         </section>
       )}
 
-      {(address || (showOpeningHours && hoursMonFri)) && (
+      {(showPlaceholders || address || hasHours) && (
         <section className="border-t border-hairline bg-powder">
           <div className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 sm:py-12 lg:px-[90px] lg:py-16">
             <p className="text-xs font-bold uppercase tracking-wider text-burnt">
@@ -150,7 +169,7 @@ export function StorefrontAboutPage({
                   )}
                 </div>
               )}
-              {showOpeningHours && hoursMonFri && (
+              {hasHours && (
                 <div>
                   <span className="block h-px w-10 bg-burnt" />
                   <h3 className="mt-4 text-base font-semibold text-ink">
@@ -176,6 +195,8 @@ export function StorefrontAboutPage({
                   </div>
                 </div>
               )}
+              {showPlaceholders && !address && <AboutPreviewPlaceholder label="Your business address" />}
+              {showPlaceholders && showOpeningHours && !hasHours && <AboutPreviewPlaceholder label="Your opening hours" />}
             </div>
           </div>
         </section>
@@ -188,6 +209,9 @@ export function StorefrontAboutPage({
               {content.closingHeading && <h2 className={`${sectionHeading} break-words`}>{content.closingHeading}</h2>}
               {content.closingMessage && <p className={`mt-3 max-w-md ${bodyCopy}`}>{content.closingMessage}</p>}
             </div>
+          )}
+          {showPlaceholders && !content?.closingHeading && !content?.closingMessage && (
+            <AboutPreviewPlaceholder label="Your closing message" />
           )}
           <div className="flex shrink-0 flex-wrap gap-2">
             <Link href={contactHref} className={buttonClasses({ variant: "brand-outline", size: "lg" })}>

@@ -1,7 +1,6 @@
-import Image from "next/image";
 import type { ChangeEvent, JSX } from "react";
 import { Surface } from "@/components/admin/primitives";
-import { Button, buttonClasses } from "@/components/ui/button";
+import { WebsitePhotoUpload } from "./website-photo-upload";
 import { inputClasses } from "@/components/ui/input";
 import { ABOUT_EXPECTATION_COUNT, aboutPageFields, aboutPhotoFields } from "@/lib/validations/website-settings";
 import type { AboutPageContent, AboutPhotoAssetType } from "@/lib/validations/website-settings";
@@ -43,7 +42,7 @@ export function AboutPageFields({
   onContentChange: (patch: Partial<AboutPageContent>) => void;
   uploadDisabled: boolean;
   uploadingPhoto: AboutPhotoAssetType | null;
-  onPhotoUpload: (event: ChangeEvent<HTMLInputElement>, type: AboutPhotoAssetType) => Promise<void>;
+  onPhotoUpload: (file: File, type: AboutPhotoAssetType) => Promise<void>;
 }): JSX.Element {
   const content = data.aboutPage;
   const textField = (
@@ -65,48 +64,21 @@ export function AboutPageFields({
   const photoField = (type: AboutPhotoAssetType) => {
     const field = aboutPhotoFields[type];
     const url = content?.[field.url];
-    const disabled = !canEdit || uploadDisabled;
-    const inputId = `upload-${type}`;
     return (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-3">
-          {url && <Image src={url} alt="" width={96} height={64} unoptimized className="h-16 w-24 rounded-lg object-cover" />}
-          <div className="min-w-0 space-y-1">
-            <span className={labelClass}>{field.label}</span>
-            <input
-              type="file"
-              id={inputId}
-              aria-label={`Upload ${field.label.toLowerCase()}`}
-              accept="image/png,image/jpeg,image/webp"
-              disabled={disabled}
-              className="peer sr-only"
-              onChange={(event) => { void onPhotoUpload(event, type); }}
-            />
-            <div className="flex flex-wrap items-center gap-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
-              <label
-                htmlFor={inputId}
-                className={buttonClasses({ variant: "secondary", size: "sm", className: disabled ? "pointer-events-none opacity-50" : undefined })}
-              >
-                {uploadingPhoto === type ? "Uploading?" : url ? "Replace photo" : "Upload photo"}
-              </label>
-              {url && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={disabled}
-                  onClick={() => onContentChange({ [field.url]: undefined, [field.alt]: undefined })}
-                >
-                  Remove photo
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
-        <p className="text-xs text-muted">
-          {type === "about-hero" ? "Uses your website cover photo when no hero photo is uploaded. " : ""}
-          PNG, JPEG, or WebP up to 3 MB.
-        </p>
+        <WebsitePhotoUpload
+          id={`upload-${type}`}
+          label={field.label}
+          url={url}
+          hint="PNG, JPEG, or WebP up to 3 MB."
+          disabled={!canEdit || uploadDisabled}
+          uploading={uploadingPhoto === type}
+          onSelect={(file) => { void onPhotoUpload(file, type); }}
+          onRemove={() => onContentChange({ [field.url]: undefined, [field.alt]: undefined })}
+        />
+        {type === "about-hero" && !url && (
+          <p className="text-xs text-muted">Uses your homepage cover photo until you add an About hero photo.</p>
+        )}
         {url && textField(field.alt, `${field.label} description for screen readers`)}
       </div>
     );
