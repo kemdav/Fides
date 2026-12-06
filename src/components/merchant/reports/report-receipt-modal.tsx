@@ -7,10 +7,11 @@ import { formatPeso } from "@/lib/payments";
 import type { BookType, LedgerRow, TaxClass } from "@/features/reports/model";
 import { dayLabel } from "./report-data";
 
-export function ReportReceiptModal({ receipt, book, tax, onClose }: {
+export function ReportReceiptModal({ receipt, book, tax, vatRate = 12, onClose }: {
   receipt: LedgerRow;
   book: BookType;
   tax: TaxClass;
+  vatRate?: number;
   onClose: () => void;
 }): ReactElement {
   const titleId = useId();
@@ -57,7 +58,7 @@ export function ReportReceiptModal({ receipt, book, tax, onClose }: {
           <dl className="space-y-2 rounded-xl border border-hairline bg-mist p-4">
             <div className="flex justify-between gap-3">
               <dt className="text-muted">Tax classification</dt>
-              <dd className="font-medium">{tax === "vat" ? "VAT (12%)" : "Non-VAT"}</dd>
+              <dd className="font-medium">{tax === "vat" ? `VAT (${vatRate}%)` : "Non-VAT"}</dd>
             </div>
             {tax === "vat" && <div className="flex justify-between gap-3">
               <dt className="text-muted">Net sales</dt><dd className="tabular-nums">{formatPeso(totals.net)}</dd>

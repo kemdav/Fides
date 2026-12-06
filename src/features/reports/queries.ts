@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { matchAny } from "@/lib/search";
+import { escapeLikeLiteral, taxClassFromDb, type SummaryDocument, type TaxClass } from "./model";
 
 // the signed-in user's client, so row level security applies. the generated types lack these
 // functions and the view, so everything read here is parsed
@@ -46,10 +47,20 @@ function failed(what: string, error: { message: string }): Error {
   return new Error(`could not load ${what}: ${error.message}`);
 }
 
+export type LedgerRowRecord = z.output<typeof ledgerRow>;
+export type LedgerTotalsRecord = z.output<typeof totalsRow>;
+export type StaffMemberRecord = {
+  id: string;
+  full_name: string;
+  commission_type: string;
+  commission_value: number;
+  active: boolean;
+};
+
 export async function readSummary(
   supabase: SupabaseClient,
   args: { tenantId: string; from: string; to: string; source: string | null; trendFrom: string | null }
-) {
+): Promise<SummaryDocument> {
   const { data, error } = await supabase.rpc("report_summary", {
     p_tenant_id: args.tenantId,
     p_from: args.from,
@@ -61,7 +72,7 @@ export async function readSummary(
   return summaryDocument.parse(data);
 }
 
-export async function readStaffMembers(supabase: SupabaseClient, tenantId: string) {
+export async function readStaffMembers(supabase: SupabaseClient, tenantId: string): Promise<StaffMemberRecord[]> {
   const { data, error } = await supabase
     .from("staff_members")
     .select("id, full_name, commission_type, commission_value, active")
@@ -83,11 +94,17 @@ function ledgerQuery(supabase: SupabaseClient, filter: LedgerFilter) {
     .lte("day", filter.to);
   if (filter.method) query = query.eq("method", filter.method);
   if (filter.category) query = query.eq("category", filter.category);
-  if (filter.term) query = query.or(matchAny(["customer", "reference"], filter.term));
+  if (filter.term) query = query.or(matchAny(["customer", "reference"], escapeLikeLiteral(filter.term)));
   return query;
 }
 
-export async function readLedgerRows(supabase: SupabaseClient, filter: LedgerFilter, newestFirst: boolean, first: number, last: number) {
+export async function readLedgerRows(
+  supabase: SupabaseClient,
+  filter: LedgerFilter,
+  newestFirst: boolean,
+  first: number,
+  last: number
+): Promise<LedgerRowRecord[]> {
   const { data, error } = await ledgerQuery(supabase, filter)
     .order("occurred_at", { ascending: !newestFirst })
     .order("id")
@@ -96,7 +113,7 @@ export async function readLedgerRows(supabase: SupabaseClient, filter: LedgerFil
   return z.array(ledgerRow).parse(data);
 }
 
-export async function readLedgerTotals(supabase: SupabaseClient, filter: LedgerFilter) {
+export async function readLedgerTotals(supabase: SupabaseClient, filter: LedgerFilter): Promise<LedgerTotalsRecord> {
   const { data, error } = await supabase.rpc("report_ledger_totals", {
     p_tenant_id: filter.tenantId,
     p_book: filter.book,
@@ -111,16 +128,34 @@ export async function readLedgerTotals(supabase: SupabaseClient, filter: LedgerF
   return row ?? { records: 0, gross_cents: 0, vat_cents: 0 };
 }
 
-export async function readLedgerSetup(supabase: SupabaseClient, tenantId: string) {
+export async function readLedgerSetup(
+  supabase: SupabaseClient,
+  tenantId: string
+): Promise<{ vatRate: number; taxClassification: TaxClass; categories: string[] }> {
   const [settings, categories] = await Promise.all([
-    supabase.from("tenant_settings").select("vat_rate_percent").eq("tenant_id", tenantId).maybeSingle(),
+    supabase.from("tenant_settings").select("vat_rate_percent, tax_classification").eq("tenant_id", tenantId).maybeSingle(),
     supabase.from("service_categories").select("name").eq("tenant_id", tenantId).order("name"),
   ]);
   if (settings.error) throw failed("the tax rate", settings.error);
   if (categories.error) throw failed("service categories", categories.error);
-  const rate = z.object({ vat_rate_percent: number.nullable() }).nullable().parse(settings.data);
+  const row = z
+    .object({ vat_rate_percent: number.nullable(), tax_classification: z.string().nullable().optional() })
+    .nullable()
+    .parse(settings.data);
   return {
-    vatRate: rate?.vat_rate_percent ?? 12,
-    categories: z.array(z.object({ name: z.string() })).parse(categories.data).map((row) => row.name),
+    vatRate: row?.vat_rate_percent ?? 12,
+    taxClassification: taxClassFromDb(row?.tax_classification),
+    categories: z.array(z.object({ name: z.string() })).parse(categories.data).map((item) => item.name),
   };
+}
+
+export async function writeTaxClassification(
+  supabase: SupabaseClient,
+  tenantId: string,
+  taxClassification: "vat" | "non_vat"
+): Promise<void> {
+  const { error } = await supabase
+    .from("tenant_settings")
+    .upsert({ tenant_id: tenantId, tax_classification: taxClassification }, { onConflict: "tenant_id" });
+  if (error) throw failed("the tax classification", error);
 }
