@@ -16,7 +16,7 @@ export default async function BirReportsPage({ params }: { params: Promise<{ slu
   if (!tenant || !access) notFound();
   if (tenant.status === "suspended") redirect(`/${encodeURIComponent(tenant.slug)}/dashboard`);
 
-  const setup = await loadLedgerSetup(access.supabase, access.tenantId);
+  const setup = await loadLedgerSetup(access.supabase, access.tenantId, access.role === "owner");
   // the quarter we are in
   const query: LedgerQuery = {
     book: "sales",
