@@ -1,10 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { JSX } from "react";
 import { ReviewsProvider } from "@/components/reviews/reviews-context";
-import { StorefrontLiveReplica } from "./storefront-preview-frame";
-import { websitePreviewSessionKey, websitePreviewSessionSchema } from "./website-preview-session";
+import { StorefrontLiveReplica } from "./storefront-live-replica";
+import { websitePreviewMessage, websitePreviewMessageSchema, websitePreviewSessionKey, websitePreviewSessionSchema } from "./website-preview-session";
+
+import type { WebsitePreviewSnapshot } from "./website-preview-session";
 
 const subscribe = () => () => {};
 const serverSnapshot = () => undefined;
@@ -48,5 +50,40 @@ export function WebsitePreviewTab(): JSX.Element {
         </main>
       )}
     </>
+  );
+}
+
+export function EmbeddedWebsitePreview(): JSX.Element {
+  const [snapshot, setSnapshot] = useState<WebsitePreviewSnapshot | null>(null);
+  const [invalid, setInvalid] = useState(false);
+
+  useEffect(() => {
+    const origin = window.location.origin;
+    const parent = window.parent;
+
+    function receiveSnapshot(event: MessageEvent<unknown>): void {
+      if (event.origin !== origin || event.source !== parent) return;
+      const message = websitePreviewMessageSchema.safeParse(event.data);
+      setInvalid(!message.success);
+      if (message.success) setSnapshot(message.data.snapshot);
+    }
+
+    window.addEventListener("message", receiveSnapshot);
+    if (parent !== window) parent.postMessage(websitePreviewMessage.ready, origin);
+    return () => window.removeEventListener("message", receiveSnapshot);
+  }, []);
+
+  if (!snapshot) {
+    return (
+      <p role="status" className="p-6 text-base text-muted">
+        {invalid ? "The draft could not be displayed." : "Loading website preview?"}
+      </p>
+    );
+  }
+
+  return (
+    <ReviewsProvider>
+      <StorefrontLiveReplica {...snapshot} />
+    </ReviewsProvider>
   );
 }

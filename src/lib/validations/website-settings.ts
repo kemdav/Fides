@@ -85,7 +85,7 @@ const baseWebsiteSettingsFields = {
   // Homepage content
   headline: z.string().min(1, "Headline is required").max(200),
   supportingMessage: z.string().max(500).default(""),
-  coverPhotoName: z.string().max(100).default("bella-vita-studio.jpg"),
+  coverPhotoName: z.string().max(100).default(""),
   coverPhotoUrl: z.string().optional().or(z.literal("")),
   showFeaturedServices: z.boolean().default(true),
   showContactDetails: z.boolean().default(true),
@@ -124,7 +124,13 @@ const baseWebsiteSettingsFields = {
   socialImageName: z.string().max(100).optional().or(z.literal("")),
 };
 
-export const websiteSettingsSchema = z.object(baseWebsiteSettingsFields);
+export const COVER_PHOTO_REQUIRED = "Upload a homepage cover photo before publishing.";
+
+export const websiteSettingsSchema = z.object(baseWebsiteSettingsFields).superRefine((settings, ctx) => {
+  if (settings.isPublished && !settings.coverPhotoUrl?.trim()) {
+    ctx.addIssue({ code: "custom", path: ["coverPhotoUrl"], message: COVER_PHOTO_REQUIRED });
+  }
+});
 
 export const websiteSettingsDraftSchema = z.object({
   ...baseWebsiteSettingsFields,

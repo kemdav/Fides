@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { WebsiteSettingsView } from "@/components/merchant/website-settings/website-settings-view";
+import { WebsiteSettingsEditor } from "@/components/merchant/website-settings/website-settings-editor";
 import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
 import { readAboutPageContent } from "@/lib/validations/website-settings";
 import { getStorefrontServices } from "@/lib/storefront";
@@ -124,7 +124,7 @@ export default async function MerchantWebsiteSettingsPage({
     headline:
       settings?.headline || settings?.tagline || "A little time for yourself.",
     supportingMessage: settings?.supporting_message || "",
-    coverPhotoName: settings?.cover_photo_name || "bella-vita-studio.jpg",
+    coverPhotoName: settings?.cover_photo_name || "",
     coverPhotoUrl: settings?.cover_photo_url || "",
     showFeaturedServices: settings?.show_featured_services ?? true,
     showContactDetails: settings?.show_contact_details ?? true,
@@ -183,7 +183,7 @@ export default async function MerchantWebsiteSettingsPage({
     }));
 
   return (
-    <WebsiteSettingsView
+    <WebsiteSettingsEditor
       initialData={liveData}
       initialDraft={draftData}
       tenantSlug={tenant.slug}

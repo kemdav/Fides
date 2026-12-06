@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui";
+import { StorefrontAboutHero } from "./storefront-about-hero";
 
 import type { JSX, ReactNode } from "react";
 import type { AboutPageContent } from "@/lib/validations/website-settings";
@@ -64,34 +65,14 @@ export function StorefrontAboutPage({
 
   return (
     <main className="flex-1">
-      <section className="bg-powder">
-        <div className={`${sectionLayout} grid items-center gap-8 ${heroPhoto ? "lg:grid-cols-2 lg:gap-16" : ""}`}>
-          <div className="min-w-0">
-            {content?.heading && (
-              <p className="mb-3 text-xs font-bold uppercase tracking-wider text-burnt">About {businessName}</p>
-            )}
-            <h1 className="max-w-[430px] break-words font-display text-3xl leading-[1.1] text-ink sm:text-[40px]">
-              {content?.heading || `About ${businessName}`}
-            </h1>
-            {aboutText?.trim() && <p className={`mt-5 max-w-prose ${bodyCopy}`}>{aboutText}</p>}
-            <Link href={bookHref} className={buttonClasses({ variant: "brand", size: "lg", className: "mt-6" })}>
-              Book an appointment
-            </Link>
-          </div>
-          {heroPhoto && (
-            <div className="relative aspect-[1.55/1] overflow-hidden rounded-lg">
-              <Image
-                src={heroPhoto}
-                alt={content?.heroPhotoAlt ?? ""}
-                fill
-                unoptimized
-                className="object-cover"
-                sizes="(min-width: 1024px) 50vw, 100vw"
-              />
-            </div>
-          )}
-        </div>
-      </section>
+      <StorefrontAboutHero
+        businessName={businessName}
+        heading={content?.heading}
+        description={aboutText}
+        photoUrl={heroPhoto}
+        photoAlt={content?.heroPhotoUrl ? content.heroPhotoAlt : undefined}
+        bookHref={bookHref}
+      />
 
       {(content?.storyHeading || content?.story) && (
         <section className="bg-white">

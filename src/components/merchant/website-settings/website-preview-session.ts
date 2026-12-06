@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { aboutPageSchema } from "@/lib/validations/website-settings";
 import type { PreviewServiceItem, WebsiteSettingsData } from "./types";
-import { getAboutPreviewData } from "./storefront-preview-frame";
 
 export const websitePreviewSessionKey = "fides.website-preview";
 
@@ -40,6 +39,41 @@ export const websitePreviewSessionSchema = z.object({
   })),
 });
 
+export type WebsitePreviewSnapshot = z.infer<typeof websitePreviewSessionSchema>;
+
+export const websitePreviewMessage = {
+  ready: "fides.website-preview.ready",
+  snapshot: "fides.website-preview.snapshot",
+} as const;
+
+export const websitePreviewMessageSchema = z.object({
+  type: z.literal(websitePreviewMessage.snapshot),
+  snapshot: websitePreviewSessionSchema,
+});
+
+export function createWebsitePreviewSnapshot(
+  data: WebsiteSettingsData,
+  services: PreviewServiceItem[],
+  slug?: string,
+  showAboutPage = false,
+): WebsitePreviewSnapshot {
+  return {
+    data,
+    services,
+    slug,
+    aboutPage: showAboutPage ? {
+      content: data.aboutPage,
+      logoUrl: data.logoUrl,
+      address: [data.streetAddress, data.cityProvince, data.postalCode].filter(Boolean).join(", "),
+      phone: data.phoneNumber,
+      hoursMonFri: data.hoursMonFri,
+      hoursSat: data.hoursSat,
+      hoursSun: data.hoursSun,
+      showOpeningHours: data.showOpeningHours,
+    } : undefined,
+  };
+}
+
 export function openWebsitePreview(
   data: WebsiteSettingsData,
   services: PreviewServiceItem[],
@@ -50,12 +84,7 @@ export function openWebsitePreview(
   if (!tab) return false;
 
   try {
-    const snapshot = websitePreviewSessionSchema.parse({
-      data,
-      services,
-      slug,
-      aboutPage: showAboutPage ? getAboutPreviewData(data) : undefined,
-    });
+    const snapshot = websitePreviewSessionSchema.parse(createWebsitePreviewSnapshot(data, services, slug, showAboutPage));
     // keep the in-progress draft in this tab and disconnect it from the editor
     tab.opener = null;
     tab.sessionStorage.setItem(websitePreviewSessionKey, JSON.stringify(snapshot));

@@ -9,8 +9,8 @@ export interface StorefrontAboutProps {
   description: string;
   /** "Learn more" CTA href. */
   ctaHref: string;
-  /** About section image path (public folder). */
-  imageSrc: string;
+  /** Uploaded cover photo. */
+  imageSrc?: string | null;
   /** Image alt text. */
   imageAlt: string;
 }
@@ -26,7 +26,7 @@ export function StorefrontAbout({
     <section id="about" className="bg-mist">
       <div className="mx-auto flex max-w-[1440px] flex-col-reverse items-center gap-8 px-5 py-10 sm:px-8 md:py-14 lg:flex-row lg:gap-16 lg:px-[90px] lg:py-20">
         {/* Text */}
-        <div className="flex w-full flex-col gap-4 lg:w-1/2">
+        <div className={`flex w-full flex-col gap-4 ${imageSrc ? "lg:w-1/2" : ""}`}>
           <h2 className="font-display text-3xl leading-[1.1] text-ink sm:text-[32px]">
             About {businessName}
           </h2>
@@ -46,16 +46,17 @@ export function StorefrontAbout({
           </div>
         </div>
 
-        {/* Image */}
-        <div className="relative aspect-[1.55/1] w-full max-w-[560px] overflow-hidden rounded-lg lg:w-1/2">
-          <Image
-            src={imageSrc}
-            alt={imageAlt}
-            fill
-            className="object-cover"
-            sizes="(max-width: 1024px) 100vw, 50vw"
-          />
-        </div>
+        {imageSrc && (
+          <div className="relative aspect-[1.55/1] w-full max-w-[560px] overflow-hidden rounded-lg lg:w-1/2">
+            <Image
+              src={imageSrc}
+              alt={imageAlt}
+              fill
+              className="object-cover"
+              sizes="(max-width: 1024px) 100vw, 50vw"
+            />
+          </div>
+        )}
       </div>
     </section>
   );

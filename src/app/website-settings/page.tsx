@@ -1,4 +1,4 @@
-import { WebsiteSettingsView } from "@/components/merchant/website-settings/website-settings-view";
+import { WebsiteSettingsEditor } from "@/components/merchant/website-settings/website-settings-editor";
 import type { Metadata } from "next";
 import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
 import { TenantBranding } from "@/providers/tenant-branding";
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function WebsiteSettingsPreviewPage() {
   return (
     <TenantBranding publishedColors={DEFAULT_BRAND_COLORS}>
-      <WebsiteSettingsView />
+      <WebsiteSettingsEditor />
     </TenantBranding>
   );
 }

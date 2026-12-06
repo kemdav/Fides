@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { publicEnv } from "@/lib/env";
-import { aboutPhotoFields, aboutPhotoAssetTypeSchema } from "@/lib/validations/website-settings";
+import { aboutPhotoFields, aboutPhotoAssetTypeSchema, COVER_PHOTO_REQUIRED } from "@/lib/validations/website-settings";
 import type { AboutPageContent, WebsiteAssetType } from "@/lib/validations/website-settings";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { TenantAccess } from "@/lib/merchant/access";
@@ -22,8 +22,9 @@ export async function setWebsiteVisibility(
   const slug = await getActiveWebsiteSlug(client, access.tenantId);
   if (!slug) return fail("INVALID_STATE", "Website visibility requires an active business.");
 
-  const updated = await writeWebsiteVisibility(client, access.tenantId, isPublished);
-  if (!updated) return fail("INTERNAL", "Website visibility could not be updated. Try again.");
+  const result = await writeWebsiteVisibility(client, access.tenantId, isPublished);
+  if (result === "missing-cover") return fail("VALIDATION", COVER_PHOTO_REQUIRED);
+  if (result === "failed") return fail("INTERNAL", "Website visibility could not be updated. Try again.");
 
   return ok({ slug });
 }

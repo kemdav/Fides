@@ -73,8 +73,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
   const heroSubtitle =
     tenant.supportingMessage ||
     "Thoughtful care, experienced specialists, and easy online booking. Choose a service and find a time that works for you.";
-  const heroImageSrc =
-    tenant.coverPhotoUrl || "/images/storefront/hero Image.png";
+  const heroImageSrc = tenant.coverPhotoUrl?.trim();
 
   const aboutDescription =
     tenant.about ||
@@ -99,7 +98,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
           ctaLabel="Book an appointment"
           ctaHref={storefrontBookingLoginPath(slug)}
           imageSrc={heroImageSrc}
-          imageAlt={`${businessName} booking on a mobile phone`}
+          imageAlt=""
         />
 
         {tenant.showFeaturedServices && services.length > 0 && (

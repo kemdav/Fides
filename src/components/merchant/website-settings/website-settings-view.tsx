@@ -50,6 +50,7 @@ import {
 } from "@/app/actions/website-settings";
 import {
   aboutPhotoFields,
+  COVER_PHOTO_REQUIRED,
   validateWebsiteAsset,
 } from "@/lib/validations/website-settings";
 import type { AboutPageContent, AboutPhotoAssetType, WebsiteAssetType } from "@/lib/validations/website-settings";
@@ -61,9 +62,6 @@ import {
 import { useTenantBranding } from "@/providers/tenant-branding";
 import { Switch } from "@/components/ui/switch";
 import { PhoneCollapse } from "@/components/ui/phone-collapse";
-
-const DEFAULT_COVER_IMAGE =
-  "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=600&q=80";
 
 const TYPOGRAPHY_OPTIONS = [
   { value: "Ovo + Mulish", label: "Ovo + Mulish" },
@@ -92,7 +90,7 @@ const INITIAL_SETTINGS: WebsiteSettingsData = {
   headline: "A little time for yourself.",
   supportingMessage:
     "Thoughtful care, experienced specialists, and effortless booking.",
-  coverPhotoName: "bella-vita-studio.jpg",
+  coverPhotoName: "",
   showFeaturedServices: true,
   showContactDetails: true,
 
@@ -459,7 +457,8 @@ export function WebsiteSettingsView({
     logoSuggestion?.logoUrl === form.logoUrl ? logoSuggestion : null;
   const suggestedPalettes = currentLogoSuggestion?.palettes;
 
-  const resolvedCoverImage = form.coverPhotoUrl || DEFAULT_COVER_IMAGE;
+  const resolvedCoverImage = form.coverPhotoUrl?.trim();
+  const coverPhotoMissing = form.isPublished && !resolvedCoverImage;
   const resolvedSocialImage = form.socialImageUrl || resolvedCoverImage;
   const isMobilePreview = previewDevice === "mobile";
 
@@ -476,84 +475,76 @@ export function WebsiteSettingsView({
 
   const showAboutPreview = activeTab === "about-page";
   const websitePreview = (
-    <PhoneCollapse
-      title="Website preview"
-      className={showAboutPreview ? undefined : "xl:absolute xl:inset-0 xl:grid xl:grid-rows-[minmax(0,1fr)]"}
-    >
-      <Surface className="space-y-4 xl:flex xl:h-full xl:flex-col">
-        {/* Preview header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-          <div className="flex items-center gap-2">
-            <Icon name="settings" className="size-4 text-glyph" />
-            <h2 className={sectionTitle}>Website preview</h2>
-          </div>
-          <div className="flex items-center gap-2">
-            {/* Device switcher */}
-            <div className="flex items-center border border-hairline rounded-lg p-0.5 bg-mist text-muted">
-              {(["desktop", "mobile"] as const).map((device) => (
-                <button
-                  key={device}
-                  type="button"
-                  onClick={() => setPreviewDevice(device)}
-                  className={`p-1 rounded transition-colors ${previewDevice === device ? "bg-powder text-burnt" : "hover:text-ink"}`}
-                  aria-pressed={previewDevice === device}
-                  aria-label={`${device} view`}
-                >
-                  {device === "desktop" ? (
-                    <Icon name="monitor" className="size-3.5" />
-                  ) : (
-                    <Icon name="smartphone" className="size-3.5" />
-                  )}
-                </button>
-              ))}
-            </div>
-            <span className="inline-flex items-center rounded-md bg-warn-bg px-2 py-1 text-xs font-semibold leading-[18px] text-warn-fg whitespace-nowrap">
-              Draft preview
-            </span>
-          </div>
+    <Surface className={showAboutPreview ? "space-y-4" : "space-y-4 xl:flex xl:h-full xl:flex-col"}>
+      {/* Preview header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+        <div className="flex items-center gap-2">
+          <Icon name="settings" className="size-4 text-glyph" />
+          <h2 className={sectionTitle}>{showAboutPreview ? "About page preview" : "Website preview"}</h2>
         </div>
-
-        {/* Browser URL bar */}
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-mist border border-hairline text-xs font-mono text-body">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <Icon name="globe" className="size-3.5 text-glyph shrink-0" />
-            <span className="truncate">
-              {showAboutPreview ? `${websiteUrl}/about` : websiteUrl}
-            </span>
+        <div className="flex items-center gap-2">
+          {/* Device switcher */}
+          <div className="flex items-center border border-hairline rounded-lg p-0.5 bg-mist text-muted">
+            {(["desktop", "mobile"] as const).map((device) => (
+              <button
+                key={device}
+                type="button"
+                onClick={() => setPreviewDevice(device)}
+                className={`p-1 rounded transition-colors ${previewDevice === device ? "bg-powder text-burnt" : "hover:text-ink"}`}
+                aria-pressed={previewDevice === device}
+                aria-label={`${device} view`}
+              >
+                {device === "desktop" ? (
+                  <Icon name="monitor" className="size-3.5" />
+                ) : (
+                  <Icon name="smartphone" className="size-3.5" />
+                )}
+              </button>
+            ))}
           </div>
-          <button
-            type="button"
-            onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug, showAboutPreview))}
-            className="text-glyph hover:text-ink shrink-0 transition-colors"
-            aria-label="Open in full preview"
-          >
-            <Icon name="external-link" className="size-3.5" />
-          </button>
-        </div>
-
-        {/* 1:1 live storefront preview frame */}
-        <StorefrontPreviewFrame
-          data={previewForm}
-          slug={tenantSlug}
-          services={previewServices}
-          device={previewDevice}
-          showAboutPage={showAboutPreview}
-          displayHeight={isMobilePreview ? 520 : 460}
-          className={
-            isMobilePreview
-              ? "mx-auto max-w-[290px] shadow-md xl:min-h-0 xl:flex-1"
-              : "w-full xl:min-h-0 xl:flex-1"
-          }
-        />
-
-        <p className="text-xs text-muted flex items-center gap-1.5 pt-1">
-          <Icon name="check" className="w-3.5 h-3.5 shrink-0 text-glyph" />
-          <span>
-            Only you can see these updates until you publish.
+          <span className="inline-flex items-center rounded-md bg-warn-bg px-2 py-1 text-xs font-semibold leading-[18px] text-warn-fg whitespace-nowrap">
+            Draft preview
           </span>
-        </p>
-      </Surface>
-    </PhoneCollapse>
+        </div>
+      </div>
+
+      {/* Browser URL bar */}
+      <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-mist border border-hairline text-xs font-mono text-body">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <Icon name="globe" className="size-3.5 text-glyph shrink-0" />
+          <span className="truncate">
+            {showAboutPreview ? `${websiteUrl}/about` : websiteUrl}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug, showAboutPreview))}
+          className="text-glyph hover:text-ink shrink-0 transition-colors"
+          aria-label="Open in full preview"
+        >
+          <Icon name="external-link" className="size-3.5" />
+        </button>
+      </div>
+
+      {/* 1:1 live storefront preview frame */}
+      <StorefrontPreviewFrame
+        key={showAboutPreview ? "about" : "home"}
+        data={previewForm}
+        slug={tenantSlug}
+        services={previewServices}
+        device={previewDevice}
+        showAboutPage={showAboutPreview}
+        displayHeight={isMobilePreview ? 520 : 460}
+        className={`${isMobilePreview ? "mx-auto max-w-[290px] shadow-md" : ""} ${showAboutPreview ? "shrink-0" : "xl:min-h-0 xl:flex-1"}`}
+      />
+
+      <p className="text-xs text-muted flex items-center gap-1.5 pt-1">
+        <Icon name="check" className="w-3.5 h-3.5 shrink-0 text-glyph" />
+        <span>
+          Only you can see these updates until you publish.
+        </span>
+      </p>
+    </Surface>
   );
 
   return (
@@ -1043,6 +1034,7 @@ export function WebsiteSettingsView({
                     {/* Cover photo */}
                     <div className="md:col-span-5 flex items-center gap-3 min-w-0">
                       <input
+                        id="homepage-cover-photo"
                         ref={coverInputRef}
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
@@ -1050,19 +1042,17 @@ export function WebsiteSettingsView({
                         disabled={!canEdit}
                         onChange={(e) => handleFileUpload(e, "cover")}
                       />
-                      <div className="w-14 h-14 rounded-xl overflow-hidden bg-mist border border-hairline shrink-0 relative">
-                        <Image
-                          src={resolvedCoverImage}
-                          alt="Cover"
-                          fill
-                          unoptimized
-                          className="object-cover"
-                        />
+                      <div className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-hairline bg-mist">
+                        {resolvedCoverImage ? (
+                          <Image src={resolvedCoverImage} alt="Homepage cover photo" fill unoptimized className="object-cover" />
+                        ) : (
+                          <Icon name="gallery" className="size-6 text-glyph" />
+                        )}
                       </div>
                       <div className="text-xs min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span className="font-semibold text-ink">
-                            Cover photo
+                            Cover photo <span className="text-muted">(required)</span>
                           </span>
                           <button
                             type="button"
@@ -1070,11 +1060,11 @@ export function WebsiteSettingsView({
                             onClick={() => coverInputRef.current?.click()}
                             className="text-burnt hover:underline font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                           >
-                            {isUploadingCover ? "Uploading…" : "Change"}
+                            {isUploadingCover ? "Uploading…" : resolvedCoverImage ? "Change" : "Upload photo"}
                           </button>
                         </div>
                         <span className="text-muted block truncate">
-                          {form.coverPhotoName}
+                          {resolvedCoverImage ? form.coverPhotoName || "Uploaded cover photo" : "No photo uploaded"}
                         </span>
                         <span className="text-subtle text-xs block">
                           Recommended: 1600 × 900
@@ -1123,7 +1113,9 @@ export function WebsiteSettingsView({
 
               {/* Right: Website Preview */}
               <div className="min-w-0 xl:relative xl:col-span-5 xl:self-stretch">
-                {websitePreview}
+                <PhoneCollapse title="Website preview" className="xl:absolute xl:inset-0 xl:grid xl:grid-rows-[minmax(0,1fr)]">
+                  {websitePreview}
+                </PhoneCollapse>
               </div>
             </div>
           )}
@@ -1392,7 +1384,7 @@ export function WebsiteSettingsView({
                   onPhotoUpload={handleFileUpload}
                 />
               </div>
-              <div className="min-w-0 xl:sticky xl:top-4 xl:col-span-5">
+              <div className="order-first min-w-0 xl:order-none xl:sticky xl:top-4 xl:col-span-5">
                 {websitePreview}
               </div>
             </div>
@@ -1669,19 +1661,17 @@ export function WebsiteSettingsView({
                     />
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg border border-hairline bg-mist">
-                        <Image
-                          src={resolvedSocialImage}
-                          alt="Social preview thumbnail"
-                          fill
-                          unoptimized
-                          className="object-cover"
-                        />
+                        {resolvedSocialImage ? (
+                          <Image src={resolvedSocialImage} alt="Social preview thumbnail" fill unoptimized className="object-cover" />
+                        ) : (
+                          <Icon name="gallery" className="absolute inset-0 m-auto size-6 text-glyph" />
+                        )}
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-ink truncate">
                           {form.socialImageUrl
                             ? form.socialImageName || "Custom social image"
-                            : "Using your homepage cover photo"}
+                            : resolvedCoverImage ? "Using your homepage cover photo" : "No social image uploaded"}
                         </p>
                         <p className="text-xs text-muted mt-0.5">
                           Recommended social image size: 1200 × 630
@@ -1733,13 +1723,11 @@ export function WebsiteSettingsView({
 
                 <Surface className="overflow-hidden !p-0">
                   <div className="h-36 sm:h-40 bg-mist overflow-hidden relative">
-                    <Image
-                      src={resolvedSocialImage}
-                      alt="Social banner"
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
+                    {resolvedSocialImage ? (
+                      <Image src={resolvedSocialImage} alt="Social banner" fill unoptimized className="object-cover" />
+                    ) : (
+                      <Icon name="gallery" className="absolute inset-0 m-auto size-6 text-glyph" />
+                    )}
                   </div>
                   <div className="p-4 space-y-1 bg-mist">
                     <span className="font-mono text-xs uppercase font-bold text-subtle block break-all">
@@ -1781,6 +1769,8 @@ export function WebsiteSettingsView({
               </span>
             </div>
 
+            {coverPhotoMissing && <p className="text-xs text-muted">{COVER_PHOTO_REQUIRED}</p>}
+
             <div className="grid grid-cols-[minmax(0,1fr)_max-content_minmax(0,1fr)] gap-2 sm:shrink-0 sm:gap-3 max-sm:[&>button]:px-2 max-sm:[&>button]:leading-4 max-sm:[&>button]:whitespace-normal">
               <Button variant="secondary" size="form"
                 type="button"
@@ -1801,7 +1791,7 @@ export function WebsiteSettingsView({
                 size="form"
                 type="button"
                 className={hasChanges ? "ring-2 ring-burnt/30 ring-offset-1" : undefined}
-                disabled={!hasChanges || isPublishing || isSavingDraft || isUploadingMedia}
+                disabled={!hasChanges || coverPhotoMissing || isPublishing || isSavingDraft || isUploadingMedia}
                 onClick={() => setIsPublishReviewOpen(true)}
               >
                 {isPublishing ? "Publishing…" : "Publish changes"}

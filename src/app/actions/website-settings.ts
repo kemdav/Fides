@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import {
   websiteSettingsSchema,
+  COVER_PHOTO_REQUIRED,
   readAboutPageContent,
   websiteSettingsDraftSchema,
   subdomainSchema,
@@ -238,7 +239,7 @@ export async function getWebsiteSettingsAction(
     headline:
       settings?.headline || settings?.tagline || "A little time for yourself.",
     supportingMessage: settings?.supporting_message || "",
-    coverPhotoName: settings?.cover_photo_name || "bella-vita-studio.jpg",
+    coverPhotoName: settings?.cover_photo_name || "",
     coverPhotoUrl: settings?.cover_photo_url || "",
     showFeaturedServices: settings?.show_featured_services ?? true,
     showContactDetails: settings?.show_contact_details ?? true,
@@ -372,6 +373,9 @@ export async function publishWebsiteSettingsAction(
   const auth = await authenticateOwner(tenantIdParam);
   if (!auth.success) {
     if (auth.isDemo) {
+      if (data?.isPublished && (typeof data.coverPhotoUrl !== "string" || !data.coverPhotoUrl.trim())) {
+        return { success: false, error: COVER_PHOTO_REQUIRED };
+      }
       return {
         success: true,
         message: "Website published (Demo mode).",
