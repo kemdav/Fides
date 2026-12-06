@@ -605,8 +605,7 @@ export function CustomersRegistryView({
 
       <ConfirmActionModal
         isOpen={Boolean(resendingCustomer)}
-        tone="warning"
-        title="Resend Invite Link?"
+        title="Resend invite link?"
         description="Send a new account setup link to the saved email. The previous link will stop working. The customer record is retained."
         cancelLabel="Cancel"
         confirmLabel="Resend invite"
@@ -621,8 +620,7 @@ export function CustomersRegistryView({
 
       <ConfirmActionModal
         isOpen={Boolean(cancelingCustomer)}
-        tone="warning"
-        title="Cancel This Invitation?"
+        title="Cancel this invitation?"
         description="The account setup link will stop working. This walk-in record, visit history, and internal notes will be kept."
         cancelLabel="Keep invite"
         cancelTone="brand"
@@ -635,8 +633,7 @@ export function CustomersRegistryView({
 
       <ConfirmActionModal
         isOpen={Boolean(archivingCustomer)}
-        tone="danger"
-        title="Archive Customer Record?"
+        title="Archive customer record?"
         description="Hide this record from the active registry. Existing appointments, payments, and notes are kept. You can restore the record later."
         cancelLabel="Keep active"
         confirmLabel="Confirm archive"

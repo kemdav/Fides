@@ -1,5 +1,6 @@
 import { useRef, useState, type JSX } from "react";
 import { Icon, type IconName } from "@/components/admin/icon";
+import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import { StatusPill, Surface } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
 import { AccountPreviewDialog, useAccountPreviewDialog } from "./account-preview-dialog";
@@ -64,6 +65,7 @@ export function AccountSessions({ onNotify }: { onNotify: (message: string) => v
             <Button variant="danger" onClick={signOutOthers}>Sign out other devices</Button>
           </>
         }>
+          <WarningDialogIcon className="mx-auto mb-4 size-12" />
           <p className="text-sm text-muted">End the other active sessions in this preview.</p>
         </AccountPreviewDialog>
       )}

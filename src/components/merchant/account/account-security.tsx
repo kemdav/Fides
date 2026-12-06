@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type JSX } from "react";
 import { Icon } from "@/components/admin/icon";
+import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import { StatusPill, Surface } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/input";
@@ -130,6 +131,7 @@ export function AccountSecurity({ onNotify }: { onNotify: (message: string) => v
             <Button variant="danger" onClick={disable}>Disable 2FA</Button>
           </>
         }>
+          <WarningDialogIcon className="mx-auto mb-4 size-12" />
           <p className="text-sm text-muted">This clears the authenticator setup and recovery codes for this preview.</p>
         </AccountPreviewDialog>
       )}

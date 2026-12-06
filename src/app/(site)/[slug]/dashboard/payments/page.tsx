@@ -42,9 +42,12 @@ export default async function MerchantPaymentsPage({
     notFound();
   }
 
-  const access = await resolveTenantAccess(supabase, tenant.id);
+  const access = await resolveTenantAccess(supabase, tenant.id, { allowSuspended: true });
   if (!access) {
     notFound();
+  }
+  if (tenant.status === "suspended") {
+    redirect(`/${slug}/dashboard`);
   }
 
   const { userName, dashboardData } = await loadPaymentsDashboard(supabase, access);

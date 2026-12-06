@@ -47,7 +47,7 @@ export function ResourceEditor({ resource, services, mutationError, onClose, onM
   }
 
   if (resource && confirm === "archive") {
-    return <AvailabilityConfirmation title="Archive Resource?" warning
+    return <AvailabilityConfirmation title="Archive resource?"
       description="New bookings can no longer be assigned to this pool. Existing bookings are retained."
       error={mutationError} onClose={() => setConfirm(null)}
       action={{ label: "Archive resource", onSelect: () => onMutate({ operation: "archiveResource", id: resource.id }) }} />;

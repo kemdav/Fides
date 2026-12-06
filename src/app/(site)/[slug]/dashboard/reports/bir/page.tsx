@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { ReactElement } from "react";
 import { BirReportView } from "@/components/merchant/reports/bir-report-view";
 import { reportAccess } from "@/features/reports/access";
@@ -12,8 +12,9 @@ export const metadata: Metadata = { title: "BIR Report View" };
 export default async function BirReportsPage({ params }: { params: Promise<{ slug: string }> }): Promise<ReactElement> {
   const { slug } = await params;
   const tenant = await getTenantBySlug(slug);
-  const access = tenant ? await reportAccess(tenant.id) : null;
-  if (!access) notFound();
+  const access = tenant ? await reportAccess(tenant.id, true) : null;
+  if (!tenant || !access) notFound();
+  if (tenant.status === "suspended") redirect(`/${encodeURIComponent(tenant.slug)}/dashboard`);
 
   const setup = await loadLedgerSetup(access.supabase, access.tenantId);
   // the quarter we are in

@@ -14,7 +14,7 @@ import { CustomerBusinessCard } from "./customer-business-card";
 import { useCustomerDashboard } from "./customer-dashboard-shell";
 import { CustomerRowActions } from "./customer-row-actions";
 import {
-  formatPreviewAppointment, formatPreviewDay, formatPreviewPrice,
+  formatPreviewAppointment, formatPreviewDay, formatPreviewPrice, formatPreviewServices,
   manilaTimeLabel, previewCustomer,
 } from "./customer-preview-data";
 
@@ -42,7 +42,7 @@ export function CustomerOverview(): JSX.Element {
         <div className="col-span-2 grid min-w-0 md:col-span-1">
           <MetricCard compact featured label="Next Appointment" icon="calendar"
             value={nextAppointment ? formatPreviewAppointment(nextAppointment.startsAt) : "None scheduled"}
-            caption={nextAppointment?.service.name ?? "Book an appointment to plan your next visit."} />
+            caption={nextAppointment ? formatPreviewServices(nextAppointment.services) : "Book an appointment to plan your next visit."} />
         </div>
         <MetricCard compact stackOnMobile label="Completed Visits" icon="check-circle" value={visits.length}
           valueSuffix=" visits" caption="Total visits with this business" />

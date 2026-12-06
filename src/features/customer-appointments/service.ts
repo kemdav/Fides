@@ -9,6 +9,7 @@ import {
   getTenantBookingRules,
 } from "@/lib/booking/queries";
 import { fail, ok, type ActionResult } from "@/lib/result";
+import { isTenantOpen, SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { getAdminClient } from "@/lib/supabase/admin";
 import type {
   CustomerCancelAppointmentInput,
@@ -113,6 +114,9 @@ export async function cancelCustomerAppointment(
     if (!owned) {
       return fail("NOT_FOUND", "We could not find this appointment in your account.");
     }
+    if (!(await isTenantOpen(reader, input.tenantId))) {
+      return fail("INVALID_STATE", SUSPENDED_MESSAGE);
+    }
 
     if (owned.status !== "pending_approval" && owned.status !== "confirmed") {
       return fail(
@@ -173,6 +177,10 @@ export async function rescheduleCustomerAppointment(
     );
     if (!owned) {
       return fail("NOT_FOUND", "We could not find this appointment in your account.");
+    }
+    const reader = getAdminClient() ?? supabase;
+    if (!(await isTenantOpen(reader, input.tenantId))) {
+      return fail("INVALID_STATE", SUSPENDED_MESSAGE);
     }
 
     const conflictContext = await getBookingConflictContextByTenantId({

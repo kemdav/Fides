@@ -683,8 +683,7 @@ export function CustomerProfileView({
 
       <ConfirmActionModal
         isOpen={showArchiveModal}
-        tone="danger"
-        title="Archive Customer Record?"
+        title="Archive customer record?"
         description="Hide this record from the active registry. Existing appointments, payments, and notes are kept. You can restore the record later."
         cancelLabel="Keep active"
         confirmLabel="Confirm archive"
@@ -696,8 +695,7 @@ export function CustomerProfileView({
 
       <ConfirmActionModal
         isOpen={showResendModal}
-        tone="warning"
-        title="Resend Invite Link?"
+        title="Resend invite link?"
         description="Send a new account setup link to the saved email. The previous link will stop working. The customer record is retained."
         cancelLabel="Cancel"
         confirmLabel="Resend invite"
@@ -709,8 +707,7 @@ export function CustomerProfileView({
 
       <ConfirmActionModal
         isOpen={showCancelInviteModal}
-        tone="warning"
-        title="Cancel This Invitation?"
+        title="Cancel this invitation?"
         description="The account setup link will stop working. This walk-in record, visit history, and internal notes will be kept."
         cancelLabel="Keep invite"
         cancelTone="brand"

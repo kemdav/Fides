@@ -3,6 +3,7 @@
 import * as React from "react";
 import { fieldOutlineClasses } from "@/components/admin/fields";
 import { Icon } from "@/components/admin/icon";
+import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import { StatusPill, type PillTone } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -18,7 +19,6 @@ import type {
   UnsettledAppointmentDTO,
 } from "@/types/payments";
 
-const feedbackColors = { success: "text-success", warning: "text-burnt", danger: "text-danger" };
 
 function PaymentDialog({
   open,
@@ -37,7 +37,7 @@ function PaymentDialog({
   description?: string;
   status?: PaymentRecordStatus | "unpaid";
   busy?: boolean;
-  feedback?: keyof typeof feedbackColors;
+  feedback?: "success" | "warning" | "danger";
   printable?: boolean;
   children: React.ReactNode;
 }) {
@@ -60,9 +60,11 @@ function PaymentDialog({
       <div className="flex max-h-[92dvh] flex-col print:max-h-none" aria-busy={busy}>
         {feedback ? (
           <header className="shrink-0 px-6 pt-6 text-center sm:px-7 sm:pt-8">
-            <div className={cn("mx-auto mb-5 flex size-14 items-center justify-center rounded-full border-[3px] border-current", feedbackColors[feedback])}>
-              <Icon name={feedback === "success" ? "check" : "alert"} weight="bold" className="size-7" />
-            </div>
+            {feedback === "success" ? (
+              <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full border-[3px] border-current text-success">
+                <Icon name="check" weight="bold" className="size-7" />
+              </div>
+            ) : <WarningDialogIcon className="mx-auto mb-5 size-14" />}
             <h2 id={titleId} className="text-xl font-semibold text-ink">{title}</h2>
             {description && <p className="mt-2.5 break-words text-sm leading-relaxed text-muted">{description}</p>}
           </header>

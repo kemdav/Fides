@@ -1,6 +1,8 @@
 "use server";
 
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
+import { isTenantOpen, SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export type ContactFormState = {
@@ -42,17 +44,29 @@ export async function submitContactForm(
   }
 
   const supabase = await createClient();
+  const reader = getAdminClient() ?? supabase;
 
-  if (!tenantId && tenantSlug) {
-    const { data: tenant } = await supabase
+  if (tenantId) {
+    if (!(await isTenantOpen(reader, tenantId))) {
+      return {
+        success: false,
+        error: SUSPENDED_MESSAGE,
+      };
+    }
+  } else if (tenantSlug) {
+    const { data: tenant } = await reader
       .from("tenants")
-      .select("id")
+      .select("id, status")
       .eq("slug", tenantSlug)
       .maybeSingle();
 
-    if (tenant) {
-      tenantId = tenant.id;
+    if (!tenant || tenant.status !== "active") {
+      return {
+        success: false,
+        error: tenant?.status === "suspended" ? SUSPENDED_MESSAGE : "Business not found.",
+      };
     }
+    tenantId = tenant.id;
   }
 
   const genericClient = supabase as unknown as GenericSupabaseClient;

@@ -19,6 +19,60 @@ export function SuspendedNotice() {
 }
 
 /**
+ * Shared suspended workspace view rendered by both `/[slug]/suspended` and `SuspendedGate`.
+ */
+export function SuspendedView({
+  slug,
+  businessName,
+  isOwner,
+  isAuthenticated = true,
+  billingRestricted,
+}: {
+  slug: string;
+  businessName: string;
+  isOwner: boolean;
+  isAuthenticated?: boolean;
+  billingRestricted: boolean;
+}) {
+  const billing = `/${slug}/dashboard/settings/subscription`;
+  const login = `/${slug}/login`;
+
+  return (
+    <main className="grid min-h-dvh place-items-center bg-powder px-4 py-8 text-ink">
+      <section className="flex w-full max-w-md flex-col gap-4 rounded-2xl border border-line bg-white p-6 shadow-lg sm:p-8">
+        <h1 className="font-display text-[28px] leading-tight">
+          {isOwner && billingRestricted ? "This account is restricted" : "This account is suspended"}
+        </h1>
+        <p className="break-words text-sm leading-relaxed text-muted">
+          {isOwner && billingRestricted
+            ? `${businessName} cannot make changes and its website is hidden until the open invoice is paid. Open billing, pay it and send your proof of payment.`
+            : isOwner
+            ? `${businessName} cannot make changes and its website is hidden. You can still open billing to settle payments or ask to be reactivated.`
+            : `${businessName} is suspended. Please contact the business owner.`}
+        </p>
+        {isOwner ? (
+          <Link href={billing} className={buttonClasses({ variant: "brand", size: "form" })}>
+            Go to billing
+          </Link>
+        ) : null}
+        {isAuthenticated ? (
+          <form action={logout}>
+            <input type="hidden" name="workspace" value={slug} />
+            <Button type="submit" variant="secondary" size="form" className="w-full">
+              Log out
+            </Button>
+          </form>
+        ) : (
+          <Link href={login} className={buttonClasses({ variant: "secondary", size: "form" })}>
+            Business owner sign-in
+          </Link>
+        )}
+      </section>
+    </main>
+  );
+}
+
+/**
  * A suspended business only reaches billing. This explains why the rest is closed; the database
  * is what actually refuses changes.
  */
@@ -37,7 +91,6 @@ export function SuspendedGate({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const billing = `/${slug}/dashboard/settings/subscription`;
 
   if (isOwner && pathname.endsWith("/dashboard/settings/subscription")) {
     return (
@@ -52,28 +105,12 @@ export function SuspendedGate({
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-powder px-4 py-8 text-ink">
-      <section className="flex w-full max-w-md flex-col gap-4 rounded-2xl border border-line bg-white p-6 shadow-lg sm:p-8">
-        <h1 className="font-display text-[28px] leading-tight">{billingRestricted ? "This Account Is Restricted" : "This Account Is Suspended"}</h1>
-        <p className="break-words text-sm leading-relaxed text-muted">
-          {isOwner && billingRestricted
-            ? `${businessName} cannot make changes and its website is hidden until the open invoice is paid. Open billing, pay it and send your proof of payment.`
-            : isOwner
-            ? `${businessName} cannot make changes and its website is hidden. You can still open billing to settle payments or ask to be reactivated.`
-            : `${businessName} is suspended. Please contact the business owner.`}
-        </p>
-        {isOwner ? (
-          <Link href={billing} className={buttonClasses({ variant: "brand", size: "form" })}>
-            Go to billing
-          </Link>
-        ) : null}
-        <form action={logout}>
-          <input type="hidden" name="workspace" value={slug} />
-          <Button type="submit" variant="secondary" size="form" className="w-full">
-            Log out
-          </Button>
-        </form>
-      </section>
-    </main>
+    <SuspendedView
+      slug={slug}
+      businessName={businessName}
+      isOwner={isOwner}
+      isAuthenticated
+      billingRestricted={billingRestricted}
+    />
   );
 }

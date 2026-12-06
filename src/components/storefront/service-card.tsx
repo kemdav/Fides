@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { ServicePhoto } from "./service-photo";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui";
 
@@ -13,10 +13,8 @@ export interface ServiceCardData {
   duration: string;
   /** Formatted price, e.g. "₱650". */
   price: string;
-  /** Card image path (public folder). */
-  imageSrc: string;
-  /** Image alt text. */
-  imageAlt: string;
+  categoryId?: string | null;
+  imageSrc: string | null;
   /** Booking href for the "Select service" button. */
   href: string;
 }
@@ -27,21 +25,11 @@ export function ServiceCard({
   duration,
   price,
   imageSrc,
-  imageAlt,
   href,
 }: ServiceCardData) {
   return (
     <div className="flex flex-col overflow-hidden rounded-lg border border-line bg-white shadow-sm transition-shadow duration-300 hover:shadow-md">
-      {/* Image */}
-      <div className="relative aspect-[2.4/1] w-full overflow-hidden">
-        <Image
-          src={imageSrc}
-          alt={imageAlt}
-          fill
-          className="object-cover"
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-        />
-      </div>
+      <ServicePhoto src={imageSrc} className="aspect-[2.4/1] w-full" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" />
 
       {/* Content */}
       <div className="flex flex-1 flex-col gap-2 p-4">

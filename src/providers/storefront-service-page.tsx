@@ -12,6 +12,7 @@ import {
   StorefrontFooter,
   StorefrontHeader,
 } from "@/components/storefront";
+import { ServicePhoto } from "@/components/storefront/service-photo";
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
 import { Button, CheckIcon } from "@/components/ui";
 import {
@@ -19,6 +20,7 @@ import {
   resolveEligibleStaffForServices,
 } from "@/lib/booking/availability";
 import { formatBookingPolicySummary } from "@/lib/booking/policies";
+import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
 import type {
   AvailableDayDto,
   BookableStaffDto,
@@ -49,6 +51,7 @@ function SelectableOption({
   selected,
   onToggle,
   eyebrow,
+  servicePhoto,
   title,
   description,
   meta,
@@ -56,6 +59,7 @@ function SelectableOption({
   selected: boolean;
   onToggle: () => void;
   eyebrow?: string;
+  servicePhoto?: string | null;
   title: string;
   description?: string | null;
   meta: string;
@@ -80,6 +84,7 @@ function SelectableOption({
           className="mt-0.5 size-5 shrink-0 rounded-full border border-outline bg-white"
         />
       )}
+      {servicePhoto !== undefined && <ServicePhoto src={servicePhoto} sizes="56px" className="size-14 rounded-lg" />}
       <span className="min-w-0 flex-1">
         {eyebrow ? (
           <span className="block text-xs font-bold uppercase tracking-wide text-burnt">
@@ -652,7 +657,7 @@ export function StorefrontServicePage({
       return;
     }
 
-    router.push("/login");
+    router.push(storefrontBookingLoginPath(slug));
   }
 
   return (
@@ -744,6 +749,7 @@ export function StorefrontServicePage({
                 </p>
                 {selectedService ? (
                   <div className="mt-6 rounded-xl border border-burnt/40 bg-burnt/5 p-5 sm:p-6">
+                    <ServicePhoto src={selectedService.imageUrl} sizes="(max-width: 640px) 100vw, 640px" className="mb-4 aspect-[3/1] w-full rounded-lg" />
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <p className="text-xs font-bold uppercase tracking-wide text-burnt">
@@ -843,6 +849,7 @@ export function StorefrontServicePage({
                             invalidateAvailabilityCache();
                           }}
                           eyebrow={service.category}
+                          servicePhoto={service.imageUrl ?? null}
                           title={service.name}
                           description={service.description}
                           meta={`${formatDuration(service.durationMinutes)} · ${formatPrice(service.priceCents)}`}
