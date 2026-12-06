@@ -6,10 +6,11 @@ import { AppointmentCheckInCode } from "@/components/merchant/appointments/appoi
 import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
 import { Button } from "@/components/ui/button";
 import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
+import { formatTimeManila } from "@/lib/date-utils";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerBookingTimeForm } from "./customer-booking-time-form";
 import type { CustomerDialog } from "./customer-dashboard-shell";
-import { formatPreviewAppointment, formatPreviewPrice, getPreviewBookingEstimate, manilaTimeLabel } from "./customer-preview-data";
+import { formatPreviewAppointment, formatPreviewPrice, formatPreviewServices, getPreviewBookingEstimate, getPreviewEndTime, manilaTimeLabel } from "./customer-preview-data";
 import type { PreviewBooking } from "./customer-preview-data";
 import { CustomerReceiptDetails } from "./customer-receipt-details";
 import styles from "./customer-receipt.module.css";
@@ -108,7 +109,7 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
             <>
               <DashboardModalBody>
                 <p className="rounded-lg bg-danger-bg p-3 text-sm leading-6 text-danger-dark">
-                  Cancel your {dialog.booking.service.name.toLowerCase()} booked for {formatPreviewAppointment(dialog.booking.startsAt)}
+                  Cancel your appointment for {formatPreviewServices(dialog.booking.services).toLowerCase()} on {formatPreviewAppointment(dialog.booking.startsAt)}
                   {" "}in {manilaTimeLabel}?
                 </p>
               </DashboardModalBody>
@@ -139,12 +140,23 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
 }
 
 function BookingSummary({ booking }: { booking: PreviewBooking }): JSX.Element {
-  const estimate = getPreviewBookingEstimate(booking.service, booking.addOns);
+  const estimate = getPreviewBookingEstimate(booking.services, booking.addOns);
   const addOnNames = booking.addOns?.map(({ name }) => name).join(", ");
   const fields = [
-    { label: "Service", value: booking.service.name },
-    { label: "Specialist", value: booking.service.specialist },
-    { label: "Schedule", value: <time dateTime={booking.startsAt}>{formatPreviewAppointment(booking.startsAt)}</time>, detail: manilaTimeLabel },
+    ...(booking.id.startsWith("AP-") ? [{ label: "Booking reference", value: booking.id }] : []),
+    { label: booking.services.length === 1 ? "Service" : "Services", value: formatPreviewServices(booking.services) },
+    { label: "Specialist", value: booking.specialist },
+    ...(booking.branch ? [{ label: "Branch", value: booking.branch }] : []),
+    {
+      label: "Schedule",
+      value: (
+        <>
+          <time dateTime={booking.startsAt}>{formatPreviewAppointment(booking.startsAt)}</time>
+          {booking.branch && ` – ${formatTimeManila(getPreviewEndTime(booking.startsAt, estimate.duration))}`}
+        </>
+      ),
+      detail: manilaTimeLabel,
+    },
     { label: "Duration", value: `${estimate.duration} minutes` },
     { label: "Total", value: formatPreviewPrice(estimate.price) },
     ...(addOnNames ? [{ label: "Add-ons", value: addOnNames }] : []),
@@ -161,6 +173,12 @@ function BookingSummary({ booking }: { booking: PreviewBooking }): JSX.Element {
           </div>
         ))}
       </dl>
+      {booking.notes && (
+        <dl className="rounded-lg bg-mist p-4">
+          <dt className="text-xs text-muted">Special requests</dt>
+          <dd className="mt-1 wrap-anywhere whitespace-pre-wrap text-sm">{booking.notes}</dd>
+        </dl>
+      )}
       {booking.status === "Confirmed" && (
         <div className="space-y-2">
           <AppointmentCheckInCode code={"FIDES-PREVIEW-" + booking.id} />
