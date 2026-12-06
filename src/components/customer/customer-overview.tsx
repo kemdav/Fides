@@ -3,7 +3,6 @@
 import type { JSX, ReactNode } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/admin/icon";
-import { MetricCard } from "@/components/admin/metric-card";
 import { PageHeading, Surface } from "@/components/admin/primitives";
 import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
 import { Button } from "@/components/ui/button";
@@ -14,16 +13,15 @@ import { CustomerBusinessCard } from "./customer-business-card";
 import { useCustomerDashboard } from "./customer-dashboard-shell";
 import { CustomerRowActions } from "./customer-row-actions";
 import {
-  formatPreviewAppointment, formatPreviewDay, formatPreviewPrice, formatPreviewServices,
+  formatPreviewDay, formatPreviewPrice,
   manilaTimeLabel, previewCustomer,
 } from "./customer-preview-data";
 
-export function CustomerOverview(): JSX.Element {
+export function CustomerOverview({ visitSummary }: { visitSummary: ReactNode }): JSX.Element {
   const { businessName, slug } = useTenant();
-  const { bookings, visits, unreadCount, openDialog } = useCustomerDashboard();
+  const { bookings, visits, openDialog } = useCustomerDashboard();
   const upcoming = bookings.filter((booking) => booking.status !== "Cancelled")
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  const nextAppointment = upcoming[0];
 
   return (
     <>
@@ -38,19 +36,7 @@ export function CustomerOverview(): JSX.Element {
         }
       />
 
-      <section aria-label="Your visit summary" className="grid min-w-0 grid-cols-2 gap-5 md:grid-cols-3">
-        <div className="col-span-2 grid min-w-0 md:col-span-1">
-          <MetricCard compact featured label="Next Appointment" icon="calendar"
-            value={nextAppointment ? formatPreviewAppointment(nextAppointment.startsAt) : "None scheduled"}
-            caption={nextAppointment ? formatPreviewServices(nextAppointment.services) : "Book an appointment to plan your next visit."} />
-        </div>
-        <MetricCard compact stackOnMobile label="Completed Visits" icon="check-circle" value={visits.length}
-          valueSuffix=" visits" caption="Total visits with this business" />
-        <div aria-live="polite" aria-atomic="true" className="grid min-w-0">
-          <MetricCard compact stackOnMobile label="Unread Updates" icon="bell" value={unreadCount}
-            caption={unreadCount ? "In your notifications" : "You’re all caught up"} />
-        </div>
-      </section>
+      {visitSummary}
 
       <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <Surface aria-labelledby="customer-upcoming" className="min-w-0 rounded-xl border border-hairline p-0!">

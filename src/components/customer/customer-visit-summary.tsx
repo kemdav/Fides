@@ -1,0 +1,46 @@
+import type { JSX, ReactNode } from "react";
+import { MetricCard } from "@/components/admin/metric-card";
+import type { CustomerDashboardMetrics } from "@/features/customer-dashboard";
+import { formatTimeManila, MANILA_TIMEZONE } from "@/lib/date-utils";
+
+type VisitSummaryProps =
+  | { status: "loading" }
+  | { status: "unavailable"; message: ReactNode }
+  | { status: "ready"; metrics: CustomerDashboardMetrics };
+
+const appointmentDayFormat = new Intl.DateTimeFormat("en-PH", {
+  timeZone: MANILA_TIMEZONE, month: "short", day: "numeric", year: "numeric",
+});
+const countFormat = new Intl.NumberFormat("en-PH");
+
+export function CustomerVisitSummary(props: VisitSummaryProps): JSX.Element {
+  const metrics = props.status === "ready" ? props.metrics : null;
+  const next = metrics?.nextAppointment;
+  const nextLabel = next
+    ? `${appointmentDayFormat.format(new Date(next.startsAt))} · ${formatTimeManila(next.startsAt)}`
+    : "None scheduled";
+  const fallbackCaption = props.status === "loading" ? "Loading…" : "Unavailable";
+
+  return (
+    <section aria-label="Your visit summary" aria-busy={props.status === "loading"}
+      className="grid min-w-0 grid-cols-2 gap-5 md:grid-cols-3">
+      <div className="col-span-2 grid min-w-0 md:col-span-1">
+        <MetricCard compact featured label="Next Appointment" icon="calendar"
+          value={metrics ? nextLabel : "—"}
+          caption={metrics
+            ? next ? next.serviceNames.join(", ") || "Upcoming appointment" : "Book an appointment to plan your next visit."
+            : fallbackCaption} />
+      </div>
+      <MetricCard compact stackOnMobile largeValue label="Completed Visits" icon="check-circle"
+        value={metrics ? countFormat.format(metrics.completedVisits) : "—"}
+        valueSuffix={metrics ? metrics.completedVisits === 1 ? " visit" : " visits" : undefined}
+        caption={metrics ? "Total visits with this business" : fallbackCaption} />
+      <div className="grid min-w-0">
+        <MetricCard compact stackOnMobile largeValue label="Unread Updates" icon="bell"
+          value={metrics ? countFormat.format(metrics.unreadUpdates) : "—"}
+          caption={metrics ? metrics.unreadUpdates ? "In your notifications" : "You’re all caught up" : fallbackCaption} />
+      </div>
+      {props.status === "unavailable" && <p role="status" className="col-span-full text-sm text-muted">{props.message}</p>}
+    </section>
+  );
+}
