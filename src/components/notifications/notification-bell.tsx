@@ -10,7 +10,7 @@ import { NotificationAction } from "./notification-action";
 
 /** the sidebar bell and its slide-over, fed by the signed-in person's inbox */
 export function NotificationBell({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }): JSX.Element {
-  const { slug, state, items, unread, problem, hasMore, loadMore, markAll } = useInbox();
+  const { slug, state, items, unread, problem, hasMore, loadMore, markAll, openSettings } = useInbox();
   const note =
     problem ??
     (state.status === "loading" ? "Loading…" : null) ??
@@ -18,6 +18,12 @@ export function NotificationBell({ compact = false, onNavigate }: { compact?: bo
 
   return (
     <SidebarNotifications alerts={items} unreadCount={unread} compact={compact} onMarkAll={markAll} note={note}
+      onSettings={state.status === "ready"
+        ? () => {
+          onNavigate?.();
+          openSettings();
+        }
+        : undefined}
       emptyTitle={state.status === "signed-out" ? "Sign in to see your notifications" : undefined}
       footer={state.status === "signed-out"
         ? (close) => (

@@ -9,6 +9,7 @@ import type { Audience } from "@/features/user-notifications/schema";
 import type { InboxPage } from "@/features/user-notifications/service";
 import { createClient } from "@/lib/supabase/client";
 import { InquiryNoticeDialog } from "./inquiry-notice-dialog";
+import { NotificationSettingsDialog } from "./notification-settings-dialog";
 
 /** a safety net for when the live connection is not available */
 const REFRESH_MS = 60_000;
@@ -32,6 +33,7 @@ type InboxContextValue = {
   markRead: (id: string) => void;
   markAll: () => void;
   openInquiry: (inquiryId: string) => void;
+  openSettings: () => void;
 };
 
 const InboxContext = createContext<InboxContextValue | null>(null);
@@ -48,6 +50,7 @@ export function InboxProvider({ slug, audience, children }: { slug: string; audi
   const [version, setVersion] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   const [inquiryId, setInquiryId] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const latest = useRef(0);
 
   const refresh = useCallback(() => setVersion((current) => current + 1), []);
@@ -148,12 +151,14 @@ export function InboxProvider({ slug, audience, children }: { slug: string; audi
     markRead,
     markAll,
     openInquiry: setInquiryId,
+    openSettings: () => setSettingsOpen(true),
   };
 
   return (
     <InboxContext.Provider value={value}>
       {children}
       {inquiryId && <InquiryNoticeDialog key={inquiryId} slug={slug} inquiryId={inquiryId} onClose={() => setInquiryId(null)} />}
+      {settingsOpen && <NotificationSettingsDialog slug={slug} audience={audience} onClose={() => setSettingsOpen(false)} />}
     </InboxContext.Provider>
   );
 }

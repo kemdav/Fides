@@ -41,13 +41,15 @@ type SidebarNotificationsProps<Alert extends SidebarAlert> = {
   note?: string | null;
   emptyTitle?: string;
   footer?: (close: () => void) => ReactNode;
+  /** shows a settings button in the panel header */
+  onSettings?: () => void;
   compact?: boolean;
   onMarkAll: () => void;
   renderAlert: (alert: Alert, options: { className: string; body: ReactNode; close: () => void }) => ReactNode;
 };
 
 export function SidebarNotifications<Alert extends SidebarAlert>({
-  alerts, unreadCount, note, emptyTitle, footer, compact = false, onMarkAll, renderAlert,
+  alerts, unreadCount, note, emptyTitle, footer, onSettings, compact = false, onMarkAll, renderAlert,
 }: SidebarNotificationsProps<Alert>): JSX.Element {
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -110,7 +112,7 @@ export function SidebarNotifications<Alert extends SidebarAlert>({
     setModalOpen(false);
   }
 
-  const inbox = { unreadCount, note, emptyTitle, footer, visibleAlerts, filter, setFilter, onMarkAll, renderAlert };
+  const inbox = { unreadCount, note, emptyTitle, footer, onSettings, visibleAlerts, filter, setFilter, onMarkAll, renderAlert };
 
   return (
     <>
@@ -149,7 +151,7 @@ export function SidebarNotifications<Alert extends SidebarAlert>({
   );
 }
 
-type NotificationContentProps<Alert extends SidebarAlert> = Pick<SidebarNotificationsProps<Alert>, "onMarkAll" | "renderAlert" | "unreadCount" | "note" | "emptyTitle" | "footer"> & {
+type NotificationContentProps<Alert extends SidebarAlert> = Pick<SidebarNotificationsProps<Alert>, "onMarkAll" | "renderAlert" | "unreadCount" | "note" | "emptyTitle" | "footer" | "onSettings"> & {
   titleId: string;
   close: () => void;
   visibleAlerts: readonly Alert[];
@@ -158,7 +160,7 @@ type NotificationContentProps<Alert extends SidebarAlert> = Pick<SidebarNotifica
 };
 
 function NotificationContent<Alert extends SidebarAlert>({
-  titleId, close, unreadCount, note, emptyTitle, footer, visibleAlerts, filter, setFilter, onMarkAll, renderAlert,
+  titleId, close, unreadCount, note, emptyTitle, footer, onSettings, visibleAlerts, filter, setFilter, onMarkAll, renderAlert,
 }: NotificationContentProps<Alert>): JSX.Element {
   return (
     <>
@@ -168,6 +170,14 @@ function NotificationContent<Alert extends SidebarAlert>({
           <Button variant="ghost" className="px-2 text-xs font-semibold text-ink!" disabled={unreadCount === 0} onClick={onMarkAll}>
             Mark all as read
           </Button>
+          {onSettings && (
+            <Button variant="ghost" className="size-10 p-0! text-muted" aria-label="Notification settings" onClick={() => {
+              close();
+              onSettings();
+            }}>
+              <Icon name="settings" className="size-4" />
+            </Button>
+          )}
           <Button variant="ghost" className="size-10 p-0! text-muted" aria-label="Close notifications" onClick={close}>
             <Icon name="close" className="size-4" />
           </Button>
