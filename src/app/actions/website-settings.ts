@@ -12,16 +12,13 @@ import {
   subdomainSchema,
   customDomainSchema,
   assetTypeSchema,
-  ALLOWED_MIME_TYPES,
-  ALLOWED_LOGO_MIME_TYPES,
-  ALLOWED_COVER_MIME_TYPES,
-  MAX_FILE_SIZES,
+  validateWebsiteAsset,
 } from "@/lib/validations/website-settings";
 import type { WebsiteSettingsData } from "@/components/merchant/website-settings/types";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { fail, ok } from "@/lib/result";
 import type { ActionResult as WebsiteVisibilityResult } from "@/lib/result";
-import { setWebsiteVisibility, websiteVisibilitySchema } from "@/features/website-settings";
+import { hasTenantAboutPhotos, saveWebsiteAsset, setWebsiteVisibility, websiteVisibilitySchema } from "@/features/website-settings";
 import { hasPlanFeature } from "@/features/plans/limits";
 
 const CUSTOM_DOMAIN_NOT_IN_PLAN = "A custom domain is not part of your plan. Change plan under Subscription to use one.";
@@ -330,6 +327,10 @@ export async function saveWebsiteDraftAction(
     };
   }
 
+  if (!hasTenantAboutPhotos(parsed.data.aboutPage, auth.tenantId)) {
+    return { success: false, error: "Upload About page photos from this website's settings." };
+  }
+
   const supabase = await createClient();
 
   const { error } = await supabase.from("tenant_settings").upsert(
@@ -418,6 +419,9 @@ export async function publishWebsiteSettingsAction(
     };
   }
   const valid = parsed.data;
+  if (!hasTenantAboutPhotos(valid.aboutPage, auth.tenantId)) {
+    return { success: false, error: "Upload About page photos from this website's settings." };
+  }
 
   // Validate slug uniqueness if subdomain differs from current live slug
   if (valid.subdomain !== auth.tenantSlug) {
@@ -757,7 +761,7 @@ export async function checkCustomDomainDnsAction(
 }
 
 /**
- * Handles tenant-isolated media asset uploads (logo, cover, social share) to Supabase Storage.
+ * Handles tenant-isolated media uploads to Supabase Storage.
  */
 export async function uploadTenantMediaAction(
   formData: FormData,
@@ -779,83 +783,17 @@ export async function uploadTenantMediaAction(
     return { success: false, error: auth.error };
   }
 
-  const file = formData.get("file") as File | null;
-  const rawAssetType = formData.get("assetType") as string | null;
+  const file = formData.get("file");
+  if (!(file instanceof File)) return { success: false, error: "No file was uploaded." };
 
-  if (!file || typeof file === "string") {
-    return { success: false, error: "No file was uploaded." };
-  }
+  const parsedAssetType = assetTypeSchema.safeParse(formData.get("assetType"));
+  if (!parsedAssetType.success) return { success: false, error: "Invalid asset category." };
 
-  const parsedAssetType = assetTypeSchema.safeParse(rawAssetType);
-  if (!parsedAssetType.success) {
-    return {
-      success: false,
-      error: "Invalid asset category (must be logo, cover, or social).",
-    };
-  }
-  const assetType = parsedAssetType.data;
+  const issue = validateWebsiteAsset(file, parsedAssetType.data);
+  if (issue) return { success: false, error: issue };
 
-  const allowedSet =
-    assetType === "logo"
-      ? ALLOWED_LOGO_MIME_TYPES
-      : assetType === "cover"
-      ? ALLOWED_COVER_MIME_TYPES
-      : ALLOWED_MIME_TYPES;
-
-  if (!allowedSet.has(file.type)) {
-    const formats =
-      assetType === "cover"
-        ? "PNG, JPEG, or WEBP"
-        : "PNG, JPEG, WEBP, or SVG";
-    return {
-      success: false,
-      error: `Unsupported file format (${file.type}). Please upload a ${formats}.`,
-    };
-  }
-
-  const maxBytes = MAX_FILE_SIZES[assetType];
-  if (file.size > maxBytes) {
-    const maxMb = Math.round(maxBytes / (1024 * 1024));
-    return {
-      success: false,
-      error: `File is too large. Maximum allowed size for ${assetType} is ${maxMb} MB.`,
-    };
-  }
-
-  const supabase = await createClient();
-  const sanitizedName = `${Date.now()}-${file.name.replace(
-    /[^a-zA-Z0-9.-]/g,
-    "_"
-  )}`;
-  const storagePath = `${auth.tenantId}/${assetType}/${sanitizedName}`;
-
-  const arrayBuffer = await file.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
-
-  const { error: uploadError } = await supabase.storage
-    .from("tenant-assets")
-    .upload(storagePath, buffer, {
-      contentType: file.type,
-      upsert: true,
-    });
-
-  if (uploadError) {
-    return {
-      success: false,
-      error: `Storage upload failed: ${uploadError.message}`,
-    };
-  }
-
-  const { data: publicUrlData } = supabase.storage
-    .from("tenant-assets")
-    .getPublicUrl(storagePath);
-
-  return {
-    success: true,
-    message: "Image uploaded successfully.",
-    data: {
-      url: publicUrlData.publicUrl,
-      filename: file.name,
-    },
-  };
+  const result = await saveWebsiteAsset(await createClient(), auth.tenantId, parsedAssetType.data, file);
+  return result.ok
+    ? { success: true, message: "Image uploaded successfully.", data: result.value }
+    : { success: false, error: result.error };
 }

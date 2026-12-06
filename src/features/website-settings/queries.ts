@@ -21,3 +21,13 @@ export async function writeWebsiteVisibility(
   );
   return !error;
 }
+
+export async function uploadWebsiteAsset(
+  client: Client,
+  path: string,
+  file: File,
+): Promise<string | null> {
+  const bucket = client.storage.from("tenant-assets");
+  const { error } = await bucket.upload(path, file, { contentType: file.type });
+  return error ? null : bucket.getPublicUrl(path).data.publicUrl;
+}

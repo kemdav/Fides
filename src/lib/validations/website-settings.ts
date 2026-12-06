@@ -34,7 +34,25 @@ export const aboutPageFields = {
   expectations: { label: "What customers can expect", maxLength: 2000, rows: 4 },
 } as const;
 
+const photoUrlSchema = z.url({ protocol: /^https?$/ }).max(2048).optional();
+const aboutTitleSchema = z.string().trim().max(200).optional();
+
+export const ABOUT_EXPECTATION_COUNT = 3;
+
 export const aboutPageSchema = z.object({
+  heroPhotoUrl: photoUrlSchema,
+  heroPhotoAlt: z.string().trim().max(200).optional(),
+  missionPhotoUrl: photoUrlSchema,
+  missionPhotoAlt: z.string().trim().max(200).optional(),
+  storyHeading: aboutTitleSchema,
+  missionHeading: aboutTitleSchema,
+  expectationsHeading: aboutTitleSchema,
+  expectationCards: z.array(z.object({
+    title: z.string().trim().max(120),
+    description: z.string().trim().max(500),
+  })).max(ABOUT_EXPECTATION_COUNT).optional(),
+  closingHeading: aboutTitleSchema,
+  closingMessage: z.string().trim().max(500).optional(),
   heading: z.string().trim().max(aboutPageFields.heading.maxLength).optional(),
   story: z.string().trim().max(aboutPageFields.story.maxLength).optional(),
   mission: z.string().trim().max(aboutPageFields.mission.maxLength).optional(),
@@ -116,7 +134,16 @@ export const websiteSettingsDraftSchema = z.object({
   ]),
 });
 
-export const assetTypeSchema = z.enum(["logo", "cover", "social"]);
+export const aboutPhotoAssetTypeSchema = z.enum(["about-hero", "about-mission"]);
+export type AboutPhotoAssetType = z.infer<typeof aboutPhotoAssetTypeSchema>;
+
+export const assetTypeSchema = z.enum(["logo", "cover", "social", ...aboutPhotoAssetTypeSchema.options]);
+export type WebsiteAssetType = z.infer<typeof assetTypeSchema>;
+
+export const aboutPhotoFields = {
+  "about-hero": { url: "heroPhotoUrl", alt: "heroPhotoAlt", label: "Hero photo" },
+  "about-mission": { url: "missionPhotoUrl", alt: "missionPhotoAlt", label: "Mission photo" },
+} as const satisfies Record<AboutPhotoAssetType, { url: keyof AboutPageContent; alt: keyof AboutPageContent; label: string }>;
 
 export const ALLOWED_LOGO_MIME_TYPES = new Set([
   "image/png",
@@ -142,4 +169,21 @@ export const MAX_FILE_SIZES: Record<z.infer<typeof assetTypeSchema>, number> = {
   logo: 2 * 1024 * 1024, // 2MB
   cover: 5 * 1024 * 1024, // 5MB
   social: 4 * 1024 * 1024, // 4MB
+  "about-hero": 3 * 1024 * 1024,
+  "about-mission": 3 * 1024 * 1024,
 };
+export function isRasterWebsiteAsset(assetType: WebsiteAssetType): boolean {
+  return assetType !== "logo" && assetType !== "social";
+}
+
+export function validateWebsiteAsset(file: File, assetType: WebsiteAssetType): string | null {
+  const raster = isRasterWebsiteAsset(assetType);
+  const allowed = raster ? ALLOWED_COVER_MIME_TYPES : ALLOWED_MIME_TYPES;
+  if (!allowed.has(file.type)) {
+    return raster ? "Choose a PNG, JPEG, or WebP image." : "Choose a PNG, JPEG, WebP, or SVG image.";
+  }
+  if (file.size === 0) return "Choose an image that is not empty.";
+  const maxBytes = MAX_FILE_SIZES[assetType];
+  if (file.size > maxBytes) return `Choose an image up to ${maxBytes / (1024 * 1024)} MB.`;
+  return null;
+}

@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui";
 
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 import type { AboutPageContent } from "@/lib/validations/website-settings";
 
 export interface StorefrontAboutPageProps {
@@ -24,6 +24,26 @@ const sectionLayout = "mx-auto max-w-[1440px] px-5 py-8 sm:px-8 sm:py-12 lg:px-[
 const sectionHeading = "font-display text-3xl leading-[1.1] text-ink sm:text-[32px]";
 const bodyCopy = "whitespace-pre-wrap break-words text-sm/6 text-muted sm:text-base/7";
 
+function SectionIntro({ label, heading, children }: {
+  label: string;
+  heading?: string;
+  children?: ReactNode;
+}): JSX.Element {
+  return (
+    <div className="min-w-0">
+      {heading ? (
+        <>
+          <p className="text-xs font-bold uppercase tracking-wider text-burnt">{label}</p>
+          <h2 className={`mt-3 ${sectionHeading} whitespace-pre-line break-words`}>{heading}</h2>
+        </>
+      ) : (
+        <h2 className={sectionHeading}>{label}</h2>
+      )}
+      {children}
+    </div>
+  );
+}
+
 export function StorefrontAboutPage({
   businessName,
   contactHref = "#contact",
@@ -38,36 +58,33 @@ export function StorefrontAboutPage({
   hoursSun,
   showOpeningHours = true,
 }: StorefrontAboutPageProps): JSX.Element {
-  const sections = [
-    { title: "Our story", text: content?.story },
-    { title: "Our mission", text: content?.mission },
-    { title: "What you can expect", text: content?.expectations },
-  ];
+  const heroPhoto = content?.heroPhotoUrl || coverPhotoUrl;
+  const missionPhoto = content?.missionPhotoUrl;
+  const cards = content?.expectationCards?.filter(({ title, description }) => title || description) ?? [];
 
   return (
     <main className="flex-1">
       <section className="bg-powder">
-        <div className={`${sectionLayout} grid items-center gap-8 ${coverPhotoUrl ? "lg:grid-cols-2 lg:gap-16" : ""}`}>
+        <div className={`${sectionLayout} grid items-center gap-8 ${heroPhoto ? "lg:grid-cols-2 lg:gap-16" : ""}`}>
           <div className="min-w-0">
-            <h1 className="break-words font-display text-3xl leading-[1.1] text-ink sm:text-[40px]">
+            {content?.heading && (
+              <p className="mb-3 text-xs font-bold uppercase tracking-wider text-burnt">About {businessName}</p>
+            )}
+            <h1 className="max-w-[430px] break-words font-display text-3xl leading-[1.1] text-ink sm:text-[40px]">
               {content?.heading || `About ${businessName}`}
             </h1>
             {aboutText?.trim() && <p className={`mt-5 max-w-prose ${bodyCopy}`}>{aboutText}</p>}
-            <div className="mt-6 flex flex-wrap gap-2">
-              <Link href={bookHref} className={buttonClasses({ variant: "brand", size: "lg" })}>
-                Book an appointment
-              </Link>
-              <Link href={contactHref} className={buttonClasses({ variant: "brand-outline", size: "lg" })}>
-                Contact us
-              </Link>
-            </div>
+            <Link href={bookHref} className={buttonClasses({ variant: "brand", size: "lg", className: "mt-6" })}>
+              Book an appointment
+            </Link>
           </div>
-          {coverPhotoUrl && (
+          {heroPhoto && (
             <div className="relative aspect-[1.55/1] overflow-hidden rounded-lg">
               <Image
-                src={coverPhotoUrl}
-                alt=""
+                src={heroPhoto}
+                alt={content?.heroPhotoAlt ?? ""}
                 fill
+                unoptimized
                 className="object-cover"
                 sizes="(min-width: 1024px) 50vw, 100vw"
               />
@@ -76,14 +93,57 @@ export function StorefrontAboutPage({
         </div>
       </section>
 
-      {sections.map(({ title, text }) => text?.trim() && (
-        <section key={title} className="bg-white">
-          <div className={`${sectionLayout} grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16`}>
-            <h2 className={sectionHeading}>{title}</h2>
-            <p className={bodyCopy}>{text}</p>
+      {(content?.storyHeading || content?.story) && (
+        <section className="bg-white">
+          <div className={`${sectionLayout} grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16`}>
+            <SectionIntro label="Our story" heading={content.storyHeading} />
+            {content.story && <p className={bodyCopy}>{content.story}</p>}
           </div>
         </section>
-      ))}
+      )}
+
+      {(content?.missionHeading || content?.mission || missionPhoto) && (
+        <section className="bg-powder">
+          <div className={`${sectionLayout} grid items-center gap-8 ${missionPhoto ? "lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16" : ""}`}>
+            {missionPhoto && (
+              <div className="relative aspect-[1.35/1] overflow-hidden rounded-lg">
+                <Image
+                  src={missionPhoto}
+                  alt={content?.missionPhotoAlt ?? ""}
+                  fill
+                  unoptimized
+                  className="object-cover"
+                  sizes="(min-width: 1024px) 40vw, 100vw"
+                />
+              </div>
+            )}
+            <SectionIntro label="Our mission" heading={content?.missionHeading}>
+              {content?.mission && <p className={`mt-5 ${bodyCopy}`}>{content.mission}</p>}
+            </SectionIntro>
+          </div>
+        </section>
+      )}
+
+      {(content?.expectationsHeading || content?.expectations || cards.length > 0) && (
+        <section className="bg-white">
+          <div className={sectionLayout}>
+            <SectionIntro label="Your time with us" heading={content?.expectationsHeading || `What you can expect at ${businessName}`}>
+              {content?.expectations && <p className={`mt-5 max-w-prose ${bodyCopy}`}>{content.expectations}</p>}
+            </SectionIntro>
+            {cards.length > 0 && (
+              <div className="mt-6 grid gap-6 sm:grid-cols-3">
+                {cards.map(({ title, description }, index) => (
+                  <div key={index} className="min-w-0">
+                    <span className="block h-px w-10 bg-burnt" />
+                    {title && <h3 className="mt-4 break-words text-base font-semibold text-ink">{title}</h3>}
+                    {description && <p className={`mt-3 ${bodyCopy}`}>{description}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {(address || (showOpeningHours && hoursMonFri)) && (
         <section className="border-t border-hairline bg-powder">
@@ -140,6 +200,24 @@ export function StorefrontAboutPage({
         </section>
       )}
 
+      <section className="bg-white">
+        <div className={`${sectionLayout} flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between`}>
+          {(content?.closingHeading || content?.closingMessage) && (
+            <div className="min-w-0">
+              {content.closingHeading && <h2 className={`${sectionHeading} break-words`}>{content.closingHeading}</h2>}
+              {content.closingMessage && <p className={`mt-3 max-w-md ${bodyCopy}`}>{content.closingMessage}</p>}
+            </div>
+          )}
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Link href={contactHref} className={buttonClasses({ variant: "brand-outline", size: "lg" })}>
+              Contact us
+            </Link>
+            <Link href={bookHref} className={buttonClasses({ variant: "brand", size: "lg" })}>
+              Book an appointment
+            </Link>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

@@ -49,11 +49,10 @@ import {
   uploadTenantMediaAction,
 } from "@/app/actions/website-settings";
 import {
-  ALLOWED_LOGO_MIME_TYPES,
-  ALLOWED_COVER_MIME_TYPES,
-  ALLOWED_MIME_TYPES,
-  MAX_FILE_SIZES,
+  aboutPhotoFields,
+  validateWebsiteAsset,
 } from "@/lib/validations/website-settings";
+import type { AboutPageContent, AboutPhotoAssetType, WebsiteAssetType } from "@/lib/validations/website-settings";
 import {
   DEFAULT_BRAND_COLORS,
   getBrandBadgeStyle,
@@ -244,6 +243,8 @@ export function WebsiteSettingsView({
   } | null>(null);
   const [isUploadingCover, setIsUploadingCover] = React.useState(false);
   const [isUploadingSocial, setIsUploadingSocial] = React.useState(false);
+  const [uploadingAboutPhoto, setUploadingAboutPhoto] = React.useState<AboutPhotoAssetType | null>(null);
+  const isUploadingMedia = isUploadingLogo || isUploadingCover || isUploadingSocial || uploadingAboutPhoto !== null;
   const [isSavingDraft, setIsSavingDraft] = React.useState(false);
   const [saveDraftError, setSaveDraftError] = React.useState<string | null>(
     null,
@@ -272,6 +273,11 @@ export function WebsiteSettingsView({
     setForm((prev) => ({ ...prev, [key]: val }));
   };
 
+  const updateAboutPage = (patch: Partial<AboutPageContent>) => {
+    if (!canEdit) return;
+    setForm((previous) => ({ ...previous, aboutPage: { ...previous.aboutPage, ...patch } }));
+  };
+
   const handleRemoveLogo = () => {
     if (!canEdit || isUploadingLogo) return;
     pendingLogoUpload.current = null;
@@ -282,37 +288,15 @@ export function WebsiteSettingsView({
 
   const handleFileUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
-    assetType: "logo" | "cover" | "social",
+    assetType: WebsiteAssetType,
   ) => {
-    if (!canEdit) return;
+    if (!canEdit || isUploadingMedia || isSavingDraft || isPublishing) return;
     const file = event.target.files?.[0];
     if (!file) return;
 
-    const allowed =
-      assetType === "logo"
-        ? ALLOWED_LOGO_MIME_TYPES
-        : assetType === "cover"
-          ? ALLOWED_COVER_MIME_TYPES
-          : ALLOWED_MIME_TYPES;
-
-    if (!allowed.has(file.type)) {
-      const allowedText =
-        assetType === "cover"
-          ? "PNG, JPEG, or WEBP"
-          : "PNG, JPEG, WEBP, or SVG";
-      setUploadError(
-        `Unsupported file format (${file.type}). Please upload a ${allowedText}.`,
-      );
-      event.target.value = "";
-      return;
-    }
-
-    const maxBytes = MAX_FILE_SIZES[assetType];
-    if (file.size > maxBytes) {
-      const maxMb = Math.round(maxBytes / (1024 * 1024));
-      setUploadError(
-        `File is too large. Maximum allowed size for ${assetType} is ${maxMb} MB.`,
-      );
+    const issue = validateWebsiteAsset(file, assetType);
+    if (issue) {
+      setUploadError(issue);
       event.target.value = "";
       return;
     }
@@ -323,7 +307,8 @@ export function WebsiteSettingsView({
       setLocalLogoPreviewUrl(URL.createObjectURL(file));
       setIsUploadingLogo(true);
     } else if (assetType === "cover") setIsUploadingCover(true);
-    else setIsUploadingSocial(true);
+    else if (assetType === "social") setIsUploadingSocial(true);
+    else setUploadingAboutPhoto(assetType);
     setUploadError(null);
 
     try {
@@ -343,9 +328,11 @@ export function WebsiteSettingsView({
         } else if (assetType === "cover") {
           handleChange("coverPhotoName", res.data.filename);
           handleChange("coverPhotoUrl", res.data.url);
-        } else {
+        } else if (assetType === "social") {
           handleChange("socialImageName", res.data.filename);
           handleChange("socialImageUrl", res.data.url);
+        } else {
+          updateAboutPage({ [aboutPhotoFields[assetType].url]: res.data.url });
         }
       } else if (!res.success) {
         if (assetType === "logo") setLocalLogoPreviewUrl(null);
@@ -362,7 +349,8 @@ export function WebsiteSettingsView({
         pendingLogoUpload.current = null;
         setIsUploadingLogo(false);
       } else if (assetType === "cover") setIsUploadingCover(false);
-      else setIsUploadingSocial(false);
+      else if (assetType === "social") setIsUploadingSocial(false);
+      else setUploadingAboutPhoto(null);
       event.target.value = "";
     }
   };
@@ -384,7 +372,7 @@ export function WebsiteSettingsView({
   };
 
   const handleSaveDraft = async () => {
-    if (!canEdit) return;
+    if (!canEdit || isUploadingMedia) return;
     setIsSavingDraft(true);
     setSaveDraftError(null);
     try {
@@ -410,7 +398,7 @@ export function WebsiteSettingsView({
   };
 
   const handlePublish = async () => {
-    if (!canEdit) return;
+    if (!canEdit || isUploadingMedia) return;
     setIsPublishing(true);
     setPublishError(null);
     try {
@@ -445,7 +433,7 @@ export function WebsiteSettingsView({
   };
 
   const handleDiscard = async () => {
-    if (!canEdit) return;
+    if (!canEdit || isUploadingMedia) return;
     pendingLogoUpload.current = null;
     setLocalLogoPreviewUrl(null);
     setLogoSuggestion(null);
@@ -488,7 +476,10 @@ export function WebsiteSettingsView({
 
   const showAboutPreview = activeTab === "about-page";
   const websitePreview = (
-    <PhoneCollapse title="Website preview" className="xl:absolute xl:inset-0 xl:grid xl:grid-rows-[minmax(0,1fr)]">
+    <PhoneCollapse
+      title="Website preview"
+      className={showAboutPreview ? undefined : "xl:absolute xl:inset-0 xl:grid xl:grid-rows-[minmax(0,1fr)]"}
+    >
       <Surface className="space-y-4 xl:flex xl:h-full xl:flex-col">
         {/* Preview header */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
@@ -786,7 +777,7 @@ export function WebsiteSettingsView({
                       type="file"
                       accept="image/png,image/jpeg,image/webp,image/svg+xml"
                       className="hidden"
-                      disabled={!canEdit || isUploadingLogo}
+                      disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
                       onChange={(e) => handleFileUpload(e, "logo")}
                     />
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -829,7 +820,7 @@ export function WebsiteSettingsView({
                           type="button"
                           variant="secondary"
                           size="xs"
-                          disabled={!canEdit || isUploadingLogo}
+                          disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
                           onClick={() => logoInputRef.current?.click()}
                         >
                           <Icon name="upload" className="size-3.5" />
@@ -1075,7 +1066,7 @@ export function WebsiteSettingsView({
                           </span>
                           <button
                             type="button"
-                            disabled={!canEdit || isUploadingCover}
+                            disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
                             onClick={() => coverInputRef.current?.click()}
                             className="text-burnt hover:underline font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                           >
@@ -1391,9 +1382,17 @@ export function WebsiteSettingsView({
           {showAboutPreview && (
             <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
               <div className="min-w-0 xl:col-span-7">
-                <AboutPageFields data={form} canEdit={canEdit} onChange={handleChange} />
+                <AboutPageFields
+                  data={form}
+                  canEdit={canEdit}
+                  onDescriptionChange={(value) => handleChange("about", value)}
+                  onContentChange={updateAboutPage}
+                  uploadDisabled={isUploadingMedia || isSavingDraft || isPublishing}
+                  uploadingPhoto={uploadingAboutPhoto}
+                  onPhotoUpload={handleFileUpload}
+                />
               </div>
-              <div className="min-w-0 xl:relative xl:col-span-5 xl:self-stretch">
+              <div className="min-w-0 xl:sticky xl:top-4 xl:col-span-5">
                 {websitePreview}
               </div>
             </div>
@@ -1704,7 +1703,7 @@ export function WebsiteSettingsView({
                       )}
                       <Button variant="secondary" size="xs"
                         type="button"
-                        disabled={!canEdit || isUploadingSocial}
+                        disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
                         onClick={() => socialInputRef.current?.click()}
                       >
                         {isUploadingSocial ? "Uploading…" : "Change image"}
@@ -1785,14 +1784,14 @@ export function WebsiteSettingsView({
             <div className="grid grid-cols-[minmax(0,1fr)_max-content_minmax(0,1fr)] gap-2 sm:shrink-0 sm:gap-3 max-sm:[&>button]:px-2 max-sm:[&>button]:leading-4 max-sm:[&>button]:whitespace-normal">
               <Button variant="secondary" size="form"
                 type="button"
-                disabled={!hasChanges}
+                disabled={!hasChanges || isUploadingMedia}
                 onClick={() => setIsDiscardOpen(true)}
               >
                 Discard changes
               </Button>
               <Button variant="secondary" size="form"
                 type="button"
-                disabled={isSavingDraft || isUploadingLogo}
+                disabled={isSavingDraft || isUploadingMedia}
                 onClick={handleSaveDraft}
               >
                 {isSavingDraft ? "Saving…" : "Save draft"}
@@ -1802,7 +1801,7 @@ export function WebsiteSettingsView({
                 size="form"
                 type="button"
                 className={hasChanges ? "ring-2 ring-burnt/30 ring-offset-1" : undefined}
-                disabled={!hasChanges || isPublishing || isSavingDraft || isUploadingLogo}
+                disabled={!hasChanges || isPublishing || isSavingDraft || isUploadingMedia}
                 onClick={() => setIsPublishReviewOpen(true)}
               >
                 {isPublishing ? "Publishing…" : "Publish changes"}
