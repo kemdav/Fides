@@ -1,5 +1,7 @@
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { readAboutPageContent } from "@/lib/validations/website-settings";
+import type { AboutPageContent } from "@/lib/validations/website-settings";
 import type { ServiceCardData } from "@/components/storefront/service-card";
 
 export type TenantData = {
@@ -17,6 +19,7 @@ export type TenantData = {
   email: string | null;
   display_name: string | null;
   about: string | null;
+  about_page: AboutPageContent;
   headline: string | null;
   supporting_message: string | null;
   cover_photo_url: string | null;
@@ -48,6 +51,7 @@ export async function getTenantBySlug(slug: string): Promise<TenantData | null> 
         is_published,
         display_name,
         about,
+        about_page,
         headline,
         supporting_message,
         cover_photo_url,
@@ -96,6 +100,7 @@ export async function getTenantBySlug(slug: string): Promise<TenantData | null> 
     email: settings?.business_email || null,
     display_name: settings?.display_name ?? null,
     about: settings?.about ?? null,
+    about_page: readAboutPageContent(settings?.about_page),
     headline: settings?.headline ?? null,
     supporting_message: settings?.supporting_message ?? null,
     cover_photo_url: settings?.cover_photo_url ?? null,

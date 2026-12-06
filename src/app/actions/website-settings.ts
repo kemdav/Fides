@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import {
   websiteSettingsSchema,
+  readAboutPageContent,
   websiteSettingsDraftSchema,
   subdomainSchema,
   customDomainSchema,
@@ -246,6 +247,7 @@ export async function getWebsiteSettingsAction(
     showContactDetails: settings?.show_contact_details ?? true,
     businessCategory: settings?.business_category || "Beauty & wellness",
     about: settings?.about || "",
+    aboutPage: readAboutPageContent(settings?.about_page),
     businessEmail: settings?.business_email || "",
     phoneNumber: settings?.phone_number || tenant?.phone || "",
     instagram: settings?.instagram || "",
@@ -276,6 +278,7 @@ export async function getWebsiteSettingsAction(
     !Array.isArray(draftSettings)
       ? {
           ...(draftSettings as Partial<WebsiteSettingsData>),
+          aboutPage: readAboutPageContent(draftSettings.aboutPage ?? liveData.aboutPage),
           subdomain: liveData.subdomain || "bellavita",
         }
       : null;
@@ -492,6 +495,7 @@ export async function publishWebsiteSettingsAction(
         business_email: valid.businessEmail,
         phone_number: valid.phoneNumber,
         about: valid.about,
+        about_page: valid.aboutPage,
         instagram: valid.instagram,
         street_address: valid.streetAddress,
         city_province: valid.cityProvince,

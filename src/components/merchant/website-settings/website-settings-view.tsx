@@ -40,6 +40,7 @@ import {
 } from "./status-modals";
 import { BrandInitialsModal } from "./brand-initials-modal";
 import { openWebsitePreview } from "./website-preview-session";
+import { AboutPageFields } from "./about-page-fields";
 import { StorefrontPreviewFrame } from "./storefront-preview-frame";
 import {
   saveWebsiteDraftAction,
@@ -480,9 +481,89 @@ export function WebsiteSettingsView({
   const tabs: { id: ActiveTab; label: string }[] = [
     { id: "branding", label: "Branding & homepage" },
     { id: "business-info", label: "Business information" },
+    { id: "about-page", label: "About page" },
     { id: "website-address", label: "Website address" },
     { id: "search-sharing", label: "Search & sharing" },
   ];
+
+  const showAboutPreview = activeTab === "about-page";
+  const websitePreview = (
+    <PhoneCollapse title="Website preview" className="xl:absolute xl:inset-0 xl:grid xl:grid-rows-[minmax(0,1fr)]">
+      <Surface className="space-y-4 xl:flex xl:h-full xl:flex-col">
+        {/* Preview header */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+          <div className="flex items-center gap-2">
+            <Icon name="settings" className="size-4 text-glyph" />
+            <h2 className={sectionTitle}>Website preview</h2>
+          </div>
+          <div className="flex items-center gap-2">
+            {/* Device switcher */}
+            <div className="flex items-center border border-hairline rounded-lg p-0.5 bg-mist text-muted">
+              {(["desktop", "mobile"] as const).map((device) => (
+                <button
+                  key={device}
+                  type="button"
+                  onClick={() => setPreviewDevice(device)}
+                  className={`p-1 rounded transition-colors ${previewDevice === device ? "bg-powder text-burnt" : "hover:text-ink"}`}
+                  aria-pressed={previewDevice === device}
+                  aria-label={`${device} view`}
+                >
+                  {device === "desktop" ? (
+                    <Icon name="monitor" className="size-3.5" />
+                  ) : (
+                    <Icon name="smartphone" className="size-3.5" />
+                  )}
+                </button>
+              ))}
+            </div>
+            <span className="inline-flex items-center rounded-md bg-warn-bg px-2 py-1 text-xs font-semibold leading-[18px] text-warn-fg whitespace-nowrap">
+              Draft preview
+            </span>
+          </div>
+        </div>
+
+        {/* Browser URL bar */}
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-mist border border-hairline text-xs font-mono text-body">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <Icon name="globe" className="size-3.5 text-glyph shrink-0" />
+            <span className="truncate">
+              {showAboutPreview ? `${websiteUrl}/about` : websiteUrl}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug, showAboutPreview))}
+            className="text-glyph hover:text-ink shrink-0 transition-colors"
+            aria-label="Open in full preview"
+          >
+            <Icon name="external-link" className="size-3.5" />
+          </button>
+        </div>
+
+        {/* 1:1 live storefront preview frame */}
+        <StorefrontPreviewFrame
+          data={previewForm}
+          slug={tenantSlug}
+          services={previewServices}
+          device={previewDevice}
+          showAboutPage={showAboutPreview}
+          displayHeight={isMobilePreview ? 520 : 460}
+          className={
+            isMobilePreview
+              ? "mx-auto max-w-[290px] shadow-md xl:min-h-0 xl:flex-1"
+              : "w-full xl:min-h-0 xl:flex-1"
+          }
+        />
+
+        <p className="text-xs text-muted flex items-center gap-1.5 pt-1">
+          <Icon name="check" className="w-3.5 h-3.5 shrink-0 text-glyph" />
+          <span>
+            Only you can see these updates until you publish.
+          </span>
+        </p>
+      </Surface>
+    </PhoneCollapse>
+  );
 
   return (
     <div className="flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden">
@@ -539,7 +620,7 @@ export function WebsiteSettingsView({
           {/* Page Heading */}
           <PageHeading
             title="Website settings"
-            description="Set your logo, colors and homepage content. Preview your changes before publishing."
+            description="Set your logo, colors and storefront content. Preview your changes before publishing."
             actions={
               <div className="flex flex-wrap items-center gap-2">
                 {isLive && tenantSlug ? (
@@ -556,7 +637,7 @@ export function WebsiteSettingsView({
                   variant="secondary"
                   size="form"
                   className="gap-2"
-                  onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug))}
+                  onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug, showAboutPreview))}
                 >
                   <Icon name="eye" className="w-3.5 h-3.5" />
                   Preview website
@@ -1051,79 +1132,7 @@ export function WebsiteSettingsView({
 
               {/* Right: Website Preview */}
               <div className="min-w-0 xl:relative xl:col-span-5 xl:self-stretch">
-                <PhoneCollapse title="Website preview" className="xl:absolute xl:inset-0 xl:grid xl:grid-rows-[minmax(0,1fr)]">
-                  <Surface className="space-y-4 xl:flex xl:h-full xl:flex-col">
-                  {/* Preview header */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-                    <div className="flex items-center gap-2">
-                      <Icon name="settings" className="size-4 text-glyph" />
-                      <h2 className={sectionTitle}>Website preview</h2>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {/* Device switcher */}
-                      <div className="flex items-center border border-hairline rounded-lg p-0.5 bg-mist text-muted">
-                        {(["desktop", "mobile"] as const).map((device) => (
-                          <button
-                            key={device}
-                            type="button"
-                            onClick={() => setPreviewDevice(device)}
-                            className={`p-1 rounded transition-colors ${previewDevice === device ? "bg-powder text-burnt" : "hover:text-ink"}`}
-                            aria-label={`${device} view`}
-                          >
-                            {device === "desktop" ? (
-                              <Icon name="monitor" className="size-3.5" />
-                            ) : (
-                              <Icon name="smartphone" className="size-3.5" />
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                      <span className="inline-flex items-center rounded-md bg-warn-bg px-2 py-1 text-xs font-semibold leading-[18px] text-warn-fg whitespace-nowrap">
-                        Draft preview
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Browser URL bar */}
-                  <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-mist border border-hairline text-xs font-mono text-body">
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <Icon name="globe" className="size-3.5 text-glyph shrink-0" />
-                      <span className="truncate">
-                        {websiteUrl}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug))}
-                      className="text-glyph hover:text-ink shrink-0 transition-colors"
-                      aria-label="Open in full preview"
-                    >
-                      <Icon name="external-link" className="size-3.5" />
-                    </button>
-                  </div>
-
-                  {/* 1:1 live storefront preview frame */}
-                  <StorefrontPreviewFrame
-                    data={previewForm}
-                    slug={tenantSlug}
-                    services={previewServices}
-                    device={previewDevice}
-                    displayHeight={isMobilePreview ? 520 : 460}
-                    className={
-                      isMobilePreview
-                        ? "mx-auto max-w-[290px] shadow-md xl:min-h-0 xl:flex-1"
-                        : "w-full xl:min-h-0 xl:flex-1"
-                    }
-                  />
-
-                  <p className="text-xs text-muted flex items-center gap-1.5 pt-1">
-                    <Icon name="check" className="w-3.5 h-3.5 shrink-0 text-glyph" />
-                    <span>
-                      Only you can see these updates until you publish.
-                    </span>
-                  </p>
-                  </Surface>
-                </PhoneCollapse>
+                {websitePreview}
               </div>
             </div>
           )}
@@ -1375,6 +1384,17 @@ export function WebsiteSettingsView({
                     </div>
                   </div>
                 </Surface>
+              </div>
+            </div>
+          )}
+
+          {showAboutPreview && (
+            <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+              <div className="min-w-0 xl:col-span-7">
+                <AboutPageFields data={form} canEdit={canEdit} onChange={handleChange} />
+              </div>
+              <div className="min-w-0 xl:relative xl:col-span-5 xl:self-stretch">
+                {websitePreview}
               </div>
             </div>
           )}

@@ -27,6 +27,27 @@ export const customDomainSchema = z
     "Please enter a valid domain name (e.g. www.yourbusiness.com)"
   );
 
+export const aboutPageFields = {
+  heading: { label: "About page headline", maxLength: 200, rows: 1 },
+  story: { label: "Our story", maxLength: 2000, rows: 4 },
+  mission: { label: "Our mission", maxLength: 2000, rows: 4 },
+  expectations: { label: "What customers can expect", maxLength: 2000, rows: 4 },
+} as const;
+
+export const aboutPageSchema = z.object({
+  heading: z.string().trim().max(aboutPageFields.heading.maxLength).optional(),
+  story: z.string().trim().max(aboutPageFields.story.maxLength).optional(),
+  mission: z.string().trim().max(aboutPageFields.mission.maxLength).optional(),
+  expectations: z.string().trim().max(aboutPageFields.expectations.maxLength).optional(),
+});
+
+export type AboutPageContent = z.infer<typeof aboutPageSchema>;
+
+export function readAboutPageContent(value: unknown): AboutPageContent {
+  const parsed = aboutPageSchema.safeParse(value);
+  return parsed.success ? parsed.data : {};
+}
+
 const baseWebsiteSettingsFields = {
   // Brand identity
   businessName: z.string().min(1, "Business name is required").max(100),
@@ -54,6 +75,7 @@ const baseWebsiteSettingsFields = {
   // Business info & contact
   businessCategory: z.string().min(1).max(50).default("Beauty & wellness"),
   about: z.string().max(1000).default(""),
+  aboutPage: aboutPageSchema.default({}),
   businessEmail: z.string().email("Please enter a valid business email"),
   phoneNumber: z.string().refine(isWebsitePhone, "Enter +63 followed by up to 10 digits.").default(""),
   instagram: z.string().max(100).default(""),

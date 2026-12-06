@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { WebsiteSettingsView } from "@/components/merchant/website-settings/website-settings-view";
 import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
+import { readAboutPageContent } from "@/lib/validations/website-settings";
 import { getStorefrontServices } from "@/lib/storefront";
 import type {
   PreviewServiceItem,
@@ -45,7 +46,7 @@ export async function generateMetadata({
   return {
     title,
     description:
-      "Manage website branding, homepage content, business information, address, and SEO settings.",
+      "Manage website branding, homepage and About page content, business information, address, and SEO settings.",
   };
 }
 
@@ -129,6 +130,7 @@ export default async function MerchantWebsiteSettingsPage({
     showContactDetails: settings?.show_contact_details ?? true,
     businessCategory: settings?.business_category || "Beauty & wellness",
     about: settings?.about || "",
+    aboutPage: readAboutPageContent(settings?.about_page),
     businessEmail: settings?.business_email || "",
     phoneNumber: settings?.phone_number || tenant.phone || "",
     instagram: settings?.instagram || "",
@@ -160,6 +162,7 @@ export default async function MerchantWebsiteSettingsPage({
     !Array.isArray(settings.draft_settings)
       ? {
           ...(settings.draft_settings as Partial<WebsiteSettingsData>),
+          aboutPage: readAboutPageContent(settings.draft_settings.aboutPage ?? liveData.aboutPage),
           subdomain: tenant.slug,
         }
       : null;

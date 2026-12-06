@@ -1,3 +1,5 @@
+import type { AboutPageContent } from "@/lib/validations/website-settings";
+
 export type ColorType = "main" | "secondary" | "accent";
 
 export interface PreviewServiceItem {
@@ -31,6 +33,7 @@ export interface WebsiteSettingsData {
   // Business info & contact
   businessCategory: string;
   about: string;
+  aboutPage?: AboutPageContent;
   businessEmail: string;
   phoneNumber: string;
   instagram: string;
@@ -88,5 +91,6 @@ export function normalizeBrandInitials(raw: string): string {
 export type ActiveTab =
   | "branding"
   | "business-info"
+  | "about-page"
   | "website-address"
   | "search-sharing";

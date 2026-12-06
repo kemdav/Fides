@@ -1656,6 +1656,7 @@ type DatabaseCore = {
       tenant_settings: {
         Row: {
           about: string | null;
+          about_page: NonNullable<Json>;
           ai_concierge_enabled: boolean;
           allow_indexing: boolean;
           auto_confirm: boolean;
@@ -1715,6 +1716,7 @@ type DatabaseCore = {
         ComputedFields: never;
         Insert: {
           about?: string | null;
+          about_page?: NonNullable<Json>;
           ai_concierge_enabled?: boolean;
           allow_indexing?: boolean;
           auto_confirm?: boolean;
@@ -1773,6 +1775,7 @@ type DatabaseCore = {
         };
         Update: {
           about?: string | null;
+          about_page?: NonNullable<Json>;
           ai_concierge_enabled?: boolean;
           allow_indexing?: boolean;
           auto_confirm?: boolean;

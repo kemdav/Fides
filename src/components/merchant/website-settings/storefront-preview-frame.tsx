@@ -5,10 +5,12 @@ import { createPortal } from "react-dom";
 import {
   FeaturedServices,
   StorefrontAbout,
+  StorefrontAboutPage,
   StorefrontFooter,
   StorefrontHeader,
   StorefrontHero,
 } from "@/components/storefront";
+import type { StorefrontAboutPageProps } from "@/components/storefront/storefront-about-page";
 import type { ServiceCardData } from "@/components/storefront/service-card";
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
 import { reviewsWorkspace } from "@/components/reviews/review-data";
@@ -105,12 +107,31 @@ export type StorefrontPreviewData = Pick<WebsiteSettingsData,
   "about" | "typography" | "mainColor" | "secondaryColor" | "accentColor" | "showFeaturedServices"
 >;
 
+type AboutPreviewData = Omit<StorefrontAboutPageProps, "businessName" | "contactHref" | "bookHref" | "coverPhotoUrl" | "aboutText"> & {
+  logoUrl?: string;
+};
+
+export function getAboutPreviewData(data: WebsiteSettingsData): AboutPreviewData {
+  return {
+    content: data.aboutPage,
+    logoUrl: data.logoUrl,
+    address: [data.streetAddress, data.cityProvince, data.postalCode].filter(Boolean).join(", "),
+    phone: data.phoneNumber,
+    hoursMonFri: data.hoursMonFri,
+    hoursSat: data.hoursSat,
+    hoursSun: data.hoursSun,
+    showOpeningHours: data.showOpeningHours,
+  };
+}
+
 export function StorefrontLiveReplica({
   data,
+  aboutPage,
   slug,
   services = [],
 }: {
   data: StorefrontPreviewData;
+  aboutPage?: AboutPreviewData;
   slug?: string;
   services?: PreviewServiceItem[];
 }): React.JSX.Element {
@@ -120,6 +141,7 @@ export function StorefrontLiveReplica({
   const bookHref = storefrontBookingLoginPath(resolvedSlug);
   const contactHref = `/${resolvedSlug}/contact`;
   const homeHref = `/${resolvedSlug}`;
+  const activeHref = aboutPage ? `${homeHref}/about` : homeHref;
 
   const sourceServices =
     services.length > 0 ? services.slice(0, 3) : FALLBACK_PREVIEW_SERVICES;
@@ -164,46 +186,58 @@ export function StorefrontLiveReplica({
     >
       <StorefrontHeader
         businessName={businessName}
+        logoUrl={aboutPage?.logoUrl}
         navLinks={nav}
-        activeHref={homeHref}
+        activeHref={activeHref}
         contactHref={contactHref}
         homeHref={homeHref}
         bookHref={bookHref}
       />
 
-      <main className="flex-1">
-        <StorefrontHero
-          heading={heroHeading}
-          subtitle={heroSubtitle}
-          ctaLabel="Book an appointment"
-          ctaHref={bookHref}
-          imageSrc={heroImageSrc}
-          imageAlt={`${businessName} booking on a mobile phone`}
-        />
-
-        {data.showFeaturedServices && serviceCards.length > 0 && (
-          <FeaturedServices
-            services={serviceCards}
-            viewAllHref={`/${resolvedSlug}/services`}
-          />
-        )}
-
-        <StorefrontAbout
+      {aboutPage ? (
+        <StorefrontAboutPage
+          {...aboutPage}
           businessName={businessName}
-          description={aboutDescription}
-          ctaHref={`/${resolvedSlug}/about`}
-          imageSrc={heroImageSrc}
-          imageAlt={`About ${businessName}`}
+          aboutText={data.about}
+          coverPhotoUrl={data.coverPhotoUrl}
+          contactHref={contactHref}
+          bookHref={bookHref}
         />
-        {resolvedSlug === reviewsWorkspace && (
-          <StorefrontReviews businessName={businessName} />
-        )}
-      </main>
+      ) : (
+        <main className="flex-1">
+          <StorefrontHero
+            heading={heroHeading}
+            subtitle={heroSubtitle}
+            ctaLabel="Book an appointment"
+            ctaHref={bookHref}
+            imageSrc={heroImageSrc}
+            imageAlt={`${businessName} booking on a mobile phone`}
+          />
+
+          {data.showFeaturedServices && serviceCards.length > 0 && (
+            <FeaturedServices
+              services={serviceCards}
+              viewAllHref={`/${resolvedSlug}/services`}
+            />
+          )}
+
+          <StorefrontAbout
+            businessName={businessName}
+            description={aboutDescription}
+            ctaHref={`/${resolvedSlug}/about`}
+            imageSrc={heroImageSrc}
+            imageAlt={`About ${businessName}`}
+          />
+          {resolvedSlug === reviewsWorkspace && (
+            <StorefrontReviews businessName={businessName} />
+          )}
+        </main>
+      )}
 
       <StorefrontFooter
         businessName={businessName}
         navLinks={nav}
-        activeHref={homeHref}
+        activeHref={activeHref}
         contactHref={contactHref}
         bookHref={bookHref}
       />
@@ -216,6 +250,7 @@ export function StorefrontPreviewFrame({
   slug,
   services = [],
   device,
+  showAboutPage = false,
   displayHeight = 460,
   className = "",
 }: {
@@ -223,6 +258,7 @@ export function StorefrontPreviewFrame({
   slug?: string;
   services?: PreviewServiceItem[];
   device: "desktop" | "mobile";
+  showAboutPage?: boolean;
   displayHeight?: number;
   className?: string;
 }): React.JSX.Element {
@@ -304,7 +340,12 @@ export function StorefrontPreviewFrame({
       />
       {mountNode
         ? createPortal(
-            <StorefrontLiveReplica data={data} slug={slug} services={services} />,
+            <StorefrontLiveReplica
+              data={data}
+              slug={slug}
+              services={services}
+              aboutPage={showAboutPage ? getAboutPreviewData(data) : undefined}
+            />,
             mountNode,
           )
         : null}
