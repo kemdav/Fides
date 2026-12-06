@@ -1012,6 +1012,9 @@ BEGIN
   SELECT v_tenant, '55555555-5555-4555-8555-555555555507', v_massage, v_sofia, 145000, 60 WHERE v_massage IS NOT NULL;
   DELETE FROM public.notifications WHERE payload ->> 'appointmentId' = '55555555-5555-4555-8555-555555555507';
   PERFORM public.send_booking_reminders();
+
+  -- demo history is only for the bell: nothing here should be emailed
+  DELETE FROM public.notification_outbox WHERE tenant_id = v_tenant;
 END
 $notices$;
 

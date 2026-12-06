@@ -499,6 +499,116 @@ type DatabaseCore = {
           },
         ];
       };
+      notification_outbox: {
+        Row: {
+          attempts: number;
+          audience: string;
+          created_at: string;
+          id: string;
+          last_error: string | null;
+          next_attempt_at: string;
+          payload: NonNullable<Json>;
+          recipient_id: string;
+          sent_at: string | null;
+          status: string;
+          tenant_id: string;
+          type: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          audience: string;
+          created_at?: string;
+          id?: string;
+          last_error?: string | null;
+          next_attempt_at?: string;
+          payload?: NonNullable<Json>;
+          recipient_id: string;
+          sent_at?: string | null;
+          status?: string;
+          tenant_id: string;
+          type: string;
+        };
+        Update: {
+          attempts?: number;
+          audience?: string;
+          created_at?: string;
+          id?: string;
+          last_error?: string | null;
+          next_attempt_at?: string;
+          payload?: NonNullable<Json>;
+          recipient_id?: string;
+          sent_at?: string | null;
+          status?: string;
+          tenant_id?: string;
+          type?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_outbox_recipient_id_fkey";
+            columns: ["recipient_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notification_outbox_tenant_id_fkey";
+            columns: ["tenant_id"];
+            isOneToOne: false;
+            referencedRelation: "tenants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notification_preferences: {
+        Row: {
+          audience: string;
+          created_at: string;
+          email: boolean;
+          in_app: boolean;
+          profile_id: string;
+          tenant_id: string;
+          topic: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          audience: string;
+          created_at?: string;
+          email: boolean;
+          in_app: boolean;
+          profile_id: string;
+          tenant_id: string;
+          topic: string;
+          updated_at?: string;
+        };
+        Update: {
+          audience?: string;
+          created_at?: string;
+          email?: boolean;
+          in_app?: boolean;
+          profile_id?: string;
+          tenant_id?: string;
+          topic?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notification_preferences_tenant_id_fkey";
+            columns: ["tenant_id"];
+            isOneToOne: false;
+            referencedRelation: "tenants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       notifications: {
         Row: {
           audience: string;
@@ -2131,6 +2241,10 @@ type DatabaseCore = {
       };
     };
     Functions: {
+      claim_notification_deliveries: {
+        Args: { p_limit: number };
+        Returns: Json;
+      };
       save_shared_resource: {
         Args: {
           p_capacity: number;

@@ -164,6 +164,98 @@ test("customers are reminded once, the day before a confirmed appointment", asyn
   await must(service.from("appointments").delete().eq("id", appointmentId));
 });
 
+const queued = async (name) =>
+  (await must(service.from("notification_outbox").select("type").eq("recipient_id", people[name].id).order("created_at")))
+    .map((row) => row.type);
+const emptyOutbox = () => must(service.from("notification_outbox").delete().in("tenant_id", tenants));
+const choose = (name, audience, topic, change) =>
+  people[name].client.from("notification_preferences").upsert(
+    { tenant_id: tenantId, profile_id: people[name].id, audience, topic, in_app: true, email: false, ...change },
+    { onConflict: "tenant_id,profile_id,audience,topic" },
+  );
+
+test("each person's choices decide the bell and email", async () => {
+  await clear();
+  await emptyOutbox();
+  await book();
+  // untouched settings: customers get email, the team does not
+  assert.deepEqual(await queued("client"), ["booking_received"]);
+  assert.deepEqual(await queued("owner"), []);
+
+  await must(choose("client", "customer", "bookings", { in_app: false, email: true }));
+  await must(choose("owner", "team", "bookings", { email: true }));
+  await clear();
+  await emptyOutbox();
+  await book();
+  assert.deepEqual(await inbox("client"), []);
+  assert.deepEqual(await queued("client"), ["booking_received"]);
+  assert.deepEqual(await inbox("owner"), ["booking_pending"]);
+  assert.deepEqual(await queued("owner"), ["booking_pending"]);
+
+  await must(choose("client", "customer", "bookings", { email: false }));
+  await emptyOutbox();
+  await book();
+  assert.deepEqual(await queued("client"), []);
+  await must(service.from("notification_preferences").delete().eq("tenant_id", tenantId));
+});
+
+test("settings are private, and only for a business the person belongs to", async () => {
+  await must(choose("owner", "team", "bookings", { email: true }));
+  assert.deepEqual(await must(people.desk.client.from("notification_preferences").select("topic")), []);
+  assert.equal((await choose("outsider", "team", "bookings", {})).error?.code, "42501");
+  assert.equal((await choose("client", "team", "bookings", {})).error?.code, "42501");
+  const forged = { tenant_id: tenantId, profile_id: people.desk.id, audience: "team", topic: "bookings", in_app: false, email: false };
+  assert.equal((await people.owner.client.from("notification_preferences").insert(forged)).error?.code, "42501");
+  assert.equal((await choose("owner", "team", "payments", {})).error?.code, "23514");
+  assert.equal((await people.owner.client.from("notification_outbox").select("id")).error?.code, "42501");
+  assert.ok((await people.owner.client.rpc("claim_notification_deliveries", { p_limit: 5 })).error);
+  assert.ok((await people.owner.client.rpc("purge_notifications")).error);
+  await must(service.from("notification_preferences").delete().eq("tenant_id", tenantId));
+});
+
+test("queued mail is claimed once with its address, and stale reminders are dropped", async () => {
+  await clear();
+  await emptyOutbox();
+  const appointmentId = await book({ status: "confirmed" }, 0.5);
+  await must(service.rpc("send_booking_reminders"));
+  await must(service.from("appointments").update({ status: "cancelled", cancelled_at: new Date().toISOString() }).eq("id", appointmentId));
+
+  const claim = async () => (await must(service.rpc("claim_notification_deliveries", { p_limit: 50 })))
+    .filter((row) => row.tenant_id === tenantId);
+  const first = await claim();
+  assert.deepEqual(first.map((row) => row.type).sort(), ["booking_cancelled", "booking_confirmed"]);
+  assert.match(first[0].destination, /^notify-client-/);
+  assert.equal(first[0].business_name, "Notify");
+  assert.deepEqual(await claim(), []);
+  const reminder = await must(service.from("notification_outbox").select("status").eq("tenant_id", tenantId).eq("type", "booking_reminder").single());
+  assert.equal(reminder.status, "failed");
+  await must(service.from("appointments").delete().eq("id", appointmentId));
+});
+
+test("a muted or cleared reminder is not sent again", async () => {
+  await clear();
+  await emptyOutbox();
+  const appointmentId = await book({ status: "confirmed" }, 0.5);
+  await must(service.rpc("send_booking_reminders"));
+  await clear();
+  await emptyOutbox();
+  await must(service.rpc("send_booking_reminders"));
+  assert.deepEqual(await inbox("client"), []);
+  assert.deepEqual(await queued("client"), []);
+  await must(service.from("appointments").delete().eq("id", appointmentId));
+});
+
+test("old notifications are cleared away, recent ones stay", async () => {
+  await clear();
+  const aged = (days, read) => ({
+    tenant_id: tenantId, recipient_id: people.owner.id, type: `aged_${days}_${read ? "read" : "unread"}`,
+    created_at: new Date(Date.now() - days * 86400000).toISOString(), read_at: read ? new Date().toISOString() : null,
+  });
+  await must(service.from("notifications").insert([aged(100, true), aged(100, false), aged(200, false), aged(10, true)]));
+  await must(service.rpc("purge_notifications"));
+  assert.deepEqual(await inbox("owner"), ["aged_100_unread", "aged_10_read"]);
+});
+
 test("notifications leave with their booking or with the team member", async () => {
   await clear();
   const appointmentId = await book();
