@@ -2,14 +2,17 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
+import { isMailConfigured } from "@/lib/mail/mailer";
 import { fail, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import type { Database } from "@/types/database.types";
 import { toInboxItem } from "./model";
 import type { InboxItem, InquiryDetails } from "./model";
-import { countUnread, listRows, readInquiryRow, readTenantId, readUserId, setRead } from "./queries";
+import { defaultChannels, topicsFor } from "./preferences";
+import type { Channels, Topic } from "./preferences";
+import { countUnread, listPreferences, listRows, readInquiryRow, readTenantId, readUserId, savePreferenceRows, setRead } from "./queries";
 import type { Inbox } from "./queries";
-import type { RecordInput, ScopeInput } from "./schema";
+import type { PreferencesInput, RecordInput, ScopeInput } from "./schema";
 
 type Db = SupabaseClient<Database>;
 
@@ -19,6 +22,11 @@ export type InboxPage = {
   unread: number;
   hasMore: boolean;
   canOpenBookings: boolean;
+};
+
+export type NotificationSettings = {
+  topics: (Channels & { topic: Topic; label: string; description: string })[];
+  emailReady: boolean;
 };
 
 type Resolved = { inbox: Inbox; role: string | null };
@@ -66,4 +74,30 @@ export async function openInquiry(db: Db, input: RecordInput): Promise<ActionRes
   if (!row) return fail("NOT_FOUND", "This inquiry is no longer available.");
   const { created_at: receivedAt, ...details } = row;
   return ok({ ...details, receivedAt });
+}
+
+export async function loadSettings(db: Db, scope: ScopeInput): Promise<ActionResult<NotificationSettings>> {
+  const resolved = await resolveInbox(db, scope);
+  if (!resolved.ok) return resolved;
+  const { inbox, role } = resolved.value;
+  const saved = await listPreferences(db, inbox);
+  return ok({
+    topics: topicsFor(inbox.audience, role).map((info) => {
+      const choice = saved.find((row) => row.topic === info.topic) ?? defaultChannels(inbox.audience);
+      return { ...info, inApp: choice.inApp, email: choice.email };
+    }),
+    emailReady: isMailConfigured(),
+  });
+}
+
+export async function saveSettings(db: Db, { choices, ...scope }: PreferencesInput): Promise<ActionResult> {
+  const resolved = await resolveInbox(db, scope);
+  if (!resolved.ok) return resolved;
+  const { inbox, role } = resolved.value;
+  const allowed = new Set<string>(topicsFor(inbox.audience, role).map((info) => info.topic));
+  if (choices.some((choice) => !allowed.has(choice.topic)) || new Set(choices.map((choice) => choice.topic)).size !== choices.length) {
+    return fail("VALIDATION", "Those notification settings are not available to you.");
+  }
+  await savePreferenceRows(db, inbox, choices);
+  return ok(undefined);
 }

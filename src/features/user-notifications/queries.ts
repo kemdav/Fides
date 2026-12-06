@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 import type { NotificationRow } from "./model";
+import type { Channels } from "./preferences";
 import type { Audience } from "./schema";
 
 type Db = SupabaseClient<Database>;
@@ -65,6 +66,30 @@ export async function setRead(db: Db, inbox: Inbox, id: string | null): Promise<
   if (id) change = change.eq("id", id);
   const { error } = await change;
   if (error) fail("notifications.read", error);
+}
+
+export async function listPreferences(db: Db, inbox: Inbox): Promise<(Channels & { topic: string })[]> {
+  const { data, error } = await db
+    .from("notification_preferences")
+    .select("topic, in_app, email")
+    .eq("tenant_id", inbox.tenantId)
+    .eq("profile_id", inbox.userId)
+    .eq("audience", inbox.audience);
+  if (error) fail("notifications.preferences", error);
+  return data.map((row) => ({ topic: row.topic, inApp: row.in_app, email: row.email }));
+}
+
+export async function savePreferenceRows(db: Db, inbox: Inbox, choices: readonly (Channels & { topic: string })[]): Promise<void> {
+  const rows = choices.map((choice) => ({
+    tenant_id: inbox.tenantId,
+    profile_id: inbox.userId,
+    audience: inbox.audience,
+    topic: choice.topic,
+    in_app: choice.inApp,
+    email: choice.email,
+  }));
+  const { error } = await db.from("notification_preferences").upsert(rows, { onConflict: "tenant_id,profile_id,audience,topic" });
+  if (error) fail("notifications.save-preferences", error);
 }
 
 export async function readInquiryRow(db: Db, tenantId: string, id: string) {

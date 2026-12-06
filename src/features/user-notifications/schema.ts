@@ -15,6 +15,13 @@ export const inboxInput = scopeInput.extend({ limit: z.number().int().min(1).max
 
 export const recordInput = scopeInput.extend({ id });
 
+const topic = z.enum(["bookings", "visits", "inquiries", "reminders", "payments", "waitlist"]);
+
+export const preferencesInput = scopeInput.extend({
+  choices: z.array(z.object({ topic, inApp: z.boolean(), email: z.boolean() })).min(1).max(topic.options.length),
+});
+
+export type PreferencesInput = z.infer<typeof preferencesInput>;
 export type Audience = z.infer<typeof audience>;
 export type ScopeInput = z.infer<typeof scopeInput>;
 export type InboxInput = z.input<typeof inboxInput>;

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import { canManageBookings } from "@/lib/merchant/workspace-roles";
 import { createClient } from "@/lib/supabase/server";
 import { resolveTenantAccess } from "@/lib/merchant/access";
@@ -33,6 +34,7 @@ export type ActionResult<T = unknown> =
   | { success: false; error: string };
 
 async function revalidateTenantDashboard(tenantSlug?: string) {
+  deliverSoon();
   if (tenantSlug) {
     revalidatePath(`/${tenantSlug}/dashboard`, "layout");
     revalidatePath(`/${tenantSlug}/dashboard/appointments`, "page");

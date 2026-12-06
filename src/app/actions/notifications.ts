@@ -2,10 +2,10 @@
 
 import type { z } from "zod";
 import type { InquiryDetails } from "@/features/user-notifications/model";
-import { inboxInput, recordInput, scopeInput } from "@/features/user-notifications/schema";
-import type { InboxInput, RecordInput, ScopeInput } from "@/features/user-notifications/schema";
-import { loadInbox, markRead, openInquiry } from "@/features/user-notifications/service";
-import type { InboxPage } from "@/features/user-notifications/service";
+import { inboxInput, preferencesInput, recordInput, scopeInput } from "@/features/user-notifications/schema";
+import type { InboxInput, PreferencesInput, RecordInput, ScopeInput } from "@/features/user-notifications/schema";
+import { loadInbox, loadSettings, markRead, openInquiry, saveSettings } from "@/features/user-notifications/service";
+import type { InboxPage, NotificationSettings } from "@/features/user-notifications/service";
 import { fail } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import { safely } from "@/lib/safe-action";
@@ -37,6 +37,14 @@ export async function markNotificationReadAction(input: RecordInput): Promise<Ac
 
 export async function markAllNotificationsReadAction(input: ScopeInput): Promise<ActionResult> {
   return checked("notifications.read-all", scopeInput, input, (db, scope) => markRead(db, scope, null));
+}
+
+export async function loadNotificationSettingsAction(input: ScopeInput): Promise<ActionResult<NotificationSettings>> {
+  return checked("notifications.settings", scopeInput, input, loadSettings);
+}
+
+export async function saveNotificationSettingsAction(input: PreferencesInput): Promise<ActionResult> {
+  return checked("notifications.save-settings", preferencesInput, input, saveSettings);
 }
 
 export async function openInquiryNoticeAction(input: RecordInput): Promise<ActionResult<InquiryDetails>> {

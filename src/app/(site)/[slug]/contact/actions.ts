@@ -2,6 +2,7 @@
 
 import { inquiryInput } from "@/features/inquiries/schema";
 import { sendInquiry } from "@/features/inquiries/service";
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import { logError } from "@/lib/log";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { firstIssue } from "@/lib/validations/fields";
@@ -42,6 +43,7 @@ export async function submitContactForm(
     return { success: false, error: "Your message could not be sent. Please try again." };
   }
 
+  deliverSoon();
   return {
     success: true,
     message: "Thank you for contacting us. We'll get back to you shortly.",

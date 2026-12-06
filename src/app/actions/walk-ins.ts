@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import { createClient } from "@/lib/supabase/server";
 import {
   getDateKeyInTimezone,
@@ -38,6 +39,7 @@ export type WalkInActionResult<T = unknown> =
 const MANILA_OFFSET = "+08:00";
 
 function revalidateWalkInPaths() {
+  deliverSoon();
   revalidatePath("/dashboard/walk-ins");
   revalidatePath("/(site)/[slug]/dashboard/walk-ins", "page");
   revalidatePath("/(site)/[slug]/dashboard/appointments", "page");

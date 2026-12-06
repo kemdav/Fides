@@ -1,5 +1,6 @@
 "use server";
 
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import { revalidatePath } from "next/cache";
 import {
   computeAvailableSlots,
@@ -366,6 +367,7 @@ export async function submitPublicBooking(
         ? created.status
         : resolveOnlineBookingStatus(resolved.context.rules.autoConfirm);
 
+    deliverSoon();
     revalidatePath(`/${resolved.slug}/book`);
     revalidatePath(`/${resolved.slug}/dashboard`);
     revalidatePath(`/${resolved.slug}/dashboard/appointments`);
