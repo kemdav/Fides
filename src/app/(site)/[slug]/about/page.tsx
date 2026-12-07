@@ -80,7 +80,6 @@ export default async function AboutPage({ params }: AboutPageProps) {
       />
       <StorefrontFooter
         businessName={businessName}
-        background="white"
         navLinks={nav}
         activeHref={`/${slug}/about`}
         contactHref={`/${slug}/contact`}

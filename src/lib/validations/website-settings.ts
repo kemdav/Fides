@@ -74,9 +74,33 @@ export const contactPageFields = {
   detailsDescription: { label: "Direct details description", maxLength: 500, rows: 2 },
   ctaHeading: { label: "Closing section heading", maxLength: 200, rows: 2 },
   ctaDescription: { label: "Closing section description", maxLength: 1000, rows: 3 },
+  openingHours: { maxCount: 7, hoursMaxLength: 100 },
 } as const;
 
-export const contactPageSchema = z.object({
+export const contactWeekdays = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+] as const;
+
+export type ContactWeekday = (typeof contactWeekdays)[number];
+
+export const contactOpeningHourSchema = z.object({
+  id: z.string().min(1).max(80),
+  days: z.array(z.enum(contactWeekdays)).min(1).max(contactWeekdays.length),
+  opensAt: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+  closesAt: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+  isClosed: z.boolean(),
+  customHours: z.string().trim().max(contactPageFields.openingHours.hoursMaxLength).optional(),
+});
+
+export type ContactOpeningHour = z.infer<typeof contactOpeningHourSchema>;
+
+const contactPageShapeSchema = z.object({
   heroHeading: z.string().trim().max(contactPageFields.heroHeading.maxLength).optional(),
   heroDescription: z.string().trim().max(contactPageFields.heroDescription.maxLength).optional(),
   heroPhotoUrl: photoUrlSchema,
@@ -85,9 +109,12 @@ export const contactPageSchema = z.object({
   detailsDescription: z.string().trim().max(contactPageFields.detailsDescription.maxLength).optional(),
   ctaHeading: z.string().trim().max(contactPageFields.ctaHeading.maxLength).optional(),
   ctaDescription: z.string().trim().max(contactPageFields.ctaDescription.maxLength).optional(),
+  openingHours: z.array(contactOpeningHourSchema).max(contactPageFields.openingHours.maxCount).optional(),
   locationLatitude: z.number().min(-90).max(90).optional(),
   locationLongitude: z.number().min(-180).max(180).optional(),
-}).superRefine((content, context) => {
+});
+
+export const contactPageSchema = contactPageShapeSchema.superRefine((content, context) => {
   if ((content.locationLatitude === undefined) !== (content.locationLongitude === undefined)) {
     context.addIssue({
       code: "custom",
@@ -95,13 +122,64 @@ export const contactPageSchema = z.object({
       message: "Select a complete map location.",
     });
   }
+  const seenDays = new Set<string>();
+  content.openingHours?.forEach((openingHour, index) => {
+    openingHour.days.forEach((day) => {
+      if (seenDays.has(day)) {
+        context.addIssue({
+          code: "custom",
+          path: ["openingHours", index, "days"],
+          message: "Each day can only be listed once.",
+        });
+      } else {
+        seenDays.add(day);
+      }
+      });
+  });
 });
 
 export type ContactPageContent = z.infer<typeof contactPageSchema>;
 
 export function readContactPageContent(value: unknown): ContactPageContent {
   const parsed = contactPageSchema.safeParse(value);
-  return parsed.success ? parsed.data : {};
+  if (parsed.success) return parsed.data;
+
+  const legacyPage = contactPageShapeSchema.omit({ openingHours: true }).safeParse(value);
+  if (!legacyPage.success || typeof value !== "object" || value === null || !("openingHours" in value)) {
+    return {};
+  }
+  const legacySchedules = z.array(z.object({
+    id: z.string().optional(),
+    day: z.string().optional(),
+    dayLabel: z.string().optional(),
+    hours: z.string().max(contactPageFields.openingHours.hoursMaxLength),
+  })).safeParse(value.openingHours);
+  if (!legacySchedules.success) return legacyPage.data;
+
+  const openingHours = legacySchedules.data.flatMap((schedule, index) => {
+    const dayLabel = schedule.dayLabel ?? schedule.day ?? "";
+    let days = contactWeekdays.filter((day) => new RegExp(`\\b${day}\\b`, "i").test(dayLabel));
+    if (days.length === 0 && /weekday/i.test(dayLabel)) days = contactWeekdays.slice(0, 5);
+    if (days.length === 0 && /weekend/i.test(dayLabel)) days = contactWeekdays.slice(5);
+    if (days.length === 0) return [];
+
+    const timeRange = schedule.hours.match(/^(\d{1,2}):(\d{2})\s*([ap]m)\s*[–-]\s*(\d{1,2}):(\d{2})\s*([ap]m)$/i);
+    const toTime = (hour: string, minute: string, period: string): string => {
+      const parsedHour = Number(hour) % 12 + (period.toLowerCase() === "pm" ? 12 : 0);
+      return `${String(parsedHour).padStart(2, "0")}:${minute}`;
+    };
+    const isClosed = schedule.hours.trim().toLowerCase() === "closed";
+    return [{
+      id: schedule.id?.slice(0, 80) || `legacy-schedule-${index + 1}`,
+      days,
+      opensAt: timeRange ? toTime(timeRange[1], timeRange[2], timeRange[3]) : "09:00",
+      closesAt: timeRange ? toTime(timeRange[4], timeRange[5], timeRange[6]) : "18:00",
+      isClosed,
+      ...(!isClosed && !timeRange && schedule.hours.trim() ? { customHours: schedule.hours.trim() } : {}),
+    }];
+  });
+  const normalized = contactPageSchema.safeParse({ ...legacyPage.data, openingHours });
+  return normalized.success ? normalized.data : legacyPage.data;
 }
 
 const baseWebsiteSettingsFields = {

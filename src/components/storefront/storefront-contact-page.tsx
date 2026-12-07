@@ -8,9 +8,40 @@ import {
   submitContactForm,
   type ContactFormState,
 } from "@/app/(site)/[slug]/contact/actions";
-import type { ContactPageContent } from "@/lib/validations/website-settings";
+import {
+  contactWeekdays,
+  type ContactPageContent,
+  type ContactWeekday,
+} from "@/lib/validations/website-settings";
 
 const topicOptions = ["Services", "Booking", "General question"];
+const legacyWeekdayHours = (hours: string | null | undefined): string => hours?.trim() ?? "";
+
+function formatTime(value: string): string {
+  const [hoursPart, minutes] = value.split(":");
+  const hours = Number(hoursPart);
+  if (!Number.isInteger(hours) || !minutes) return value;
+  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? "AM" : "PM"}`;
+}
+
+function formatDayRanges(days: readonly ContactWeekday[]): string {
+  const selectedDays = contactWeekdays.filter((day) => days.includes(day));
+  const firstDay = selectedDays[0];
+  if (!firstDay) return "";
+  const ranges: string[] = [];
+  let start = firstDay;
+  let previous = firstDay;
+
+  for (const day of selectedDays.slice(1)) {
+    if (contactWeekdays.indexOf(day) !== contactWeekdays.indexOf(previous) + 1) {
+      ranges.push(start === previous ? start : `${start} – ${previous}`);
+      start = day;
+    }
+    previous = day;
+  }
+  ranges.push(start === previous ? start : `${start} – ${previous}`);
+  return ranges.join(", ");
+}
 
 const initialState: ContactFormState = {
   success: false,
@@ -26,7 +57,6 @@ export interface StorefrontContactPageProps {
   hoursMonFri?: string | null;
   hoursSat?: string | null;
   hoursSun?: string | null;
-  showOpeningHours?: boolean;
   contactPage?: ContactPageContent;
   servicesHref?: string;
   bookingHref?: string;
@@ -42,7 +72,6 @@ export function StorefrontContactPage({
   hoursMonFri,
   hoursSat,
   hoursSun,
-  showOpeningHours = true,
   contactPage,
   servicesHref = "#services",
   bookingHref,
@@ -64,13 +93,33 @@ export function StorefrontContactPage({
   const directEmail = email?.trim() || null;
   const directPhone = phone?.trim() || null;
   const directAddress = address?.trim() || null;
-  const openingHours = showOpeningHours
-    ? [
-        { label: "Monday – Friday", value: hoursMonFri?.trim() },
-        { label: "Saturday", value: hoursSat?.trim() },
-        { label: "Sunday", value: hoursSun?.trim() },
-      ].filter(({ value }) => value)
-    : [];
+  const configuredHours = contactPage?.openingHours
+    ? contactPage.openingHours.flatMap((schedule) =>
+        schedule.days.map((day) => ({
+          day,
+          hours: schedule.isClosed
+            ? "Closed"
+            : schedule.customHours?.trim() || `${formatTime(schedule.opensAt)} – ${formatTime(schedule.closesAt)}`,
+        })),
+      )
+    : contactWeekdays.map((day, index) => ({
+        day,
+        hours: legacyWeekdayHours(index < 5 ? hoursMonFri : index === 5 ? hoursSat : hoursSun),
+      }));
+  const openingHours: { id: string; days: ContactWeekday[]; hours: string }[] = [];
+  for (const day of contactWeekdays) {
+    const hours = configuredHours.find((entry) => entry.day === day)?.hours.trim();
+    if (!hours) continue;
+    const previous = openingHours[openingHours.length - 1];
+    if (previous?.hours === hours) {
+      const previousDay = previous.days[previous.days.length - 1];
+      if (previousDay && contactWeekdays.indexOf(day) === contactWeekdays.indexOf(previousDay) + 1) {
+        previous.days.push(day);
+        continue;
+      }
+    }
+    openingHours.push({ id: day.toLowerCase(), days: [day], hours });
+  }
   const detailsHeading = contactPage?.detailsHeading?.trim() || "Contact Information";
   const detailsDescription = contactPage?.detailsDescription?.trim();
   const ctaHeading = contactPage?.ctaHeading?.trim() || "Ready for a little time for yourself?";
@@ -326,10 +375,10 @@ export function StorefrontContactPage({
                       <dt className="text-xs font-bold uppercase tracking-wider text-muted">Opening hours</dt>
                       <dd className="mt-2">
                         <dl className="space-y-2">
-                          {openingHours.map(({ label, value }) => (
-                            <div key={label} className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
-                              <dt className="font-medium text-ink">{label}</dt>
-                              <dd className="text-muted">{value}</dd>
+                          {openingHours.map(({ id, days, hours }) => (
+                            <div key={id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
+                              <dt className="font-medium text-ink">{formatDayRanges(days)}</dt>
+                              <dd className="text-muted">{hours}</dd>
                             </div>
                           ))}
                         </dl>
@@ -357,21 +406,18 @@ export function StorefrontContactPage({
                   <div className="absolute left-[-8%] top-[35%] h-4 w-[116%] -rotate-[13deg] rounded-full border-y border-sand-400 bg-white shadow-sm" />
                   <div className="absolute left-[47%] top-[-18%] h-[136%] w-3 rotate-[18deg] rounded-full border-x border-sand-400 bg-white shadow-sm" />
                   <div className="absolute left-[5%] top-[73%] h-2 w-[90%] rotate-[5deg] rounded-full bg-sand-300" />
-                  <div className="absolute left-[59%] top-[39%] flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-burnt/15 ring-1 ring-burnt/20">
+                  <div className="absolute left-[59%] top-[39%] flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-burnt/15 ring-1 ring-burnt/30">
                     <span className="size-4 rounded-full border-[3px] border-white bg-burnt shadow-sm" />
                   </div>
-                  <div className="absolute bottom-4 left-4 rounded-lg border border-outline bg-white px-3 py-2 shadow-md">
-                    <p className="text-xs font-semibold text-ink">Location preview</p>
+                  <div className="absolute bottom-4 left-4 max-w-[calc(100%-2rem)] rounded-lg border border-outline bg-white px-3 py-2 shadow-md">
+                    <p className="text-xs font-semibold text-ink">Business location</p>
                     <p className="mt-0.5 max-w-[260px] truncate text-xs text-muted">{locationLabel}</p>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
-                  <div className="min-w-0">
-                    <p className="font-display text-xl text-ink">Find us</p>
-                    <p className="mt-1 text-sm text-muted">{locationLabel}</p>
-                  </div>
-                  <span className="shrink-0 text-sm font-semibold text-burnt group-hover:underline">
-                    Open in Google Maps
+                <div className="flex items-center justify-between gap-3 border-t border-hairline bg-white px-4 py-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">Google Maps</span>
+                  <span className="shrink-0 rounded-full bg-brand-tint px-3 py-1.5 text-xs font-semibold text-burnt group-hover:underline">
+                    Get directions <span aria-hidden="true">↗</span>
                   </span>
                 </div>
               </a>

@@ -73,7 +73,6 @@ export default async function ContactPage({ params }: ContactPageProps) {
         hoursMonFri={tenant.hoursMonFri}
         hoursSat={tenant.hoursSat}
         hoursSun={tenant.hoursSun}
-        showOpeningHours={tenant.showOpeningHours}
         contactPage={tenant.contactPage}
         servicesHref={`/${slug}/services`}
         bookingHref={storefrontBookingLoginPath(slug)}
@@ -84,7 +83,6 @@ export default async function ContactPage({ params }: ContactPageProps) {
         activeHref={contactHref}
         contactHref={contactHref}
         bookHref={storefrontBookingLoginPath(slug)}
-        background="white"
       />
     </>
   );

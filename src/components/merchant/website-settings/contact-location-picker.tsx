@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { DivIcon, LatLng, Map as LeafletMap, Marker } from "leaflet";
+import type * as LeafletModule from "leaflet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +25,7 @@ export function ContactLocationPicker({
   const mapRef = useRef<LeafletMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
   const markerIconRef = useRef<DivIcon | null>(null);
-  const leafletRef = useRef<typeof import("leaflet") | null>(null);
+  const leafletRef = useRef<typeof LeafletModule | null>(null);
   const onChangeRef = useRef(onChange);
   const disabledRef = useRef(disabled);
   const initialLocationRef = useRef(

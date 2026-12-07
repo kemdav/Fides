@@ -8,7 +8,7 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export function WebsitePhotoUpload({
-  id, label, url, hint, disabled, uploading, onSelect, onRemove, stretch = false,
+  id, label, url, hint, disabled, uploading, onSelect, onRemove, stretch = false, fixedPreviewHeight = false,
 }: {
   id: string;
   label: string;
@@ -19,6 +19,7 @@ export function WebsitePhotoUpload({
   onSelect: (file: File) => void;
   onRemove?: () => void;
   stretch?: boolean;
+  fixedPreviewHeight?: boolean;
 }): JSX.Element {
   const [dragging, setDragging] = useState(false);
   const descriptionId = `${id}-description`;
@@ -51,7 +52,7 @@ export function WebsitePhotoUpload({
         }}
       >
         {url && (
-          <div className="relative mb-3 aspect-video overflow-hidden rounded-lg bg-powder">
+          <div className={cn("relative mb-3 overflow-hidden rounded-lg bg-powder", fixedPreviewHeight ? "h-36" : "aspect-video")}>
             <Image src={url} alt={label} fill unoptimized className="object-cover" />
           </div>
         )}

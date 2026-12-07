@@ -5,7 +5,7 @@ import {
   normalizeBrandInitials,
   resolveVisibilityTransition,
 } from "../../components/merchant/website-settings/types.ts";
-import { readContactPageContent } from "../validations/website-settings.ts";
+import { contactPageSchema, readContactPageContent } from "../validations/website-settings.ts";
 
 describe("website visibility transition", () => {
   it("detects taking a live website offline", () => {
@@ -61,5 +61,34 @@ describe("Contact Us page content", () => {
 
   it("rejects a partially saved map location", () => {
     assert.deepEqual(readContactPageContent({ locationLatitude: 14.5547 }), {});
+  });
+
+  it("preserves grouped opening days and custom hours", () => {
+    const openingHours = [
+      { id: "weekdays", days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opensAt: "09:00", closesAt: "18:00", isClosed: false },
+      { id: "sunday", days: ["Sunday"], opensAt: "09:00", closesAt: "18:00", isClosed: false, customHours: "By appointment" },
+    ];
+    assert.deepEqual(readContactPageContent({ openingHours }).openingHours, openingHours);
+  });
+
+  it("converts older day-label schedules into the grouped weekday format", () => {
+    assert.deepEqual(readContactPageContent({
+      openingHours: [
+        { id: "weekdays", dayLabel: "Monday – Friday", hours: "9:00 AM – 6:00 PM" },
+        { id: "sunday", day: "Sunday", hours: "Closed" },
+      ],
+    }).openingHours, [
+      { id: "weekdays", days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opensAt: "09:00", closesAt: "18:00", isClosed: false },
+      { id: "sunday", days: ["Sunday"], opensAt: "09:00", closesAt: "18:00", isClosed: true },
+    ]);
+  });
+
+  it("rejects opening schedules that assign a weekday more than once", () => {
+    assert.equal(contactPageSchema.safeParse({
+      openingHours: [
+        { id: "mon", days: ["Monday"], opensAt: "09:00", closesAt: "17:00", isClosed: false },
+        { id: "also-mon", days: ["Monday"], opensAt: "10:00", closesAt: "18:00", isClosed: false },
+      ],
+    }).success, false);
   });
 });

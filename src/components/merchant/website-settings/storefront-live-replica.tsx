@@ -123,7 +123,6 @@ export function StorefrontLiveReplica({
           hoursMonFri={data.hoursMonFri}
           hoursSat={data.hoursSat}
           hoursSun={data.hoursSun}
-          showOpeningHours={data.showOpeningHours}
           contactPage={data.contactPage}
           servicesHref={`/${resolvedSlug}/services`}
           bookingHref={bookHref}
