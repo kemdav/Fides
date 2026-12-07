@@ -1687,6 +1687,7 @@ type DatabaseCore = {
           instagram: string | null;
           is_published: boolean;
           locale: string;
+          logo_initials: string | null;
           max_advance_days: number;
           meta_description: string | null;
           page_title: string | null;
@@ -1747,6 +1748,7 @@ type DatabaseCore = {
           instagram?: string | null;
           is_published?: boolean;
           locale?: string;
+          logo_initials?: string | null;
           max_advance_days?: number;
           meta_description?: string | null;
           page_title?: string | null;
@@ -1806,6 +1808,7 @@ type DatabaseCore = {
           instagram?: string | null;
           is_published?: boolean;
           locale?: string;
+          logo_initials?: string | null;
           max_advance_days?: number;
           meta_description?: string | null;
           page_title?: string | null;

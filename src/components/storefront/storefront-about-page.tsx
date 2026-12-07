@@ -80,6 +80,7 @@ export function StorefrontAboutPage({
         description={aboutText}
         logoUrl={logoUrl}
         logoInitials={logoInitials}
+        bookHref={bookHref}
         showPlaceholders={showPlaceholders}
       />
 

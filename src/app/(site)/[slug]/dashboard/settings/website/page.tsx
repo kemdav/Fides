@@ -1,3 +1,4 @@
+import { getStorefrontInitials } from "@/lib/utils";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -12,13 +13,6 @@ import type {
 
 interface MerchantWebsiteSettingsPageProps {
   params: Promise<{ slug: string }>;
-}
-
-function deriveInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "BV";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
 function formatRoleLabel(role: string | null | undefined): string {
@@ -115,7 +109,7 @@ export default async function MerchantWebsiteSettingsPage({
 
   const liveData: Partial<WebsiteSettingsData> = {
     businessName: displayName,
-    logoInitials: deriveInitials(displayName),
+    logoInitials: settings?.logo_initials || getStorefrontInitials(displayName),
     logoUrl: tenant.logo_url || "",
     typography: settings?.typography || "Ovo + Mulish",
     mainColor: tenant.brand_color || DEFAULT_BRAND_COLORS.mainColor,

@@ -69,7 +69,7 @@ export function readAboutPageContent(value: unknown): AboutPageContent {
 const baseWebsiteSettingsFields = {
   // Brand identity
   businessName: z.string().min(1, "Business name is required").max(100),
-  logoInitials: z.string().min(1).max(4),
+  logoInitials: z.string().trim().min(1).max(4),
   logoUrl: z.string().optional().or(z.literal("")),
   typography: z.string().min(1).default("Ovo + Mulish"),
   mainColor: z

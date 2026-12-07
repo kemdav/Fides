@@ -1,5 +1,6 @@
 "use server";
 
+import { getStorefrontInitials } from "@/lib/utils";
 import dns from "node:dns/promises";
 import { revalidatePath } from "next/cache";
 import { normalizeWebsitePhone } from "@/lib/website-phone";
@@ -39,16 +40,6 @@ type TenantMemberAuth =
       isDemo: false;
     }
   | { success: false; error: string; statusCode: number; isDemo?: boolean };
-
-function deriveInitials(name: string): string {
-  const parts = name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (parts.length === 0) return "BV";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-}
 
 function normalizeIanaTimezone(raw: string | null | undefined): string {
   const candidate = (raw ?? "").trim().split(/\s+/)[0] || "Asia/Manila";
@@ -228,7 +219,7 @@ export async function getWebsiteSettingsAction(
 
   const liveData: Partial<WebsiteSettingsData> = {
     businessName: displayName,
-    logoInitials: deriveInitials(displayName),
+    logoInitials: settings?.logo_initials || getStorefrontInitials(displayName),
     subdomain: tenant?.slug || "bellavita",
     logoUrl: tenant?.logo_url || "",
     isPublished: settings?.is_published === true,
@@ -492,6 +483,7 @@ export async function publishWebsiteSettingsAction(
       {
         tenant_id: auth.tenantId,
         display_name: valid.businessName,
+        logo_initials: valid.logoInitials,
         tagline: valid.headline,
         headline: valid.headline,
         supporting_message: valid.supportingMessage,

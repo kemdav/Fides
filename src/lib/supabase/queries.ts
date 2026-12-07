@@ -11,6 +11,7 @@ export type TenantData = {
   status: string;
   is_published: boolean | null;
   logo_url: string | null;
+  logo_initials: string | null;
   brand_color: string | null;
   secondary_color: string | null;
   accent_color: string | null;
@@ -50,6 +51,7 @@ export async function getTenantBySlug(slug: string): Promise<TenantData | null> 
       tenant_settings (
         is_published,
         display_name,
+        logo_initials,
         about,
         about_page,
         headline,
@@ -92,6 +94,7 @@ export async function getTenantBySlug(slug: string): Promise<TenantData | null> 
     status: data.status,
     is_published: settings?.is_published ?? null,
     logo_url: data.logo_url ?? null,
+    logo_initials: settings?.logo_initials ?? null,
     brand_color: data.brand_color ?? null,
     secondary_color: data.secondary_color ?? null,
     accent_color: data.accent_color ?? null,

@@ -68,6 +68,7 @@ export default async function AboutPage({ params }: AboutPageProps) {
         contactHref={`/${slug}/contact`}
         bookHref={storefrontBookingLoginPath(slug)}
         content={tenant.about_page}
+        logoInitials={tenant.logo_initials ?? undefined}
         logoUrl={tenant.logo_url}
         aboutText={tenant.about}
         address={tenant.address}
