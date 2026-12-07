@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
-import { ledgerExportAction, ledgerPageAction } from "@/app/actions/reports";
+import { ledgerExportAction, ledgerPageAction, updateReportTaxClassificationAction } from "@/app/actions/reports";
 import { Icon } from "@/components/admin/icon";
 import { PageContent, PageHeading, StatusPill, type PillTone } from "@/components/admin/primitives";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -103,7 +103,7 @@ export function BirReportView({ slug, tenantId, setup, initialQuery, initial }: 
 }): ReactElement {
   const [filters, setFilters] = useState(initialQuery);
   const [page, setPage] = useState(1);
-  const [tax, setTax] = useState<TaxClass>("nonVat");
+  const [tax, setTax] = useState<TaxClass>(setup.taxClassification);
   const [receipt, setReceipt] = useState<LedgerRow | null>(null);
   const [printRows, setPrintRows] = useState<LedgerRow[] | null>(null);
   const [preparing, setPreparing] = useState(false);
@@ -135,6 +135,24 @@ export function BirReportView({ slug, tenantId, setup, initialQuery, initial }: 
     setFilters((current) => ({ ...current, ...next }));
     setPage(1);
     setProblem(null);
+  }
+
+  function changeTax(next: TaxClass): void {
+    const previous = tax;
+    setTax(next);
+    setProblem(null);
+    if (!setup.canSaveTaxClass) return;
+    void updateReportTaxClassificationAction({ tenantId, taxClass: next })
+      .then((result) => {
+        if (!result.ok) {
+          setTax(previous);
+          setProblem(result.error);
+        }
+      })
+      .catch(() => {
+        setTax(previous);
+        setProblem("Tax classification could not be saved. Please try again.");
+      });
   }
 
   /** the whole period, not only the page on screen */
@@ -218,7 +236,7 @@ export function BirReportView({ slug, tenantId, setup, initialQuery, initial }: 
             </div>
             <div className="min-w-0 print:hidden">
               <span className={fieldLabel}>Tax classification</span>
-              <SegmentedControl label="Tax classification" options={taxes} value={tax} onChange={setTax} />
+              <SegmentedControl label="Tax classification" options={taxes} value={tax} onChange={changeTax} />
             </div>
             <div className="relative min-w-0 flex-1 xl:min-w-56 print:hidden">
               <Icon name="search" className="pointer-events-none absolute left-3 top-3.5 size-4 text-glyph" />
@@ -277,7 +295,7 @@ export function BirReportView({ slug, tenantId, setup, initialQuery, initial }: 
             document.getElementById(periodId)?.focus();
           }}
         />
-        {receipt && <ReportReceiptModal receipt={receipt} book={data.book} tax={tax} onClose={() => setReceipt(null)} />}
+        {receipt && <ReportReceiptModal receipt={receipt} book={data.book} tax={tax} vatRate={setup.vatRate} onClose={() => setReceipt(null)} />}
         {confirmation && <ExportConfirmation title={confirmation} onClose={() => setConfirmation("")} />}
       </PageContent>
     </div>
