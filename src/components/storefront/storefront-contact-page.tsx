@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useEffect } from "react";
 import { buttonClasses, inputClasses, SelectField } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import {
@@ -13,6 +13,7 @@ import {
   type ContactPageContent,
   type ContactWeekday,
 } from "@/lib/validations/website-settings";
+import { useScrollAnimation, useStaggeredAnimation } from "@/lib/hooks/use-scroll-animation";
 
 const topicOptions = ["Services", "Booking", "General question"];
 const legacyWeekdayHours = (hours: string | null | undefined): string => hours?.trim() ?? "";
@@ -78,6 +79,15 @@ export function StorefrontContactPage({
 }: StorefrontContactPageProps) {
   const [topic, setTopic] = useState("");
   const [topicError, setTopicError] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  const formSection = useScrollAnimation({ threshold: 0.1 });
+  const detailsSection = useScrollAnimation({ threshold: 0.1 });
+  const ctaSection = useScrollAnimation({ threshold: 0.2 });
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const [state, formAction, isPending] = useActionState(
     submitContactForm,
@@ -152,7 +162,13 @@ export function StorefrontContactPage({
     <main className="flex-1">
       <section className="bg-powder">
         <div className="mx-auto grid max-w-[1440px] items-center gap-9 px-5 py-9 sm:px-8 sm:py-12 lg:grid-cols-2 lg:gap-16 lg:px-[90px] lg:py-16">
-          <div>
+          <div
+            style={{
+              opacity: mounted ? 1 : 0,
+              transform: mounted ? "translateY(0)" : "translateY(20px)",
+              transition: "opacity 0.8s ease-out 0.2s, transform 0.8s ease-out 0.2s",
+            }}
+          >
             <p className="text-xs font-bold uppercase tracking-wider text-burnt">
               Contact us
             </p>
@@ -163,20 +179,35 @@ export function StorefrontContactPage({
               {heroDescription}
             </p>
           </div>
-          <div className="relative aspect-[1.55/1] overflow-hidden rounded-lg">
+          <div 
+            className="relative aspect-[1.55/1] overflow-hidden rounded-lg"
+            style={{
+              opacity: mounted ? 1 : 0,
+              transform: mounted ? "translateY(0) scale(1)" : "translateY(20px) scale(0.95)",
+              transition: "opacity 0.8s ease-out 0.4s, transform 0.8s ease-out 0.4s",
+            }}
+          >
             <Image
               src={heroPhotoUrl}
               alt={heroPhotoAlt}
               fill
               priority
-              className="object-cover"
+              className="object-cover transition-transform duration-700 hover:scale-105"
               sizes="(max-width: 1024px) 100vw, 50vw"
             />
           </div>
         </div>
       </section>
 
-      <section className="bg-white">
+      <section 
+        ref={formSection.ref as React.RefObject<HTMLElement>}
+        className="bg-white"
+        style={{
+          opacity: formSection.isVisible ? 1 : 0,
+          transform: formSection.isVisible ? "translateY(0)" : "translateY(30px)",
+          transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
+        }}
+      >
         <div className="mx-auto grid max-w-[1440px] gap-12 px-5 py-8 sm:px-8 sm:py-12 lg:grid-cols-[1.2fr_0.8fr] lg:gap-20 lg:px-[90px] lg:py-16">
           <div>
             <h2 className="font-display text-3xl text-ink sm:text-[32px]">
@@ -325,7 +356,16 @@ export function StorefrontContactPage({
         </div>
       </section>
 
-      <section aria-labelledby="contact-direct-details" className="border-t border-line bg-powder">
+      <section 
+        ref={detailsSection.ref as React.RefObject<HTMLElement>}
+        aria-labelledby="contact-direct-details" 
+        className="border-t border-line bg-powder"
+        style={{
+          opacity: detailsSection.isVisible ? 1 : 0,
+          transform: detailsSection.isVisible ? "translateY(0)" : "translateY(30px)",
+          transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
+        }}
+      >
         <div className="mx-auto max-w-[1440px] px-5 py-10 sm:px-8 sm:py-14 lg:px-[90px] lg:py-16">
           <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start lg:gap-16">
             <div>
@@ -640,7 +680,15 @@ export function StorefrontContactPage({
         </div>
       </section>
 
-      <section className="bg-white">
+      <section 
+        ref={ctaSection.ref as React.RefObject<HTMLElement>}
+        className="bg-white"
+        style={{
+          opacity: ctaSection.isVisible ? 1 : 0,
+          transform: ctaSection.isVisible ? "translateY(0)" : "translateY(30px)",
+          transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
+        }}
+      >
         <div className="mx-auto flex max-w-[1440px] flex-col gap-5 px-5 py-8 sm:px-8 sm:py-10 lg:flex-row lg:items-center lg:justify-between lg:px-[90px] lg:py-12">
           <div>
             <h2 className="font-display text-3xl text-ink">
@@ -656,13 +704,13 @@ export function StorefrontContactPage({
               className={buttonClasses({
                 variant: "brand-outline",
                 size: "lg",
-              })}
+              }) + " transition-transform duration-300 hover:scale-105"}
             >
               View services
             </a>
             <a
               href={resolvedBookingHref}
-              className={buttonClasses({ variant: "brand", size: "lg" })}
+              className={buttonClasses({ variant: "brand", size: "lg" }) + " transition-transform duration-300 hover:scale-105"}
             >
               Book an appointment
             </a>
@@ -670,5 +718,27 @@ export function StorefrontContactPage({
         </div>
       </section>
     </main>
+  );
+}
+
+function GuidanceCard({ title, description, index }: { title: string; description: string; index: number }) {
+  const { ref, isVisible, delay } = useStaggeredAnimation(index, { threshold: 0.4, triggerOnce: false });
+
+  return (
+    <div 
+      ref={ref as React.RefObject<HTMLDivElement>}
+      className="mt-6 border-t border-line pt-4"
+      style={{
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? "translateY(0)" : "translateY(15px)",
+        transition: `opacity 0.5s ease-out ${delay}ms, transform 0.5s ease-out ${delay}ms`,
+      }}
+    >
+      <span className="block h-px w-10 bg-burnt" />
+      <h3 className="mt-3 text-base font-semibold text-ink">
+        {title}
+      </h3>
+      <p className="mt-2">{description}</p>
+    </div>
   );
 }

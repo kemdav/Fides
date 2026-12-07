@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { defaultReviewDisplay } from "@/lib/validations/review-display";
 import type { ReviewDisplay } from "@/lib/validations/review-display";
 import { getInitials } from "@/lib/utils";
+import { useScrollAnimation, useStaggeredAnimation } from "@/lib/hooks/use-scroll-animation";
 
 export function StorefrontReviews({ businessName, display = defaultReviewDisplay, preview = false }: {
   businessName: string;
@@ -17,6 +18,8 @@ export function StorefrontReviews({ businessName, display = defaultReviewDisplay
   preview?: boolean;
 }): JSX.Element | null {
   const store = useReviews();
+  const { ref, isVisible } = useScrollAnimation({ threshold: 0.1, triggerOnce: false });
+
   if (!store || !display.visible) return null;
 
   const approved = store.reviews.filter(({ status }) => status === "approved");
@@ -25,7 +28,17 @@ export function StorefrontReviews({ businessName, display = defaultReviewDisplay
   const compactSelection = preview && display.selection === "selected";
 
   return (
-    <section id="reviews" aria-labelledby="storefront-reviews-title" className="bg-powder">
+    <section 
+      ref={ref as React.RefObject<HTMLElement>}
+      id="reviews" 
+      aria-labelledby="storefront-reviews-title" 
+      className="bg-powder"
+      style={{
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? "translateY(0)" : "translateY(30px)",
+        transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
+      }}
+    >
       <div className={`mx-auto flex max-w-[1440px] flex-col px-5 sm:px-8 lg:px-[90px] ${compactSelection ? "gap-3 py-6 sm:py-8" : "gap-6 py-10 md:py-14 lg:py-20"}`}>
         <h2 id="storefront-reviews-title" className="font-display text-3xl leading-[1.1] text-ink sm:text-[32px]">Customer Reviews</h2>
         <Surface aria-label="Rating summary" className="grid items-center gap-5 rounded-2xl border border-hairline sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] sm:gap-8">
@@ -52,7 +65,14 @@ export function StorefrontReviews({ businessName, display = defaultReviewDisplay
 
         {reviews.length ? (
           <ul aria-label="Approved reviews" className={`grid gap-4 ${display.layout === "grid" ? "md:grid-cols-2" : ""}`}>
-            {reviews.map((review) => <li key={review.appointmentId} className="min-w-0"><PublicReviewCard review={review} businessName={businessName} /></li>)}
+            {reviews.map((review, index) => (
+              <PublicReviewCard 
+                key={review.appointmentId} 
+                review={review} 
+                businessName={businessName}
+                index={index}
+              />
+            ))}
           </ul>
         ) : compactSelection ? (
           <p className="rounded-lg border border-dashed border-outline px-3 py-2 text-sm text-muted">
@@ -68,23 +88,35 @@ export function StorefrontReviews({ businessName, display = defaultReviewDisplay
   );
 }
 
-function PublicReviewCard({ review, businessName }: { review: Review; businessName: string }): JSX.Element {
+function PublicReviewCard({ review, businessName, index }: { review: Review; businessName: string; index: number }): JSX.Element {
+  const { ref, isVisible, delay } = useStaggeredAnimation(index, { threshold: 0.3, triggerOnce: false });
+
   return (
-    <Surface className="h-full space-y-3 rounded-xl border border-hairline">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-tint text-sm font-semibold text-burnt">
-            {getInitials(review.customer)}
-          </span>
-          <div className="min-w-0">
-            <h3 className="wrap-anywhere font-semibold">{review.customer}</h3>
-            <time dateTime={review.reviewedAt} className="block text-xs text-muted">{formatReviewDate(review.reviewedAt)}</time>
+    <li 
+      ref={ref as React.RefObject<HTMLLIElement>}
+      className="min-w-0"
+      style={{
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? "translateY(0) scale(1)" : "translateY(20px) scale(0.95)",
+        transition: `opacity 0.6s ease-out ${delay}ms, transform 0.6s ease-out ${delay}ms`,
+      }}
+    >
+      <Surface className="h-full space-y-3 rounded-xl border border-hairline transition-all duration-300 hover:shadow-lg hover:border-burnt/20">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-tint text-sm font-semibold text-burnt">
+              {getInitials(review.customer)}
+            </span>
+            <div className="min-w-0">
+              <h3 className="wrap-anywhere font-semibold">{review.customer}</h3>
+              <time dateTime={review.reviewedAt} className="block text-xs text-muted">{formatReviewDate(review.reviewedAt)}</time>
+            </div>
           </div>
         </div>
-      </div>
-      <ReviewStars rating={review.rating} className="text-lg" />
-      {review.comment && <p className="whitespace-pre-wrap wrap-anywhere text-sm leading-6 text-body">{review.comment}</p>}
-      {review.reply && <ReviewReply businessName={businessName} comment={review.reply} />}
-    </Surface>
+        <ReviewStars rating={review.rating} className="text-lg" />
+        {review.comment && <p className="whitespace-pre-wrap wrap-anywhere text-sm leading-6 text-body">{review.comment}</p>}
+        {review.reply && <ReviewReply businessName={businessName} comment={review.reply} />}
+      </Surface>
+    </li>
   );
 }

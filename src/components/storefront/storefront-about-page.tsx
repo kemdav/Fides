@@ -1,8 +1,11 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui";
 import { AboutPreviewPlaceholder } from "./about-preview-placeholder";
 import { StorefrontAboutHero } from "./storefront-about-hero";
+import { useScrollAnimation, useStaggeredAnimation } from "@/lib/hooks/use-scroll-animation";
 
 import type { JSX, ReactNode } from "react";
 import { ABOUT_EXPECTATION_COUNT } from "@/lib/validations/website-settings";
@@ -65,6 +68,12 @@ export function StorefrontAboutPage({
   showOpeningHours = true,
   showPlaceholders = false,
 }: StorefrontAboutPageProps): JSX.Element {
+  const storySection = useScrollAnimation({ threshold: 0.1 });
+  const missionSection = useScrollAnimation({ threshold: 0.1 });
+  const expectationsSection = useScrollAnimation({ threshold: 0.1 });
+  const locationSection = useScrollAnimation({ threshold: 0.1 });
+  const closingSection = useScrollAnimation({ threshold: 0.2 });
+
   const missionPhoto = content?.missionPhotoUrl;
   const cards = Array.from({ length: ABOUT_EXPECTATION_COUNT }, (_, index) => {
     const card = content?.expectationCards?.[index];
@@ -85,7 +94,15 @@ export function StorefrontAboutPage({
       />
 
       {(showPlaceholders || content?.storyHeading || content?.story) && (
-        <section className="bg-white">
+        <section 
+          ref={storySection.ref as React.RefObject<HTMLElement>}
+          className="bg-white"
+          style={{
+            opacity: storySection.isVisible ? 1 : 0,
+            transform: storySection.isVisible ? "translateY(0)" : "translateY(30px)",
+            transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
+          }}
+        >
           <div className={`${sectionLayout} grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16`}>
             <SectionIntro label="Our story" heading={content?.storyHeading} />
             {content?.story?.trim()
@@ -96,7 +113,15 @@ export function StorefrontAboutPage({
       )}
 
       {(showPlaceholders || content?.missionHeading || content?.mission || missionPhoto) && (
-        <section className="bg-powder">
+        <section 
+          ref={missionSection.ref as React.RefObject<HTMLElement>}
+          className="bg-powder"
+          style={{
+            opacity: missionSection.isVisible ? 1 : 0,
+            transform: missionSection.isVisible ? "translateY(0)" : "translateY(30px)",
+            transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
+          }}
+        >
           <div className={`${sectionLayout} grid items-center gap-8 ${missionPhoto || showPlaceholders ? "lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16" : ""}`}>
             {missionPhoto ? (
               <div className="relative aspect-[1.35/1] overflow-hidden rounded-lg">
@@ -122,7 +147,15 @@ export function StorefrontAboutPage({
       )}
 
       {(content?.expectationsHeading || content?.expectations || cards.length > 0) && (
-        <section className="bg-white">
+        <section 
+          ref={expectationsSection.ref as React.RefObject<HTMLElement>}
+          className="bg-white"
+          style={{
+            opacity: expectationsSection.isVisible ? 1 : 0,
+            transform: expectationsSection.isVisible ? "translateY(0)" : "translateY(30px)",
+            transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
+          }}
+        >
           <div className={sectionLayout}>
             <SectionIntro label="Your time with us" heading={content?.expectationsHeading || `What you can expect at ${businessName}`}>
               {content?.expectations?.trim()
@@ -134,11 +167,12 @@ export function StorefrontAboutPage({
                 {cards.map(({ title, description, index }) => !title && !description ? (
                   <AboutPreviewPlaceholder key={index} label={`Expectation ${index + 1}`} />
                 ) : (
-                  <div key={index} className="min-w-0">
-                    <span className="block h-px w-10 bg-burnt" />
-                    {title && <h3 className="mt-4 break-words text-base font-semibold text-ink">{title}</h3>}
-                    {description && <p className={`mt-3 ${bodyCopy}`}>{description}</p>}
-                  </div>
+                  <ExpectationCard 
+                    key={index} 
+                    title={title} 
+                    description={description} 
+                    index={index}
+                  />
                 ))}
               </div>
             )}
@@ -147,7 +181,15 @@ export function StorefrontAboutPage({
       )}
 
       {(showPlaceholders || address || hasHours) && (
-        <section className="border-t border-hairline bg-powder">
+        <section 
+          ref={locationSection.ref as React.RefObject<HTMLElement>}
+          className="border-t border-hairline bg-powder"
+          style={{
+            opacity: locationSection.isVisible ? 1 : 0,
+            transform: locationSection.isVisible ? "translateY(0)" : "translateY(30px)",
+            transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
+          }}
+        >
           <div className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 sm:py-12 lg:px-[90px] lg:py-16">
             <p className="text-xs font-bold uppercase tracking-wider text-burnt">
               Visit us
@@ -203,7 +245,15 @@ export function StorefrontAboutPage({
         </section>
       )}
 
-      <section className="bg-white">
+      <section 
+        ref={closingSection.ref as React.RefObject<HTMLElement>}
+        className="bg-white"
+        style={{
+          opacity: closingSection.isVisible ? 1 : 0,
+          transform: closingSection.isVisible ? "translateY(0)" : "translateY(30px)",
+          transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
+        }}
+      >
         <div className={`${sectionLayout} flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between`}>
           {(content?.closingHeading || content?.closingMessage) && (
             <div className="min-w-0">
@@ -215,15 +265,42 @@ export function StorefrontAboutPage({
             <AboutPreviewPlaceholder label="Your closing message" />
           )}
           <div className="flex shrink-0 flex-wrap gap-2">
-            <Link href={contactHref} className={buttonClasses({ variant: "brand-outline", size: "lg" })}>
+            <Link 
+              href={contactHref} 
+              className={buttonClasses({ variant: "brand-outline", size: "lg" }) + " transition-transform duration-300 hover:scale-105"}
+            >
               Contact us
             </Link>
-            <Link href={bookHref} className={buttonClasses({ variant: "brand", size: "lg" })}>
+            <Link 
+              href={bookHref} 
+              className={buttonClasses({ variant: "brand", size: "lg" }) + " transition-transform duration-300 hover:scale-105"}
+            >
               Book an appointment
             </Link>
           </div>
         </div>
       </section>
     </main>
+  );
+}
+
+function ExpectationCard({ title, description, index }: { title?: string; description?: string; index: number }): JSX.Element {
+  const { ref, isVisible, delay } = useStaggeredAnimation(index, { threshold: 0.3, triggerOnce: false });
+  const bodyCopy = "whitespace-pre-wrap break-words text-sm/6 text-muted sm:text-base/7";
+
+  return (
+    <div 
+      ref={ref as React.RefObject<HTMLDivElement>}
+      className="min-w-0"
+      style={{
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? "translateY(0)" : "translateY(20px)",
+        transition: `opacity 0.6s ease-out ${delay}ms, transform 0.6s ease-out ${delay}ms`,
+      }}
+    >
+      <span className="block h-px w-10 bg-burnt" />
+      {title && <h3 className="mt-4 break-words text-base font-semibold text-ink">{title}</h3>}
+      {description && <p className={`mt-3 ${bodyCopy}`}>{description}</p>}
+    </div>
   );
 }
