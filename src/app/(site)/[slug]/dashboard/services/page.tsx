@@ -19,7 +19,7 @@ export async function generateMetadata({
   return {
     title: tenant?.name?.trim()
       ? `${tenant.name.trim()} Services`
-      : "Merchant service management",
+      : "Merchant Service Management",
     description: "Manage service catalog, packages, add-ons, and staff eligibility.",
   };
 }

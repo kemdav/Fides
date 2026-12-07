@@ -94,7 +94,7 @@ export function ConnectDomainModal({
             id="connect-domain-title"
             className="text-base font-semibold text-ink"
           >
-            Connect your domain
+            Connect Your Domain
           </h3>
           <p className="mt-1 text-xs text-subtle">
             Verify ownership, then add the routing record for the website address you want to use.
@@ -105,7 +105,7 @@ export function ConnectDomainModal({
           {/* Step 1: Verify Ownership */}
           <div className="space-y-3">
             <h4 className="text-sm font-semibold text-ink flex items-center gap-2">
-              <span>1 · Verify domain ownership</span>
+              <span>1 · Verify Domain Ownership</span>
             </h4>
             <div className="rounded-xl border border-hairline bg-mist/70 p-4 space-y-3">
               <span className="inline-block text-xs font-semibold text-body bg-white border border-hairline px-2 py-0.5 rounded-md">
@@ -167,7 +167,7 @@ export function ConnectDomainModal({
           {/* Step 2: Route Domain */}
           <div className="space-y-3">
             <h4 className="text-sm font-semibold text-ink">
-              2 · Route your domain (choose the matching address)
+              2 · Route Your Domain (Choose the Matching Address)
             </h4>
 
             {/* CNAME option */}
@@ -380,7 +380,7 @@ export function WaitingDnsModal({ isOpen, onClose }: WaitingDnsModalProps) {
             id="waiting-dns-title"
             className="text-base font-semibold text-ink"
           >
-            Waiting for your DNS record
+            Waiting for Your DNS Record
           </h3>
           <p className="mt-1 text-xs text-subtle leading-relaxed">
             Your domain connection is not ready yet. Review your DNS record and check again after the changes have propagated.

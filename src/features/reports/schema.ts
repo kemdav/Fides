@@ -27,3 +27,8 @@ const ledger = {
 export const ledgerPageInput = z.strictObject({ ...ledger, page: z.number().int().min(1).max(100000) });
 
 export const ledgerExportInput = z.strictObject(ledger);
+
+export const taxClassificationInput = z.strictObject({
+  tenantId: z.guid(),
+  taxClass: z.enum(["nonVat", "vat"]),
+});

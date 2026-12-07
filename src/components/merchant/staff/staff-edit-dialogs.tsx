@@ -40,7 +40,7 @@ export function StaffAvailabilityDialog({ name, availability, href, onClose }: {
   onClose: () => void;
 }) {
   return (
-    <StaffEditDialog title="Staff availability handoff" onClose={onClose}>
+    <StaffEditDialog title="Staff Availability Handoff" onClose={onClose}>
       <p className="text-sm font-medium">{name} · {availability}</p>
       <p className="mt-3 text-sm text-body">
         Working hours, breaks, leave, and closures are managed in Availability. Assigned customer bookings belong in the appointment calendar.
@@ -80,14 +80,14 @@ export function StaffEmailChangeDialog({ name, tenantId, staffId, currentEmail, 
   }
 
   if (sent) {
-    return <StaffSuccessDialog title="Verification email sent"
+    return <StaffSuccessDialog title="Verification Email Sent"
       description={`A link was sent to ${email.trim()}. The staff member can open it and use their current Fides password to verify the new email and open their dashboard.`}
       onClose={onClose} />;
   }
 
   return (
     <>
-    <StaffEditDialog title="Request email change" onClose={requestClose} busy={busy}>
+    <StaffEditDialog title="Request Email Change" onClose={requestClose} busy={busy}>
       <form className="space-y-4" onSubmit={(event) => {
         event.preventDefault();
         if (currentEmail && !busy) void send();

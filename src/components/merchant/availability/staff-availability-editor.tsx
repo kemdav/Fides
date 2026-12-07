@@ -85,7 +85,7 @@ function WeeklyFields({ member, staff, monday, mutationError, onClose, onMutate,
 
   return (
     <>
-    <AvailabilityDialog title="Edit recurring shift" description={`${member.name} · Weekly working hours`} onClose={requestClose}
+    <AvailabilityDialog title="Edit Recurring Shift" description={`${member.name} · Weekly working hours`} onClose={requestClose}
       onSubmit={(event) => {
         event.preventDefault();
         if (!days.length && !pattern) return setError("Select at least one working day.");
@@ -139,7 +139,7 @@ export function StaffTimeOffEditor({ member, monday, leave, mutationError, onClo
   );
   return (
     <>
-    <AvailabilityDialog title={leave ? "Edit approved leave" : "Add time off"} description={`Full-day approved leave for ${member.name}.`} onClose={requestClose}
+    <AvailabilityDialog title={leave ? "Edit Approved Leave" : "Add Time Off"} description={`Full-day approved leave for ${member.name}.`} onClose={requestClose}
       onSubmit={(event) => {
         event.preventDefault();
         const fields = { staffId: member.id, startDate, endDate, reason };

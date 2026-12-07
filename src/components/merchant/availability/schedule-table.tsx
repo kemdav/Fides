@@ -17,7 +17,7 @@ export function ScheduleTable({ week, staff, filtered, onStaffAction }: {
   onStaffAction?: (type: StaffAction, member: StaffRow) => void;
 }): React.JSX.Element {
   if (!staff.length) return (
-    <EmptyState title={filtered ? "Staff member unavailable" : "No active staff"}
+    <EmptyState title={filtered ? "Staff Member Unavailable" : "No Active Staff"}
       description={filtered ? "Use Show all staff to return to the full schedule." : "Active staff will appear in the weekly schedule."}
       className="px-4" compact />
   );

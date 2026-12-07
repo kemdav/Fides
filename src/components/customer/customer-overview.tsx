@@ -28,7 +28,7 @@ export function CustomerOverview(): JSX.Element {
   return (
     <>
       <PageHeading
-        title={`Welcome back, ${previewCustomer.firstName}`}
+        title={`Welcome Back, ${previewCustomer.firstName}`}
         description={`View your upcoming appointments, check-in passes, and recent visits with ${businessName}.`}
         actions={
           <Button variant="brand" aria-haspopup="dialog" onClick={() => openDialog({ kind: "book" })} className="shrink-0">
@@ -64,7 +64,7 @@ export function CustomerOverview(): JSX.Element {
               ))}
             </ul>
           ) : (
-            <EmptyState compact title="No upcoming appointments" description="When you book a visit, it will appear here." className="px-4" />
+            <EmptyState compact title="No Upcoming Appointments" description="When you book a visit, it will appear here." className="px-4" />
           )}
         </Surface>
 

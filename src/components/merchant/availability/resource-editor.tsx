@@ -54,7 +54,7 @@ export function ResourceEditor({ resource, services, mutationError, onClose, onM
   }
 
   return (
-    <AvailabilityDialog title={resource ? "Edit shared resource" : "Add shared resource"}
+    <AvailabilityDialog title={resource ? "Edit Shared Resource" : "Add Shared Resource"}
       description="Link a room, chair, or piece of equipment to eligible services." onClose={requestClose} onSubmit={save}
       footer={<DialogButtons onCancel={requestClose} submit="Save resource"
         destructive={resource ? { label: "Archive resource", onSelect: () => setConfirm("archive") } : undefined} />}>

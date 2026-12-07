@@ -124,7 +124,7 @@ export function AssignSlotModal({
           <div className="mx-auto flex size-12 items-center justify-center rounded-full border-2 border-success text-success">
             <Icon name="check" weight="bold" className="size-6" />
           </div>
-          <h3 className="mt-4 text-lg font-semibold text-ink">Slot assigned</h3>
+          <h3 className="mt-4 text-lg font-semibold text-ink">Slot Assigned</h3>
           <p className="mt-2 text-xs text-muted">
             Appointment confirmed. The customer has left the queue.
           </p>
@@ -178,7 +178,7 @@ export function AssignSlotModal({
             id="assign-slot-title"
             className="font-display text-[26px] leading-8 text-body"
           >
-            Assign a slot
+            Assign a Slot
           </h2>
           <button
             type="button"

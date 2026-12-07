@@ -57,5 +57,7 @@ export const bookingInput = z.object({
   time: z.union([z.literal(""), timeLabel]).optional(),
   source: z.enum(["online", "phone", "walk_in"]).default("phone"),
   notes: notes.optional(),
+  // the database refuses a branch of another business
+  branchId: id.optional(),
   tenantIdParam: id.optional(),
 });

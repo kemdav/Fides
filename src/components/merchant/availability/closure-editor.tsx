@@ -49,14 +49,14 @@ export function ClosureEditor({ block, mutationError, onClose, onMutate }: {
   }
 
   if (block && confirm === "remove") {
-    return <AvailabilityConfirmation title="Remove this closure?"
+    return <AvailabilityConfirmation title="Remove This Closure?"
       description="The blocked time will become available again, subject to staff and resource availability."
       error={mutationError} onClose={() => setConfirm(null)}
       action={{ label: "Remove closure", onSelect: () => onMutate({ operation: "removeClosure", id: block.id }) }} />;
   }
 
   return (
-    <AvailabilityDialog title={block ? "Edit business closure" : "Add business closure"}
+    <AvailabilityDialog title={block ? "Edit Business Closure" : "Add Business Closure"}
       description="Block bookings for the whole business during these dates." onClose={requestClose} onSubmit={save}
       footer={<DialogButtons onCancel={requestClose} submit={block ? "Save changes" : "Save closure"}
         destructive={block ? { label: "Remove closure", onSelect: () => setConfirm("remove") } : undefined} />}>

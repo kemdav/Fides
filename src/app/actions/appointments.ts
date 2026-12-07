@@ -179,6 +179,7 @@ export async function createAppointmentBookingAction(input: {
   time?: string;
   source?: BookingSourceEnum;
   notes?: string;
+  branchId?: string;
   tenantIdParam?: string;
 }): Promise<ActionResult<CreatedBooking>> {
   const parsed = bookingInput.safeParse(input);
@@ -211,6 +212,7 @@ async function createBooking({
   // staff enter these. "online" is for customers booking themselves, which the plan can limit
   source,
   notes,
+  branchId,
   tenantIdParam,
 }: z.output<typeof bookingInput>): Promise<ActionResult<CreatedBooking>> {
   const supabase = await createClient();
@@ -530,6 +532,7 @@ async function createBooking({
       total_cents: servicePriceCents,
       notes: notes || null,
       created_by: user.id,
+      ...(branchId ? { branch_id: branchId } : {}),
     })
     .select("id, starts_at, status")
     .single();

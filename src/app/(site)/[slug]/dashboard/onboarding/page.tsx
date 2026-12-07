@@ -4,7 +4,7 @@ import { readVerificationState } from "@/components/merchant/onboarding/website-
 import { loadWebsiteWorkspace } from "@/lib/merchant/website-workspace";
 
 export const metadata: Metadata = {
-  title: "Set up your website",
+  title: "Set Up Your Website",
   description: "Guided setup for your first merchant booking website.",
   robots: { index: false, follow: false },
 };

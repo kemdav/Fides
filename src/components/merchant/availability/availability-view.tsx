@@ -76,14 +76,14 @@ const modes = [
 ] as const;
 
 const savedMessages = {
-  saveResource: ["Resource saved", "Capacity and linked services are updated."],
-  archiveResource: ["Resource archived", "The resource is now marked as archived."],
-  saveClosure: ["Closure saved", "The closure is reflected in the schedule."],
-  removeClosure: ["Closure removed", "The blocked dates are available subject to the remaining booking rules."],
-  saveShift: ["Shift saved", "The shift and breaks are reflected in the schedule."],
-  saveWeeklyShift: ["Shift saved", "The working hours and breaks are reflected in the schedule."],
-  addTimeOff: ["Time off saved", "Approved leave is reflected in the schedule."],
-  editTimeOff: ["Time off saved", "Approved leave is reflected in the schedule."],
+  saveResource: ["Resource Saved", "Capacity and linked services are updated."],
+  archiveResource: ["Resource Archived", "The resource is now marked as archived."],
+  saveClosure: ["Closure Saved", "The closure is reflected in the schedule."],
+  removeClosure: ["Closure Removed", "The blocked dates are available subject to the remaining booking rules."],
+  saveShift: ["Shift Saved", "The shift and breaks are reflected in the schedule."],
+  saveWeeklyShift: ["Shift Saved", "The working hours and breaks are reflected in the schedule."],
+  addTimeOff: ["Time Off Saved", "Approved leave is reflected in the schedule."],
+  editTimeOff: ["Time Off Saved", "Approved leave is reflected in the schedule."],
 } as const;
 
 function replaceById<T extends { id: string }>(items: T[], updated: T): T[] {
@@ -174,7 +174,7 @@ export function AvailabilityView({
       <div className="relative flex min-w-0 flex-1 flex-col lg:h-dvh lg:overflow-y-auto">
         <PageContent>
           <PageHeading
-            title="Availability & resources"
+            title="Availability & Resources"
             description="Manage recurring shifts, temporary closures, and the resources services need."
             actions={canEdit && data ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -200,25 +200,25 @@ export function AvailabilityView({
             <MetricCard
               featured
               icon="users"
-              label="Staff on schedule"
+              label="Staff on Schedule"
               value={metrics?.staffCount ?? "—"}
               caption={metrics ? "Active staff with shifts this week" : unavailable}
             />
             <MetricCard
               icon="layers"
-              label="Shared resources"
+              label="Shared Resources"
               value={metrics?.resourceCount ?? "—"}
               caption={metrics ? "Active rooms, chairs, and equipment" : unavailable}
             />
             <MetricCard
               icon="calendar"
-              label="Upcoming closures"
+              label="Upcoming Closures"
               value={metrics?.closureCount ?? "—"}
               caption={metrics?.closureCaption ?? unavailable}
             />
             <MetricCard
               icon="clock"
-              label="Weekly closing days"
+              label="Weekly Closing Days"
               value={metrics ? closingDays.length > 1 ? closingDays.length : closingDays[0] ?? "None" : "—"}
               caption={metrics ? closingDays.length > 1 ? closingDays.join(", ") : "Unavailable for new bookings" : unavailable}
             />
@@ -230,7 +230,7 @@ export function AvailabilityView({
                 <div className="flex items-center gap-2">
                   <Icon name="users" className="size-5 text-glyph" />
                   <h2 className="text-base font-semibold leading-6 text-ink">
-                    Recurring staff shifts
+                    Recurring Staff Shifts
                   </h2>
                 </div>
               ) : (
@@ -384,7 +384,7 @@ export function AvailabilityView({
             onSave={(member: StaffSchedule) => {
               setStaff((current) => replaceById(current, member));
               finish(
-                "Weekly shift saved",
+                "Weekly Shift Saved",
                 "Recurring working hours and breaks are updated.",
               );
             }}

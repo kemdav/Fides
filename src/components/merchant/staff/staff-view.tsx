@@ -69,9 +69,9 @@ interface StaffViewProps {
 
 const invitationLabels = { pending: "Invited", expired: "Invite expired", cancelled: "Invite cancelled" };
 const invitationActions = {
-  cancel: { label: "Cancel invitation", success: "Invitation cancelled", run: cancelStaffInvitationAction },
-  remove: { label: "Remove invitation", success: "Invitation removed", run: removeStaffInvitationAction },
-  resend: { label: "Resend email", success: "Invitation email resent", run: resendStaffInvitationAction },
+  cancel: { label: "Cancel Invitation", success: "Invitation Cancelled", run: cancelStaffInvitationAction },
+  remove: { label: "Remove Invitation", success: "Invitation Removed", run: removeStaffInvitationAction },
+  resend: { label: "Resend Email", success: "Invitation Email Resent", run: resendStaffInvitationAction },
 };
 type InvitationAction = keyof typeof invitationActions;
 
@@ -261,7 +261,7 @@ export function StaffView({
     try {
       const res = await deleteStaffMemberAction({ staffId: target.id, tenantId: tenantId ?? "" });
       if (!res.success) { setItems(prevItems); showToast(res.error || "Failed to remove."); return; }
-      setSuccess({ title: "Staff member removed", description: `${target.fullName} was removed from the roster.` });
+      setSuccess({ title: "Staff Member Removed", description: `${target.fullName} was removed from the roster.` });
       router.refresh();
     } catch (err: unknown) {
       setItems(prevItems);
@@ -279,7 +279,7 @@ export function StaffView({
         <PageContent>
           {/* ── Page Heading ─────────────────────────────────────────────── */}
           <PageHeading
-            title="Staff & permissions"
+            title="Staff & Permissions"
             description="Manage team access, service eligibility, invitations, and commission rules."
             actions={
               <div className="flex flex-wrap items-center gap-2">
@@ -297,28 +297,28 @@ export function StaffView({
           <MetricGrid>
             <MetricCard
               featured
-              label="Active team members"
+              label="Active Team Members"
               value={activeMembers}
               caption="Owner, reception, and service staff"
               icon="users"
               progress={rosterSize ? Math.min(100, 100 * activeMembers / rosterSize) : 0}
             />
             <MetricCard
-              label="On shift today"
+              label="On Shift Today"
               value={onShiftToday}
               caption="Active staff with scheduled hours"
               icon="clock"
               progress={activeMembers ? 100 * onShiftToday / activeMembers : 0}
             />
             <MetricCard
-              label="Pending invitations"
+              label="Pending Invitations"
               value={pendingInvitations}
               caption="Unaccepted, unexpired invitations"
               icon="bell"
               progress={staffLimit ? Math.min(100, 100 * pendingInvitations / staffLimit) : pendingInvitations > 0 ? 50 : 0}
             />
             <MetricCard
-              label="Commission this month"
+              label="Commission This Month"
               value={commissionThisMonth ?? "—"}
               valuePrefix={commissionThisMonth === null ? undefined : "₱"}
               caption={commissionThisMonth === null ? "Not part of your plan" : "Completed services · This month"}
@@ -335,7 +335,7 @@ export function StaffView({
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-2">
                   <Icon name="users" className="size-5 text-glyph" />
-                  <h2 className="text-base font-semibold leading-6 text-ink">Staff roster</h2>
+                  <h2 className="text-base font-semibold leading-6 text-ink">Staff Roster</h2>
                 </div>
               </div>
 
@@ -434,7 +434,7 @@ export function StaffView({
                       <td colSpan={6} className="px-5 py-2">
                         <EmptyState
                           compact
-                          title={searchQuery || hasActiveFilter ? "No staff match your search" : "No staff members yet"}
+                          title={searchQuery || hasActiveFilter ? "No Staff Match Your Search" : "No Staff Members Yet"}
                           description="Add your first team member to get started."
                         />
                       </td>
@@ -532,7 +532,7 @@ export function StaffView({
               {filtered.length === 0 ? (
                 <EmptyState
                   compact
-                  title={searchQuery || hasActiveFilter ? "No staff match your search" : "No staff members yet"}
+                  title={searchQuery || hasActiveFilter ? "No Staff Match Your Search" : "No Staff Members Yet"}
                   description="Add your first team member to get started."
                 />
               ) : (
@@ -625,7 +625,7 @@ export function StaffView({
           onClose={() => setIsInviteOpen(false)}
           onSent={(email) => {
             setIsInviteOpen(false);
-            setSuccess({ title: "Staff invitation sent", description: `An invitation link was sent to ${email}.` });
+            setSuccess({ title: "Staff Invitation Sent", description: `An invitation link was sent to ${email}.` });
             router.refresh();
           }}
           seatsUsed={activeMembers + pendingInvitations}
@@ -644,7 +644,7 @@ export function StaffView({
           onClose={() => setEditTarget(null)}
           onSaved={() => {
             setEditTarget(null);
-            setSuccess({ title: "Staff changes saved", description: "The staff profile has been updated." });
+            setSuccess({ title: "Staff Changes Saved", description: "The staff profile has been updated." });
             router.refresh();
           }}
         />
@@ -657,7 +657,7 @@ export function StaffView({
           onClose={() => setStatusTarget(null)}
           onChanged={(active) => {
             setSuccess({
-              title: active ? "Staff member activated" : "Staff member deactivated",
+              title: active ? "Staff Member Activated" : "Staff Member Deactivated",
               description: `${statusTarget.fullName} is now marked as ${active ? "active" : "inactive"} in the roster.`,
             });
             setStatusTarget(null);
@@ -689,7 +689,7 @@ export function StaffView({
       )}
 
       {/* ── Delete Confirmation Modal ──────────────────────────────────────── */}
-      <Modal open={deleteTarget !== null} onClose={() => setDeleteTarget(null)} title="Remove staff?">
+      <Modal open={deleteTarget !== null} onClose={() => setDeleteTarget(null)} title="Remove Staff?">
         {deleteTarget ? (
           <>
             <WarningDialogIcon className="mx-auto mb-4 size-12" />

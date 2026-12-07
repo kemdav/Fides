@@ -118,12 +118,12 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClos
         return;
       }
       const confirmation = {
-        "Check In": { title: "Customer checked in", description: `${details.customerName} is checked in for this appointment.` },
-        Confirmed: { title: "Appointment confirmed", description: `${details.customerName}’s appointment is confirmed.` },
-        Cancelled: { title: "Appointment cancelled", description: `${details.customerName}’s appointment was cancelled.` },
+        "Check In": { title: "Customer Checked In", description: `${details.customerName} is checked in for this appointment.` },
+        Confirmed: { title: "Appointment Confirmed", description: `${details.customerName}’s appointment is confirmed.` },
+        Cancelled: { title: "Appointment Cancelled", description: `${details.customerName}’s appointment was cancelled.` },
       };
       setSuccess(nextStatus ? confirmation[nextStatus] : {
-        title: "Appointment rescheduled",
+        title: "Appointment Rescheduled",
         description: `The new date and time were saved for ${details.customerName}’s appointment.`,
       });
       onUpdated();
@@ -159,7 +159,7 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClos
   if (success) return <StaffSuccessDialog {...success} onClose={onClose} />;
   if (checkInFlow && mode === "details" && error) {
     return (
-      <StaffConfirmationDialog title="Couldn’t check in" tone="warning" description={error} onClose={() => setError("")}>
+      <StaffConfirmationDialog title="Couldn’t Check In" tone="warning" description={error} onClose={() => setError("")}>
         <Button variant="brand" size="xs" onClick={() => setError("")}>Got it</Button>
       </StaffConfirmationDialog>
     );
@@ -170,7 +170,7 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClos
       <DashboardModal open onClose={closeGuard.requestClose} labelledBy="appointment-details-title" busy={busy}
         onSubmit={(event) => { event.preventDefault(); if (mode === "reschedule" && canSaveSchedule) void submit(); }}>
         <DashboardModalHeader titleId="appointment-details-title" onClose={closeGuard.requestClose} closeLabel="Close appointment details" busy={busy}
-          title={mode === "reschedule" ? "Reschedule appointment" : mode === "cancel" ? "Cancel appointment" : "Appointment details"}
+          title={mode === "reschedule" ? "Reschedule Appointment" : mode === "cancel" ? "Cancel Appointment" : "Appointment Details"}
           badge={details && <StatusPill tone={statusTone}>{statusText}</StatusPill>}
           description={mode === "reschedule" ? "Choose a new date or time for this appointment."
             : details && `${details.id.slice(0, 8).toUpperCase()} · ${details.source === "walk_in" ? "Walk-in booking" : details.source === "phone" ? "Phone booking" : "Online booking"}`}

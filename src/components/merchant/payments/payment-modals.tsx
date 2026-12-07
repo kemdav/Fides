@@ -149,7 +149,7 @@ export function SelectAppointmentModal({
     <PaymentDialog
       open={isOpen}
       onClose={onClose}
-      title="Select appointment to settle"
+      title="Select Appointment to Settle"
       description="Choose an unsettled appointment to record payment."
     >
       <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6">
@@ -174,7 +174,7 @@ export function SelectAppointmentModal({
           {filtered.length === 0 ? (
             <EmptyState
               compact
-              title={search.trim() ? "No appointments match your search" : "No unsettled appointments"}
+              title={search.trim() ? "No Appointments Match Your Search" : "No Unsettled Appointments"}
               description={search.trim() ? "Try a different customer, service, or staff member." : "Appointments with an outstanding balance will appear here."}
             />
           ) : (
@@ -322,7 +322,7 @@ function RecordPaymentForm({
     <PaymentDialog
       open={isActive}
       onClose={onClose}
-      title="Record payment"
+      title="Record Payment"
       description="Settle appointment balance"
       busy={isSubmitting}
     >
@@ -542,7 +542,7 @@ export function ConfirmPartialPaymentModal({
     <PaymentDialog
       open={isOpen}
       onClose={onClose}
-      title="Record partial payment?"
+      title="Record Partial Payment?"
       description="The customer is settling a portion of the total due."
       busy={isSubmitting}
       feedback="warning"
@@ -618,7 +618,7 @@ export function PaymentRecordedSuccessModal({
     <PaymentDialog
       open={isOpen}
       onClose={onClose}
-      title={payment.status === "paid" ? "Payment recorded" : "Partial payment recorded"}
+      title={payment.status === "paid" ? "Payment Recorded" : "Partial Payment Recorded"}
       description={payment.status === "paid"
         ? "Appointment balance has been settled in full."
         : "Partial payment recorded. Remaining balance updated."}
@@ -709,7 +709,7 @@ export function PaymentReceiptModal({
     <PaymentDialog
       open={isOpen}
       onClose={onClose}
-      title="Payment receipt"
+      title="Payment Receipt"
       status={record.status}
       printable
     >
@@ -915,7 +915,7 @@ function VoidPaymentForm({
     <PaymentDialog
       open={isActive}
       onClose={onClose}
-      title="Void payment?"
+      title="Void Payment?"
       description="This action will void the financial record and reopen the balance."
       busy={isSubmitting}
       feedback="danger"
@@ -1020,7 +1020,7 @@ function RefundPaymentForm({
     <PaymentDialog
       open={isActive}
       onClose={onClose}
-      title="Issue refund"
+      title="Issue Refund"
       description="Process a refund for this settled payment."
       busy={isSubmitting}
       feedback="danger"

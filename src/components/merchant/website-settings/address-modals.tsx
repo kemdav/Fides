@@ -88,7 +88,7 @@ function ChangeAddressDialogContent({
             id="change-address-title"
             className="text-base font-semibold text-ink"
           >
-            Change your website address
+            Change Your Website Address
           </h3>
           <p className="mt-1 text-xs text-subtle leading-relaxed">
             Change only your website name. The .fides.app suffix stays fixed.
@@ -173,7 +173,7 @@ export function AddressUpdatedModal({
             id="address-updated-title"
             className="text-base font-semibold text-ink"
           >
-            Website address updated
+            Website Address Updated
           </h3>
           <p className="mt-1 text-xs text-subtle leading-relaxed">
             Your new website address is ready. Remember to update your shared links and QR codes.
