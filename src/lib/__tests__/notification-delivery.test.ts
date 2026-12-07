@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { wordsFor, workspacePath } from "../../features/user-notifications/delivery-model.ts";
+import { unsubscribeUrls, wordsFor, workspacePath } from "../../features/user-notifications/delivery-model.ts";
 import type { Delivery } from "../../features/user-notifications/delivery-model.ts";
 import { defaultChannels, topicsFor } from "../../features/user-notifications/preferences.ts";
-import { preferencesInput } from "../../features/user-notifications/schema.ts";
+import { preferencesInput, unsubscribeInput } from "../../features/user-notifications/schema.ts";
 
 const queued: Delivery = {
   id: "d1", audience: "customer", type: "payment_received", payload: { amountCents: 145000 },
@@ -30,6 +30,13 @@ describe("notification settings", () => {
 describe("notification email", () => {
   it("says the same as the bell", () => {
     assert.deepEqual(wordsFor(queued), { title: "Payment received", description: "We received ₱1,450.00." });
+  });
+
+  it("builds the unsubscribe page and one-click addresses", () => {
+    const urls = unsubscribeUrls("https://fides.test/", { token: "11111111-1111-4111-8111-111111111111", topic: "bookings" });
+    assert.equal(urls.page, "https://fides.test/unsubscribe?token=11111111-1111-4111-8111-111111111111&topic=bookings");
+    assert.equal(urls.oneClick, "https://fides.test/api/unsubscribe?token=11111111-1111-4111-8111-111111111111&topic=bookings");
+    assert.equal(unsubscribeInput.safeParse({ token: "guess", topic: "bookings" }).success, false);
   });
 
   it("links each audience to its own side", () => {

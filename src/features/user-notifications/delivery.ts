@@ -1,12 +1,16 @@
 // sends the email copies of notifications. it reads other people's addresses, so it uses the service role
 import "server-only";
 import { after } from "next/server";
+import { publicEnv } from "@/lib/env";
 import { logError } from "@/lib/log";
 import { isMailConfigured } from "@/lib/mail/mailer";
 import { sendNotificationEmail } from "@/lib/mail/notification-email";
+import { fail, ok } from "@/lib/result";
+import type { ActionResult } from "@/lib/result";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { DRAIN_LIMIT, MAX_ATTEMPTS, wordsFor, workspacePath } from "./delivery-model";
-import { claimDeliveries, markDelivered, markUndelivered } from "./delivery-queries";
+import { DRAIN_LIMIT, MAX_ATTEMPTS, unsubscribeUrls, wordsFor, workspacePath } from "./delivery-model";
+import { claimDeliveries, markDelivered, markUndelivered, readUnsubscribeLink, switchOffEmail } from "./delivery-queries";
+import type { UnsubscribeInput } from "./schema";
 
 export type DeliveryResult = { sent: number; retrying: number; gaveUp: number; skipped: boolean };
 
@@ -23,7 +27,8 @@ export async function drainDeliveries(limit: number = DRAIN_LIMIT): Promise<Deli
       continue;
     }
     try {
-      await sendNotificationEmail({ to: row.destination, name: row.recipient_name, businessName: row.business_name, path: workspacePath(row), ...wordsFor(row) });
+      const unsubscribe = unsubscribeUrls(publicEnv.siteUrl, await readUnsubscribeLink(admin, row.id));
+      await sendNotificationEmail({ to: row.destination, name: row.recipient_name, businessName: row.business_name, path: workspacePath(row), unsubscribe, ...wordsFor(row) });
       await markDelivered(admin, row.id);
       result.sent += 1;
     } catch (error) {
@@ -36,6 +41,12 @@ export async function drainDeliveries(limit: number = DRAIN_LIMIT): Promise<Deli
     }
   }
   return result;
+}
+
+/** the link in an email is the proof: it can only switch that person's email off */
+export async function stopEmail({ token, topic }: UnsubscribeInput): Promise<ActionResult> {
+  const done = await switchOffEmail(createAdminClient(), token, topic);
+  return done ? ok(undefined) : fail("NOT_FOUND", "This link is no longer valid. You can change your emails under the bell after signing in.");
 }
 
 async function drainQuietly(): Promise<void> {

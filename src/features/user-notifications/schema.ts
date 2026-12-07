@@ -21,6 +21,9 @@ export const preferencesInput = scopeInput.extend({
   choices: z.array(z.object({ topic, inApp: z.boolean(), email: z.boolean() })).min(1).max(topic.options.length),
 });
 
+export const unsubscribeInput = z.object({ token: z.guid("This link is not valid."), topic });
+
+export type UnsubscribeInput = z.infer<typeof unsubscribeInput>;
 export type PreferencesInput = z.infer<typeof preferencesInput>;
 export type Audience = z.infer<typeof audience>;
 export type ScopeInput = z.infer<typeof scopeInput>;

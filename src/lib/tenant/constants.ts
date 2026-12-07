@@ -27,6 +27,7 @@ export const RESERVED_SUBDOMAINS: ReadonlySet<string> = new Set([
   "docs",
   "portal",
   "status",
+  "unsubscribe",
 ]);
 
 /** Root domain tenant subdomains are served from, e.g. `fides.app`. */

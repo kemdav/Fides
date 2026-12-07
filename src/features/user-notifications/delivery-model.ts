@@ -21,6 +21,17 @@ export const delivery = z.object({
 
 export type Delivery = z.infer<typeof delivery>;
 
+export const unsubscribeLink = z.object({ token: z.string(), topic: z.string() });
+
+export type UnsubscribeLink = z.infer<typeof unsubscribeLink>;
+
+/** the page a person opens, and the address a mail app posts to in one click */
+export function unsubscribeUrls(siteUrl: string, link: UnsubscribeLink): { page: string; oneClick: string } {
+  const site = siteUrl.replace(/\/$/, "");
+  const query = new URLSearchParams({ token: link.token, topic: link.topic }).toString();
+  return { page: `${site}/unsubscribe?${query}`, oneClick: `${site}/api/unsubscribe?${query}` };
+}
+
 export function wordsFor(row: Delivery): { title: string; description: string } {
   const { title, description } = toInboxItem(
     { id: row.id, type: row.type, payload: row.payload, read_at: null, created_at: new Date(0).toISOString() },
