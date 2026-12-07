@@ -1,5 +1,6 @@
 import type { ReviewDisplay } from "@/lib/validations/review-display";
 import { readReviewDisplay } from "@/lib/validations/review-display";
+import { readContactPageContent, type ContactPageContent } from "@/lib/validations/website-settings";
 import "server-only";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -26,6 +27,7 @@ export interface StorefrontTenant {
   supportingMessage: string | null;
   coverPhotoUrl: string | null;
   homepageAboutPhotoUrl: string | null;
+  contactPage: ContactPageContent;
   hoursMonFri: string | null;
   hoursSat: string | null;
   hoursSun: string | null;
@@ -123,6 +125,7 @@ export async function getStorefrontTenant(
         supporting_message,
         cover_photo_url,
         homepage_about_photo_url,
+        contact_page,
         business_email,
         phone_number,
         street_address,
@@ -185,6 +188,7 @@ export async function getStorefrontTenant(
     supportingMessage: settings?.supporting_message ?? null,
     coverPhotoUrl: settings?.cover_photo_url ?? null,
     homepageAboutPhotoUrl: settings?.homepage_about_photo_url ?? null,
+    contactPage: readContactPageContent(settings?.contact_page),
     hoursMonFri: settings?.hours_mon_fri ?? null,
     hoursSat: settings?.hours_sat ?? null,
     hoursSun: settings?.hours_sun ?? null,

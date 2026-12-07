@@ -1657,6 +1657,7 @@ type DatabaseCore = {
         Row: {
           about: string | null;
           about_page: NonNullable<Json>;
+          contact_page: NonNullable<Json>;
           ai_concierge_enabled: boolean;
           allow_indexing: boolean;
           auto_confirm: boolean;
@@ -1720,6 +1721,7 @@ type DatabaseCore = {
         Insert: {
           about?: string | null;
           about_page?: NonNullable<Json>;
+          contact_page?: NonNullable<Json>;
           ai_concierge_enabled?: boolean;
           allow_indexing?: boolean;
           auto_confirm?: boolean;
@@ -1782,6 +1784,7 @@ type DatabaseCore = {
         Update: {
           about?: string | null;
           about_page?: NonNullable<Json>;
+          contact_page?: NonNullable<Json>;
           ai_concierge_enabled?: boolean;
           allow_indexing?: boolean;
           auto_confirm?: boolean;

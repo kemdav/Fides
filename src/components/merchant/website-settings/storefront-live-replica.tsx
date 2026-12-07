@@ -120,7 +120,13 @@ export function StorefrontLiveReplica({
           email={data.businessEmail || null}
           phone={data.phoneNumber || null}
           address={[data.streetAddress, data.cityProvince, data.postalCode].filter(Boolean).join(", ") || null}
+          hoursMonFri={data.hoursMonFri}
+          hoursSat={data.hoursSat}
+          hoursSun={data.hoursSun}
+          showOpeningHours={data.showOpeningHours}
+          contactPage={data.contactPage}
           servicesHref={`/${resolvedSlug}/services`}
+          bookingHref={bookHref}
         />
       ) : page === "about" && aboutPage ? (
         <StorefrontAboutPage

@@ -54,10 +54,11 @@ import {
 } from "@/app/actions/website-settings";
 import {
   aboutPhotoFields,
+  contactPageFields,
   COVER_PHOTO_REQUIRED,
   validateWebsiteAsset,
 } from "@/lib/validations/website-settings";
-import type { AboutPageContent, AboutPhotoAssetType, WebsiteAssetType } from "@/lib/validations/website-settings";
+import type { AboutPageContent, AboutPhotoAssetType, ContactPageContent, WebsiteAssetType } from "@/lib/validations/website-settings";
 import {
   DEFAULT_BRAND_COLORS,
   getBrandBadgeStyle,
@@ -93,18 +94,28 @@ const INITIAL_SETTINGS: WebsiteSettingsData = {
 
   businessCategory: "Beauty & wellness",
   about: "Thoughtful hair, skin, and wellness care in a calm, welcoming space.",
-  businessEmail: "hello@bellavita.example",
-  phoneNumber: "+639175550148",
+  businessEmail: "hello@bellavita.ph.com",
+  phoneNumber: "+639876543212",
   instagram: "instagram.com/bellavita.example",
 
-  streetAddress: "24 Acacia Street, Lahug",
-  cityProvince: "Cebu City, Cebu",
-  postalCode: "6000",
+  streetAddress: "142 Leviste Street, Salcedo Village ggdre",
+  cityProvince: "Makati, Metro Manila fgfgf",
+  postalCode: "1227",
   hoursMonFri: "9:00 AM – 6:00 PM",
   hoursSat: "10:00 AM – 5:00 PM",
   hoursSun: "Closed",
   timeZone: "Asia/Manila (UTC+08:00)",
   showOpeningHours: true,
+  contactPage: {
+    heroHeading: "A little conversation.\nA little more care.",
+    heroDescription: "Have a question about our services or your visit? Tell us what's on your mind. We're here to help you find the care that feels right for you.",
+    detailsHeading: "Contact Information",
+    detailsDescription: "",
+    ctaHeading: "Ready for a little time for yourself?",
+    ctaDescription: "No need to send an enquiry to book. Explore our services, see prices and durations, and choose a time that works for you.",
+    ctaServicesLabel: "View services",
+    ctaBookingLabel: "Book an appointment",
+  },
 
   subdomain: "bellavita",
   customDomain: "www.bellavita.example",
@@ -238,9 +249,10 @@ export function WebsiteSettingsView({
   } | null>(null);
   const [isUploadingCover, setIsUploadingCover] = React.useState(false);
   const [isUploadingHomepageAbout, setIsUploadingHomepageAbout] = React.useState(false);
+  const [isUploadingContactHero, setIsUploadingContactHero] = React.useState(false);
   const [isUploadingSocial, setIsUploadingSocial] = React.useState(false);
   const [uploadingAboutPhoto, setUploadingAboutPhoto] = React.useState<AboutPhotoAssetType | null>(null);
-  const isUploadingMedia = isUploadingLogo || isUploadingCover || isUploadingHomepageAbout || isUploadingSocial || uploadingAboutPhoto !== null;
+  const isUploadingMedia = isUploadingLogo || isUploadingCover || isUploadingHomepageAbout || isUploadingContactHero || isUploadingSocial || uploadingAboutPhoto !== null;
   const [isSavingDraft, setIsSavingDraft] = React.useState(false);
   const [saveDraftError, setSaveDraftError] = React.useState<string | null>(
     null,
@@ -273,6 +285,11 @@ export function WebsiteSettingsView({
     setForm((previous) => ({ ...previous, aboutPage: { ...previous.aboutPage, ...patch } }));
   };
 
+  const updateContactPage = (patch: Partial<ContactPageContent>) => {
+    if (!canEdit) return;
+    setForm((previous) => ({ ...previous, contactPage: { ...previous.contactPage, ...patch } }));
+  };
+
   const handleRemoveLogo = () => {
     if (!canEdit || isUploadingLogo) return;
     pendingLogoUpload.current = null;
@@ -299,6 +316,7 @@ export function WebsiteSettingsView({
       setIsUploadingLogo(true);
     } else if (assetType === "cover") setIsUploadingCover(true);
     else if (assetType === "homepage-about") setIsUploadingHomepageAbout(true);
+    else if (assetType === "contact-hero") setIsUploadingContactHero(true);
     else if (assetType === "social") setIsUploadingSocial(true);
     else setUploadingAboutPhoto(assetType);
     setUploadError(null);
@@ -322,6 +340,8 @@ export function WebsiteSettingsView({
           handleChange("coverPhotoUrl", res.data.url);
         } else if (assetType === "homepage-about") {
           handleChange("homepageAboutPhotoUrl", res.data.url);
+        } else if (assetType === "contact-hero") {
+          updateContactPage({ heroPhotoUrl: res.data.url });
         } else if (assetType === "social") {
           handleChange("socialImageName", res.data.filename);
           handleChange("socialImageUrl", res.data.url);
@@ -344,6 +364,7 @@ export function WebsiteSettingsView({
         setIsUploadingLogo(false);
       } else if (assetType === "cover") setIsUploadingCover(false);
       else if (assetType === "homepage-about") setIsUploadingHomepageAbout(false);
+      else if (assetType === "contact-hero") setIsUploadingContactHero(false);
       else if (assetType === "social") setIsUploadingSocial(false);
       else setUploadingAboutPhoto(null);
     }
@@ -469,8 +490,8 @@ export function WebsiteSettingsView({
 
   const tabs: { id: ActiveTab; label: string }[] = [
     { id: "branding", label: "Branding & Landing Page" },
-    { id: "contact-page", label: "Contact Us" },
     { id: "about-page", label: "About Us" },
+    { id: "contact-page", label: "Contact Us" },
     { id: "website-address", label: "Website Address" },
     { id: "search-sharing", label: "Search & Sharing" },
   ];
@@ -1129,10 +1150,99 @@ export function WebsiteSettingsView({
               <div className="min-w-0 space-y-5 xl:col-span-7">
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Contact details</h2>
+                    <h2 className={sectionTitle}>Contact page hero</h2>
                     <p className={sectionSubtitle}>
-                      These details help customers contact your business.
+                      Customize the headline, introduction, and photo shown at the top of your Contact Us page.
                     </p>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-ink mb-1.5">
+                      Headline
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={200}
+                      disabled={!canEdit}
+                      value={form.contactPage?.heroHeading ?? "A little conversation.\nA little more care."}
+                      onChange={(event) => updateContactPage({ heroHeading: event.currentTarget.value })}
+                      className={fieldTextarea}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-ink mb-1.5">
+                      Description
+                    </label>
+                    <textarea
+                      rows={3}
+                      maxLength={1000}
+                      disabled={!canEdit}
+                      value={form.contactPage?.heroDescription ?? "Have a question about our services or your visit? Tell us what's on your mind. We're here to help you find the care that feels right for you."}
+                      onChange={(event) => updateContactPage({ heroDescription: event.currentTarget.value })}
+                      className={fieldTextarea}
+                    />
+                  </div>
+                  <WebsitePhotoUpload
+                    id="contact-page-hero-photo"
+                    label="Hero photo"
+                    url={form.contactPage?.heroPhotoUrl}
+                    hint="PNG, JPEG, or WebP up to 3 MB. The default photo is used when no custom photo is uploaded."
+                    disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
+                    uploading={isUploadingContactHero}
+                    onSelect={(file) => { void handleFileUpload(file, "contact-hero"); }}
+                    onRemove={() => updateContactPage({ heroPhotoUrl: undefined, heroPhotoAlt: undefined })}
+                  />
+                  <div>
+                    <label htmlFor="contact-page-hero-photo-alt" className="block text-xs font-semibold text-ink mb-1.5">
+                      Photo description for screen readers
+                    </label>
+                    <input
+                      id="contact-page-hero-photo-alt"
+                      type="text"
+                      maxLength={200}
+                      disabled={!canEdit}
+                      value={form.contactPage?.heroPhotoAlt ?? ""}
+                      onChange={(event) => updateContactPage({ heroPhotoAlt: event.currentTarget.value })}
+                      className={fieldInput}
+                    />
+                  </div>
+                </Surface>
+
+                <Surface className="space-y-5">
+                  <div>
+                    <h2 className={sectionTitle}>Contact information</h2>
+                    <p className={sectionSubtitle}>
+                      Customize the information and hours shown to customers on your Contact Us page.
+                    </p>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="contact-details-heading" className="mb-1.5 block text-xs font-semibold text-ink">
+                        Section heading
+                      </label>
+                      <input
+                        id="contact-details-heading"
+                        type="text"
+                        maxLength={contactPageFields.detailsHeading.maxLength}
+                        disabled={!canEdit}
+                        value={form.contactPage?.detailsHeading ?? "Contact Information"}
+                        onChange={(event) => updateContactPage({ detailsHeading: event.currentTarget.value })}
+                        className={fieldInput}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="contact-details-description" className="mb-1.5 block text-xs font-semibold text-ink">
+                        Section description (optional)
+                      </label>
+                      <input
+                        id="contact-details-description"
+                        type="text"
+                        maxLength={contactPageFields.detailsDescription.maxLength}
+                        disabled={!canEdit}
+                        value={form.contactPage?.detailsDescription ?? ""}
+                        onChange={(event) => updateContactPage({ detailsDescription: event.currentTarget.value })}
+                        className={fieldInput}
+                      />
+                    </div>
                   </div>
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1271,18 +1381,25 @@ export function WebsiteSettingsView({
                       Booking settings.
                     </p>
                   </div>
-                  <div className="divide-y divide-hairline text-sm">
-                    {[
-                      { label: "Monday – Friday", value: form.hoursMonFri },
-                      { label: "Saturday", value: form.hoursSat },
-                      { label: "Sunday", value: form.hoursSun },
-                    ].map(({ label, value }) => (
-                      <div
-                        key={label}
-                        className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0"
-                      >
-                        <span className="font-semibold text-ink">{label}</span>
-                        <span className="text-muted">{value}</span>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {([
+                      { label: "Monday – Friday", field: "hoursMonFri", value: form.hoursMonFri },
+                      { label: "Saturday", field: "hoursSat", value: form.hoursSat },
+                      { label: "Sunday", field: "hoursSun", value: form.hoursSun },
+                    ] as const).map(({ label, field, value }) => (
+                      <div key={field}>
+                        <label htmlFor={`contact-${field}`} className="mb-1.5 block text-xs font-semibold text-ink">
+                          {label}
+                        </label>
+                        <input
+                          id={`contact-${field}`}
+                          type="text"
+                          maxLength={50}
+                          disabled={!canEdit}
+                          value={value}
+                          onChange={(event) => handleChange(field, event.currentTarget.value)}
+                          className={fieldInput}
+                        />
                       </div>
                     ))}
                   </div>
@@ -1309,6 +1426,73 @@ export function WebsiteSettingsView({
                             !form.showOpeningHours,
                           )
                         }
+                      />
+                    </div>
+                  </div>
+                </Surface>
+
+                <Surface className="space-y-5">
+                  <div>
+                    <h2 className={sectionTitle}>Closing call to action</h2>
+                    <p className={sectionSubtitle}>
+                      Customize the message and buttons at the bottom of your Contact Us page.
+                    </p>
+                  </div>
+                  <div>
+                    <label htmlFor="contact-cta-heading" className="mb-1.5 block text-xs font-semibold text-ink">
+                      Heading
+                    </label>
+                    <textarea
+                      id="contact-cta-heading"
+                      rows={contactPageFields.ctaHeading.rows}
+                      maxLength={contactPageFields.ctaHeading.maxLength}
+                      disabled={!canEdit}
+                      value={form.contactPage?.ctaHeading ?? "Ready for a little time for yourself?"}
+                      onChange={(event) => updateContactPage({ ctaHeading: event.currentTarget.value })}
+                      className={fieldTextarea}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="contact-cta-description" className="mb-1.5 block text-xs font-semibold text-ink">
+                      Description
+                    </label>
+                    <textarea
+                      id="contact-cta-description"
+                      rows={contactPageFields.ctaDescription.rows}
+                      maxLength={contactPageFields.ctaDescription.maxLength}
+                      disabled={!canEdit}
+                      value={form.contactPage?.ctaDescription ?? "No need to send an enquiry to book. Explore our services, see prices and durations, and choose a time that works for you."}
+                      onChange={(event) => updateContactPage({ ctaDescription: event.currentTarget.value })}
+                      className={fieldTextarea}
+                    />
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="contact-cta-services-label" className="mb-1.5 block text-xs font-semibold text-ink">
+                        Services button label
+                      </label>
+                      <input
+                        id="contact-cta-services-label"
+                        type="text"
+                        maxLength={contactPageFields.ctaServicesLabel.maxLength}
+                        disabled={!canEdit}
+                        value={form.contactPage?.ctaServicesLabel ?? "View services"}
+                        onChange={(event) => updateContactPage({ ctaServicesLabel: event.currentTarget.value })}
+                        className={fieldInput}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="contact-cta-booking-label" className="mb-1.5 block text-xs font-semibold text-ink">
+                        Booking button label
+                      </label>
+                      <input
+                        id="contact-cta-booking-label"
+                        type="text"
+                        maxLength={contactPageFields.ctaBookingLabel.maxLength}
+                        disabled={!canEdit}
+                        value={form.contactPage?.ctaBookingLabel ?? "Book an appointment"}
+                        onChange={(event) => updateContactPage({ ctaBookingLabel: event.currentTarget.value })}
+                        className={fieldInput}
                       />
                     </div>
                   </div>

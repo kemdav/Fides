@@ -1,5 +1,5 @@
 import type { ReviewDisplay } from "@/lib/validations/review-display";
-import type { AboutPageContent } from "@/lib/validations/website-settings";
+import type { AboutPageContent, ContactPageContent } from "@/lib/validations/website-settings";
 
 export type ColorType = "main" | "secondary" | "accent";
 
@@ -39,6 +39,7 @@ export interface WebsiteSettingsData {
   businessCategory: string;
   about: string;
   aboutPage?: AboutPageContent;
+  contactPage?: ContactPageContent;
   businessEmail: string;
   phoneNumber: string;
   instagram: string;

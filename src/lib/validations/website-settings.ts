@@ -67,6 +67,37 @@ export function readAboutPageContent(value: unknown): AboutPageContent {
   return parsed.success ? parsed.data : {};
 }
 
+export const contactPageFields = {
+  heroHeading: { label: "Contact page headline", maxLength: 200, rows: 2 },
+  heroDescription: { label: "Contact page description", maxLength: 1000, rows: 3 },
+  detailsHeading: { label: "Direct details heading", maxLength: 120, rows: 1 },
+  detailsDescription: { label: "Direct details description", maxLength: 500, rows: 2 },
+  ctaHeading: { label: "Closing section heading", maxLength: 200, rows: 2 },
+  ctaDescription: { label: "Closing section description", maxLength: 1000, rows: 3 },
+  ctaServicesLabel: { label: "Services button", maxLength: 60, rows: 1 },
+  ctaBookingLabel: { label: "Booking button", maxLength: 60, rows: 1 },
+} as const;
+
+export const contactPageSchema = z.object({
+  heroHeading: z.string().trim().max(contactPageFields.heroHeading.maxLength).optional(),
+  heroDescription: z.string().trim().max(contactPageFields.heroDescription.maxLength).optional(),
+  heroPhotoUrl: photoUrlSchema,
+  heroPhotoAlt: z.string().trim().max(200).optional(),
+  detailsHeading: z.string().trim().max(contactPageFields.detailsHeading.maxLength).optional(),
+  detailsDescription: z.string().trim().max(contactPageFields.detailsDescription.maxLength).optional(),
+  ctaHeading: z.string().trim().max(contactPageFields.ctaHeading.maxLength).optional(),
+  ctaDescription: z.string().trim().max(contactPageFields.ctaDescription.maxLength).optional(),
+  ctaServicesLabel: z.string().trim().max(contactPageFields.ctaServicesLabel.maxLength).optional(),
+  ctaBookingLabel: z.string().trim().max(contactPageFields.ctaBookingLabel.maxLength).optional(),
+});
+
+export type ContactPageContent = z.infer<typeof contactPageSchema>;
+
+export function readContactPageContent(value: unknown): ContactPageContent {
+  const parsed = contactPageSchema.safeParse(value);
+  return parsed.success ? parsed.data : {};
+}
+
 const baseWebsiteSettingsFields = {
   // Brand identity
   businessName: z.string().min(1, "Business name is required").max(100),
@@ -97,6 +128,7 @@ const baseWebsiteSettingsFields = {
   businessCategory: z.string().min(1).max(50).default("Beauty & wellness"),
   about: z.string().max(1000).default(""),
   aboutPage: aboutPageSchema.default({}),
+  contactPage: contactPageSchema.default({}),
   businessEmail: z.string().email("Please enter a valid business email"),
   phoneNumber: z.string().refine(isWebsitePhone, "Enter +63 followed by up to 10 digits.").default(""),
   instagram: z.string().max(100).default(""),
@@ -146,7 +178,7 @@ export const websiteSettingsDraftSchema = z.object({
 export const aboutPhotoAssetTypeSchema = z.enum(["about-hero", "about-mission"]);
 export type AboutPhotoAssetType = z.infer<typeof aboutPhotoAssetTypeSchema>;
 
-export const assetTypeSchema = z.enum(["logo", "cover", "social", "homepage-about", ...aboutPhotoAssetTypeSchema.options]);
+export const assetTypeSchema = z.enum(["logo", "cover", "social", "homepage-about", "contact-hero", ...aboutPhotoAssetTypeSchema.options]);
 export type WebsiteAssetType = z.infer<typeof assetTypeSchema>;
 
 export const aboutPhotoFields = {
@@ -179,6 +211,7 @@ export const MAX_FILE_SIZES: Record<z.infer<typeof assetTypeSchema>, number> = {
   cover: 5 * 1024 * 1024, // 5MB
   social: 4 * 1024 * 1024, // 4MB
   "homepage-about": 3 * 1024 * 1024,
+  "contact-hero": 3 * 1024 * 1024,
   "about-hero": 3 * 1024 * 1024,
   "about-mission": 3 * 1024 * 1024,
 };

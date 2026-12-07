@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { reviewDisplaySchema } from "@/lib/validations/review-display";
-import { aboutPageSchema } from "@/lib/validations/website-settings";
+import { aboutPageSchema, contactPageSchema } from "@/lib/validations/website-settings";
 import type { PreviewServiceItem, WebsitePreviewPage, WebsiteSettingsData } from "./types";
 
 export const websitePreviewSessionKey = "fides.website-preview";
@@ -27,6 +27,11 @@ export const websitePreviewSessionSchema = z.object({
     streetAddress: z.string().default(""),
     cityProvince: z.string().default(""),
     postalCode: z.string().default(""),
+    hoursMonFri: z.string().default(""),
+    hoursSat: z.string().default(""),
+    hoursSun: z.string().default(""),
+    showOpeningHours: z.boolean().default(true),
+    contactPage: contactPageSchema.optional(),
   }),
   aboutPage: z.object({
     content: aboutPageSchema.optional(),

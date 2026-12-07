@@ -11,6 +11,7 @@ import {
   websiteSettingsSchema,
   COVER_PHOTO_REQUIRED,
   readAboutPageContent,
+  readContactPageContent,
   websiteSettingsDraftSchema,
   subdomainSchema,
   customDomainSchema,
@@ -240,6 +241,7 @@ export async function getWebsiteSettingsAction(
     businessCategory: settings?.business_category || "Beauty & wellness",
     about: settings?.about || "",
     aboutPage: readAboutPageContent(settings?.about_page),
+    contactPage: readContactPageContent(settings?.contact_page),
     businessEmail: settings?.business_email || "",
     phoneNumber: settings?.phone_number || tenant?.phone || "",
     instagram: settings?.instagram || "",
@@ -271,6 +273,7 @@ export async function getWebsiteSettingsAction(
       ? {
           ...(draftSettings as Partial<WebsiteSettingsData>),
           aboutPage: readAboutPageContent(draftSettings.aboutPage ?? liveData.aboutPage),
+          contactPage: readContactPageContent(draftSettings.contactPage ?? liveData.contactPage),
           subdomain: liveData.subdomain || "bellavita",
         }
       : null;
@@ -327,6 +330,9 @@ export async function saveWebsiteDraftAction(
   }
   if (!hasTenantAboutPhotos(parsed.data.aboutPage, auth.tenantId)) {
     return { success: false, error: "Upload About page photos from this website's settings." };
+  }
+  if (!isTenantWebsitePhoto(parsed.data.contactPage.heroPhotoUrl, auth.tenantId, "contact-hero")) {
+    return { success: false, error: "Upload the Contact page hero photo from this website's settings." };
   }
 
   const supabase = await createClient();
@@ -426,6 +432,9 @@ export async function publishWebsiteSettingsAction(
   if (!hasTenantAboutPhotos(valid.aboutPage, auth.tenantId)) {
     return { success: false, error: "Upload About page photos from this website's settings." };
   }
+  if (!isTenantWebsitePhoto(valid.contactPage.heroPhotoUrl, auth.tenantId, "contact-hero")) {
+    return { success: false, error: "Upload the Contact page hero photo from this website's settings." };
+  }
 
   // Validate slug uniqueness if subdomain differs from current live slug
   if (valid.subdomain !== auth.tenantSlug) {
@@ -503,6 +512,7 @@ export async function publishWebsiteSettingsAction(
         ...(valid.reviewDisplay ? { review_display: valid.reviewDisplay } : {}),
         show_contact_details: valid.showContactDetails,
         business_category: valid.businessCategory,
+        contact_page: valid.contactPage,
         business_email: valid.businessEmail,
         phone_number: valid.phoneNumber,
         about: valid.about,

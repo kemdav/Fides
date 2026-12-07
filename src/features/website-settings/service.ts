@@ -41,8 +41,8 @@ export async function saveWebsiteAsset(
   assetType: WebsiteAssetType,
   file: File,
 ): Promise<ActionResult<{ url: string; filename: string }>> {
-  const isAboutPhoto = assetType === "homepage-about" || aboutPhotoAssetTypeSchema.safeParse(assetType).success;
-  const suffix = isAboutPhoto
+  const isRasterPhoto = assetType === "homepage-about" || assetType === "contact-hero" || aboutPhotoAssetTypeSchema.safeParse(assetType).success;
+  const suffix = isRasterPhoto
     ? rasterExtensions.get(file.type) ?? "png"
     : file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
   const storagePath = `${tenantId}/${assetType}/${randomUUID()}.${suffix}`;

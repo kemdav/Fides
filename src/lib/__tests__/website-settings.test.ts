@@ -5,6 +5,7 @@ import {
   normalizeBrandInitials,
   resolveVisibilityTransition,
 } from "../../components/merchant/website-settings/types.ts";
+import { readContactPageContent } from "../validations/website-settings.ts";
 
 describe("website visibility transition", () => {
   it("detects taking a live website offline", () => {
@@ -32,5 +33,25 @@ describe("brand initials helpers", () => {
     assert.equal(normalizeBrandInitials("  b v s  "), "BVS");
     assert.equal(normalizeBrandInitials("abcd"), "ABC");
     assert.equal(normalizeBrandInitials("  "), "");
+  });
+});
+
+describe("Contact Us page content", () => {
+  it("reads a saved hero headline, description, photo, and alt text", () => {
+    assert.deepEqual(readContactPageContent({
+      heroHeading: "Get in touch",
+      heroDescription: "We are happy to help.",
+      heroPhotoUrl: "https://cdn.example.com/contact.webp",
+      heroPhotoAlt: "The studio reception",
+    }), {
+      heroHeading: "Get in touch",
+      heroDescription: "We are happy to help.",
+      heroPhotoUrl: "https://cdn.example.com/contact.webp",
+      heroPhotoAlt: "The studio reception",
+    });
+  });
+
+  it("ignores malformed saved hero content", () => {
+    assert.deepEqual(readContactPageContent({ heroPhotoUrl: "javascript:alert(1)" }), {});
   });
 });

@@ -8,6 +8,7 @@ import {
   submitContactForm,
   type ContactFormState,
 } from "@/app/(site)/[slug]/contact/actions";
+import type { ContactPageContent } from "@/lib/validations/website-settings";
 
 const topicOptions = ["Services", "Booking", "General question"];
 
@@ -22,7 +23,13 @@ export interface StorefrontContactPageProps {
   email?: string | null;
   phone?: string | null;
   address?: string | null;
+  hoursMonFri?: string | null;
+  hoursSat?: string | null;
+  hoursSun?: string | null;
+  showOpeningHours?: boolean;
+  contactPage?: ContactPageContent;
   servicesHref?: string;
+  bookingHref?: string;
 }
 
 export function StorefrontContactPage({
@@ -32,7 +39,13 @@ export function StorefrontContactPage({
   email,
   phone,
   address,
+  hoursMonFri,
+  hoursSat,
+  hoursSun,
+  showOpeningHours = true,
+  contactPage,
   servicesHref = "#services",
+  bookingHref,
 }: StorefrontContactPageProps) {
   const [topic, setTopic] = useState("");
   const [topicError, setTopicError] = useState(false);
@@ -41,6 +54,35 @@ export function StorefrontContactPage({
     submitContactForm,
     initialState,
   );
+  const heroHeading = contactPage?.heroHeading ?? "A little conversation.\nA little more care.";
+  const heroDescription =
+    contactPage?.heroDescription ??
+    "Have a question about our services or your visit? Tell us what's on your mind. We're here to help you find the care that feels right for you.";
+  const heroPhotoUrl = contactPage?.heroPhotoUrl?.trim() || "/images/storefront/hero Image.png";
+  const heroPhotoAlt =
+    contactPage?.heroPhotoAlt?.trim() || `${businessName} appointment booking on a phone`;
+  const directEmail = email?.trim() || null;
+  const directPhone = phone?.trim() || null;
+  const directAddress = address?.trim() || null;
+  const openingHours = showOpeningHours
+    ? [
+        { label: "Monday – Friday", value: hoursMonFri?.trim() },
+        { label: "Saturday", value: hoursSat?.trim() },
+        { label: "Sunday", value: hoursSun?.trim() },
+      ].filter(({ value }) => value)
+    : [];
+  const detailsHeading = contactPage?.detailsHeading?.trim() || "Contact Information";
+  const detailsDescription = contactPage?.detailsDescription?.trim();
+  const ctaHeading = contactPage?.ctaHeading?.trim() || "Ready for a little time for yourself?";
+  const ctaDescription =
+    contactPage?.ctaDescription?.trim() ||
+    "No need to send an enquiry to book. Explore our services, see prices and durations, and choose a time that works for you.";
+  const ctaServicesLabel = contactPage?.ctaServicesLabel?.trim() || "View services";
+  const ctaBookingLabel = contactPage?.ctaBookingLabel?.trim() || "Book an appointment";
+  const resolvedBookingHref = bookingHref || servicesHref;
+  const mapsHref = directAddress
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(directAddress)}`
+    : null;
 
   function handleFormSubmit(event: React.FormEvent<HTMLFormElement>) {
     if (!topic) {
@@ -59,20 +101,17 @@ export function StorefrontContactPage({
             <p className="text-xs font-bold uppercase tracking-wider text-burnt">
               Contact us
             </p>
-            <h1 className="mt-3 max-w-[430px] font-display text-3xl leading-[1.1] text-ink sm:text-[40px]">
-              A little conversation.
-              <span className="block">A little more care.</span>
+            <h1 className="mt-3 max-w-[430px] whitespace-pre-line font-display text-3xl leading-[1.1] text-ink sm:text-[40px]">
+              {heroHeading}
             </h1>
             <p className="mt-5 max-w-[565px] text-sm/6 text-muted sm:text-base/7">
-              Have a question about our services or your visit? Tell us
-              what&apos;s on your mind. We&apos;re here to help you find the
-              care that feels right for you.
+              {heroDescription}
             </p>
           </div>
           <div className="relative aspect-[1.55/1] overflow-hidden rounded-lg">
             <Image
-              src="/images/storefront/hero Image.png"
-              alt={`${businessName} appointment booking on a phone`}
+              src={heroPhotoUrl}
+              alt={heroPhotoAlt}
               fill
               priority
               className="object-cover"
@@ -196,51 +235,6 @@ export function StorefrontContactPage({
           </div>
 
           <div className="text-sm/6 text-muted">
-            {/* Dynamic tenant contact details card */}
-            {(email || phone || address) && (
-              <div className="mb-8 rounded-lg border border-hairline bg-powder/70 p-6">
-                <h3 className="font-display text-xl text-ink">
-                  Direct details
-                </h3>
-                <div className="mt-4 space-y-3">
-                  {email && (
-                    <div>
-                      <span className="block text-xs font-bold uppercase tracking-wider text-burnt">
-                        Email
-                      </span>
-                      <a
-                        href={`mailto:${email}`}
-                        className="text-sm font-medium text-ink hover:underline"
-                      >
-                        {email}
-                      </a>
-                    </div>
-                  )}
-                  {phone && (
-                    <div>
-                      <span className="block text-xs font-bold uppercase tracking-wider text-burnt">
-                        Phone
-                      </span>
-                      <a
-                        href={`tel:${phone}`}
-                        className="text-sm font-medium text-ink hover:underline"
-                      >
-                        {phone}
-                      </a>
-                    </div>
-                  )}
-                  {address && (
-                    <div>
-                      <span className="block text-xs font-bold uppercase tracking-wider text-burnt">
-                        Location
-                      </span>
-                      <p className="text-sm font-medium text-ink">{address}</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
             <p className="text-xs font-bold uppercase tracking-wider text-burnt">
               A little guidance
             </p>
@@ -276,17 +270,127 @@ export function StorefrontContactPage({
         </div>
       </section>
 
-      <section className="bg-powder">
+      <section aria-labelledby="contact-direct-details" className="border-t border-line bg-powder">
+        <div className="mx-auto max-w-[1440px] px-5 py-10 sm:px-8 sm:py-14 lg:px-[90px] lg:py-16">
+          <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-burnt">
+                Reach us directly
+              </p>
+              <h2 id="contact-direct-details" className="mt-2 font-display text-3xl text-ink sm:text-[32px]">
+                {detailsHeading}
+              </h2>
+              {detailsDescription && <p className="mt-3 text-sm/6 text-muted">{detailsDescription}</p>}
+              {directEmail || directPhone || directAddress || openingHours.length > 0 ? (
+                <dl className="mt-6 space-y-5">
+                  {directEmail && (
+                    <div>
+                      <dt className="text-xs font-bold uppercase tracking-wider text-muted">Email</dt>
+                      <dd className="mt-1">
+                        <a
+                          href={`mailto:${directEmail}`}
+                          className="break-all text-sm font-medium text-ink underline-offset-4 hover:text-burnt hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph"
+                        >
+                          {directEmail}
+                        </a>
+                      </dd>
+                    </div>
+                  )}
+                  {directPhone && (
+                    <div>
+                      <dt className="text-xs font-bold uppercase tracking-wider text-muted">Phone</dt>
+                      <dd className="mt-1">
+                        <a
+                          href={`tel:${directPhone.replace(/\s/g, "")}`}
+                          className="text-sm font-medium text-ink underline-offset-4 hover:text-burnt hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph"
+                        >
+                          {directPhone}
+                        </a>
+                      </dd>
+                    </div>
+                  )}
+                  {directAddress && (
+                    <div>
+                      <dt className="text-xs font-bold uppercase tracking-wider text-muted">Location</dt>
+                      <dd className="mt-1 text-sm font-medium text-ink">{directAddress}</dd>
+                    </div>
+                  )}
+                  {openingHours.length > 0 && (
+                    <div>
+                      <dt className="text-xs font-bold uppercase tracking-wider text-muted">Opening hours</dt>
+                      <dd className="mt-2">
+                        <dl className="space-y-2">
+                          {openingHours.map(({ label, value }) => (
+                            <div key={label} className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
+                              <dt className="font-medium text-ink">{label}</dt>
+                              <dd className="text-muted">{value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              ) : (
+                <p className="mt-5 text-sm/6 text-muted">
+                  Direct contact details haven&apos;t been added yet.
+                </p>
+              )}
+            </div>
+
+            {mapsHref ? (
+              <a
+                href={mapsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open ${directAddress} in Google Maps (opens in a new tab)`}
+                className="group overflow-hidden rounded-xl border border-hairline bg-powder transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-glyph"
+              >
+                <div aria-hidden="true" className="relative h-48 overflow-hidden bg-mist sm:h-56">
+                  <div className="absolute inset-0 opacity-60 [background-image:linear-gradient(to_right,var(--color-line)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-line)_1px,transparent_1px)] [background-size:36px_36px]" />
+                  <div className="absolute left-[-8%] top-[35%] h-4 w-[116%] -rotate-[13deg] rounded-full border-y border-outline bg-white" />
+                  <div className="absolute left-[47%] top-[-18%] h-[136%] w-3 rotate-[18deg] rounded-full border-x border-outline bg-white" />
+                  <div className="absolute left-[5%] top-[73%] h-2 w-[90%] rotate-[5deg] rounded-full bg-white" />
+                  <div className="absolute left-[59%] top-[39%] flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-burnt/15 ring-1 ring-burnt/20">
+                    <span className="size-4 rounded-full border-[3px] border-white bg-burnt shadow-sm" />
+                  </div>
+                  <div className="absolute bottom-4 left-4 rounded-lg border border-hairline bg-white/95 px-3 py-2 shadow-sm">
+                    <p className="text-xs font-semibold text-ink">Location preview</p>
+                    <p className="mt-0.5 max-w-[260px] truncate text-xs text-muted">{directAddress}</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
+                  <div className="min-w-0">
+                    <p className="font-display text-xl text-ink">Find us</p>
+                    <p className="mt-1 text-sm text-muted">{directAddress}</p>
+                  </div>
+                  <span className="shrink-0 text-sm font-semibold text-burnt group-hover:underline">
+                    Open in Google Maps
+                  </span>
+                </div>
+              </a>
+            ) : (
+              <div className="flex min-h-48 items-center justify-center rounded-xl border border-dashed border-outline bg-powder px-6 py-10 text-center sm:min-h-56">
+                <div>
+                  <p className="font-display text-xl text-ink">Location map</p>
+                  <p className="mt-2 max-w-sm text-sm/6 text-muted">
+                    A map and directions will appear here once the business address is added.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-white">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-5 px-5 py-8 sm:px-8 sm:py-10 lg:flex-row lg:items-center lg:justify-between lg:px-[90px] lg:py-12">
           <div>
             <h2 className="font-display text-3xl text-ink">
-              Ready for a little time for yourself?
+              {ctaHeading}
             </h2>
             <p className="mt-3 max-w-[560px] text-base/7 text-muted">
-              No need to send an enquiry to book. Explore our services,
-              <span className="block">
-                see prices and durations, and choose a time that works for you.
-              </span>
+              {ctaDescription}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -297,13 +401,13 @@ export function StorefrontContactPage({
                 size: "lg",
               })}
             >
-              View services
+              {ctaServicesLabel}
             </a>
             <a
-              href={servicesHref}
+              href={resolvedBookingHref}
               className={buttonClasses({ variant: "brand", size: "lg" })}
             >
-              Book an appointment
+              {ctaBookingLabel}
             </a>
           </div>
         </div>

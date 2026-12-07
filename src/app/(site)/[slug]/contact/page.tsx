@@ -8,7 +8,7 @@ import {
 } from "@/components/storefront";
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
 import { getTenantBySlug } from "@/lib/supabase/queries";
-import { canViewStorefront } from "@/lib/storefront";
+import { canViewStorefront, getStorefrontTenant } from "@/lib/storefront";
 import { isSitePublic } from "@/lib/storefront/visibility";
 
 interface ContactPageProps {
@@ -40,16 +40,16 @@ export async function generateMetadata({
 
 export default async function ContactPage({ params }: ContactPageProps) {
   const { slug } = await params;
-  const tenant = await getTenantBySlug(slug);
+  const tenant = await getStorefrontTenant(slug);
 
   if (!tenant || tenant.status !== "active") {
     notFound();
   }
-  if (!(await canViewStorefront(tenant.id, tenant.status, tenant.is_published, true))) {
+  if (!(await canViewStorefront(tenant.id, tenant.status, tenant.isPublished, true))) {
     return null;
   }
 
-  const businessName = tenant.display_name?.trim() || tenant.name;
+  const businessName = tenant.displayName?.trim() || tenant.name;
   const nav = getStorefrontNav(slug);
   const contactHref = `/${slug}/contact`;
 
@@ -70,7 +70,13 @@ export default async function ContactPage({ params }: ContactPageProps) {
         email={tenant.email}
         phone={tenant.phone}
         address={tenant.address}
+        hoursMonFri={tenant.hoursMonFri}
+        hoursSat={tenant.hoursSat}
+        hoursSun={tenant.hoursSun}
+        showOpeningHours={tenant.showOpeningHours}
+        contactPage={tenant.contactPage}
         servicesHref={`/${slug}/services`}
+        bookingHref={storefrontBookingLoginPath(slug)}
       />
       <StorefrontFooter
         businessName={businessName}
