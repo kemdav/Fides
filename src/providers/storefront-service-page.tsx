@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   getAvailableSlots,
   previewAppointmentConflict,
+  submitPublicBooking,
 } from "@/app/(site)/[slug]/book/actions";
 import { Icon } from "@/components/admin/icon";
 import {
@@ -14,7 +15,7 @@ import {
 } from "@/components/storefront";
 import { ServicePhoto } from "@/components/storefront/service-photo";
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
-import { Button, CheckIcon } from "@/components/ui";
+import { Button, CheckIcon, inputClasses } from "@/components/ui";
 import {
   addDaysToDateKey,
   resolveEligibleStaffForServices,
@@ -29,9 +30,36 @@ import type {
   BookingBootstrapDto,
   BookingServiceDto,
   OpeningHoursWindowDto,
+  PublicBookingResultDto,
   TimeSlotDto,
 } from "@/lib/booking/dtos";
 import { useTenant } from "@/providers/tenant-provider";
+
+export interface BookingViewerInfo {
+  customer: {
+    fullName: string;
+    email: string;
+    phone: string;
+  } | null;
+  hasMerchantSession: boolean;
+}
+
+interface StoredBookingDraft {
+  selectedServiceId: string;
+  selectedPackageId: string;
+  extraServiceIds: string[];
+  extraPackageIds: string[];
+  addonIds: string[];
+  selectedStaffId: string;
+  selectedDate: string;
+  selectedStartsAt: string;
+  selectedSlotSnapshot: TimeSlotDto | null;
+  step: number;
+}
+
+function getBookingDraftStorageKey(slug: string): string {
+  return `fides:booking-draft:${slug}`;
+}
 
 const BOOKING_STEPS = ["Service", "Staff", "Date & time", "Review"] as const;
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
@@ -377,8 +405,14 @@ function StorefrontShell({
 
 export function StorefrontServicePage({
   bootstrap,
+  viewer,
+  resumeFromStorage = false,
+  openCheckout = false,
 }: {
   bootstrap: BookingBootstrapDto;
+  viewer?: BookingViewerInfo;
+  resumeFromStorage?: boolean;
+  openCheckout?: boolean;
 }): React.JSX.Element {
   const router = useRouter();
   const {
@@ -394,10 +428,10 @@ export function StorefrontServicePage({
 
   const [step, setStep] = useState(0);
   const [furthestStep, setFurthestStep] = useState(0);
-  const [selectedServiceId] = useState<string>(
+  const [selectedServiceId, setSelectedServiceId] = useState<string>(
     () => bootstrap.preselectedServiceId ?? ""
   );
-  const [selectedPackageId] = useState<string>(
+  const [selectedPackageId, setSelectedPackageId] = useState<string>(
     () => bootstrap.preselectedPackageId ?? ""
   );
   const [extraServiceIds, setExtraServiceIds] = useState<string[]>([]);
@@ -408,15 +442,34 @@ export function StorefrontServicePage({
   );
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedStartsAt, setSelectedStartsAt] = useState("");
+  const [restoredSlotSnapshot, setRestoredSlotSnapshot] =
+    useState<TimeSlotDto | null>(null);
   const [daysByDate, setDaysByDate] = useState<Record<string, AvailableDayDto>>(
     {}
   );
   const [isLoadingSlots, setIsLoadingSlots] = useState(false);
   const [isCheckingConflict, setIsCheckingConflict] = useState(false);
+  const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
+  const [showCheckoutForm, setShowCheckoutForm] = useState(() =>
+    Boolean(openCheckout || viewer?.customer)
+  );
+  const [customerName, setCustomerName] = useState(
+    () => viewer?.customer?.fullName ?? ""
+  );
+  const [customerEmail, setCustomerEmail] = useState(
+    () => viewer?.customer?.email ?? ""
+  );
+  const [customerPhone, setCustomerPhone] = useState(
+    () => viewer?.customer?.phone ?? ""
+  );
+  const [bookingNotes, setBookingNotes] = useState("");
+  const [bookingConfirmation, setBookingConfirmation] =
+    useState<PublicBookingResultDto | null>(null);
   const [slotsError, setSlotsError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const slotRequestSeq = useRef(0);
+  const draftHydratedRef = useRef(false);
 
   const maxDateKey = addDaysToDateKey(
     todayDateKey,
@@ -502,17 +555,121 @@ export function StorefrontServicePage({
   const currentDaySlots: TimeSlotDto[] = selectedDate
     ? (daysByDate[selectedDate]?.slots ?? [])
     : [];
-  const selectedSlot =
+  const loadedSelectedSlot =
     currentDaySlots.find(
       (slot) => slot.startsAt === selectedStartsAt && slot.available
     ) ?? null;
+  const selectedSlot =
+    loadedSelectedSlot ??
+    (restoredSlotSnapshot &&
+    restoredSlotSnapshot.startsAt === selectedStartsAt &&
+    restoredSlotSnapshot.available
+      ? restoredSlotSnapshot
+      : null);
   const hasDateAndTime = selectedSlot !== null;
+
+  function persistBookingDraft(nextStep = step) {
+    if (typeof window === "undefined") return;
+    try {
+      const draft: StoredBookingDraft = {
+        selectedServiceId,
+        selectedPackageId,
+        extraServiceIds,
+        extraPackageIds,
+        addonIds,
+        selectedStaffId,
+        selectedDate,
+        selectedStartsAt,
+        selectedSlotSnapshot: selectedSlot,
+        step: nextStep,
+      };
+      window.sessionStorage.setItem(
+        getBookingDraftStorageKey(slug),
+        JSON.stringify(draft)
+      );
+    } catch {
+      // sessionStorage may be unavailable in restricted contexts
+    }
+  }
+
+  useEffect(() => {
+    if (draftHydratedRef.current) return;
+    draftHydratedRef.current = true;
+    if (!resumeFromStorage && (bootstrap.preselectedServiceId || bootstrap.preselectedPackageId)) {
+      return;
+    }
+    try {
+      const raw = window.sessionStorage.getItem(getBookingDraftStorageKey(slug));
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<StoredBookingDraft>;
+      const validServiceIds = new Set(services.map((s) => s.id));
+      const validPackageIds = new Set(packages.map((p) => p.id));
+      const validAddonIds = new Set(addons.map((a) => a.id));
+      const validStaffIds = new Set(staff.map((m) => m.id));
+
+      const nextPrimaryService =
+        parsed.selectedServiceId && validServiceIds.has(parsed.selectedServiceId)
+          ? parsed.selectedServiceId
+          : "";
+      const nextPrimaryPackage =
+        parsed.selectedPackageId && validPackageIds.has(parsed.selectedPackageId)
+          ? parsed.selectedPackageId
+          : "";
+      const nextExtraServices = Array.isArray(parsed.extraServiceIds)
+        ? parsed.extraServiceIds.filter(
+            (id) => typeof id === "string" && validServiceIds.has(id) && id !== nextPrimaryService
+          )
+        : [];
+      const nextExtraPackages = Array.isArray(parsed.extraPackageIds)
+        ? parsed.extraPackageIds.filter(
+            (id) => typeof id === "string" && validPackageIds.has(id) && id !== nextPrimaryPackage
+          )
+        : [];
+      if (!nextPrimaryService && !nextPrimaryPackage && nextExtraServices.length === 0 && nextExtraPackages.length === 0) {
+        return;
+      }
+
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate client booking draft once on mount
+      setSelectedServiceId(nextPrimaryService);
+      setSelectedPackageId(nextPrimaryPackage);
+      setExtraServiceIds(nextExtraServices);
+      setExtraPackageIds(nextExtraPackages);
+      setAddonIds(
+        Array.isArray(parsed.addonIds)
+          ? parsed.addonIds.filter((id) => typeof id === "string" && validAddonIds.has(id))
+          : []
+      );
+      if (
+        typeof parsed.selectedStaffId === "string" &&
+        (parsed.selectedStaffId === "any" || validStaffIds.has(parsed.selectedStaffId))
+      ) {
+        setSelectedStaffId(parsed.selectedStaffId);
+      }
+      if (typeof parsed.selectedDate === "string") {
+        setSelectedDate(parsed.selectedDate);
+      }
+      if (typeof parsed.selectedStartsAt === "string") {
+        setSelectedStartsAt(parsed.selectedStartsAt);
+      }
+      if (parsed.selectedSlotSnapshot && typeof parsed.selectedSlotSnapshot.startsAt === "string") {
+        setRestoredSlotSnapshot(parsed.selectedSlotSnapshot);
+      }
+      if (typeof parsed.step === "number" && parsed.step >= 0 && parsed.step <= 3) {
+        const clampedStep = parsed.selectedStartsAt ? parsed.step : Math.min(parsed.step, 2);
+        setStep(clampedStep);
+        setFurthestStep(clampedStep);
+      }
+    } catch {
+      // ignore malformed draft
+    }
+  }, [addons, bootstrap.preselectedPackageId, bootstrap.preselectedServiceId, packages, resumeFromStorage, services, slug, staff]);
 
   function invalidateAvailabilityCache() {
     slotRequestSeq.current += 1;
     setDaysByDate({});
     setSelectedDate("");
     setSelectedStartsAt("");
+    setRestoredSlotSnapshot(null);
     setSlotsError(null);
   }
 
@@ -694,7 +851,57 @@ export function StorefrontServicePage({
       return;
     }
 
-    router.push(storefrontBookingLoginPath(slug));
+    persistBookingDraft(3);
+    router.push(
+      storefrontBookingLoginPath(slug, `/${slug}/book?resume=1&checkout=1`)
+    );
+  }
+
+  async function confirmPublicBooking() {
+    if (!hasPrimarySelection || !selectedSlot) return;
+
+    const cleanName = customerName.trim();
+    const cleanEmail = customerEmail.trim();
+    const cleanPhone = customerPhone.trim();
+    if (!cleanName || !cleanEmail || cleanPhone.length < 7) {
+      setError("Enter your full name, email address, and phone number to confirm your booking.");
+      return;
+    }
+
+    setIsSubmittingBooking(true);
+    setError(null);
+
+    const result = await submitPublicBooking({
+      slug,
+      serviceId: selectedService?.id ?? null,
+      extraServiceIds: extraServices.map((item) => item.id),
+      packageIds: selectedPackagesList.map((item) => item.id),
+      addonIds: selectedAddons.map((item) => item.id),
+      staffId: effectiveStaffId,
+      startsAt: selectedSlot.startsAt,
+      customerName: cleanName,
+      customerEmail: cleanEmail,
+      customerPhone: cleanPhone,
+      notes: bookingNotes.trim() || undefined,
+    });
+
+    setIsSubmittingBooking(false);
+
+    if (!result.ok) {
+      if (result.error.code === "CONFLICT") {
+        setSelectedStartsAt("");
+        setRestoredSlotSnapshot(null);
+      }
+      setError(result.error.message);
+      return;
+    }
+
+    try {
+      window.sessionStorage.removeItem(getBookingDraftStorageKey(slug));
+    } catch {
+      // ignore storage failure
+    }
+    setBookingConfirmation(result.data);
   }
 
   return (
@@ -1224,10 +1431,131 @@ export function StorefrontServicePage({
                     </span>
                   </div>
                 ) : null}
-                <p className="mt-4 rounded-lg bg-selected px-4 py-3 text-sm/6 text-muted">
-                  Continue to the customer account screen to sign in and finish
-                  your booking.
-                </p>
+                {bookingConfirmation ? (
+                  <div className="mt-4 space-y-4 rounded-xl border border-success/40 bg-success/5 p-5">
+                    <div className="flex items-start gap-3">
+                      <CheckIcon tone="success" className="mt-0.5 size-6 shrink-0" />
+                      <div>
+                        <p className="text-base font-bold text-ink">
+                          {bookingConfirmation.status === "confirmed"
+                            ? "Booking confirmed"
+                            : "Booking request received"}
+                        </p>
+                        <p className="mt-1 text-sm text-muted">
+                          Reference APT-{bookingConfirmation.appointmentId.slice(0, 8).toUpperCase()} ·{" "}
+                          {bookingConfirmation.assignedStaffName} ·{" "}
+                          {formatDuration(bookingConfirmation.totalDurationMinutes)} ·{" "}
+                          {formatPrice(bookingConfirmation.totalPriceCents)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                      {viewer?.customer ? (
+                        <Link
+                          href={`/${slug}/customer/bookings`}
+                          className="text-sm font-semibold text-burnt hover:underline"
+                        >
+                          View my bookings →
+                        </Link>
+                      ) : null}
+                      <Link
+                        href={`/${slug}/services`}
+                        className="text-sm font-semibold text-ink hover:underline"
+                      >
+                        Back to services
+                      </Link>
+                    </div>
+                  </div>
+                ) : showCheckoutForm ? (
+                  <div className="mt-5 space-y-4 rounded-xl border border-hairline bg-white p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-base font-semibold text-ink">
+                          Customer details
+                        </h3>
+                        <p className="text-xs text-muted">
+                          {viewer?.customer
+                            ? "Signed in as customer. Confirm your contact details below."
+                            : "Enter your contact details to complete your booking."}
+                        </p>
+                      </div>
+                      {!viewer?.customer ? (
+                        <button
+                          type="button"
+                          onClick={() => void continueToAccount()}
+                          className="text-xs font-semibold text-burnt hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                        >
+                          Sign in to customer account →
+                        </button>
+                      ) : null}
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="block space-y-1 text-xs font-semibold text-ink sm:col-span-2">
+                        <span>Full name</span>
+                        <input
+                          type="text"
+                          value={customerName}
+                          onChange={(event) => {
+                            setCustomerName(event.target.value);
+                            setError(null);
+                          }}
+                          placeholder="Your full name"
+                          className={inputClasses(false)}
+                        />
+                      </label>
+                      <label className="block space-y-1 text-xs font-semibold text-ink">
+                        <span>Email address</span>
+                        <input
+                          type="email"
+                          value={customerEmail}
+                          onChange={(event) => {
+                            setCustomerEmail(event.target.value);
+                            setError(null);
+                          }}
+                          placeholder="you@example.com"
+                          className={inputClasses(false)}
+                        />
+                      </label>
+                      <label className="block space-y-1 text-xs font-semibold text-ink">
+                        <span>Phone number</span>
+                        <input
+                          type="tel"
+                          value={customerPhone}
+                          onChange={(event) => {
+                            setCustomerPhone(event.target.value);
+                            setError(null);
+                          }}
+                          placeholder="09xxxxxxxxx"
+                          className={inputClasses(false)}
+                        />
+                      </label>
+                      <label className="block space-y-1 text-xs font-semibold text-ink sm:col-span-2">
+                        <span>Notes (optional)</span>
+                        <input
+                          type="text"
+                          value={bookingNotes}
+                          onChange={(event) => setBookingNotes(event.target.value)}
+                          placeholder="Any preferences or requests"
+                          className={inputClasses(false)}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-4 rounded-lg bg-selected px-4 py-3 text-sm/6 text-muted">
+                    <p>
+                      Continue to the customer account screen to sign in and finish
+                      your booking.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setShowCheckoutForm(true)}
+                      className="mt-1 text-xs font-semibold text-burnt hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                    >
+                      Or enter guest contact details here
+                    </button>
+                  </div>
+                )}
                 <p className="mt-2.5 text-xs/5 text-muted">
                   {formatBookingPolicySummary(rules)}
                 </p>
@@ -1240,53 +1568,65 @@ export function StorefrontServicePage({
               </p>
             ) : null}
 
-            <div
-              className={`mt-8 flex flex-col-reverse gap-3 border-t border-line sm:flex-row sm:justify-between ${
-                step === 2 ? "pt-6 sm:items-center" : "pt-5"
-              }`}
-            >
-              {step > 0 ? (
-                <Button
-                  variant="brand-outline"
-                  size="md"
-                  disabled={isCheckingConflict}
-                  onClick={() => goToStep(step - 1)}
-                >
-                  Back
-                </Button>
-              ) : (
-                <span />
-              )}
-              {step < 3 ? (
-                <Button
-                  variant="brand"
-                  size="lg"
-                  onClick={continueToNextStep}
-                  disabled={
-                    (step === 0 && services.length === 0 && packages.length === 0) ||
-                    isCheckingConflict ||
-                    (step === 2 && (isLoadingSlots || !hasDateAndTime))
-                  }
-                >
-                  {isCheckingConflict
-                    ? "Checking availability…"
-                    : step === 2
-                      ? "Review appointment"
-                      : "Continue"}
-                  <Icon name="arrow-right" className="size-4" />
-                </Button>
-              ) : (
-                <Button
-                  variant="brand"
-                  size="lg"
-                  onClick={() => void continueToAccount()}
-                  disabled={!hasPrimarySelection || !hasDateAndTime || isCheckingConflict}
-                >
-                  {isCheckingConflict ? "Verifying slot…" : "Continue to account"}
-                  <Icon name="arrow-right" className="size-4" />
-                </Button>
-              )}
-            </div>
+            {!bookingConfirmation ? (
+              <div
+                className={`mt-8 flex flex-col-reverse gap-3 border-t border-line sm:flex-row sm:justify-between ${
+                  step === 2 ? "pt-6 sm:items-center" : "pt-5"
+                }`}
+              >
+                {step > 0 ? (
+                  <Button
+                    variant="brand-outline"
+                    size="md"
+                    disabled={isCheckingConflict || isSubmittingBooking}
+                    onClick={() => goToStep(step - 1)}
+                  >
+                    Back
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                {step < 3 ? (
+                  <Button
+                    variant="brand"
+                    size="lg"
+                    onClick={continueToNextStep}
+                    disabled={
+                      (step === 0 && services.length === 0 && packages.length === 0) ||
+                      isCheckingConflict ||
+                      (step === 2 && (isLoadingSlots || !hasDateAndTime))
+                    }
+                  >
+                    {isCheckingConflict
+                      ? "Checking availability…"
+                      : step === 2
+                        ? "Review appointment"
+                        : "Continue"}
+                    <Icon name="arrow-right" className="size-4" />
+                  </Button>
+                ) : showCheckoutForm ? (
+                  <Button
+                    variant="brand"
+                    size="lg"
+                    onClick={() => void confirmPublicBooking()}
+                    disabled={!hasPrimarySelection || !hasDateAndTime || isSubmittingBooking}
+                  >
+                    {isSubmittingBooking ? "Confirming booking…" : "Confirm booking"}
+                    <Icon name="arrow-right" className="size-4" />
+                  </Button>
+                ) : (
+                  <Button
+                    variant="brand"
+                    size="lg"
+                    onClick={() => void continueToAccount()}
+                    disabled={!hasPrimarySelection || !hasDateAndTime || isCheckingConflict}
+                  >
+                    {isCheckingConflict ? "Verifying slot…" : "Continue to account"}
+                    <Icon name="arrow-right" className="size-4" />
+                  </Button>
+                )}
+              </div>
+            ) : null}
           </section>
         </div>
       </main>

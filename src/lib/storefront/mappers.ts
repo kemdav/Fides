@@ -38,7 +38,6 @@ export function toStorefrontPackageCard(
     duration: `${pkg.durationMinutes} min`,
     price: formattedPrice,
     imageSrc: "/images/storefront/Salon Service photograph.png",
-    imageAlt: `${pkg.name} package`,
     href: `/${slug}/book?package=${encodeURIComponent(pkg.id)}`,
   };
 }

@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { canBookOnline } from "@/features/plans/limits";
 import { getBookingBootstrapData } from "@/lib/booking/queries";
 import { getStorefrontTenant } from "@/lib/storefront";
-import { StorefrontServicePage } from "@/providers/storefront-service-page";
+import { createClient } from "@/lib/supabase/server";
+import { StorefrontServicePage, type BookingViewerInfo } from "@/providers/storefront-service-page";
 
 export const metadata: Metadata = {
   title: "Book an appointment",
@@ -15,6 +16,8 @@ type BookingPageProps = {
   searchParams: Promise<{
     service?: string | string[];
     package?: string | string[];
+    resume?: string | string[];
+    checkout?: string | string[];
   }>;
 };
 
@@ -37,6 +40,50 @@ export default async function BookingPage({
   const tenant = await getStorefrontTenant(slug);
   const open = tenant ? await canBookOnline(tenant.id) : true;
 
+  let viewer: BookingViewerInfo = { customer: null, hasMerchantSession: false };
+  if (tenant) {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) {
+      const [{ data: membership }, { data: profile }, { data: customerRow }] = await Promise.all([
+        supabase
+          .from("tenant_memberships")
+          .select("role")
+          .eq("tenant_id", tenant.id)
+          .eq("profile_id", user.id)
+          .maybeSingle(),
+        supabase
+          .from("profiles")
+          .select("full_name, email")
+          .eq("id", user.id)
+          .maybeSingle(),
+        supabase
+          .from("customers")
+          .select("full_name, email, phone")
+          .eq("tenant_id", tenant.id)
+          .eq("profile_id", user.id)
+          .is("archived_at", null)
+          .maybeSingle(),
+      ]);
+
+      const isMerchant = Boolean(membership && membership.role !== "customer");
+      if (isMerchant) {
+        viewer = { customer: null, hasMerchantSession: true };
+      } else {
+        viewer = {
+          hasMerchantSession: false,
+          customer: {
+            fullName: customerRow?.full_name ?? profile?.full_name ?? "",
+            email: customerRow?.email ?? profile?.email ?? user.email ?? "",
+            phone: customerRow?.phone ?? "",
+          },
+        };
+      }
+    }
+  }
+
   return (
     <>
       {open ? null : (
@@ -44,7 +91,12 @@ export default async function BookingPage({
           Online booking is paused for this month. Please contact the business to book.
         </p>
       )}
-      <StorefrontServicePage bootstrap={bootstrap} />
+      <StorefrontServicePage
+        bootstrap={bootstrap}
+        viewer={viewer}
+        resumeFromStorage={query.resume === "1"}
+        openCheckout={query.checkout === "1"}
+      />
     </>
   );
 }
