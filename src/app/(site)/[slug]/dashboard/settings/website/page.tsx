@@ -1,3 +1,4 @@
+import { readReviewDisplay } from "@/lib/validations/review-display";
 import { getStorefrontInitials } from "@/lib/utils";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -120,7 +121,9 @@ export default async function MerchantWebsiteSettingsPage({
     supportingMessage: settings?.supporting_message || "",
     coverPhotoName: settings?.cover_photo_name || "",
     coverPhotoUrl: settings?.cover_photo_url || "",
+    homepageAboutPhotoUrl: settings?.homepage_about_photo_url ?? undefined,
     showFeaturedServices: settings?.show_featured_services ?? true,
+    reviewDisplay: readReviewDisplay(settings?.review_display),
     showContactDetails: settings?.show_contact_details ?? true,
     businessCategory: settings?.business_category || "Beauty & wellness",
     about: settings?.about || "",

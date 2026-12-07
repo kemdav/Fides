@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { reviewDisplaySchema } from "./review-display";
 import { isWebsitePhone } from "@/lib/website-phone";
 import { RESERVED_SUBDOMAINS } from "@/lib/tenant/constants";
 
@@ -87,7 +88,9 @@ const baseWebsiteSettingsFields = {
   supportingMessage: z.string().max(500).default(""),
   coverPhotoName: z.string().max(100).default(""),
   coverPhotoUrl: z.string().optional().or(z.literal("")),
+  homepageAboutPhotoUrl: photoUrlSchema.nullable(),
   showFeaturedServices: z.boolean().default(true),
+  reviewDisplay: reviewDisplaySchema.optional(),
   showContactDetails: z.boolean().default(true),
 
   // Business info & contact
@@ -143,7 +146,7 @@ export const websiteSettingsDraftSchema = z.object({
 export const aboutPhotoAssetTypeSchema = z.enum(["about-hero", "about-mission"]);
 export type AboutPhotoAssetType = z.infer<typeof aboutPhotoAssetTypeSchema>;
 
-export const assetTypeSchema = z.enum(["logo", "cover", "social", ...aboutPhotoAssetTypeSchema.options]);
+export const assetTypeSchema = z.enum(["logo", "cover", "social", "homepage-about", ...aboutPhotoAssetTypeSchema.options]);
 export type WebsiteAssetType = z.infer<typeof assetTypeSchema>;
 
 export const aboutPhotoFields = {
@@ -175,6 +178,7 @@ export const MAX_FILE_SIZES: Record<z.infer<typeof assetTypeSchema>, number> = {
   logo: 2 * 1024 * 1024, // 2MB
   cover: 5 * 1024 * 1024, // 5MB
   social: 4 * 1024 * 1024, // 4MB
+  "homepage-about": 3 * 1024 * 1024,
   "about-hero": 3 * 1024 * 1024,
   "about-mission": 3 * 1024 * 1024,
 };

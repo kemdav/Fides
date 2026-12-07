@@ -112,10 +112,10 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
           businessName={businessName}
           description={aboutDescription}
           ctaHref={`/${slug}/about`}
-          imageSrc={heroImageSrc}
+          imageSrc={tenant.homepageAboutPhotoUrl || heroImageSrc}
           imageAlt={`About ${businessName}`}
         />
-        {slug === reviewsWorkspace && <StorefrontReviews businessName={businessName} />}
+        {slug === reviewsWorkspace && <StorefrontReviews businessName={businessName} display={tenant.reviewDisplay} />}
       </main>
 
       <StorefrontFooter

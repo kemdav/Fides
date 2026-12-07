@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { JSX } from "react";
 import { ReviewsProvider } from "@/components/reviews/reviews-context";
 import { StorefrontLiveReplica } from "./storefront-live-replica";
@@ -56,6 +56,26 @@ export function WebsitePreviewTab(): JSX.Element {
 export function EmbeddedWebsitePreview(): JSX.Element {
   const [snapshot, setSnapshot] = useState<WebsitePreviewSnapshot | null>(null);
   const [invalid, setInvalid] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const isReady = snapshot !== null;
+
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content || window.parent === window) return;
+
+    const reportHeight = (): void => {
+      window.parent.postMessage({
+        type: websitePreviewMessage.size,
+        height: content.offsetHeight,
+      }, window.location.origin);
+    };
+
+    reportHeight();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(reportHeight);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [isReady]);
 
   useEffect(() => {
     const origin = window.location.origin;
@@ -83,7 +103,9 @@ export function EmbeddedWebsitePreview(): JSX.Element {
 
   return (
     <ReviewsProvider>
-      <StorefrontLiveReplica {...snapshot} />
+      <div ref={contentRef}>
+        <StorefrontLiveReplica {...snapshot} embedded />
+      </div>
     </ReviewsProvider>
   );
 }

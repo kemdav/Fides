@@ -1,3 +1,4 @@
+import type { ReviewDisplay } from "@/lib/validations/review-display";
 import type { AboutPageContent } from "@/lib/validations/website-settings";
 
 export type ColorType = "main" | "secondary" | "accent";
@@ -27,7 +28,9 @@ export interface WebsiteSettingsData {
   supportingMessage: string;
   coverPhotoName: string;
   coverPhotoUrl?: string;
+  homepageAboutPhotoUrl?: string | null;
   showFeaturedServices: boolean;
+  reviewDisplay?: ReviewDisplay;
   showContactDetails: boolean;
 
   // Business info & contact

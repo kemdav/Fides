@@ -40,6 +40,8 @@ import {
 } from "./status-modals";
 import { BrandInitialsModal } from "./brand-initials-modal";
 import { openWebsitePreview } from "./website-preview-session";
+import { CustomerReviewsSettings } from "./customer-reviews-settings";
+import { defaultReviewDisplay } from "@/lib/validations/review-display";
 import { WebsitePhotoUpload } from "./website-photo-upload";
 import { AboutPageFields } from "./about-page-fields";
 import { StorefrontPreviewFrame } from "./storefront-preview-frame";
@@ -241,9 +243,10 @@ export function WebsiteSettingsView({
     palettes: LogoPaletteSuggestion[] | null;
   } | null>(null);
   const [isUploadingCover, setIsUploadingCover] = React.useState(false);
+  const [isUploadingHomepageAbout, setIsUploadingHomepageAbout] = React.useState(false);
   const [isUploadingSocial, setIsUploadingSocial] = React.useState(false);
   const [uploadingAboutPhoto, setUploadingAboutPhoto] = React.useState<AboutPhotoAssetType | null>(null);
-  const isUploadingMedia = isUploadingLogo || isUploadingCover || isUploadingSocial || uploadingAboutPhoto !== null;
+  const isUploadingMedia = isUploadingLogo || isUploadingCover || isUploadingHomepageAbout || isUploadingSocial || uploadingAboutPhoto !== null;
   const [isSavingDraft, setIsSavingDraft] = React.useState(false);
   const [saveDraftError, setSaveDraftError] = React.useState<string | null>(
     null,
@@ -301,6 +304,7 @@ export function WebsiteSettingsView({
       setLocalLogoPreviewUrl(URL.createObjectURL(file));
       setIsUploadingLogo(true);
     } else if (assetType === "cover") setIsUploadingCover(true);
+    else if (assetType === "homepage-about") setIsUploadingHomepageAbout(true);
     else if (assetType === "social") setIsUploadingSocial(true);
     else setUploadingAboutPhoto(assetType);
     setUploadError(null);
@@ -322,6 +326,8 @@ export function WebsiteSettingsView({
         } else if (assetType === "cover") {
           handleChange("coverPhotoName", res.data.filename);
           handleChange("coverPhotoUrl", res.data.url);
+        } else if (assetType === "homepage-about") {
+          handleChange("homepageAboutPhotoUrl", res.data.url);
         } else if (assetType === "social") {
           handleChange("socialImageName", res.data.filename);
           handleChange("socialImageUrl", res.data.url);
@@ -343,6 +349,7 @@ export function WebsiteSettingsView({
         pendingLogoUpload.current = null;
         setIsUploadingLogo(false);
       } else if (assetType === "cover") setIsUploadingCover(false);
+      else if (assetType === "homepage-about") setIsUploadingHomepageAbout(false);
       else if (assetType === "social") setIsUploadingSocial(false);
       else setUploadingAboutPhoto(null);
     }
@@ -467,18 +474,18 @@ export function WebsiteSettingsView({
   const visibilityTransition = resolveVisibilityTransition(isLive, form.isPublished);
 
   const tabs: { id: ActiveTab; label: string }[] = [
-    { id: "branding", label: "Branding & homepage" },
-    { id: "business-info", label: "Business information" },
-    { id: "about-page", label: "About us" },
-    { id: "website-address", label: "Website address" },
-    { id: "search-sharing", label: "Search & sharing" },
+    { id: "branding", label: "Branding & Landing Page" },
+    { id: "business-info", label: "Business Information" },
+    { id: "about-page", label: "About Us" },
+    { id: "website-address", label: "Website Address" },
+    { id: "search-sharing", label: "Search & Sharing" },
   ];
 
   const showAboutPreview = activeTab === "about-page";
   const websitePreview = (
-    <Surface className={showAboutPreview ? "space-y-4" : "space-y-4 xl:flex xl:h-full xl:flex-col"}>
+    <Surface className="flex flex-col gap-4 xl:sticky xl:top-4 xl:max-h-full">
       {/* Preview header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pb-1">
         <div className="flex items-center gap-2">
           <Icon name="settings" className="size-4 text-glyph" />
           <h2 className={sectionTitle}>{showAboutPreview ? "About page preview" : "Website preview"}</h2>
@@ -510,7 +517,7 @@ export function WebsiteSettingsView({
       </div>
 
       {/* Browser URL bar */}
-      <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-mist border border-hairline text-xs font-mono text-body">
+      <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-mist border border-hairline text-xs font-mono text-body">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <Icon name="globe" className="size-3.5 text-glyph shrink-0" />
           <span className="truncate">
@@ -535,11 +542,12 @@ export function WebsiteSettingsView({
         services={previewServices}
         device={previewDevice}
         showAboutPage={showAboutPreview}
+        fitContent
         displayHeight={showAboutPreview ? (isMobilePreview ? 740 : 680) : (isMobilePreview ? 520 : 460)}
-        className={`${isMobilePreview ? "mx-auto max-w-[290px] shadow-md" : ""} ${showAboutPreview ? "shrink-0" : "xl:min-h-0 xl:flex-1"}`}
+        className={isMobilePreview ? "mx-auto max-w-[290px] shadow-md" : undefined}
       />
 
-      <p className="text-xs text-muted flex items-center gap-1.5 pt-1">
+      <p className="text-xs text-muted flex shrink-0 items-center gap-1.5 pt-1">
         <Icon name="check" className="w-3.5 h-3.5 shrink-0 text-glyph" />
         <span>
           Only you can see these updates until you publish.
@@ -1044,8 +1052,21 @@ export function WebsiteSettingsView({
                       />
                     </div>
 
+                    <div className="min-w-0 md:col-span-6">
+                      <WebsitePhotoUpload
+                        id="homepage-about-photo"
+                        label="About section photo"
+                        url={form.homepageAboutPhotoUrl ?? undefined}
+                        hint="PNG, JPEG, or WebP up to 3 MB. Uses the cover photo when empty."
+                        disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
+                        uploading={isUploadingHomepageAbout}
+                        onSelect={(file) => { void handleFileUpload(file, "homepage-about"); }}
+                        onRemove={() => handleChange("homepageAboutPhotoUrl", null)}
+                      />
+                    </div>
+
                     {/* Toggles */}
-                    <div className="md:col-span-6 space-y-3 min-w-0">
+                    <div className="md:col-span-12 space-y-3 min-w-0">
                       {[
                         {
                           key: "showFeaturedServices" as const,
@@ -1081,11 +1102,16 @@ export function WebsiteSettingsView({
                     </div>
                   </div>
                 </Surface>
+                <CustomerReviewsSettings
+                  display={form.reviewDisplay ?? defaultReviewDisplay}
+                  disabled={!canEdit}
+                  onChange={(display) => handleChange("reviewDisplay", display)}
+                />
               </div>
 
               {/* Right: Website Preview */}
               <div className="min-w-0 xl:relative xl:col-span-5 xl:self-stretch">
-                <PhoneCollapse title="Website preview" className="xl:absolute xl:inset-0 xl:grid xl:grid-rows-[minmax(0,1fr)]">
+                <PhoneCollapse title="Website preview" className="xl:absolute xl:inset-0 xl:[&>div]:h-full">
                   {websitePreview}
                 </PhoneCollapse>
               </div>
@@ -1356,8 +1382,8 @@ export function WebsiteSettingsView({
                   onPhotoUpload={handleFileUpload}
                 />
               </div>
-              <div className="order-first min-w-0 xl:order-none xl:sticky xl:top-4 xl:col-span-5">
-                {websitePreview}
+              <div className="order-first min-w-0 xl:relative xl:order-none xl:col-span-5 xl:self-stretch">
+                <div className="xl:absolute xl:inset-0">{websitePreview}</div>
               </div>
             </div>
           )}

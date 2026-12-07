@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import type { PreviewServiceItem, WebsiteSettingsData } from "./types";
-import { createWebsitePreviewSnapshot, websitePreviewMessage } from "./website-preview-session";
+import { createWebsitePreviewSnapshot, websitePreviewMessage, websitePreviewSizeSchema } from "./website-preview-session";
 
 export function StorefrontPreviewFrame({
   data,
@@ -11,6 +11,7 @@ export function StorefrontPreviewFrame({
   device,
   showAboutPage = false,
   displayHeight = 460,
+  fitContent = false,
   className = "",
 }: {
   data: WebsiteSettingsData;
@@ -19,11 +20,13 @@ export function StorefrontPreviewFrame({
   device: "desktop" | "mobile";
   showAboutPage?: boolean;
   displayHeight?: number;
+  fitContent?: boolean;
   className?: string;
 }): React.JSX.Element {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const iframeRef = React.useRef<HTMLIFrameElement | null>(null);
   const [containerSize, setContainerSize] = React.useState({ width: 0, height: 0 });
+  const [contentHeight, setContentHeight] = React.useState<number | null>(null);
 
   const virtualWidth = device === "mobile" ? 390 : 1280;
 
@@ -52,30 +55,41 @@ export function StorefrontPreviewFrame({
   }, [data, services, slug, showAboutPage]);
 
   React.useEffect(() => {
-    function handleReady(event: MessageEvent<unknown>): void {
-      if (event.origin === window.location.origin &&
-          event.source === iframeRef.current?.contentWindow &&
-          event.data === websitePreviewMessage.ready) {
+    function handleMessage(event: MessageEvent<unknown>): void {
+      if (event.origin !== window.location.origin || event.source !== iframeRef.current?.contentWindow) return;
+      if (event.data === websitePreviewMessage.ready) {
         sendSnapshot();
+      } else if (fitContent) {
+        const size = websitePreviewSizeSchema.safeParse(event.data);
+        if (size.success) setContentHeight(size.data.height);
       }
     }
 
-    window.addEventListener("message", handleReady);
+    window.addEventListener("message", handleMessage);
     sendSnapshot();
-    return () => window.removeEventListener("message", handleReady);
-  }, [sendSnapshot]);
+    return () => window.removeEventListener("message", handleMessage);
+  }, [fitContent, sendSnapshot]);
 
   const fallbackScale = device === "mobile" ? 290 / 390 : 460 / 1280;
   const scale =
     containerSize.width > 0 ? Math.min(1, containerSize.width / virtualWidth) : fallbackScale;
+  const idealHeight = fitContent && contentHeight !== null
+    ? Math.ceil(contentHeight * scale) + 2
+    : displayHeight;
   const viewportHeight = containerSize.height || displayHeight;
-  const internalHeight = Math.max(400, Math.ceil(viewportHeight / scale));
+  const internalHeight = Math.max(1, Math.ceil(viewportHeight / scale));
+  const frameStyle: React.CSSProperties & { "--preview-native-height"?: string; "--preview-stacked-height"?: string } = fitContent
+    ? {
+        "--preview-native-height": `${idealHeight}px`,
+        "--preview-stacked-height": `${Math.min(displayHeight, idealHeight)}px`,
+      }
+    : { height: displayHeight };
 
   return (
     <div
       ref={containerRef}
-      className={`relative w-full overflow-hidden rounded-xl border border-hairline bg-powder transition-all duration-200 ${className}`}
-      style={{ height: displayHeight }}
+      className={`relative w-full overflow-hidden rounded-xl border border-hairline bg-powder ${fitContent ? "h-(--preview-stacked-height) min-h-0 xl:h-(--preview-native-height)" : "transition-all duration-200"} ${className}`}
+      style={frameStyle}
     >
       <iframe
         ref={iframeRef}

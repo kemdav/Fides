@@ -9,7 +9,7 @@ export interface StorefrontAboutProps {
   description: string;
   /** "Learn more" CTA href. */
   ctaHref: string;
-  /** Uploaded cover photo. */
+  /** Homepage About photo, with the homepage cover as a fallback. */
   imageSrc?: string | null;
   /** Image alt text. */
   imageAlt: string;

@@ -50,7 +50,8 @@ export function StorefrontLiveReplica({
   aboutPage,
   slug,
   services = [],
-}: WebsitePreviewSnapshot): React.JSX.Element {
+  embedded = false,
+}: WebsitePreviewSnapshot & { embedded?: boolean }): React.JSX.Element {
   const resolvedSlug = slug?.trim() || data.subdomain.trim() || "bella-vita";
   const businessName = data.businessName.trim() || "Bella Vita Studio";
   const nav = getStorefrontNav(resolvedSlug);
@@ -96,7 +97,7 @@ export function StorefrontLiveReplica({
         e.preventDefault();
         e.stopPropagation();
       }}
-      className="pointer-events-none select-none flex min-h-dvh flex-col bg-powder text-ink"
+      className={`pointer-events-none select-none flex flex-col bg-powder text-ink ${embedded ? "" : "min-h-dvh"}`}
       style={brandingStyle}
     >
       <StorefrontHeader
@@ -141,11 +142,11 @@ export function StorefrontLiveReplica({
             businessName={businessName}
             description={aboutDescription}
             ctaHref={`/${resolvedSlug}/about`}
-            imageSrc={heroImageSrc}
+            imageSrc={data.homepageAboutPhotoUrl || heroImageSrc}
             imageAlt={`About ${businessName}`}
           />
           {resolvedSlug === reviewsWorkspace && (
-            <StorefrontReviews businessName={businessName} />
+            <StorefrontReviews businessName={businessName} display={data.reviewDisplay} preview />
           )}
         </main>
       )}

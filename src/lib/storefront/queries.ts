@@ -1,3 +1,5 @@
+import type { ReviewDisplay } from "@/lib/validations/review-display";
+import { readReviewDisplay } from "@/lib/validations/review-display";
 import "server-only";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -23,11 +25,13 @@ export interface StorefrontTenant {
   headline: string | null;
   supportingMessage: string | null;
   coverPhotoUrl: string | null;
+  homepageAboutPhotoUrl: string | null;
   hoursMonFri: string | null;
   hoursSat: string | null;
   hoursSun: string | null;
   showOpeningHours: boolean;
   showFeaturedServices: boolean;
+  reviewDisplay: ReviewDisplay;
   showContactDetails: boolean;
   instagram: string | null;
   tagline: string | null;
@@ -118,6 +122,7 @@ export async function getStorefrontTenant(
         headline,
         supporting_message,
         cover_photo_url,
+        homepage_about_photo_url,
         business_email,
         phone_number,
         street_address,
@@ -128,6 +133,7 @@ export async function getStorefrontTenant(
         hours_sun,
         show_opening_hours,
         show_featured_services,
+        review_display,
         show_contact_details,
         instagram,
         tagline,
@@ -178,11 +184,13 @@ export async function getStorefrontTenant(
     headline: settings?.headline ?? null,
     supportingMessage: settings?.supporting_message ?? null,
     coverPhotoUrl: settings?.cover_photo_url ?? null,
+    homepageAboutPhotoUrl: settings?.homepage_about_photo_url ?? null,
     hoursMonFri: settings?.hours_mon_fri ?? null,
     hoursSat: settings?.hours_sat ?? null,
     hoursSun: settings?.hours_sun ?? null,
     showOpeningHours: settings?.show_opening_hours ?? true,
     showFeaturedServices: settings?.show_featured_services ?? true,
+    reviewDisplay: readReviewDisplay(settings?.review_display),
     showContactDetails: settings?.show_contact_details ?? true,
     instagram: settings?.instagram ?? null,
     tagline: settings?.tagline ?? null,

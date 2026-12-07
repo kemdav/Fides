@@ -41,7 +41,7 @@ export async function saveWebsiteAsset(
   assetType: WebsiteAssetType,
   file: File,
 ): Promise<ActionResult<{ url: string; filename: string }>> {
-  const isAboutPhoto = aboutPhotoAssetTypeSchema.safeParse(assetType).success;
+  const isAboutPhoto = assetType === "homepage-about" || aboutPhotoAssetTypeSchema.safeParse(assetType).success;
   const suffix = isAboutPhoto
     ? rasterExtensions.get(file.type) ?? "png"
     : file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
@@ -51,15 +51,22 @@ export async function saveWebsiteAsset(
   return ok({ url, filename: file.name });
 }
 
+export function isTenantWebsitePhoto(
+  url: string | null | undefined,
+  tenantId: string,
+  assetType: WebsiteAssetType,
+): boolean {
+  if (!url) return true;
+  const parsed = new URL(url);
+  const storageRoot = new URL(publicEnv.supabaseUrl);
+  const prefix = `/storage/v1/object/public/tenant-assets/${tenantId}/${assetType}/`;
+  return parsed.origin === storageRoot.origin &&
+    parsed.pathname.startsWith(prefix) &&
+    /^[\w-]+\.(?:jpg|png|webp)$/.test(parsed.pathname.slice(prefix.length));
+}
+
 export function hasTenantAboutPhotos(content: AboutPageContent, tenantId: string): boolean {
-  return aboutPhotoAssetTypeSchema.options.every((assetType) => {
-    const url = content[aboutPhotoFields[assetType].url];
-    if (!url) return true;
-    const parsed = new URL(url);
-    const storageRoot = new URL(publicEnv.supabaseUrl);
-    const prefix = `/storage/v1/object/public/tenant-assets/${tenantId}/${assetType}/`;
-    return parsed.origin === storageRoot.origin &&
-      parsed.pathname.startsWith(prefix) &&
-      /^[\w-]+\.(?:jpg|png|webp)$/.test(parsed.pathname.slice(prefix.length));
-  });
+  return aboutPhotoAssetTypeSchema.options.every((assetType) =>
+    isTenantWebsitePhoto(content[aboutPhotoFields[assetType].url], tenantId, assetType),
+  );
 }

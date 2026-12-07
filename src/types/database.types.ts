@@ -1681,6 +1681,7 @@ type DatabaseCore = {
           display_name: string | null;
           draft_settings: Json | null;
           headline: string;
+          homepage_about_photo_url: string | null;
           hours_mon_fri: string;
           hours_sat: string;
           hours_sun: string;
@@ -1696,6 +1697,7 @@ type DatabaseCore = {
           published_at: string;
           require_deposit: boolean;
           reschedule_window_hours: number;
+          review_display: NonNullable<Json>;
           show_contact_details: boolean;
           show_featured_services: boolean;
           show_opening_hours: boolean;
@@ -1742,6 +1744,7 @@ type DatabaseCore = {
           display_name?: string | null;
           draft_settings?: Json | null;
           headline?: string;
+          homepage_about_photo_url?: string | null;
           hours_mon_fri?: string;
           hours_sat?: string;
           hours_sun?: string;
@@ -1757,6 +1760,7 @@ type DatabaseCore = {
           published_at?: string;
           require_deposit?: boolean;
           reschedule_window_hours?: number;
+          review_display?: NonNullable<Json>;
           show_contact_details?: boolean;
           show_featured_services?: boolean;
           show_opening_hours?: boolean;
@@ -1802,6 +1806,7 @@ type DatabaseCore = {
           display_name?: string | null;
           draft_settings?: Json | null;
           headline?: string;
+          homepage_about_photo_url?: string | null;
           hours_mon_fri?: string;
           hours_sat?: string;
           hours_sun?: string;
@@ -1817,6 +1822,7 @@ type DatabaseCore = {
           published_at?: string;
           require_deposit?: boolean;
           reschedule_window_hours?: number;
+          review_display?: NonNullable<Json>;
           show_contact_details?: boolean;
           show_featured_services?: boolean;
           show_opening_hours?: boolean;

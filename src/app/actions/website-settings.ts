@@ -1,5 +1,6 @@
 "use server";
 
+import { readReviewDisplay } from "@/lib/validations/review-display";
 import { getStorefrontInitials } from "@/lib/utils";
 import dns from "node:dns/promises";
 import { revalidatePath } from "next/cache";
@@ -20,7 +21,7 @@ import type { WebsiteSettingsData } from "@/components/merchant/website-settings
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { fail, ok } from "@/lib/result";
 import type { ActionResult as WebsiteVisibilityResult } from "@/lib/result";
-import { hasTenantAboutPhotos, saveWebsiteAsset, setWebsiteVisibility, websiteVisibilitySchema } from "@/features/website-settings";
+import { hasTenantAboutPhotos, isTenantWebsitePhoto, saveWebsiteAsset, setWebsiteVisibility, websiteVisibilitySchema } from "@/features/website-settings";
 import { hasPlanFeature } from "@/features/plans/limits";
 
 const CUSTOM_DOMAIN_NOT_IN_PLAN = "A custom domain is not part of your plan. Change plan under Subscription to use one.";
@@ -232,7 +233,9 @@ export async function getWebsiteSettingsAction(
     supportingMessage: settings?.supporting_message || "",
     coverPhotoName: settings?.cover_photo_name || "",
     coverPhotoUrl: settings?.cover_photo_url || "",
+    homepageAboutPhotoUrl: settings?.homepage_about_photo_url ?? undefined,
     showFeaturedServices: settings?.show_featured_services ?? true,
+    reviewDisplay: readReviewDisplay(settings?.review_display),
     showContactDetails: settings?.show_contact_details ?? true,
     businessCategory: settings?.business_category || "Beauty & wellness",
     about: settings?.about || "",
@@ -319,6 +322,9 @@ export async function saveWebsiteDraftAction(
     };
   }
 
+  if (!isTenantWebsitePhoto(parsed.data.homepageAboutPhotoUrl, auth.tenantId, "homepage-about")) {
+    return { success: false, error: "Upload the homepage About photo from this website's settings." };
+  }
   if (!hasTenantAboutPhotos(parsed.data.aboutPage, auth.tenantId)) {
     return { success: false, error: "Upload About page photos from this website's settings." };
   }
@@ -414,6 +420,9 @@ export async function publishWebsiteSettingsAction(
     };
   }
   const valid = parsed.data;
+  if (!isTenantWebsitePhoto(valid.homepageAboutPhotoUrl, auth.tenantId, "homepage-about")) {
+    return { success: false, error: "Upload the homepage About photo from this website's settings." };
+  }
   if (!hasTenantAboutPhotos(valid.aboutPage, auth.tenantId)) {
     return { success: false, error: "Upload About page photos from this website's settings." };
   }
@@ -489,7 +498,9 @@ export async function publishWebsiteSettingsAction(
         supporting_message: valid.supportingMessage,
         cover_photo_name: valid.coverPhotoName,
         cover_photo_url: valid.coverPhotoUrl || null,
+        homepage_about_photo_url: valid.homepageAboutPhotoUrl ?? null,
         show_featured_services: valid.showFeaturedServices,
+        ...(valid.reviewDisplay ? { review_display: valid.reviewDisplay } : {}),
         show_contact_details: valid.showContactDetails,
         business_category: valid.businessCategory,
         business_email: valid.businessEmail,

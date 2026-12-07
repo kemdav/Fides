@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { reviewDisplaySchema } from "@/lib/validations/review-display";
 import { aboutPageSchema } from "@/lib/validations/website-settings";
 import type { PreviewServiceItem, WebsiteSettingsData } from "./types";
 
@@ -12,12 +13,14 @@ export const websitePreviewSessionSchema = z.object({
     headline: z.string(),
     supportingMessage: z.string(),
     coverPhotoUrl: z.string().optional(),
+    homepageAboutPhotoUrl: z.string().nullish(),
     about: z.string(),
     typography: z.string(),
     mainColor: z.string(),
     secondaryColor: z.string(),
     accentColor: z.string(),
     showFeaturedServices: z.boolean(),
+    reviewDisplay: reviewDisplaySchema.optional(),
   }),
   aboutPage: z.object({
     content: aboutPageSchema.optional(),
@@ -45,7 +48,13 @@ export type WebsitePreviewSnapshot = z.infer<typeof websitePreviewSessionSchema>
 export const websitePreviewMessage = {
   ready: "fides.website-preview.ready",
   snapshot: "fides.website-preview.snapshot",
+  size: "fides.website-preview.size",
 } as const;
+
+export const websitePreviewSizeSchema = z.object({
+  type: z.literal(websitePreviewMessage.size),
+  height: z.number().positive(),
+});
 
 export const websitePreviewMessageSchema = z.object({
   type: z.literal(websitePreviewMessage.snapshot),
