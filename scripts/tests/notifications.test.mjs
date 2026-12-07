@@ -245,6 +245,55 @@ test("a muted or cleared reminder is not sent again", async () => {
   await must(service.from("appointments").delete().eq("id", appointmentId));
 });
 
+test("the link in an email switches off only that topic's email, without signing in", async () => {
+  await clear();
+  await emptyOutbox();
+  await must(service.from("notification_preferences").delete().eq("tenant_id", tenantId));
+  await book();
+  const queuedRow = await must(service.from("notification_outbox").select("id").eq("recipient_id", people.client.id).single());
+  const [link] = await must(service.rpc("notification_unsubscribe_link", { p_delivery_id: queuedRow.id }));
+  assert.equal(link.topic, "bookings");
+  const [again] = await must(service.rpc("notification_unsubscribe_link", { p_delivery_id: queuedRow.id }));
+  assert.equal(again.token, link.token);
+
+  const stop = (token, topic) => service.rpc("unsubscribe_notification_email", { p_token: token, p_topic: topic });
+  assert.equal(await must(stop(randomUUID(), "bookings")), false);
+  assert.equal(await must(stop(link.token, "inquiries")), false);
+  assert.ok((await anon.rpc("unsubscribe_notification_email", { p_token: link.token, p_topic: "bookings" })).error);
+  assert.equal((await people.client.client.from("notification_unsubscribe_links").select("token")).error?.code, "42501");
+
+  assert.equal(await must(stop(link.token, "bookings")), true);
+  assert.deepEqual(await queued("client"), []);
+  await clear();
+  await book();
+  assert.deepEqual(await queued("client"), []);
+  assert.deepEqual(await inbox("client"), ["booking_received"]);
+  await must(service.from("notification_preferences").delete().eq("tenant_id", tenantId));
+});
+
+test("email that is given up on shows once in the admin activity log, without the address", async () => {
+  const application = await must(service.from("account_applications")
+    .insert({ reference_code: `FID-NT-${mark}`, user_id: people.owner.id, tenant_id: tenantId, email: `apply-${mark}@example.test`, full_name: `Notify ${mark}`, status: "approved",
+      plan_code: "business", terms_accepted_at: new Date().toISOString(), consent_accepted_at: new Date().toISOString() }).select("id").single());
+  const lines = () => must(service.from("admin_activity_log").select("action, category, reason, before_value, after_value, business_name").eq("application_id", application.id));
+  await emptyOutbox();
+  await book();
+  await book();
+  const rows = await must(service.from("notification_outbox").select("id").eq("tenant_id", tenantId));
+
+  await must(service.from("notification_outbox").update({ status: "failed", last_error: "expired" }).eq("id", rows[0].id));
+  assert.deepEqual(await lines(), []);
+  await must(service.from("notification_outbox").update({ status: "pending", last_error: null }).eq("id", rows[0].id));
+  for (const { id } of rows) await must(service.from("notification_outbox").update({ status: "failed", last_error: "send failed" }).eq("id", id));
+
+  const written = await lines();
+  assert.equal(written.length, 1);
+  assert.equal(written[0].action, "Email not delivered");
+  assert.doesNotMatch(JSON.stringify(written), /@/);
+  await must(service.from("admin_activity_log").delete().eq("application_id", application.id));
+  await must(service.from("account_applications").delete().eq("id", application.id));
+});
+
 test("old notifications are cleared away, recent ones stay", async () => {
   await clear();
   const aged = (days, read) => ({

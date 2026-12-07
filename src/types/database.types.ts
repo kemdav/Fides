@@ -560,6 +560,46 @@ type DatabaseCore = {
           },
         ];
       };
+      notification_unsubscribe_links: {
+        Row: {
+          audience: string;
+          created_at: string;
+          profile_id: string;
+          tenant_id: string;
+          token: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          audience: string;
+          created_at?: string;
+          profile_id: string;
+          tenant_id: string;
+          token?: string;
+        };
+        Update: {
+          audience?: string;
+          created_at?: string;
+          profile_id?: string;
+          tenant_id?: string;
+          token?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_unsubscribe_links_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notification_unsubscribe_links_tenant_id_fkey";
+            columns: ["tenant_id"];
+            isOneToOne: false;
+            referencedRelation: "tenants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       notification_preferences: {
         Row: {
           audience: string;
@@ -2241,6 +2281,14 @@ type DatabaseCore = {
       };
     };
     Functions: {
+      notification_unsubscribe_link: {
+        Args: { p_delivery_id: string };
+        Returns: Json;
+      };
+      unsubscribe_notification_email: {
+        Args: { p_token: string; p_topic: string };
+        Returns: boolean;
+      };
       claim_notification_deliveries: {
         Args: { p_limit: number };
         Returns: Json;
