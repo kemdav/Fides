@@ -17,7 +17,6 @@ import {
   type WorkspaceRole,
 } from "@/lib/merchant/workspace-roles";
 import { merchantNameTypography } from "@/lib/brand-colors";
-import { demoWorkspaceSlug } from "./inquiries/inquiry-fixtures";
 import { useInquiries } from "./inquiries/inquiry-state";
 import { BranchSwitcher } from "./branches/branch-switcher";
 import { useBranchNav } from "./branches/use-branch-nav";
@@ -55,7 +54,7 @@ const manageItems: NavigationItem[] = [
     suffix: "/customers",
     access: "operations",
   },
-  { label: "Inquiries", icon: "letter", suffix: "/inquiries", workspace: demoWorkspaceSlug },
+  { label: "Inquiries", icon: "letter", suffix: "/inquiries", access: "operations" },
   { label: "Reviews", icon: "verified", suffix: "/reviews", workspace: reviewsWorkspace, access: "management" },
   {
     label: "Services",
