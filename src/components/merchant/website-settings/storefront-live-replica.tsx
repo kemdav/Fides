@@ -5,6 +5,7 @@ import {
   FeaturedServices,
   StorefrontAbout,
   StorefrontAboutPage,
+  StorefrontContactPage,
   StorefrontFooter,
   StorefrontHeader,
   StorefrontHero,
@@ -47,6 +48,7 @@ const FALLBACK_PREVIEW_SERVICES: PreviewServiceItem[] = [
 
 export function StorefrontLiveReplica({
   data,
+  page,
   aboutPage,
   slug,
   services = [],
@@ -58,7 +60,7 @@ export function StorefrontLiveReplica({
   const bookHref = storefrontBookingLoginPath(resolvedSlug);
   const contactHref = `/${resolvedSlug}/contact`;
   const homeHref = `/${resolvedSlug}`;
-  const activeHref = aboutPage ? `${homeHref}/about` : homeHref;
+  const activeHref = page === "about" ? `${homeHref}/about` : page === "contact" ? contactHref : homeHref;
 
   const sourceServices =
     services.length > 0 ? services.slice(0, 3) : FALLBACK_PREVIEW_SERVICES;
@@ -110,7 +112,17 @@ export function StorefrontLiveReplica({
         bookHref={bookHref}
       />
 
-      {aboutPage ? (
+      {page === "contact" ? (
+        <StorefrontContactPage
+          tenantId="website-preview"
+          tenantSlug={resolvedSlug}
+          businessName={businessName}
+          email={data.businessEmail || null}
+          phone={data.phoneNumber || null}
+          address={[data.streetAddress, data.cityProvince, data.postalCode].filter(Boolean).join(", ") || null}
+          servicesHref={`/${resolvedSlug}/services`}
+        />
+      ) : page === "about" && aboutPage ? (
         <StorefrontAboutPage
           {...aboutPage}
           showPlaceholders

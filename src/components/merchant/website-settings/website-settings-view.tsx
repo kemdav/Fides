@@ -11,6 +11,7 @@ import type {
   WebsiteSettingsData,
   ActiveTab,
   PreviewServiceItem,
+  WebsitePreviewPage,
 } from "./types";
 import { deriveBrandInitials, resolveVisibilityTransition } from "./types";
 import { MerchantSidebar } from "../merchant-sidebar";
@@ -75,13 +76,6 @@ const TYPOGRAPHY_OPTIONS = [
   },
   { value: "DM Serif + Montserrat", label: "DM Serif + Montserrat" },
   { value: "Lora + Source Sans 3", label: "Lora + Source Sans 3" },
-];
-
-const BUSINESS_CATEGORY_OPTIONS = [
-  { value: "Beauty & wellness", label: "Beauty & wellness" },
-  { value: "Healthcare", label: "Healthcare" },
-  { value: "Fitness", label: "Fitness" },
-  { value: "Professional services", label: "Professional services" },
 ];
 
 const INITIAL_SETTINGS: WebsiteSettingsData = {
@@ -475,20 +469,27 @@ export function WebsiteSettingsView({
 
   const tabs: { id: ActiveTab; label: string }[] = [
     { id: "branding", label: "Branding & Landing Page" },
-    { id: "business-info", label: "Business Information" },
+    { id: "contact-page", label: "Contact Us" },
     { id: "about-page", label: "About Us" },
     { id: "website-address", label: "Website Address" },
     { id: "search-sharing", label: "Search & Sharing" },
   ];
 
   const showAboutPreview = activeTab === "about-page";
-  const websitePreview = (
+  const previewPage: WebsitePreviewPage = showAboutPreview
+    ? "about"
+    : activeTab === "contact-page"
+      ? "contact"
+      : "home";
+  const websitePreview = (page: WebsitePreviewPage = "home") => (
     <Surface className="flex flex-col gap-4 xl:sticky xl:top-4 xl:max-h-full">
       {/* Preview header */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pb-1">
         <div className="flex items-center gap-2">
           <Icon name="settings" className="size-4 text-glyph" />
-          <h2 className={sectionTitle}>{showAboutPreview ? "About page preview" : "Website preview"}</h2>
+          <h2 className={sectionTitle}>
+            {page === "about" ? "About page preview" : page === "contact" ? "Contact page preview" : "Website preview"}
+          </h2>
         </div>
         <div className="flex items-center gap-2">
           {/* Device switcher */}
@@ -521,12 +522,12 @@ export function WebsiteSettingsView({
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <Icon name="globe" className="size-3.5 text-glyph shrink-0" />
           <span className="truncate">
-            {showAboutPreview ? `${websiteUrl}/about` : websiteUrl}
+            {page === "home" ? websiteUrl : `${websiteUrl}/${page}`}
           </span>
         </div>
         <button
           type="button"
-          onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug, showAboutPreview))}
+          onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug, page))}
           className="text-glyph hover:text-ink shrink-0 transition-colors"
           aria-label="Open in full preview"
         >
@@ -536,14 +537,14 @@ export function WebsiteSettingsView({
 
       {/* 1:1 live storefront preview frame */}
       <StorefrontPreviewFrame
-        key={showAboutPreview ? "about" : "home"}
+        key={page}
         data={previewForm}
         slug={tenantSlug}
         services={previewServices}
         device={previewDevice}
-        showAboutPage={showAboutPreview}
+        page={page}
         fitContent
-        displayHeight={showAboutPreview ? (isMobilePreview ? 740 : 680) : (isMobilePreview ? 520 : 460)}
+        displayHeight={page === "home" ? (isMobilePreview ? 520 : 460) : (isMobilePreview ? 740 : 680)}
         className={isMobilePreview ? "mx-auto max-w-[290px] shadow-md" : undefined}
       />
 
@@ -628,7 +629,7 @@ export function WebsiteSettingsView({
                   variant="secondary"
                   size="form"
                   className="gap-2"
-                  onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug, showAboutPreview))}
+                  onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug, previewPage))}
                 >
                   <Icon name="eye" className="w-3.5 h-3.5" />
                   Preview website
@@ -1114,75 +1115,23 @@ export function WebsiteSettingsView({
               {/* Right: Website Preview */}
               <div className="min-w-0 xl:relative xl:col-span-5 xl:self-stretch">
                 <PhoneCollapse title="Website preview" className="xl:absolute xl:inset-0 xl:[&>div]:h-full">
-                  {websitePreview}
+                  {websitePreview()}
                 </PhoneCollapse>
               </div>
             </div>
           )}
 
           {/* ======================================================================
-              TAB 2: BUSINESS INFORMATION
+              TAB 2: CONTACT US
              ====================================================================== */}
-          {activeTab === "business-info" && (
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-              {/* Left: Public Profile & Contact */}
-              <div className="min-w-0 space-y-5">
+          {activeTab === "contact-page" && (
+            <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+              <div className="min-w-0 space-y-5 xl:col-span-7">
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Public profile</h2>
+                    <h2 className={sectionTitle}>Contact details</h2>
                     <p className={sectionSubtitle}>
-                      These details appear on your About &amp; contact page.
-                    </p>
-                  </div>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-ink mb-1.5">
-                        Business name
-                      </label>
-                      <input
-                        type="text"
-                        disabled={!canEdit}
-                        value={form.businessName}
-                        onChange={(e) =>
-                          handleChange("businessName", e.target.value)
-                        }
-                        className={fieldInput}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-ink mb-1.5">
-                        Business category
-                      </label>
-                      <SelectField
-                        ariaLabel="Business category"
-                        value={form.businessCategory}
-                        options={BUSINESS_CATEGORY_OPTIONS}
-                        disabled={!canEdit}
-                        onChange={(val) =>
-                          handleChange("businessCategory", val)
-                        }
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-ink mb-1.5">
-                        About your business
-                      </label>
-                      <textarea
-                        rows={3}
-                        disabled={!canEdit}
-                        value={form.about}
-                        onChange={(e) => handleChange("about", e.target.value)}
-                        className={fieldTextarea}
-                      />
-                    </div>
-                  </div>
-                </Surface>
-
-                <Surface className="space-y-5">
-                  <div>
-                    <h2 className={sectionTitle}>Customer contact</h2>
-                    <p className={sectionSubtitle}>
-                      Use contact details your customers can access.
+                      These details help customers contact your business.
                     </p>
                   </div>
                   <div className="space-y-4">
@@ -1258,10 +1207,7 @@ export function WebsiteSettingsView({
                     </div>
                   </div>
                 </Surface>
-              </div>
 
-              {/* Right: Location & Opening Hours */}
-              <div className="min-w-0 space-y-5">
                 <Surface className="space-y-5">
                   <div>
                     <h2 className={sectionTitle}>Location</h2>
@@ -1368,6 +1314,9 @@ export function WebsiteSettingsView({
                   </div>
                 </Surface>
               </div>
+              <div className="order-first min-w-0 xl:relative xl:order-none xl:col-span-5 xl:self-stretch">
+                <div className="xl:absolute xl:inset-0">{websitePreview("contact")}</div>
+              </div>
             </div>
           )}
 
@@ -1385,7 +1334,7 @@ export function WebsiteSettingsView({
                 />
               </div>
               <div className="order-first min-w-0 xl:relative xl:order-none xl:col-span-5 xl:self-stretch">
-                <div className="xl:absolute xl:inset-0">{websitePreview}</div>
+                <div className="xl:absolute xl:inset-0">{websitePreview("about")}</div>
               </div>
             </div>
           )}

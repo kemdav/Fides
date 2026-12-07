@@ -13,6 +13,8 @@ export interface PreviewServiceItem {
   featured?: boolean;
 }
 
+export type WebsitePreviewPage = "home" | "about" | "contact";
+
 export interface WebsiteSettingsData {
   // Brand identity
   businessName: string;
@@ -93,7 +95,7 @@ export function normalizeBrandInitials(raw: string): string {
 
 export type ActiveTab =
   | "branding"
-  | "business-info"
+  | "contact-page"
   | "about-page"
   | "website-address"
   | "search-sharing";

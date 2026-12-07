@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { reviewDisplaySchema } from "@/lib/validations/review-display";
 import { aboutPageSchema } from "@/lib/validations/website-settings";
-import type { PreviewServiceItem, WebsiteSettingsData } from "./types";
+import type { PreviewServiceItem, WebsitePreviewPage, WebsiteSettingsData } from "./types";
 
 export const websitePreviewSessionKey = "fides.website-preview";
 
 export const websitePreviewSessionSchema = z.object({
+  page: z.enum(["home", "about", "contact"]).default("home"),
   slug: z.string().optional(),
   data: z.object({
     businessName: z.string(),
@@ -21,6 +22,11 @@ export const websitePreviewSessionSchema = z.object({
     accentColor: z.string(),
     showFeaturedServices: z.boolean(),
     reviewDisplay: reviewDisplaySchema.optional(),
+    businessEmail: z.string().default(""),
+    phoneNumber: z.string().default(""),
+    streetAddress: z.string().default(""),
+    cityProvince: z.string().default(""),
+    postalCode: z.string().default(""),
   }),
   aboutPage: z.object({
     content: aboutPageSchema.optional(),
@@ -65,13 +71,14 @@ export function createWebsitePreviewSnapshot(
   data: WebsiteSettingsData,
   services: PreviewServiceItem[],
   slug?: string,
-  showAboutPage = false,
+  page: WebsitePreviewPage = "home",
 ): WebsitePreviewSnapshot {
   return {
+    page,
     data,
     services,
     slug,
-    aboutPage: showAboutPage ? {
+    aboutPage: page === "about" ? {
       content: data.aboutPage,
       logoUrl: data.logoUrl,
       logoInitials: data.logoInitials,
@@ -89,13 +96,13 @@ export function openWebsitePreview(
   data: WebsiteSettingsData,
   services: PreviewServiceItem[],
   slug?: string,
-  showAboutPage = false,
+  page: WebsitePreviewPage = "home",
 ): boolean {
   const tab = window.open("", "_blank");
   if (!tab) return false;
 
   try {
-    const snapshot = websitePreviewSessionSchema.parse(createWebsitePreviewSnapshot(data, services, slug, showAboutPage));
+    const snapshot = websitePreviewSessionSchema.parse(createWebsitePreviewSnapshot(data, services, slug, page));
     // keep the in-progress draft in this tab and disconnect it from the editor
     tab.opener = null;
     tab.sessionStorage.setItem(websitePreviewSessionKey, JSON.stringify(snapshot));

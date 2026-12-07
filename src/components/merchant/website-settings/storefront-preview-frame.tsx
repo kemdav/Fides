@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import type { PreviewServiceItem, WebsiteSettingsData } from "./types";
+import type { PreviewServiceItem, WebsitePreviewPage, WebsiteSettingsData } from "./types";
 import { createWebsitePreviewSnapshot, websitePreviewMessage, websitePreviewSizeSchema } from "./website-preview-session";
 
 export function StorefrontPreviewFrame({
@@ -9,7 +9,7 @@ export function StorefrontPreviewFrame({
   slug,
   services = [],
   device,
-  showAboutPage = false,
+  page = "home",
   displayHeight = 460,
   fitContent = false,
   className = "",
@@ -18,7 +18,7 @@ export function StorefrontPreviewFrame({
   slug?: string;
   services?: PreviewServiceItem[];
   device: "desktop" | "mobile";
-  showAboutPage?: boolean;
+  page?: WebsitePreviewPage;
   displayHeight?: number;
   fitContent?: boolean;
   className?: string;
@@ -47,12 +47,12 @@ export function StorefrontPreviewFrame({
   }, [device]);
 
   const sendSnapshot = React.useCallback(() => {
-    const snapshot = createWebsitePreviewSnapshot(data, services, slug, showAboutPage);
+    const snapshot = createWebsitePreviewSnapshot(data, services, slug, page);
     iframeRef.current?.contentWindow?.postMessage({
       type: websitePreviewMessage.snapshot,
       snapshot,
     }, window.location.origin);
-  }, [data, services, slug, showAboutPage]);
+  }, [data, services, slug, page]);
 
   React.useEffect(() => {
     function handleMessage(event: MessageEvent<unknown>): void {
@@ -93,7 +93,7 @@ export function StorefrontPreviewFrame({
     >
       <iframe
         ref={iframeRef}
-        title={showAboutPage ? "About page storefront preview" : "Homepage storefront preview"}
+        title={`${page === "about" ? "About" : page === "contact" ? "Contact" : "Homepage"} storefront preview`}
         src="/website-settings/preview?embedded=1"
         onLoad={sendSnapshot}
         tabIndex={-1}

@@ -32,7 +32,7 @@ export function FeaturedServices({
         <div className="mt-8 flex justify-center lg:mt-12">
           <Link
             href={viewAllHref}
-            className={buttonClasses({ variant: "brand", size: "lg" })}
+            className={buttonClasses({ variant: "brand-outline", size: "lg" })}
           >
             View all services
           </Link>
