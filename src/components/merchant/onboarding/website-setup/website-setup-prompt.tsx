@@ -26,7 +26,7 @@ export function WebsiteSetupPrompt({ tenantId, userId, basePath }: { tenantId: s
       <div className="flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-powder text-burnt"><Icon name="document" className="size-5" /></span>
         <div>
-          <h2 id="first-website-prompt" className="font-semibold text-ink">{started ? "Continue setting up your website" : "Create your first booking website"}</h2>
+          <h2 id="first-website-prompt" className="font-semibold text-ink">{started ? "Continue Setting Up Your Website" : "Create Your First Booking Website"}</h2>
           <p className="mt-0.5 text-sm text-muted">{started ? `Pick up where you left off at step ${draft?.step} of 6.` : "Choose your branding, add your business details, and preview your site before publishing."}</p>
         </div>
       </div>

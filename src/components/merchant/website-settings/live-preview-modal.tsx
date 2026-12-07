@@ -35,7 +35,7 @@ export function LivePreviewModal({
       labelledBy="live-preview-title"
       className="relative flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-6xl flex-col overflow-hidden rounded-2xl border border-outline bg-white shadow-2xl"
     >
-      <h2 id="live-preview-title" className="sr-only">Website preview</h2>
+      <h2 id="live-preview-title" className="sr-only">Website Preview</h2>
       <div className="flex min-h-0 flex-1 flex-col">
         {/* Preview header bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 bg-ink px-4 py-3 text-white select-none sm:px-5">

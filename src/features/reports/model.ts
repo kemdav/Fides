@@ -55,6 +55,121 @@ export const BOOKS = [
 export type BookType = (typeof BOOKS)[number]["value"];
 export type TaxClass = "nonVat" | "vat";
 
+export const BIR_DISCLAIMER =
+  "Notice: Fides is an operational management and record consolidation tool. Generated books and quarterly tax summaries are provided for internal reference and filing preparation only. Fides does not transmit electronic returns directly to the Bureau of Internal Revenue.";
+
+export function taxClassFromDb(stored: string | null | undefined): TaxClass {
+  return stored === "vat" ? "vat" : "nonVat";
+}
+
+export function taxClassToDb(value: TaxClass): "vat" | "non_vat" {
+  return value === "vat" ? "vat" : "non_vat";
+}
+
+/** escapes literal underscores so PostgREST ILIKE matches the SQL ESCAPE clause */
+export function escapeLikeLiteral(term: string): string {
+  return term.replaceAll("_", "\\_");
+}
+
+/** the first day of each of the six months ending with the month of `end` */
+export function trendMonths(end: string): string[] {
+  const [year = 0, month = 1] = end.split("-").map(Number);
+  return Array.from({ length: 6 }, (_, index) => new Date(Date.UTC(year, month - 6 + index, 1)).toISOString().slice(0, 10));
+}
+
+export type SummaryDocument = {
+  daily: { day: string; source: string; count: number; gross: number }[];
+  outcomes: { staff_id: string; status: string; count: number }[];
+  staff: { staff_id: string; services: number; revenue: number; commission: number }[];
+  months: { month: string; gross: number }[];
+};
+
+export type StaffMemberSummaryInput = {
+  id: string;
+  fullName: string;
+  commissionRule: string;
+  active: boolean;
+};
+
+const OUTCOME_BY_STATUS: Record<string, Outcome> = {
+  completed: "completed",
+  cancelled: "cancelled",
+  no_show: "noShow",
+};
+
+const noOutcomes = (): Record<Outcome, number> => ({ completed: 0, cancelled: 0, noShow: 0 });
+const sourceOf = (stored: string): BookingSource => (stored === "walk_in" ? "walkIn" : stored === "phone" ? "phone" : "online");
+
+export function buildReportSummary(args: {
+  range: DateRange;
+  source: SourceFilter;
+  months: readonly string[];
+  document: SummaryDocument;
+  members: readonly StaffMemberSummaryInput[];
+  commissionsIncluded: boolean;
+}): ReportSummary {
+  const { range, source, months, document, members, commissionsIncluded } = args;
+  const counts = noOutcomes();
+  const byStaff = new Map<string, Record<Outcome, number>>();
+
+  for (const row of document.outcomes) {
+    const outcome = OUTCOME_BY_STATUS[row.status];
+    if (!outcome) continue;
+    counts[outcome] += row.count;
+    const mine = byStaff.get(row.staff_id) ?? noOutcomes();
+    mine[outcome] += row.count;
+    byStaff.set(row.staff_id, mine);
+  }
+
+  const work = new Map(document.staff.map((row) => [row.staff_id, row]));
+  const staff: StaffReport[] = members
+    .filter((member) => member.active || byStaff.has(member.id) || work.has(member.id))
+    .map((member) => ({
+      id: member.id,
+      name: member.fullName,
+      rule: commissionsIncluded ? member.commissionRule : "",
+      counts: byStaff.get(member.id) ?? noOutcomes(),
+      quantity: work.get(member.id)?.services ?? 0,
+      revenue: work.get(member.id)?.revenue ?? 0,
+      // left out here, so the figures never reach a browser whose plan does not include them
+      commission: commissionsIncluded ? (work.get(member.id)?.commission ?? 0) : 0,
+    }));
+
+  const daily = new Map<string, DayActivity>();
+  const bySource: SourceTotal[] = SOURCES.map(({ id }) => ({ source: id, count: 0, gross: 0 }));
+  for (const row of document.daily) {
+    const key = sourceOf(row.source);
+    const entry = daily.get(row.day) ?? { day: row.day, total: 0, split: { online: 0, walkIn: 0, phone: 0 } };
+    entry.total += row.count;
+    entry.split[key] += row.count;
+    daily.set(row.day, entry);
+    const total = bySource.find((item) => item.source === key);
+    if (total) {
+      total.count += row.count;
+      total.gross += row.gross;
+    }
+  }
+
+  const monthGross = new Map(document.months.map((row) => [row.month, row.gross]));
+
+  return {
+    range,
+    source,
+    counts,
+    gross: bySource.reduce((sum, item) => sum + item.gross, 0),
+    commissions: staff.reduce((sum, member) => sum + member.commission, 0),
+    commissionsIncluded,
+    daily: [...daily.values()].sort((a, b) => a.day.localeCompare(b.day)),
+    bySource,
+    staff,
+    trend: months.map((first) => ({
+      key: first,
+      label: new Date(first).toLocaleDateString("en-PH", { month: "short", timeZone: "UTC" }),
+      gross: monthGross.get(first.slice(0, 7)) ?? 0,
+    })),
+  };
+}
+
 export const METHOD_LABELS = {
   cash: "Cash",
   ewallet: "E-wallet (GCash / Maya)",
@@ -129,5 +244,7 @@ export type LedgerPage = {
 export type LedgerSetup = {
   today: string;
   vatRate: number;
+  taxClassification: TaxClass;
+  canSaveTaxClass: boolean;
   categories: string[];
 };

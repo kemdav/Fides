@@ -34,7 +34,7 @@ export function StepBusinessDetails({ data, onChange }: StepFields) {
 
   return (
     <div className="@container space-y-5">
-      <h2 className="text-base font-semibold leading-6 text-ink">Public profile</h2>
+      <h2 className="text-base font-semibold leading-6 text-ink">Public Profile</h2>
       <Listbox
         id="website-setup-category"
         label="Business category"
@@ -48,7 +48,7 @@ export function StepBusinessDetails({ data, onChange }: StepFields) {
         <textarea className={TEXTAREA_CLASS} rows={3} maxLength={1000} value={data.about} placeholder="Tell customers a little about you and your team." onChange={(event) => onChange({ about: event.target.value })} />
       </label>
       <section className="@container space-y-3 border-t border-hairline pt-4">
-        <h2 className="text-base font-semibold leading-6 text-ink">Customer contact</h2>
+        <h2 className="text-base font-semibold leading-6 text-ink">Customer Contact</h2>
         <div className="grid gap-4 @sm:grid-cols-2">{fields.slice(0, 3).map(renderField)}</div>
       </section>
       <section className="@container space-y-3 border-t border-hairline pt-4">

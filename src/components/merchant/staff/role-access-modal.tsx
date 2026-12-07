@@ -30,7 +30,7 @@ export function RoleAccessModal({ onClose }: { onClose: () => void }) {
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-hairline px-4 py-4 sm:px-6">
           <div>
             <h2 id="role-access-title" className="font-display text-[26px] leading-[34px]">
-              Dashboard roles &amp; permissions
+              Dashboard Roles &amp; Permissions
             </h2>
             <p className="mt-1 text-sm text-muted">Compare what each dashboard role can access. Role permissions are fixed.</p>
           </div>

@@ -82,6 +82,17 @@ async function business() {
   return { tenantId, client };
 }
 
+async function memberClient(tenantId, role) {
+  const account = await user(`report-${role}`);
+  await must(
+    service.from("profiles").upsert({ id: account.id, email: account.email, full_name: `Report ${role}`, tenant_id: tenantId, role }, { onConflict: "id" })
+  );
+  await must(service.from("tenant_memberships").insert({ tenant_id: tenantId, profile_id: account.id, role }));
+  const client = createClient(url, publishable, options);
+  assert.equal((await client.auth.signInWithPassword({ email: account.email, password: account.password })).error, null);
+  return { id: account.id, client };
+}
+
 after(async () => {
   for (const id of created.tenants) {
     await service.from("payments").delete().eq("tenant_id", id);
@@ -153,4 +164,193 @@ test("sales, cash received and commissions come from the business's own records"
   assert.deepEqual(await totals(other, "sales", RANGE), { records: 0, gross_cents: 0, vat_cents: 0 });
   const theirs = await must(other.client.rpc("report_summary", { p_tenant_id: mine.tenantId, ...RANGE }));
   assert.deepEqual(theirs, { daily: [], outcomes: [], staff: [], months: [] });
+});
+
+test("only owners and tenant admins can read reports and bir books at the database boundary", async () => {
+  const mine = await business();
+  const [admin, staffUser, receptionist] = await Promise.all([
+    memberClient(mine.tenantId, "admin"),
+    memberClient(mine.tenantId, "staff"),
+    memberClient(mine.tenantId, "receptionist"),
+  ]);
+  const staff = await must(
+    service
+      .from("staff_members")
+      .insert({ tenant_id: mine.tenantId, full_name: "Boundary Staff", commission_type: "fixed", commission_value: 200 })
+      .select("id")
+      .single()
+  );
+  const svc = await must(
+    service
+      .from("services")
+      .insert({ tenant_id: mine.tenantId, name: "Boundary Facial", slug: `facial-${randomUUID().slice(0, 8)}`, duration_minutes: 60, price_cents: 100000 })
+      .select("id")
+      .single()
+  );
+  const apt = await must(
+    service
+      .from("appointments")
+      .insert({ tenant_id: mine.tenantId, staff_id: staff.id, status: "completed", starts_at: "2026-03-15T10:00:00+08:00", ends_at: "2026-03-15T11:00:00+08:00", total_cents: 100000 })
+      .select("id")
+      .single()
+  );
+  await must(service.from("appointment_services").insert({ tenant_id: mine.tenantId, appointment_id: apt.id, service_id: svc.id, staff_id: staff.id, price_cents: 100000, duration_minutes: 60 }));
+  await must(service.from("payments").insert({ tenant_id: mine.tenantId, appointment_id: apt.id, amount_cents: 100000, net_cents: 89286, vat_cents: 10714, method: "cash", status: "paid", paid_at: "2026-03-15T11:00:00+08:00" }));
+
+  // tenant admin can read both books and report summary
+  const adminTotals = (await must(admin.client.rpc("report_ledger_totals", { p_tenant_id: mine.tenantId, p_book: "sales", ...RANGE })))[0];
+  assert.equal(adminTotals.records, 1);
+  const adminSummary = await must(admin.client.rpc("report_summary", { p_tenant_id: mine.tenantId, ...RANGE }));
+  assert.equal(adminSummary.staff[0].commission, 20000);
+
+  // staff and receptionist in the SAME business get zero rows and empty summaries directly from db
+  for (const restricted of [staffUser, receptionist]) {
+    const ledger = await must(restricted.client.from("report_ledger").select("*").eq("tenant_id", mine.tenantId));
+    assert.deepEqual(ledger, []);
+    const tot = (await must(restricted.client.rpc("report_ledger_totals", { p_tenant_id: mine.tenantId, p_book: "sales", ...RANGE })))[0];
+    assert.deepEqual(tot, { records: 0, gross_cents: 0, vat_cents: 0 });
+    const sum = await must(restricted.client.rpc("report_summary", { p_tenant_id: mine.tenantId, ...RANGE }));
+    assert.deepEqual(sum, { daily: [], outcomes: [], staff: [], months: [] });
+  }
+
+  // owner can persist default tax_classification, staff cannot
+  assert.equal((await mine.client.from("tenant_settings").update({ tax_classification: "vat" }).eq("tenant_id", mine.tenantId)).error, null);
+  const stored = await must(mine.client.from("tenant_settings").select("tax_classification").eq("tenant_id", mine.tenantId).single());
+  assert.equal(stored.tax_classification, "vat");
+  await staffUser.client.from("tenant_settings").update({ tax_classification: "non_vat" }).eq("tenant_id", mine.tenantId);
+  const unchanged = await must(mine.client.from("tenant_settings").select("tax_classification").eq("tenant_id", mine.tenantId).single());
+  assert.equal(unchanged.tax_classification, "vat");
+});
+
+test("bir books keep historical vat, walk-in names, manila quarter cutoffs, sources and literal search parity", async () => {
+  const mine = await business();
+  const staff = await must(
+    service
+      .from("staff_members")
+      .insert({ tenant_id: mine.tenantId, full_name: "Multi Source Staff", commission_type: "fixed", commission_value: 150 })
+      .select("id")
+      .single()
+  );
+  const svc = await must(
+    service
+      .from("services")
+      .insert({ tenant_id: mine.tenantId, name: "Massage", slug: `massage-${randomUUID().slice(0, 8)}`, duration_minutes: 60, price_cents: 112000 })
+      .select("id")
+      .single()
+  );
+
+  // settled walk-in appointment with customer name in notes, paid at 12% VAT (vat_cents = 12000)
+  const walkInPaid = await must(
+    service
+      .from("appointments")
+      .insert({
+        tenant_id: mine.tenantId,
+        staff_id: staff.id,
+        source: "walk_in",
+        status: "completed",
+        starts_at: "2026-03-20T14:00:00+08:00",
+        ends_at: "2026-03-20T15:00:00+08:00",
+        total_cents: 112000,
+        notes: "Customer: Maria Santos; Prefers warm oil",
+      })
+      .select("id")
+      .single()
+  );
+  await must(service.from("appointment_services").insert({ tenant_id: mine.tenantId, appointment_id: walkInPaid.id, service_id: svc.id, staff_id: staff.id, price_cents: 112000, duration_minutes: 60 }));
+  await must(
+    service.from("payments").insert({
+      tenant_id: mine.tenantId,
+      appointment_id: walkInPaid.id,
+      amount_cents: 112000,
+      net_cents: 100000,
+      vat_cents: 12000,
+      method: "cash",
+      reference_number: "OR_1001",
+      status: "paid",
+      paid_at: "2026-03-20T15:00:00+08:00",
+    })
+  );
+
+  // phone appointment completed without payment, plus an anonymous walk-in paid across UTC->Manila Q2 boundary
+  const phoneUnpaid = await must(
+    service
+      .from("appointments")
+      .insert({
+        tenant_id: mine.tenantId,
+        staff_id: staff.id,
+        source: "phone",
+        status: "completed",
+        starts_at: "2026-03-21T10:00:00+08:00",
+        ends_at: "2026-03-21T11:00:00+08:00",
+        total_cents: 100000,
+      })
+      .select("id")
+      .single()
+  );
+  await must(service.from("appointment_services").insert({ tenant_id: mine.tenantId, appointment_id: phoneUnpaid.id, service_id: svc.id, staff_id: staff.id, price_cents: 100000, duration_minutes: 60 }));
+
+  // 2026-03-31 16:30 UTC is 2026-04-01 00:30 Asia/Manila (Q2, not Q1!)
+  const q2Boundary = await must(
+    service
+      .from("appointments")
+      .insert({
+        tenant_id: mine.tenantId,
+        staff_id: staff.id,
+        source: "online",
+        status: "completed",
+        starts_at: "2026-03-31T16:30:00Z",
+        ends_at: "2026-03-31T17:30:00Z",
+        total_cents: 112000,
+      })
+      .select("id")
+      .single()
+  );
+  await must(service.from("appointment_services").insert({ tenant_id: mine.tenantId, appointment_id: q2Boundary.id, service_id: svc.id, staff_id: staff.id, price_cents: 112000, duration_minutes: 60 }));
+  await must(
+    service.from("payments").insert({
+      tenant_id: mine.tenantId,
+      appointment_id: q2Boundary.id,
+      amount_cents: 112000,
+      net_cents: 100000,
+      vat_cents: 12000,
+      method: "card",
+      reference_number: "ORX1001",
+      status: "paid",
+      paid_at: "2026-03-31T16:30:00Z",
+    })
+  );
+
+  // change current tenant VAT rate to 0% AFTER the Q1 settled payment was recorded
+  await must(service.from("tenant_settings").update({ vat_rate_percent: 0 }).eq("tenant_id", mine.tenantId));
+
+  const salesQ1 = await must(
+    mine.client.from("report_ledger").select("customer, vat_cents, reference").eq("book", "sales").gte("day", "2026-01-01").lte("day", "2026-03-31").order("occurred_at")
+  );
+  // walkInPaid keeps its recorded 12000 historical VAT; phoneUnpaid uses the new 0% rate and falls back to 'Walk-in Client'
+  assert.deepEqual(salesQ1.map((r) => ({ customer: r.customer, vat_cents: r.vat_cents })), [
+    { customer: "Maria Santos", vat_cents: 12000 },
+    { customer: "Walk-in Client", vat_cents: 0 },
+  ]);
+
+  // cash book extracts the same walk-in customer name from appointment notes
+  const cashQ1 = await must(
+    mine.client.from("report_ledger").select("customer, reference").eq("book", "cash").gte("day", "2026-01-01").lte("day", "2026-03-31")
+  );
+  assert.deepEqual(cashQ1, [{ customer: "Maria Santos", reference: "OR_1001" }]);
+
+  // 2026-03-31T16:30:00Z lands in Q2 (Asia/Manila), not Q1
+  const q2Cash = (await must(mine.client.rpc("report_ledger_totals", { p_tenant_id: mine.tenantId, p_book: "cash", p_from: "2026-04-01", p_to: "2026-06-30" })))[0];
+  assert.deepEqual(q2Cash, { records: 1, gross_cents: 112000, vat_cents: 12000 });
+
+  // literal underscore search matches OR_1001 only and NOT ORX1001
+  const literalTot = (
+    await must(mine.client.rpc("report_ledger_totals", { p_tenant_id: mine.tenantId, p_book: "cash", p_from: "2026-01-01", p_to: "2026-12-31", p_search: "OR_1001" }))
+  )[0];
+  assert.equal(literalTot.records, 1);
+
+  // booking source filtering separates walk_in vs phone in report_summary
+  const phoneOnly = await must(mine.client.rpc("report_summary", { p_tenant_id: mine.tenantId, ...RANGE, p_source: "phone" }));
+  assert.equal(phoneOnly.daily.length, 1);
+  assert.equal(phoneOnly.daily[0].source, "phone");
+  assert.equal(phoneOnly.staff[0].commission, 15000);
 });

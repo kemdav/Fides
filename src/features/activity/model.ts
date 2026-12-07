@@ -1,5 +1,6 @@
 import { toCsv } from "../../lib/csv.ts";
 import { manilaDateKey, manilaMidnight } from "../../lib/manila.ts";
+import type { ActivityCategory } from "@/types/database.helpers";
 
 export const ACTIVITY_PAGE_SIZE = 20;
 export const EXPORT_LIMIT = 5000;
@@ -38,12 +39,19 @@ export type CategoryFilter = (typeof categoryOptions)[number]["value"];
 export type RangeFilter = (typeof rangeOptions)[number]["value"];
 export type ActivityFilters = { query: string; category: CategoryFilter; range: RangeFilter };
 
+export function parseActivityCategory(value: string): ActivityCategory {
+  if (value === "verification" || value === "account" || value === "pricing" || value === "billing" || value === "security") {
+    return value;
+  }
+  throw new Error(`Unknown admin activity category: ${value}`);
+}
+
 export type ActivityEvent = {
   id: string;
   business: string;
   actor: string;
   action: string;
-  category: "verification" | "account" | "pricing" | "billing" | "security";
+  category: ActivityCategory;
   at: string;
   before: string;
   after: string;

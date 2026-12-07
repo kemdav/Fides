@@ -17,17 +17,17 @@ const COLOR_CONFIG: Record<
   }
 > = {
   main: {
-    title: "Change main color",
+    title: "Change Main Color",
     description:
       "Main makes up about 60% of your website. Backgrounds use this color.",
   },
   secondary: {
-    title: "Change secondary color",
+    title: "Change Secondary Color",
     description:
       "Secondary makes up about 30% of your website. Sections & cards use this color.",
   },
   accent: {
-    title: "Change accent color",
+    title: "Change Accent Color",
     description:
       "Accent makes up about 10% of your website. Buttons & links use this color.",
   },

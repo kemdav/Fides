@@ -883,7 +883,7 @@ export function WebsiteSettingsView({
                 {/* 01 Brand identity */}
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Brand identity</h2>
+                    <h2 className={sectionTitle}>Brand Identity</h2>
                     <p className={sectionSubtitle}>
                       Visible across your website.
                     </p>
@@ -1123,7 +1123,7 @@ export function WebsiteSettingsView({
                 {/* 02 Homepage content */}
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Homepage content</h2>
+                    <h2 className={sectionTitle}>Homepage Content</h2>
                     <p className={sectionSubtitle}>
                       Set the headline, supporting message, and hero imagery on
                       your storefront.
@@ -1233,7 +1233,7 @@ export function WebsiteSettingsView({
               {/* Right: Website Preview */}
               <div className="min-w-0 xl:relative xl:col-span-5 xl:self-stretch">
                 <PhoneCollapse title="Website preview" className="xl:absolute xl:inset-0 xl:[&>div]:h-full">
-                  {websitePreview()}
+                  {websitePreview(previewPage)}
                 </PhoneCollapse>
               </div>
             </div>
@@ -1482,7 +1482,7 @@ export function WebsiteSettingsView({
 
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Opening hours</h2>
+                    <h2 className={sectionTitle}>Opening Hours</h2>
                     <p className={sectionSubtitle}>
                       Select the days each schedule applies to, then set the
                       opening and closing times. Appointment availability
@@ -1727,7 +1727,7 @@ export function WebsiteSettingsView({
                 <Surface className="space-y-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h2 className={sectionTitle}>Website address</h2>
+                      <h2 className={sectionTitle}>Website Address</h2>
                       <p className={sectionSubtitle}>
                         Share this address with customers so they can book
                         directly.
@@ -1796,7 +1796,7 @@ export function WebsiteSettingsView({
 
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Custom domain</h2>
+                    <h2 className={sectionTitle}>Custom Domain</h2>
                     <p className={sectionSubtitle}>
                       Connect a domain you already own. Keep the Fides address
                       as a fallback.
@@ -1841,7 +1841,7 @@ export function WebsiteSettingsView({
               <div className="xl:col-span-5 min-w-0 space-y-4">
                 <Surface className="space-y-4">
                   <div>
-                    <h2 className={sectionTitle}>Customer link</h2>
+                    <h2 className={sectionTitle}>Customer Link</h2>
                   </div>
                   <div className="rounded-lg border border-hairline bg-mist p-4 space-y-1">
                     <span className="text-sm font-bold text-ink block break-words">
@@ -1884,7 +1884,7 @@ export function WebsiteSettingsView({
               <div className="xl:col-span-7 min-w-0 space-y-5">
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Search listing</h2>
+                    <h2 className={sectionTitle}>Search Listing</h2>
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
@@ -1948,7 +1948,7 @@ export function WebsiteSettingsView({
 
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Social sharing</h2>
+                    <h2 className={sectionTitle}>Social Sharing</h2>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-ink mb-1.5">
@@ -2034,7 +2034,7 @@ export function WebsiteSettingsView({
               {/* Right: Previews */}
               <div className="xl:col-span-5 xl:sticky xl:top-6 min-w-0 space-y-4">
                 <Surface className="space-y-3">
-                  <h2 className={sectionTitle}>Search preview</h2>
+                  <h2 className={sectionTitle}>Search Preview</h2>
                   <div className="text-sm text-ink font-medium break-words">
                     {form.businessName}
                   </div>

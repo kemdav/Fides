@@ -59,6 +59,7 @@ async function readOwnedAppointmentForCustomer(
   appointmentId: string
 ): Promise<{
   id: string;
+  branchId: string;
   startsAt: string;
   status: Database["public"]["Enums"]["appointment_status"];
   staffId: string;
@@ -69,7 +70,7 @@ async function readOwnedAppointmentForCustomer(
   const { data, error } = await reader
     .from("appointments")
     .select(
-      "id, starts_at, status, staff_id, tenants(slug), customers!inner(profile_id), appointment_services(service_id)"
+      "id, branch_id, starts_at, status, staff_id, tenants(slug), customers!inner(profile_id), appointment_services(service_id)"
     )
     .eq("tenant_id", tenantId)
     .eq("id", appointmentId)
@@ -84,6 +85,7 @@ async function readOwnedAppointmentForCustomer(
   const tenant = Array.isArray(data.tenants) ? data.tenants[0] : data.tenants;
   return {
     id: data.id,
+    branchId: data.branch_id,
     startsAt: data.starts_at,
     status: data.status,
     staffId: data.staff_id,
@@ -167,20 +169,12 @@ export async function rescheduleCustomerAppointment(
   input: CustomerRescheduleAppointmentInput
 ): Promise<ActionResult<CustomerAppointmentMutationResultDto & { tenantSlug: string | null }>> {
   try {
-    const [owned, conflictContext] = await Promise.all([
-      readOwnedAppointmentForCustomer(
-        supabase,
-        userId,
-        input.tenantId,
-        input.appointmentId
-      ),
-      getBookingConflictContextByTenantId({
-        tenantId: input.tenantId,
-        startsAtIso: input.startsAt,
-        excludeAppointmentId: input.appointmentId,
-      }),
-    ]);
-
+    const owned = await readOwnedAppointmentForCustomer(
+      supabase,
+      userId,
+      input.tenantId,
+      input.appointmentId
+    );
     if (!owned) {
       return fail("NOT_FOUND", "We could not find this appointment in your account.");
     }
@@ -189,6 +183,12 @@ export async function rescheduleCustomerAppointment(
       return fail("INVALID_STATE", SUSPENDED_MESSAGE);
     }
 
+    const conflictContext = await getBookingConflictContextByTenantId({
+      tenantId: input.tenantId,
+      startsAtIso: input.startsAt,
+      branchId: owned.branchId,
+      excludeAppointmentId: input.appointmentId,
+    });
     if (!conflictContext) {
       return fail("INVALID_STATE", "This business workspace is currently unavailable.");
     }

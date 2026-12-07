@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BranchChooser } from "@/components/storefront/branch-chooser";
+import { loadPublicBranches } from "@/features/branches/service";
 import { canBookOnline } from "@/features/plans/limits";
 import { getBookingBootstrapData } from "@/lib/booking/queries";
 import { canViewStorefront, getStorefrontTenant } from "@/lib/storefront";
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
 
 type BookingPageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ service?: string | string[] }>;
+  searchParams: Promise<{ service?: string | string[]; branch?: string | string[] }>;
 };
 
 export default async function BookingPage({
@@ -28,7 +30,15 @@ export default async function BookingPage({
     return null;
   }
 
-  const bootstrap = await getBookingBootstrapData(slug, query.service, true);
+  const branches = await loadPublicBranches(tenant.id);
+  const requested = typeof query.branch === "string" ? query.branch : undefined;
+  const chosen = branches.find((branch) => branch.id === requested);
+  if (branches.length > 1 && !chosen) {
+    return <BranchChooser slug={slug} service={typeof query.service === "string" ? query.service : undefined} branches={branches} />;
+  }
+
+  const branchId = branches.length > 1 ? (chosen?.id ?? null) : null;
+  const bootstrap = await getBookingBootstrapData(slug, query.service, true, branchId);
 
   if (!bootstrap) {
     notFound();

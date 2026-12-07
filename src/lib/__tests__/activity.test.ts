@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { chartCeiling, eventsCsv, formatEventTime, rangeBounds, weekActivity, type ActivityEvent } from "../../features/activity/model.ts";
+import { chartCeiling, eventsCsv, formatEventTime, parseActivityCategory, rangeBounds, weekActivity, type ActivityEvent } from "../../features/activity/model.ts";
 import { manilaMidnight } from "../manila.ts";
 import { pageCount, readPaged } from "../paging.ts";
 import { matchAny, searchTerm } from "../search.ts";
@@ -26,6 +26,17 @@ describe("activity date ranges", () => {
     assert.match(formatEventTime("2026-11-28T16:30:00Z", now), /^Today, 00:30$/);
     assert.match(formatEventTime("2026-11-28T15:30:00Z", now), /^Yesterday, 23:30$/);
     assert.match(formatEventTime("2026-11-20T02:00:00Z", now), /^Nov 20, 2026, 10:00$/);
+  });
+});
+
+describe("activity categories", () => {
+  it("accepts every category stored by the database", () => {
+    const categories = ["verification", "account", "pricing", "billing", "security"] as const;
+    assert.deepEqual(categories.map(parseActivityCategory), categories);
+  });
+
+  it("rejects unknown categories", () => {
+    assert.throws(() => parseActivityCategory("unknown"), /Unknown admin activity category: unknown/);
   });
 });
 

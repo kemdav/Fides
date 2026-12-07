@@ -109,7 +109,7 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
       <div className="flex max-h-[94dvh] flex-col">
         <header className="flex shrink-0 items-start justify-between gap-3 px-4 pb-3 pt-4 sm:px-6 sm:pt-6">
           <div>
-            <h2 id="staff-schedule-title" className="font-display text-2xl leading-tight sm:text-3xl">{name} · Assigned schedule</h2>
+            <h2 id="staff-schedule-title" className="font-display text-2xl leading-tight sm:text-3xl">{name} · Assigned Schedule</h2>
             <p className="mt-1 text-sm text-muted">{role} · Read-only appointment preview</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close schedule" className="rounded-md p-2 text-muted hover:bg-mist">
@@ -142,7 +142,7 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
                   <p className="font-semibold">Next appointment: {data.next.customer} · {time.format(new Date(data.next.start))}</p>
                   <p className="mt-1 text-xs text-muted">{[dateLabel.format(atDate(appointmentDate(data.next.start))), ...data.next.services, ...data.next.resources, statusLabel(data.next.status)].join(" · ")}</p>
                 </>
-              ) : <EmptyState compact title="Nothing coming up" description="No upcoming assigned appointments." />}
+              ) : <EmptyState compact title="Nothing Coming Up" description="No upcoming assigned appointments." />}
             </div>
           )}
 
@@ -180,7 +180,7 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
                   </li>
                 ))}
               </ul>
-            ) : <EmptyState compact title="A free week" description="No assigned appointments this week." />
+            ) : <EmptyState compact title="A Free Week" description="No assigned appointments this week." />
           )}
           {data && view !== "List" && (
             <div className="max-h-[54dvh] overflow-auto rounded-md border border-hairline" tabIndex={0} role="region" aria-label={`${view} appointment calendar`}>
