@@ -50,11 +50,6 @@ export function CustomerReviewsSettings({ display, disabled, onChange }: {
     customer.toLocaleLowerCase().includes(query) || comment.toLocaleLowerCase().includes(query),
   );
   const manualOrder = display.sort === "manual";
-  const reorder = useReorderDrag<HTMLFieldSetElement>((id, { targetId, before }) => {
-    if (!disabled) moveReview(id, targetId, before);
-  });
-
-  if (!store) return null;
 
   function moveReview(id: string, targetId: string, before: boolean): void {
     const reviewIds = selected.map(({ appointmentId }) => appointmentId);
@@ -67,6 +62,21 @@ export function CustomerReviewsSettings({ display, disabled, onChange }: {
       reviewIds: [...reviewIds, ...display.reviewIds.filter((reviewId) => !selectedIds.has(reviewId))],
     });
   }
+
+  const reorder = useReorderDrag<HTMLFieldSetElement>((id, { targetId, before }) => {
+    if (!disabled) moveReview(id, targetId, before);
+  });
+  const {
+    listRef,
+    preview: dropPreview,
+    draggedId,
+    start,
+    move,
+    finish,
+    cancel,
+  } = reorder;
+
+  if (!store) return null;
 
   return (
     <Surface className="space-y-4">
@@ -124,7 +134,7 @@ export function CustomerReviewsSettings({ display, disabled, onChange }: {
           </div>
 
           {display.selection === "selected" && (
-            <fieldset ref={reorder.listRef} className="min-w-0 space-y-3 rounded-xl border border-hairline bg-mist/40 p-3 sm:p-4">
+            <fieldset ref={listRef} className="min-w-0 space-y-3 rounded-xl border border-hairline bg-mist/40 p-3 sm:p-4">
               <legend className="px-1 text-xs font-semibold text-ink">Choose approved reviews</legend>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p role="status" className="text-sm font-semibold text-ink">{selected.length} of {approved.length} selected</p>
@@ -159,7 +169,7 @@ export function CustomerReviewsSettings({ display, disabled, onChange }: {
                 const id = review.appointmentId;
                 const checked = selectedIds.has(id);
                 const position = selected.findIndex(({ appointmentId }) => appointmentId === id);
-                const drop = reorder.preview?.targetId === id ? reorder.preview : null;
+                const drop = dropPreview?.targetId === id ? dropPreview : null;
                 return (
                   <div
                     key={id}
@@ -167,7 +177,7 @@ export function CustomerReviewsSettings({ display, disabled, onChange }: {
                     className={cn(
                       "relative flex flex-wrap items-start gap-2 rounded-lg border p-3",
                       checked ? "border-burnt/40 bg-powder" : "border-hairline bg-white",
-                      reorder.draggedId === id && "bg-mist",
+                      draggedId === id && "bg-mist",
                     )}
                   >
                     {drop && <span aria-hidden className={cn("pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-burnt", drop.before ? "top-0" : "bottom-0")} />}
@@ -195,27 +205,27 @@ export function CustomerReviewsSettings({ display, disabled, onChange }: {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className={cn("w-8 shrink-0 touch-none select-none p-0 text-glyph max-md:w-11", reorder.draggedId === id ? "!cursor-grabbing" : "!cursor-grab")}
+                        className={cn("w-8 shrink-0 touch-none select-none p-0 text-glyph max-md:w-11", draggedId === id ? "!cursor-grabbing" : "!cursor-grab")}
                         aria-label={`Reorder ${review.customer}`}
                         aria-describedby="review-order-hint"
                         aria-keyshortcuts="ArrowUp ArrowDown"
                         aria-disabled={disabled || selected.length < 2}
                         title="Drag to reorder"
                         onPointerDown={(event) => {
-                          if (!disabled && selected.length > 1) reorder.start(event, id);
+                          if (!disabled && selected.length > 1) start(event, id);
                         }}
-                        onPointerMove={reorder.move}
-                        onPointerUp={reorder.finish}
-                        onLostPointerCapture={reorder.cancel}
+                        onPointerMove={move}
+                        onPointerUp={finish}
+                        onLostPointerCapture={cancel}
                         onKeyDown={(event) => {
-                          if (event.key === "Escape" && reorder.draggedId) {
+                          if (event.key === "Escape" && draggedId) {
                             event.preventDefault();
-                            reorder.cancel();
+                            cancel();
                           }
                           if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
                           event.preventDefault();
                           const neighbor = selected[position + (event.key === "ArrowUp" ? -1 : 1)];
-                          if (!disabled && !reorder.draggedId && neighbor) {
+                          if (!disabled && !draggedId && neighbor) {
                             moveReview(id, neighbor.appointmentId, event.key === "ArrowUp");
                           }
                         }}

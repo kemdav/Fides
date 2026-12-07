@@ -45,6 +45,7 @@ import { CustomerReviewsSettings } from "./customer-reviews-settings";
 import { defaultReviewDisplay } from "@/lib/validations/review-display";
 import { WebsitePhotoUpload } from "./website-photo-upload";
 import { AboutPageFields } from "./about-page-fields";
+import { ContactLocationPicker } from "./contact-location-picker";
 import { StorefrontPreviewFrame } from "./storefront-preview-frame";
 import {
   saveWebsiteDraftAction,
@@ -113,8 +114,6 @@ const INITIAL_SETTINGS: WebsiteSettingsData = {
     detailsDescription: "",
     ctaHeading: "Ready for a little time for yourself?",
     ctaDescription: "No need to send an enquiry to book. Explore our services, see prices and durations, and choose a time that works for you.",
-    ctaServicesLabel: "View services",
-    ctaBookingLabel: "Book an appointment",
   },
 
   subdomain: "bellavita",
@@ -1370,6 +1369,16 @@ export function WebsiteSettingsView({
                         />
                       </div>
                     </div>
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold text-ink">Pin the business location</p>
+                      <ContactLocationPicker
+                        latitude={form.contactPage?.locationLatitude}
+                        longitude={form.contactPage?.locationLongitude}
+                        disabled={!canEdit || isSavingDraft || isPublishing}
+                        onChange={({ latitude, longitude }) => updateContactPage({ locationLatitude: latitude, locationLongitude: longitude })}
+                        onClear={() => updateContactPage({ locationLatitude: undefined, locationLongitude: undefined })}
+                      />
+                    </div>
                   </div>
                 </Surface>
 
@@ -1465,36 +1474,6 @@ export function WebsiteSettingsView({
                       onChange={(event) => updateContactPage({ ctaDescription: event.currentTarget.value })}
                       className={fieldTextarea}
                     />
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="contact-cta-services-label" className="mb-1.5 block text-xs font-semibold text-ink">
-                        Services button label
-                      </label>
-                      <input
-                        id="contact-cta-services-label"
-                        type="text"
-                        maxLength={contactPageFields.ctaServicesLabel.maxLength}
-                        disabled={!canEdit}
-                        value={form.contactPage?.ctaServicesLabel ?? "View services"}
-                        onChange={(event) => updateContactPage({ ctaServicesLabel: event.currentTarget.value })}
-                        className={fieldInput}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="contact-cta-booking-label" className="mb-1.5 block text-xs font-semibold text-ink">
-                        Booking button label
-                      </label>
-                      <input
-                        id="contact-cta-booking-label"
-                        type="text"
-                        maxLength={contactPageFields.ctaBookingLabel.maxLength}
-                        disabled={!canEdit}
-                        value={form.contactPage?.ctaBookingLabel ?? "Book an appointment"}
-                        onChange={(event) => updateContactPage({ ctaBookingLabel: event.currentTarget.value })}
-                        className={fieldInput}
-                      />
-                    </div>
                   </div>
                 </Surface>
               </div>

@@ -74,8 +74,6 @@ export const contactPageFields = {
   detailsDescription: { label: "Direct details description", maxLength: 500, rows: 2 },
   ctaHeading: { label: "Closing section heading", maxLength: 200, rows: 2 },
   ctaDescription: { label: "Closing section description", maxLength: 1000, rows: 3 },
-  ctaServicesLabel: { label: "Services button", maxLength: 60, rows: 1 },
-  ctaBookingLabel: { label: "Booking button", maxLength: 60, rows: 1 },
 } as const;
 
 export const contactPageSchema = z.object({
@@ -87,8 +85,16 @@ export const contactPageSchema = z.object({
   detailsDescription: z.string().trim().max(contactPageFields.detailsDescription.maxLength).optional(),
   ctaHeading: z.string().trim().max(contactPageFields.ctaHeading.maxLength).optional(),
   ctaDescription: z.string().trim().max(contactPageFields.ctaDescription.maxLength).optional(),
-  ctaServicesLabel: z.string().trim().max(contactPageFields.ctaServicesLabel.maxLength).optional(),
-  ctaBookingLabel: z.string().trim().max(contactPageFields.ctaBookingLabel.maxLength).optional(),
+  locationLatitude: z.number().min(-90).max(90).optional(),
+  locationLongitude: z.number().min(-180).max(180).optional(),
+}).superRefine((content, context) => {
+  if ((content.locationLatitude === undefined) !== (content.locationLongitude === undefined)) {
+    context.addIssue({
+      code: "custom",
+      path: [content.locationLatitude === undefined ? "locationLatitude" : "locationLongitude"],
+      message: "Select a complete map location.",
+    });
+  }
 });
 
 export type ContactPageContent = z.infer<typeof contactPageSchema>;

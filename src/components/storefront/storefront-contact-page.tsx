@@ -77,11 +77,17 @@ export function StorefrontContactPage({
   const ctaDescription =
     contactPage?.ctaDescription?.trim() ||
     "No need to send an enquiry to book. Explore our services, see prices and durations, and choose a time that works for you.";
-  const ctaServicesLabel = contactPage?.ctaServicesLabel?.trim() || "View services";
-  const ctaBookingLabel = contactPage?.ctaBookingLabel?.trim() || "Book an appointment";
   const resolvedBookingHref = bookingHref || servicesHref;
-  const mapsHref = directAddress
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(directAddress)}`
+  const mapQuery = contactPage?.locationLatitude !== undefined && contactPage.locationLongitude !== undefined
+    ? `${contactPage.locationLatitude},${contactPage.locationLongitude}`
+    : directAddress;
+  const locationLabel = directAddress || (
+    contactPage?.locationLatitude !== undefined && contactPage.locationLongitude !== undefined
+      ? `${contactPage.locationLatitude.toFixed(6)}, ${contactPage.locationLongitude.toFixed(6)}`
+      : null
+  );
+  const mapsHref = mapQuery
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`
     : null;
 
   function handleFormSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -281,7 +287,7 @@ export function StorefrontContactPage({
                 {detailsHeading}
               </h2>
               {detailsDescription && <p className="mt-3 text-sm/6 text-muted">{detailsDescription}</p>}
-              {directEmail || directPhone || directAddress || openingHours.length > 0 ? (
+              {directEmail || directPhone || locationLabel || openingHours.length > 0 ? (
                 <dl className="mt-6 space-y-5">
                   {directEmail && (
                     <div>
@@ -309,10 +315,10 @@ export function StorefrontContactPage({
                       </dd>
                     </div>
                   )}
-                  {directAddress && (
+                  {locationLabel && (
                     <div>
                       <dt className="text-xs font-bold uppercase tracking-wider text-muted">Location</dt>
-                      <dd className="mt-1 text-sm font-medium text-ink">{directAddress}</dd>
+                      <dd className="mt-1 text-sm font-medium text-ink">{locationLabel}</dd>
                     </div>
                   )}
                   {openingHours.length > 0 && (
@@ -343,26 +349,26 @@ export function StorefrontContactPage({
                 href={mapsHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Open ${directAddress} in Google Maps (opens in a new tab)`}
-                className="group overflow-hidden rounded-xl border border-hairline bg-powder transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-glyph"
+                aria-label={`Open ${locationLabel} in Google Maps (opens in a new tab)`}
+                className="group overflow-hidden rounded-xl border border-outline bg-white shadow-sm transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-glyph"
               >
-                <div aria-hidden="true" className="relative h-48 overflow-hidden bg-mist sm:h-56">
-                  <div className="absolute inset-0 opacity-60 [background-image:linear-gradient(to_right,var(--color-line)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-line)_1px,transparent_1px)] [background-size:36px_36px]" />
-                  <div className="absolute left-[-8%] top-[35%] h-4 w-[116%] -rotate-[13deg] rounded-full border-y border-outline bg-white" />
-                  <div className="absolute left-[47%] top-[-18%] h-[136%] w-3 rotate-[18deg] rounded-full border-x border-outline bg-white" />
-                  <div className="absolute left-[5%] top-[73%] h-2 w-[90%] rotate-[5deg] rounded-full bg-white" />
+                <div aria-hidden="true" className="relative h-48 overflow-hidden border-b border-outline bg-sand-200 sm:h-56">
+                  <div className="absolute inset-0 opacity-75 [background-image:linear-gradient(to_right,var(--color-sand-line)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-sand-line)_1px,transparent_1px)] [background-size:36px_36px]" />
+                  <div className="absolute left-[-8%] top-[35%] h-4 w-[116%] -rotate-[13deg] rounded-full border-y border-sand-400 bg-white shadow-sm" />
+                  <div className="absolute left-[47%] top-[-18%] h-[136%] w-3 rotate-[18deg] rounded-full border-x border-sand-400 bg-white shadow-sm" />
+                  <div className="absolute left-[5%] top-[73%] h-2 w-[90%] rotate-[5deg] rounded-full bg-sand-300" />
                   <div className="absolute left-[59%] top-[39%] flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-burnt/15 ring-1 ring-burnt/20">
                     <span className="size-4 rounded-full border-[3px] border-white bg-burnt shadow-sm" />
                   </div>
-                  <div className="absolute bottom-4 left-4 rounded-lg border border-hairline bg-white/95 px-3 py-2 shadow-sm">
+                  <div className="absolute bottom-4 left-4 rounded-lg border border-outline bg-white px-3 py-2 shadow-md">
                     <p className="text-xs font-semibold text-ink">Location preview</p>
-                    <p className="mt-0.5 max-w-[260px] truncate text-xs text-muted">{directAddress}</p>
+                    <p className="mt-0.5 max-w-[260px] truncate text-xs text-muted">{locationLabel}</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
                   <div className="min-w-0">
                     <p className="font-display text-xl text-ink">Find us</p>
-                    <p className="mt-1 text-sm text-muted">{directAddress}</p>
+                    <p className="mt-1 text-sm text-muted">{locationLabel}</p>
                   </div>
                   <span className="shrink-0 text-sm font-semibold text-burnt group-hover:underline">
                     Open in Google Maps
@@ -401,13 +407,13 @@ export function StorefrontContactPage({
                 size: "lg",
               })}
             >
-              {ctaServicesLabel}
+              View services
             </a>
             <a
               href={resolvedBookingHref}
               className={buttonClasses({ variant: "brand", size: "lg" })}
             >
-              {ctaBookingLabel}
+              Book an appointment
             </a>
           </div>
         </div>

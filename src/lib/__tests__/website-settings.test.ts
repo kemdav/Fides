@@ -43,15 +43,23 @@ describe("Contact Us page content", () => {
       heroDescription: "We are happy to help.",
       heroPhotoUrl: "https://cdn.example.com/contact.webp",
       heroPhotoAlt: "The studio reception",
+      locationLatitude: 14.5547,
+      locationLongitude: 121.0244,
     }), {
       heroHeading: "Get in touch",
       heroDescription: "We are happy to help.",
       heroPhotoUrl: "https://cdn.example.com/contact.webp",
       heroPhotoAlt: "The studio reception",
+      locationLatitude: 14.5547,
+      locationLongitude: 121.0244,
     });
   });
 
   it("ignores malformed saved hero content", () => {
     assert.deepEqual(readContactPageContent({ heroPhotoUrl: "javascript:alert(1)" }), {});
+  });
+
+  it("rejects a partially saved map location", () => {
+    assert.deepEqual(readContactPageContent({ locationLatitude: 14.5547 }), {});
   });
 });
