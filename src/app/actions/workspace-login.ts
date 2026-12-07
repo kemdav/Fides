@@ -6,7 +6,11 @@ import { workspaceLoginSchema } from "@/features/workspace-login/schema";
 import type { WorkspaceLoginState } from "@/features/workspace-login/schema";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
-import { workspaceDashboardRedirect } from "@/lib/tenant/login-path";
+import {
+  isStorefrontBookingPath,
+  storefrontBookingReturnRedirect,
+  workspaceDashboardRedirect,
+} from "@/lib/tenant/login-path";
 
 export async function workspaceLogin(
   slug: string,
@@ -27,10 +31,20 @@ export async function workspaceLogin(
     } };
   }
 
+  const hasBookingReturn = isStorefrontBookingPath(returnTo, parsed.data.slug);
+  const customerAudience = preferCustomer && (!returnTo || hasBookingReturn);
+
   let destination: "merchant" | "customer";
   try {
-    const result = await signInToWorkspace(parsed.data, preferCustomer && !returnTo);
+    const result = await signInToWorkspace(parsed.data, customerAudience);
     if (!result.ok) return { status: result.code, message: result.error, email: parsed.data.email };
+    if (customerAudience && result.destination === "merchant") {
+      return {
+        status: "error",
+        message: "This account is a business workspace account. Sign in with a customer account, or return to booking to finish as a guest.",
+        email: parsed.data.email,
+      };
+    }
     const supabase = await createClient();
     const { error } = await supabase.auth.setSession(result.session);
     if (error) return { status: "error", message: "Could not finish signing in. Try again.", email: parsed.data.email };
@@ -38,5 +52,11 @@ export async function workspaceLogin(
   } catch {
     return { status: "error", message: "Could not sign in to this workspace. Try again.", email: parsed.data.email };
   }
-  redirect(destination === "customer" ? `/${parsed.data.slug}/book` : workspaceDashboardRedirect(returnTo, parsed.data.slug));
+  redirect(
+    destination === "customer"
+      ? hasBookingReturn
+        ? storefrontBookingReturnRedirect(returnTo, parsed.data.slug)
+        : `/${parsed.data.slug}/book`
+      : workspaceDashboardRedirect(returnTo, parsed.data.slug)
+  );
 }
