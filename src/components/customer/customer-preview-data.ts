@@ -17,12 +17,16 @@ export const previewAddOns = [
   { name: "Hydrating Eye Mask", duration: 10, price: 200 },
 ] as const;
 
-export type PreviewService = (typeof previewServices)[number];
+export type PreviewTreatment = { name: string; duration: number; price: number };
+export type PreviewService = PreviewTreatment & { specialist: string };
 export type PreviewAddOn = (typeof previewAddOns)[number];
 export type PreviewBooking = {
   id: string;
-  service: PreviewService;
+  services: readonly PreviewTreatment[];
+  specialist: string;
   addOns?: readonly PreviewAddOn[];
+  branch?: string;
+  notes?: string;
   startsAt: string;
   status: "Confirmed" | "Pending approval" | "Cancelled";
 };
@@ -70,14 +74,40 @@ export function formatPreviewPrice(price: number): string {
   return moneyFormat.format(price);
 }
 
-export function getPreviewBookingEstimate(service: PreviewService, addOns: readonly PreviewAddOn[] = []): {
+export function getPreviewBookingEstimate(services: readonly PreviewTreatment[], addOns: readonly PreviewAddOn[] = []): {
   duration: number;
   price: number;
 } {
-  return addOns.reduce<{ duration: number; price: number }>((total, addOn) => ({
-    duration: total.duration + addOn.duration,
-    price: total.price + addOn.price,
-  }), { duration: service.duration, price: service.price });
+  return [...services, ...addOns].reduce((total, item) => ({
+    duration: total.duration + item.duration,
+    price: total.price + item.price,
+  }), { duration: 0, price: 0 });
+}
+
+export function formatPreviewServices(services: readonly PreviewTreatment[]): string {
+  return services.map(({ name }) => name).join(", ");
+}
+
+export function getPreviewEndTime(startsAt: string, duration: number): Date {
+  return new Date(Date.parse(startsAt) + duration * 60_000);
+}
+
+export function isPreviewTimeAvailable(
+  startsAt: string,
+  duration: number,
+  bookings: readonly PreviewBooking[],
+  now: Date,
+  excludeId?: string,
+): boolean {
+  const start = Date.parse(startsAt);
+  if (start <= now.getTime()) return false;
+  const end = getPreviewEndTime(startsAt, duration);
+
+  return !bookings.some((booking) =>
+    booking.status !== "Cancelled" && booking.id !== excludeId &&
+    Date.parse(booking.startsAt) < end.getTime() &&
+    getPreviewEndTime(booking.startsAt, getPreviewBookingEstimate(booking.services, booking.addOns).duration).getTime() > start
+  );
 }
 
 export function getPreviewBookingDays(referenceDay: string, bookings: readonly PreviewBooking[], {
@@ -117,7 +147,7 @@ export function previewTimeOptions(referenceDay: string, booking?: PreviewBookin
 export function createPreviewData(day: string): PreviewData {
   const [massage, facial, hair] = previewServices;
   const confirmed: PreviewBooking = {
-    id: "AP-1024", service: massage, startsAt: previewDate(day, 2, "10:30"), status: "Confirmed",
+    id: "AP-1024", services: [massage], specialist: massage.specialist, startsAt: previewDate(day, 2, "10:30"), status: "Confirmed",
   };
   const latestVisit: PreviewVisit = {
     id: "VIS-1020", service: hair, startsAt: previewDate(day, -6, "13:00"), receiptNumber: "RC-1020", reference: "DEMO-GC-045286", method: "GCash",
@@ -125,7 +155,7 @@ export function createPreviewData(day: string): PreviewData {
   return {
     bookings: [
       confirmed,
-      { id: "AP-1031", service: facial, startsAt: previewDate(day, 7, "14:00"), status: "Pending approval" },
+      { id: "AP-1031", services: [facial], specialist: facial.specialist, startsAt: previewDate(day, 7, "14:00"), status: "Pending approval" },
     ],
     visits: [
       latestVisit,
