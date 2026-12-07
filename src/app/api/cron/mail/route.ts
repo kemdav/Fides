@@ -14,7 +14,7 @@ function sameSecret(given: string, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Sends the billing mail and the notification email and texts that are due. A scheduler calls it every few minutes with `Authorization: Bearer <CRON_SECRET>`. */
+/** Sends the billing mail and the notification email that is due. A scheduler calls it every few minutes with `Authorization: Bearer <CRON_SECRET>`. */
 export async function GET(request: Request): Promise<NextResponse> {
   const secret = getServerEnv().CRON_SECRET;
   if (!secret) return NextResponse.json({ error: "Not available." }, { status: 404 });
