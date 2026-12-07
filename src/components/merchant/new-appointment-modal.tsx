@@ -5,6 +5,7 @@ import { fieldOutlineClasses } from "@/components/admin/fields";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Listbox } from "@/components/ui/listbox";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -16,9 +17,13 @@ import type {
   BookableAddonDto,
   BookablePackageDto,
   BookingRulesDto,
+  BookingServiceDto,
 } from "@/lib/booking/dtos";
 import { getDateKeyInTimezone } from "@/lib/booking/availability";
-import { isAddonEligibleForServices } from "@/lib/booking/pricing";
+import {
+  isAddonEligibleForServices,
+  resolveBookingCatalogSelection,
+} from "@/lib/booking/pricing";
 import {
   generateScheduleTimeSlots,
   resolveEffectiveBufferMinutes,
@@ -42,7 +47,9 @@ const RESOURCE_OPTIONS: Record<string, string[]> = {
   "Wellness massage":         ["Treatment room 1", "Treatment room 2"],
 };
 
-const PACKAGE_KEY_PREFIX = "pkg:";
+function toggleSelectionId(ids: string[], id: string): string[] {
+  return ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
+}
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -229,10 +236,11 @@ export function NewAppointmentModal({
   const [step1Error, setStep1Error]       = React.useState<string | null>(null);
 
   // step 2
-  const [serviceId, setServiceId]           = React.useState("");
+  const [selectedServiceIds, setSelectedServiceIds] = React.useState<string[]>([]);
+  const [selectedPackageIds, setSelectedPackageIds] = React.useState<string[]>([]);
   const [requestedStaffId, setRequestedStaffId] = React.useState("");
   const [resource, setResource]             = React.useState("");
-  const [addonId, setAddonId]               = React.useState("");
+  const [selectedAddonIds, setSelectedAddonIds] = React.useState<string[]>([]);
   const [date, setDate]                     = React.useState(new Date().toISOString().slice(0, 10));
   const [time, setTime]                     = React.useState("");
   const [step2Error, setStep2Error]         = React.useState<string | null>(null);
@@ -250,39 +258,89 @@ export function NewAppointmentModal({
   const timezone = rules?.timezone ?? "Asia/Manila";
   const slotIntervalMinutes = rules?.slotIntervalMinutes ?? 30;
   const staffAssignmentMode = rules?.staffAssignmentMode ?? "any_available";
-  const isPackageSelected = serviceId.startsWith(PACKAGE_KEY_PREFIX);
-  const selectedPackage = isPackageSelected
-    ? packages.find((pkg) => pkg.id === serviceId.slice(PACKAGE_KEY_PREFIX.length))
-    : undefined;
-  const selectedService = !isPackageSelected
-    ? services.find((service) => service.id === serviceId)
-    : undefined;
-  const hasCatalogSelection = Boolean(selectedService || selectedPackage);
-  const selectedCatalogName = selectedPackage?.name ?? selectedService?.name ?? "";
-  const effectiveServiceIds = selectedPackage
-    ? selectedPackage.bundledServiceIds
-    : selectedService
-      ? [selectedService.id]
+
+  const catalogServices: BookingServiceDto[] = React.useMemo(
+    () =>
+      services.map((service) => ({
+        id: service.id,
+        name: service.name,
+        category: "Service",
+        description: null,
+        durationMinutes: service.durationMinutes,
+        bufferMinutes: service.bufferMinutes ?? 0,
+        priceCents: service.priceCents,
+        eligibleStaffIds: service.eligibleStaffIds ?? [],
+      })),
+    [services]
+  );
+
+  const selectedServices = services.filter((service) =>
+    selectedServiceIds.includes(service.id)
+  );
+  const selectedPackages = packages.filter((pkg) =>
+    selectedPackageIds.includes(pkg.id)
+  );
+  const hasCatalogSelection =
+    selectedServices.length > 0 || selectedPackages.length > 0;
+
+  const baseSelectionResult = hasCatalogSelection
+    ? resolveBookingCatalogSelection(
+        { services: catalogServices, packages, addons },
+        {
+          serviceIds: selectedServiceIds,
+          packageIds: selectedPackageIds,
+          addonIds: [],
+        }
+      )
+    : null;
+  const effectiveServiceIds =
+    baseSelectionResult && baseSelectionResult.ok
+      ? baseSelectionResult.data.effectiveServiceIds
       : [];
   const eligibleAddons = hasCatalogSelection
     ? addons.filter((item) => isAddonEligibleForServices(item, effectiveServiceIds))
     : [];
-  const selectedAddon = eligibleAddons.find((item) => item.id === addonId);
-  const basePriceCents = selectedPackage?.priceCents ?? selectedService?.priceCents ?? 0;
-  const addonPriceCents = selectedAddon?.priceCents ?? 0;
-  const totalPriceCents = basePriceCents + addonPriceCents;
+  const activeAddonIds = eligibleAddons
+    .filter((item) => selectedAddonIds.includes(item.id))
+    .map((item) => item.id);
+
+  const fullSelectionResult = hasCatalogSelection
+    ? resolveBookingCatalogSelection(
+        { services: catalogServices, packages, addons },
+        {
+          serviceIds: selectedServiceIds,
+          packageIds: selectedPackageIds,
+          addonIds: activeAddonIds,
+        }
+      )
+    : null;
+  const resolvedPricing =
+    fullSelectionResult && fullSelectionResult.ok ? fullSelectionResult.data : null;
+
+  const selectedAddons = resolvedPricing?.selectedAddons ?? [];
+  const selectedCatalogNames = [
+    ...selectedPackages.map((pkg) => pkg.name),
+    ...selectedServices.map((service) => service.name),
+  ];
+  const selectedCatalogName = selectedCatalogNames.join(", ");
+  const primaryResourceKey =
+    selectedServices[0]?.name ?? selectedPackages[0]?.name ?? "";
+  const basePriceCents =
+    (baseSelectionResult && baseSelectionResult.ok
+      ? baseSelectionResult.data.totalPriceCents
+      : 0);
+  const totalPriceCents = resolvedPricing?.totalPriceCents ?? 0;
+  const addonPriceCents = Math.max(0, totalPriceCents - basePriceCents);
   const servicePrice = Math.round(basePriceCents / 100);
   const addonPrice = Math.round(addonPriceCents / 100);
   const totalPrice = Math.round(totalPriceCents / 100);
-  const serviceDuration =
-    (selectedPackage?.durationMinutes ?? selectedService?.durationMinutes ?? 60) +
-    (selectedAddon?.durationMinutes ?? 0);
+  const serviceDuration = resolvedPricing?.totalDurationMinutes ?? 60;
   const effectiveBufferMinutes = resolveEffectiveBufferMinutes(
-    selectedPackage?.bufferMinutes ?? selectedService?.bufferMinutes,
+    resolvedPricing?.maxServiceBufferMinutes,
     rules?.defaultBufferMinutes ?? 0
   );
-  const resourceOptions = selectedCatalogName
-    ? (RESOURCE_OPTIONS[selectedCatalogName] ?? ["Chair A", "Chair B"])
+  const resourceOptions = primaryResourceKey
+    ? (RESOURCE_OPTIONS[primaryResourceKey] ?? ["Chair A", "Chair B"])
     : [];
   const displayCustomer = customerType === "existing" ? customerSearch.trim() : customerName.trim();
   const sourceLabel = bookingSource === "Walk-in" ? "Walk-In" : "Online";
@@ -292,8 +350,8 @@ export function NewAppointmentModal({
     : null;
 
   const eligibleStaff = getEligibleBookingStaffForSelection(
-    selectedService ? [selectedService] : [],
-    selectedPackage ? [selectedPackage] : [],
+    selectedServices,
+    selectedPackages,
     staff
   );
   const allowAnyStaff =
@@ -312,71 +370,64 @@ export function NewAppointmentModal({
     ...(allowAnyStaff ? [{ value: "any", label: "Any available" }] : []),
     ...eligibleStaff.map((member) => ({ value: member.id, label: member.fullName })),
   ];
-  const serviceDropdownOptions = [
-    ...services.map((service) => {
-      const price = Math.round(service.priceCents / 100).toLocaleString("en-PH");
-      return {
-        value: service.id,
-        label: `${service.name} – ${service.durationMinutes} min · ₱${price}`,
-      };
-    }),
-    ...packages.map((pkg) => {
-      const price = Math.round(pkg.priceCents / 100).toLocaleString("en-PH");
-      return {
-        value: `${PACKAGE_KEY_PREFIX}${pkg.id}`,
-        label: `${pkg.name} (Package) – ${pkg.durationMinutes} min · ₱${price}`,
-      };
-    }),
-  ];
-  const addonDropdownOptions = [
-    { value: "", label: "None selected" },
-    ...eligibleAddons.map((item) => {
-      const price = Math.round(item.priceCents / 100).toLocaleString("en-PH");
-      return {
-        value: item.id,
-        label: `${item.name} (+${item.durationMinutes} min · +₱${price})`,
-      };
-    }),
-  ];
 
-  const handleServiceChange = (id: string) => {
-    const isPkg = id.startsWith(PACKAGE_KEY_PREFIX);
-    const nextPkg = isPkg
-      ? packages.find((pkg) => pkg.id === id.slice(PACKAGE_KEY_PREFIX.length))
-      : undefined;
-    const nextSvc = !isPkg
-      ? services.find((service) => service.id === id)
-      : undefined;
+  const syncSelectionDependencies = (
+    nextServiceIds: string[],
+    nextPackageIds: string[]
+  ) => {
+    const nextServices = services.filter((s) => nextServiceIds.includes(s.id));
+    const nextPackages = packages.filter((p) => nextPackageIds.includes(p.id));
     const nextEligibleStaff = getEligibleBookingStaffForSelection(
-      nextSvc ? [nextSvc] : [],
-      nextPkg ? [nextPkg] : [],
+      nextServices,
+      nextPackages,
       staff
     );
-    if (requestedStaffId && requestedStaffId !== "any"
-      && !nextEligibleStaff.some((member) => member.id === requestedStaffId)) {
-      setRequestedStaffId(allowAnyStaff ? "any" : "");
+    if (
+      requestedStaffId &&
+      requestedStaffId !== "any" &&
+      !nextEligibleStaff.some((member) => member.id === requestedStaffId)
+    ) {
+      setRequestedStaffId(
+        staffAssignmentMode === "any_available" || nextEligibleStaff.length === 0
+          ? "any"
+          : ""
+      );
     }
-    const nextEffectiveSvcIds = nextPkg
-      ? nextPkg.bundledServiceIds
-      : nextSvc
-        ? [nextSvc.id]
-        : [];
-    if (addonId) {
-      const currentAddon = addons.find((item) => item.id === addonId);
-      if (!currentAddon || !isAddonEligibleForServices(currentAddon, nextEffectiveSvcIds)) {
-        setAddonId("");
-      }
-    }
-    setServiceId(id);
+    const nextEffectiveIds = Array.from(
+      new Set([
+        ...nextServices.map((s) => s.id),
+        ...nextPackages.flatMap((p) => p.bundledServiceIds),
+      ])
+    );
+    setSelectedAddonIds((current) =>
+      current.filter((id) => {
+        const addon = addons.find((item) => item.id === id);
+        return Boolean(addon && isAddonEligibleForServices(addon, nextEffectiveIds));
+      })
+    );
     setStep2Error(null);
     setConflictWarning(null);
   };
+
+  const handleToggleService = (id: string) => {
+    const nextServiceIds = toggleSelectionId(selectedServiceIds, id);
+    setSelectedServiceIds(nextServiceIds);
+    syncSelectionDependencies(nextServiceIds, selectedPackageIds);
+  };
+
+  const handleTogglePackage = (id: string) => {
+    const nextPackageIds = toggleSelectionId(selectedPackageIds, id);
+    setSelectedPackageIds(nextPackageIds);
+    syncSelectionDependencies(selectedServiceIds, nextPackageIds);
+  };
+
+  const selectionSignature = `${selectedServiceIds.join(",")}|${selectedPackageIds.join(",")}`;
 
   React.useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setResource(resourceOptions[0] ?? "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serviceId]);
+  }, [selectionSignature]);
 
   React.useEffect(() => {
     if (!isOpen) {
@@ -388,8 +439,8 @@ export function NewAppointmentModal({
       setCustomerEmail(""); setCustomerPhone("");
       setBookingSource(bookingMode === "walk-in" ? "Walk-in" : "Phone"); setNotes("");
       setStep1Error(null);
-      setServiceId(""); setRequestedStaffId("");
-      setResource(""); setAddonId("");
+      setSelectedServiceIds([]); setSelectedPackageIds([]); setRequestedStaffId("");
+      setResource(""); setSelectedAddonIds([]);
       setDate(new Date().toISOString().slice(0, 10));
       setTime("");
       setStep2Error(null); setConflictWarning(null);
@@ -436,10 +487,10 @@ export function NewAppointmentModal({
         customerEmail: customerEmail.trim() || undefined,
         customerPhone: customerPhone.trim() || undefined,
         serviceName:   selectedCatalogName,
-        serviceId:     selectedService?.id,
-        serviceIds:    selectedService ? [selectedService.id] : [],
-        packageIds:    selectedPackage ? [selectedPackage.id] : [],
-        addonIds:      selectedAddon ? [selectedAddon.id] : [],
+        serviceId:     selectedServices[0]?.id,
+        serviceIds:    selectedServices.map((item) => item.id),
+        packageIds:    selectedPackages.map((item) => item.id),
+        addonIds:      selectedAddons.map((item) => item.id),
         staffName:     selectedStaff?.fullName,
         staffId:       selectedStaff?.id,
         date, time, source: sourceValue,
@@ -677,21 +728,96 @@ export function NewAppointmentModal({
               <div className="space-y-4">
                 {/* Section header — visually distinct from field labels */}
                 <div className="border-b border-hairline pb-2">
-                  <h3 className="text-base font-bold text-ink">Service &amp; eligible staff</h3>
-                  <p className="text-xs text-muted mt-0.5">Select the service, assign a staff member, and pick a resource.</p>
+                  <h3 className="text-base font-bold text-ink">Services, packages &amp; eligible staff</h3>
+                  <p className="text-xs text-muted mt-0.5">Select any combination of services and packages, then assign an eligible staff member.</p>
                 </div>
 
-                {/* Service + Staff row */}
+                {packages.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-semibold text-ink">Packages</p>
+                    <div className="space-y-2">
+                      {packages.map((pkg) => {
+                        const checked = selectedPackageIds.includes(pkg.id);
+                        const price = Math.round(pkg.priceCents / 100).toLocaleString("en-PH");
+                        return (
+                          <div
+                            key={pkg.id}
+                            className={`rounded-lg border px-3 py-2.5 transition-colors ${
+                              checked
+                                ? "border-burnt bg-burnt/5"
+                                : "border-hairline bg-white hover:border-burnt/40"
+                            }`}
+                          >
+                            <Checkbox
+                              checked={checked}
+                              onChange={() => handleTogglePackage(pkg.id)}
+                              align="start"
+                              className="w-full"
+                              label={
+                                <span className="flex flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                                  <span className="font-medium text-ink">
+                                    {pkg.name}
+                                    {pkg.bundledServices.length > 0 ? (
+                                      <span className="block text-xs font-normal text-muted">
+                                        Includes {pkg.bundledServices.map((b) => b.name).join(", ")}
+                                      </span>
+                                    ) : null}
+                                  </span>
+                                  <span className="text-xs font-medium text-muted tabular-nums">
+                                    {pkg.durationMinutes} min · ₱{price}
+                                  </span>
+                                </span>
+                              }
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold text-ink">
+                    Services {packages.length > 0 ? <span className="text-xs font-normal text-muted">(combine with a package or choose individually)</span> : null}
+                  </p>
+                  {services.length > 0 ? (
+                    <div className="space-y-2">
+                      {services.map((service) => {
+                        const checked = selectedServiceIds.includes(service.id);
+                        const price = Math.round(service.priceCents / 100).toLocaleString("en-PH");
+                        return (
+                          <div
+                            key={service.id}
+                            className={`rounded-lg border px-3 py-2.5 transition-colors ${
+                              checked
+                                ? "border-burnt bg-burnt/5"
+                                : "border-hairline bg-white hover:border-burnt/40"
+                            }`}
+                          >
+                            <Checkbox
+                              checked={checked}
+                              onChange={() => handleToggleService(service.id)}
+                              className="w-full"
+                              label={
+                                <span className="flex flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                                  <span className="font-medium text-ink">{service.name}</span>
+                                  <span className="text-xs font-medium text-muted tabular-nums">
+                                    {service.durationMinutes} min · ₱{price}
+                                  </span>
+                                </span>
+                              }
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted">No active standalone services found.</p>
+                  )}
+                </div>
+
+                {/* Staff + Resource row */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Listbox
-                    id="service-select"
-                    label="Service or package"
-                    required
-                    value={serviceId}
-                    onChange={handleServiceChange}
-                    options={serviceDropdownOptions}
-                    placeholder="Select an option"
-                  />
                   <Listbox
                     id="staff-select"
                     label="Staff"
@@ -702,18 +828,6 @@ export function NewAppointmentModal({
                     disabled={!hasCatalogSelection || noEligibleStaff}
                     placeholder={noEligibleStaff ? "No eligible staff" : "Select an option"}
                   />
-                </div>
-
-                {/* Eligibility hint */}
-                {hasCatalogSelection && selectedStaff && (
-                  <p className="text-xs text-muted">
-                    Only staff qualified for {selectedCatalogName.toLowerCase()} are shown.{" "}
-                    <span className="font-medium text-body">{selectedStaff.fullName}</span> is available for the full slot.
-                  </p>
-                )}
-
-                {/* Resource + Add-ons row */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Listbox
                     id="resource-select"
                     label="Required resource"
@@ -727,15 +841,64 @@ export function NewAppointmentModal({
                     }
                     placeholder={resourceOptions.length === 0 ? "Select a service first" : undefined}
                   />
-                  <Listbox
-                    id="addon-select"
-                    label="Optional add-ons"
-                    value={addonId}
-                    onChange={(v) => { setAddonId(v); setStep2Error(null); setConflictWarning(null); }}
-                    options={addonDropdownOptions}
-                    disabled={!hasCatalogSelection}
-                  />
                 </div>
+
+                {/* Eligibility hint */}
+                {noEligibleStaff ? (
+                  <p role="alert" className="text-xs font-medium text-danger">
+                    No active staff member is qualified for every selected service in this combination.
+                  </p>
+                ) : hasCatalogSelection && selectedStaff ? (
+                  <p className="text-xs text-muted">
+                    Only staff qualified for {selectedCatalogName.toLowerCase()} are shown.{" "}
+                    <span className="font-medium text-body">{selectedStaff.fullName}</span> is available for the full slot.
+                  </p>
+                ) : null}
+
+                {/* Optional Add-ons */}
+                {hasCatalogSelection && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-semibold text-ink">Optional add-ons</p>
+                    {eligibleAddons.length > 0 ? (
+                      <div className="space-y-2">
+                        {eligibleAddons.map((addon) => {
+                          const checked = activeAddonIds.includes(addon.id);
+                          const price = Math.round(addon.priceCents / 100).toLocaleString("en-PH");
+                          return (
+                            <div
+                              key={addon.id}
+                              className={`rounded-lg border px-3 py-2.5 transition-colors ${
+                                checked
+                                  ? "border-burnt bg-burnt/5"
+                                  : "border-hairline bg-white hover:border-burnt/40"
+                              }`}
+                            >
+                              <Checkbox
+                                checked={checked}
+                                onChange={() => {
+                                  setSelectedAddonIds((current) => toggleSelectionId(current, addon.id));
+                                  setStep2Error(null);
+                                  setConflictWarning(null);
+                                }}
+                                className="w-full"
+                                label={
+                                  <span className="flex flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                                    <span className="font-medium text-ink">{addon.name}</span>
+                                    <span className="text-xs font-medium text-muted tabular-nums">
+                                      +{addon.durationMinutes} min · +₱{price}
+                                    </span>
+                                  </span>
+                                }
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted">No eligible add-ons for the current selection.</p>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* ── Section: Date & Time ───────────────────────────── */}

@@ -38,9 +38,12 @@ const MANILA_OFFSET = "+08:00";
 
 function revalidateWalkInPaths() {
   revalidatePath("/dashboard/walk-ins");
-  revalidatePath("/(site)/[slug]/dashboard/walk-ins", "page");
-  revalidatePath("/(site)/[slug]/dashboard/appointments", "page");
-  revalidatePath("/(site)/[slug]/dashboard", "page");
+  revalidatePath("/[slug]/dashboard/walk-ins", "page");
+  revalidatePath("/[slug]/dashboard/appointments", "page");
+  revalidatePath("/[slug]/dashboard/payments", "page");
+  revalidatePath("/[slug]/dashboard/reports", "page");
+  revalidatePath("/[slug]/dashboard/reports/bir", "page");
+  revalidatePath("/[slug]/dashboard", "page");
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/appointments");
 }

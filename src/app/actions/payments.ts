@@ -49,11 +49,15 @@ async function revalidatePaymentsPaths(slug: string) {
     revalidatePath(`/${slug}/dashboard/payments`, "page");
     revalidatePath(`/${slug}/dashboard/appointments`, "page");
     revalidatePath(`/${slug}/dashboard/customers`, "page");
+    revalidatePath(`/${slug}/dashboard/reports`, "page");
+    revalidatePath(`/${slug}/dashboard/reports/bir`, "page");
     revalidatePath(`/${slug}/dashboard`, "page");
   }
   revalidatePath("/[slug]/dashboard/payments", "page");
   revalidatePath("/[slug]/dashboard/appointments", "page");
   revalidatePath("/[slug]/dashboard/customers", "page");
+  revalidatePath("/[slug]/dashboard/reports", "page");
+  revalidatePath("/[slug]/dashboard/reports/bir", "page");
   revalidatePath("/[slug]/dashboard", "page");
 }
 

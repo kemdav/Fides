@@ -52,9 +52,13 @@ async function revalidateTenantDashboard(tenantSlug?: string) {
   if (tenantSlug) {
     revalidatePath(`/${tenantSlug}/dashboard`, "layout");
     revalidatePath(`/${tenantSlug}/dashboard/appointments`, "page");
+    revalidatePath(`/${tenantSlug}/dashboard/reports`, "page");
+    revalidatePath(`/${tenantSlug}/dashboard/reports/bir`, "page");
   }
   revalidatePath("/[slug]/dashboard", "layout");
   revalidatePath("/[slug]/dashboard/appointments", "page");
+  revalidatePath("/[slug]/dashboard/reports", "page");
+  revalidatePath("/[slug]/dashboard/reports/bir", "page");
   revalidatePath("/dashboard", "layout");
   revalidatePath("/appointments", "layout");
 }
