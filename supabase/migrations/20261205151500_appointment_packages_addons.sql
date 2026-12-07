@@ -292,6 +292,10 @@ LEFT JOIN LATERAL (
   WHERE p.tenant_id = a.tenant_id AND p.appointment_id = a.id AND p.status = 'paid'
 ) paid ON TRUE
 WHERE a.status = 'completed'
+   OR (
+     a.payment_status = 'paid'
+     AND a.status IN ('confirmed', 'checked_in', 'in_service')
+   )
 UNION ALL
 SELECT
   'cash',
@@ -1680,6 +1684,142 @@ $$;
 
 REVOKE ALL ON FUNCTION public.reschedule_appointment(uuid, uuid, date, time, timestamptz) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.reschedule_appointment(uuid, uuid, date, time, timestamptz) TO authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 7. Update report_summary & get_staff_commission_totals to include paid
+--    settled active appointments (e.g. paid walk-ins / confirmed bookings)
+--    without double-counting or dropping package/add-on lines.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.report_summary(
+  p_tenant_id uuid,
+  p_from date,
+  p_to date,
+  p_source text DEFAULT NULL,
+  p_trend_from date DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  WITH scoped AS (
+    SELECT
+      a.id,
+      a.staff_id,
+      a.source::text AS source,
+      CASE
+        WHEN a.status = 'completed'
+          OR (
+            a.payment_status = 'paid'
+            AND a.status IN ('confirmed', 'checked_in', 'in_service')
+          )
+          THEN 'completed'
+        ELSE a.status::text
+      END AS status,
+      a.total_cents,
+      (a.starts_at AT TIME ZONE 'Asia/Manila')::date AS day
+    FROM public.appointments a
+    WHERE a.tenant_id = p_tenant_id
+      AND (
+        a.status IN ('completed', 'cancelled', 'no_show')
+        OR (
+          a.payment_status = 'paid'
+          AND a.status IN ('confirmed', 'checked_in', 'in_service')
+        )
+      )
+      AND a.starts_at >= (least(p_from, coalesce(p_trend_from, p_from))::timestamp AT TIME ZONE 'Asia/Manila')
+      AND a.starts_at < ((p_to + 1)::timestamp AT TIME ZONE 'Asia/Manila')
+      AND (p_source IS NULL OR a.source::text = p_source)
+  ),
+  period AS (SELECT * FROM scoped WHERE day >= p_from),
+  work AS (
+    SELECT
+      staff.id AS staff_id,
+      count(*) AS services,
+      sum(line.price_cents) AS revenue,
+      sum(
+        CASE
+          WHEN staff.commission_value <= 0 THEN 0
+          WHEN staff.commission_type = 'percentage' THEN round(line.price_cents * staff.commission_value / 100)
+          ELSE round(staff.commission_value * 100)
+        END
+      ) AS commission
+    FROM period
+    JOIN public.appointment_services line
+      ON line.tenant_id = p_tenant_id AND line.appointment_id = period.id
+    JOIN public.staff_members staff
+      ON staff.tenant_id = p_tenant_id AND staff.id = coalesce(line.staff_id, period.staff_id)
+    WHERE period.status = 'completed'
+    GROUP BY staff.id
+  )
+  SELECT jsonb_build_object(
+    'daily', coalesce((
+      SELECT jsonb_agg(d) FROM (
+        SELECT day, source, count(*) AS count, sum(total_cents) AS gross
+        FROM period WHERE status = 'completed' GROUP BY day, source ORDER BY day
+      ) d
+    ), '[]'::jsonb),
+    'outcomes', coalesce((
+      SELECT jsonb_agg(o) FROM (
+        SELECT staff_id, status, count(*) AS count FROM period GROUP BY staff_id, status
+      ) o
+    ), '[]'::jsonb),
+    'staff', coalesce((SELECT jsonb_agg(w) FROM work w), '[]'::jsonb),
+    'months', coalesce((
+      SELECT jsonb_agg(t) FROM (
+        SELECT to_char(day, 'YYYY-MM') AS month, sum(total_cents) AS gross
+        FROM scoped
+        WHERE status = 'completed' AND p_trend_from IS NOT NULL AND day >= p_trend_from
+        GROUP BY 1
+      ) t
+    ), '[]'::jsonb)
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.report_summary(uuid, date, date, text, date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.report_summary(uuid, date, date, text, date) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.get_staff_commission_totals(
+  p_tenant_id uuid,
+  p_period_start timestamptz,
+  p_period_end timestamptz,
+  p_staff_id uuid DEFAULT NULL
+)
+RETURNS TABLE (staff_id uuid, commission_cents bigint)
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  SELECT
+    staff.id,
+    sum(
+      CASE staff.commission_type
+        WHEN 'percentage' THEN round(line.price_cents * staff.commission_value / 100)
+        ELSE round(staff.commission_value * 100)
+      END
+    )::bigint
+  FROM public.appointments AS appointment
+  JOIN public.appointment_services AS line
+    ON line.tenant_id = appointment.tenant_id AND line.appointment_id = appointment.id
+  JOIN public.staff_members AS staff
+    ON staff.tenant_id = appointment.tenant_id AND staff.id = coalesce(line.staff_id, appointment.staff_id)
+  WHERE appointment.tenant_id = p_tenant_id
+    AND (
+      appointment.status = 'completed'
+      OR (
+        appointment.payment_status = 'paid'
+        AND appointment.status IN ('confirmed', 'checked_in', 'in_service')
+      )
+    )
+    AND appointment.starts_at >= p_period_start
+    AND appointment.starts_at < p_period_end
+    AND staff.commission_value > 0
+    AND (p_staff_id IS NULL OR staff.id = p_staff_id)
+  GROUP BY staff.id;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_staff_commission_totals(uuid, timestamptz, timestamptz, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_staff_commission_totals(uuid, timestamptz, timestamptz, uuid) TO service_role;
 
 NOTIFY pgrst, 'reload schema';
 
