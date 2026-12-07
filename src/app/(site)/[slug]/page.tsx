@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
+import { storefrontBookPath } from "@/lib/tenant/login-path";
 import { notFound } from "next/navigation";
 import { reviewsWorkspace } from "@/components/reviews/review-data";
 import { StorefrontReviews } from "@/components/storefront/storefront-reviews";
@@ -88,7 +88,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
         activeHref={`/${slug}`}
         contactHref={`/${slug}/contact`}
         homeHref={`/${slug}`}
-        bookHref={storefrontBookingLoginPath(slug)}
+        bookHref={storefrontBookPath(slug)}
       />
 
       <main className="flex-1">
@@ -96,7 +96,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
           heading={heroHeading}
           subtitle={heroSubtitle}
           ctaLabel="Book an appointment"
-          ctaHref={storefrontBookingLoginPath(slug)}
+          ctaHref={storefrontBookPath(slug)}
           imageSrc={heroImageSrc}
           imageAlt={`${businessName} booking on a mobile phone`}
         />
@@ -123,7 +123,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
         navLinks={nav}
         activeHref={`/${slug}`}
         contactHref={`/${slug}/contact`}
-        bookHref={storefrontBookingLoginPath(slug)}
+        bookHref={storefrontBookPath(slug)}
       />
     </div>
   );

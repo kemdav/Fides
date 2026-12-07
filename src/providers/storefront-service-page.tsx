@@ -2,31 +2,37 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   getAvailableSlots,
   previewAppointmentConflict,
+  submitPublicBooking,
 } from "@/app/(site)/[slug]/book/actions";
 import { Icon } from "@/components/admin/icon";
 import {
   StorefrontFooter,
   StorefrontHeader,
 } from "@/components/storefront";
+import { BookingConfirmation } from "@/components/storefront/booking/booking-confirmation";
+import { BookingContactFields } from "@/components/storefront/booking/booking-contact-fields";
+import type { BookingContact, BookingContactErrors } from "@/components/storefront/booking/booking-contact-fields";
 import { ServicePhoto } from "@/components/storefront/service-photo";
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
 import { Button, CheckIcon } from "@/components/ui";
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import {
   addDaysToDateKey,
   resolveEligibleStaffForServices,
 } from "@/lib/booking/availability";
 import { formatBookingPolicySummary } from "@/lib/booking/policies";
-import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
+import { storefrontBookingLoginPath, storefrontBookPath } from "@/lib/tenant/login-path";
+import { bookingContactSchema } from "@/lib/validations/booking";
 import type {
   AvailableDayDto,
   BookableStaffDto,
   BookingAddonDto,
   BookingBootstrapDto,
   BookingServiceDto,
+  PublicBookingResultDto,
   OpeningHoursWindowDto,
   TimeSlotDto,
 } from "@/lib/booking/dtos";
@@ -361,14 +367,14 @@ function StorefrontShell({
         navLinks={navLinks}
         homeHref={`/${slug}`}
         contactHref={`/${slug}/contact`}
-        bookHref={`/${slug}/book`}
+        bookHref={storefrontBookPath(slug)}
       />
       {children}
       <StorefrontFooter
         businessName={tenant.businessName}
         navLinks={navLinks}
         contactHref={`/${slug}/contact`}
-        bookHref={`/${slug}/book`}
+        bookHref={storefrontBookPath(slug)}
       />
     </div>
   );
@@ -376,10 +382,12 @@ function StorefrontShell({
 
 export function StorefrontServicePage({
   bootstrap,
+  signedIn,
 }: {
   bootstrap: BookingBootstrapDto;
+  /** filled in for someone already signed in */
+  signedIn?: Pick<BookingContact, "customerName" | "customerEmail">;
 }): React.JSX.Element {
-  const router = useRouter();
   const { slug, services, addons, staff, rules, weeklyHours, todayDateKey } =
     bootstrap;
 
@@ -402,6 +410,16 @@ export function StorefrontServicePage({
   const [isCheckingConflict, setIsCheckingConflict] = useState(false);
   const [slotsError, setSlotsError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const [contact, setContact] = useState<BookingContact>(() => ({
+    customerName: signedIn?.customerName ?? "",
+    customerEmail: signedIn?.customerEmail ?? "",
+    customerPhone: "",
+    notes: "",
+  }));
+  const [contactErrors, setContactErrors] = useState<BookingContactErrors>({});
+  const [isBooking, setIsBooking] = useState(false);
+  const [booked, setBooked] = useState<PublicBookingResultDto | null>(null);
 
   const slotRequestSeq = useRef(0);
 
@@ -625,39 +643,62 @@ export function StorefrontServicePage({
     setFurthestStep((current) => Math.max(current, index));
   }
 
-  async function continueToAccount() {
-    if (!selectedService || !selectedSlot) return;
-
-    setIsCheckingConflict(true);
+  function changeContact(field: keyof BookingContact, value: string) {
+    setContact((current) => ({ ...current, [field]: value }));
+    setContactErrors((current) => ({ ...current, [field]: undefined }));
     setError(null);
+  }
 
-    const check = await previewAppointmentConflict({
-      slug,
-      serviceId: selectedService.id,
-      extraServiceIds: extraServices.map((item) => item.id),
-      addonIds: selectedAddons.map((item) => item.id),
-      staffId: effectiveStaffId,
-      branchId: bootstrap.branchId ?? undefined,
-      startsAt: selectedSlot.startsAt,
-    });
+  async function confirmBooking() {
+    if (!selectedService || !selectedSlot || isBooking) return;
 
-    setIsCheckingConflict(false);
-
-    if (!check.ok) {
-      setError(check.error.message);
+    const checked = bookingContactSchema.safeParse(contact);
+    if (!checked.success) {
+      const issues = checked.error.flatten().fieldErrors;
+      setContactErrors({
+        customerName: issues.customerName?.[0],
+        customerEmail: issues.customerEmail?.[0],
+        customerPhone: issues.customerPhone?.[0],
+        notes: issues.notes?.[0],
+      });
+      setError("Check your details and try again.");
       return;
     }
 
-    if (check.data.hasConflict) {
-      setError(
-        check.data.message ??
-          "That time slot was just taken. Please pick another time."
-      );
-      setSelectedStartsAt("");
-      return;
-    }
+    setIsBooking(true);
+    setError(null);
+    try {
+      const response = await submitPublicBooking({
+        slug,
+        serviceId: selectedService.id,
+        extraServiceIds: extraServices.map((item) => item.id),
+        addonIds: selectedAddons.map((item) => item.id),
+        staffId: effectiveStaffId,
+        branchId: bootstrap.branchId ?? undefined,
+        startsAt: selectedSlot.startsAt,
+        ...checked.data,
+        notes: checked.data.notes || undefined,
+      });
 
-    router.push(storefrontBookingLoginPath(slug));
+      if (response.ok) {
+        setBooked(response.data);
+        window.scrollTo({ top: 0 });
+        return;
+      }
+
+      setError(response.error.message);
+      // someone else got there first, so pick another time
+      if (response.error.code === "CONFLICT") {
+        invalidateAvailabilityCache();
+        setStep(2);
+        setFurthestStep(2);
+        loadInitialAvailabilityWindow();
+      }
+    } catch {
+      setError("We could not reach the server. Check your connection and try again.");
+    } finally {
+      setIsBooking(false);
+    }
   }
 
   return (
@@ -680,10 +721,21 @@ export function StorefrontServicePage({
             </h1>
             <p className="mt-2 max-w-2xl text-sm/6 text-muted">
               Choose a service, a team member, and an available time. You can
-              review everything before continuing to your account.
+              review everything before you confirm.
             </p>
           </div>
 
+          {isBooking ? <MascotLoadingDialog label="Booking your appointment…" /> : null}
+
+          {booked ? (
+            <BookingConfirmation
+              slug={slug}
+              result={booked}
+              services={[...selectedServicesList, ...selectedAddons].map((item) => item.name)}
+              email={contact.customerEmail.trim()}
+            />
+          ) : (
+          <>
           <ol
             aria-label="Booking steps"
             className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4"
@@ -798,6 +850,14 @@ export function StorefrontServicePage({
                 >
                   {selectedService ? "Change service" : "Browse services"}
                 </Link>
+                {signedIn ? null : (
+                  <p className="mt-4 text-sm text-muted">
+                    No account needed. Have one?{" "}
+                    <Link href={storefrontBookingLoginPath(slug)} className="font-semibold text-burnt underline underline-offset-2">
+                      Sign in
+                    </Link>
+                  </p>
+                )}
 
                 {selectedService && availableAddons.length > 0 ? (
                   <div className="mt-8">
@@ -1035,7 +1095,7 @@ export function StorefrontServicePage({
                   Review your appointment
                 </h2>
                 <p className="mt-1 text-sm text-muted">
-                  Check your selections before continuing to account access.
+                  Check your selections, then add your details.
                 </p>
                 <dl className="mt-6 divide-y divide-line rounded-xl border border-line px-4">
                   <ReviewRow label="Services" onEdit={() => goToStep(0)}>
@@ -1103,10 +1163,12 @@ export function StorefrontServicePage({
                     </span>
                   </div>
                 ) : null}
-                <p className="mt-4 rounded-lg bg-selected px-4 py-3 text-sm/6 text-muted">
-                  Continue to the customer account screen to sign in and finish
-                  your booking.
-                </p>
+                <BookingContactFields
+                  contact={contact}
+                  errors={contactErrors}
+                  disabled={isBooking}
+                  onChange={changeContact}
+                />
                 <p className="mt-2.5 text-xs/5 text-muted">
                   {formatBookingPolicySummary(rules)}
                 </p>
@@ -1158,15 +1220,17 @@ export function StorefrontServicePage({
                 <Button
                   variant="brand"
                   size="lg"
-                  onClick={() => void continueToAccount()}
-                  disabled={!selectedService || !hasDateAndTime || isCheckingConflict}
+                  onClick={() => void confirmBooking()}
+                  disabled={!selectedService || !hasDateAndTime || isCheckingConflict || isBooking}
                 >
-                  {isCheckingConflict ? "Verifying slot…" : "Continue to account"}
+                  {isBooking ? "Booking…" : "Confirm booking"}
                   <Icon name="arrow-right" className="size-4" />
                 </Button>
               )}
             </div>
           </section>
+          </>
+          )}
         </div>
       </main>
     </StorefrontShell>
