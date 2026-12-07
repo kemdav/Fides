@@ -1,6 +1,6 @@
 import "server-only";
 import { resolveTenantAccess } from "@/lib/merchant/access";
-import { createWorkspaceLoginClient, findActiveWorkspace, hasCustomerAccess, readStaffLoginStatus } from "./queries";
+import { createWorkspaceLoginClient, findWorkspaceForLogin, hasCustomerAccess, readStaffLoginStatus } from "./queries";
 import type { WorkspaceLoginInput } from "./schema";
 
 type WorkspaceSignInResult =
@@ -19,15 +19,15 @@ export async function signInToWorkspace(input: WorkspaceLoginInput, preferCustom
 
   let accepted = false;
   try {
-    const tenantId = await findActiveWorkspace(db, input.slug);
-    const access = tenantId ? await resolveTenantAccess(db, tenantId) : null;
+    const workspace = await findWorkspaceForLogin(db, input.slug);
+    const access = workspace ? await resolveTenantAccess(db, workspace.id, { allowSuspended: true }) : null;
     let merchant = false;
     if (access) {
       const active = await readStaffLoginStatus(db, access.tenantId, access.userId);
       merchant = active === true || (active === null && (access.role === "owner" || access.role === "admin"));
     }
-    const customer = tenantId && (preferCustomer || !merchant)
-      ? await hasCustomerAccess(db, tenantId, data.user.id)
+    const customer = workspace?.status === "active" && (preferCustomer || !merchant)
+      ? await hasCustomerAccess(db, workspace.id, data.user.id)
       : false;
     accepted = merchant || customer;
     if (!accepted) return { ok: false, code: "error", error: "This account does not have active access to this workspace." };

@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ServiceCard, type ServiceCardData } from "./service-card";
 import { SearchInput } from "./search-input";
+import { Button } from "@/components/ui/button";
+import type { StorefrontServiceCategory } from "@/lib/storefront";
 import { EmptyState } from "@/components/ui/empty-state";
 
 export interface ServicesListProps {
@@ -12,24 +14,26 @@ export interface ServicesListProps {
   /** Active packages available for this tenant. */
   packages?: ServiceCardData[];
   contactHref?: string;
+  categories?: StorefrontServiceCategory[];
 }
 
 export function ServicesList({
   services,
   packages = [],
+  categories = [],
   contactHref = "#contact",
 }: ServicesListProps) {
   const [query, setQuery] = useState("");
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const selectedCategory = categories.find(({ id }) => id === categoryId);
 
   const filtered = useMemo(() => {
-    if (!query.trim()) return services;
-    const lower = query.toLowerCase();
-    return services.filter(
-      (s) =>
-        s.name.toLowerCase().includes(lower) ||
-        s.category.toLowerCase().includes(lower)
+    const lower = query.trim().toLowerCase();
+    return services.filter((service) =>
+      (!selectedCategory || service.categoryId === selectedCategory.id) &&
+      (service.name.toLowerCase().includes(lower) || service.category.toLowerCase().includes(lower))
     );
-  }, [services, query]);
+  }, [services, query, selectedCategory]);
 
   const filteredPackages = useMemo(() => {
     if (!query.trim()) return packages;
@@ -60,6 +64,18 @@ export function ServicesList({
             className="w-full sm:w-64 lg:w-128"
           />
         </div>
+
+        {categories.length > 0 && (
+          <div role="group" aria-label="Service categories" className="mt-6 flex flex-wrap gap-2">
+            <Button variant={selectedCategory ? "secondary" : "brand"} size="sm" className="min-h-11"
+              aria-pressed={!selectedCategory} onClick={() => setCategoryId(null)}>All</Button>
+            {categories.map(({ id, name }) => (
+              <Button key={id} variant={selectedCategory?.id === id ? "brand" : "secondary"} size="sm"
+                aria-pressed={selectedCategory?.id === id} className="h-auto min-h-11 max-w-full whitespace-normal break-words py-2"
+                onClick={() => setCategoryId(id)}>{name}</Button>
+            ))}
+          </div>
+        )}
 
         {/* Count row */}
         <div className="mt-8 flex items-center justify-between">

@@ -1233,7 +1233,9 @@ type DatabaseCore = {
           description: string | null;
           duration_minutes: number;
           embedding: string | null;
+          featured: boolean;
           id: string;
+          image_url: string | null;
           is_archived: boolean;
           name: string;
           price_cents: number;
@@ -1250,7 +1252,9 @@ type DatabaseCore = {
           description?: string | null;
           duration_minutes: number;
           embedding?: string | null;
+          featured?: boolean;
           id?: string;
+          image_url?: string | null;
           is_archived?: boolean;
           name: string;
           price_cents?: number;
@@ -1266,7 +1270,9 @@ type DatabaseCore = {
           description?: string | null;
           duration_minutes?: number;
           embedding?: string | null;
+          featured?: boolean;
           id?: string;
+          image_url?: string | null;
           is_archived?: boolean;
           name?: string;
           price_cents?: number;
@@ -2351,6 +2357,48 @@ type DatabaseCore = {
         Returns: number
       }
       tenant_staff_seat_limit: { Args: { p_tenant_id: string }; Returns: number | null };
+      manage_service_category: {
+        Args: { p_tenant_id: string; p_operation: string; p_id?: string; p_name?: string };
+        Returns: undefined;
+      };
+      delete_service_category: {
+        Args: { p_id: string; p_tenant_id: string };
+        Returns: undefined;
+      };
+      move_service_category: {
+        Args: { p_before: boolean; p_id: string; p_target_id: string; p_tenant_id: string };
+        Returns: undefined;
+      };
+      reorder_service_categories: {
+        Args: { p_category_ids: string[]; p_tenant_id: string };
+        Returns: undefined;
+      };
+      save_service_category_changes: {
+        Args: { p_category_ids?: string[]; p_renames: Json; p_tenant_id: string };
+        Returns: undefined;
+      };
+      save_service_category_draft: {
+        Args: { p_category_ids?: string[] | null; p_deleted_ids: string[]; p_renames: Json; p_tenant_id: string };
+        Returns: undefined;
+      };
+      save_catalog_service: {
+        Args: {
+          p_tenant_id: string;
+          p_id: string | null;
+          p_name: string;
+          p_description: string | null;
+          p_duration_minutes: number;
+          p_buffer_minutes: number;
+          p_price_cents: number;
+          p_category_id: string | null;
+          p_active: boolean;
+          p_staff_ids: string[];
+          p_replace_image: boolean;
+          p_image_url: string | null;
+          p_featured?: boolean | null;
+        };
+        Returns: { id: string; slug: string; image_url: string | null; previous_image_url: string | null }[];
+      };
       match_services: {
         Args: { match_count: number; p_tenant_id: string; query_embedding: string };
         Returns: {

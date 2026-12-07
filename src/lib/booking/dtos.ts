@@ -31,6 +31,7 @@ export type OpeningHoursWindowDto =
   | null;
 
 export interface BookingServiceDto {
+  imageUrl?: string | null;
   id: string;
   name: string;
   category: string;

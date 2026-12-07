@@ -9,6 +9,7 @@ const allowLocalImages =
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
 
   // keep the floating dev badge off dashboard controls
   devIndicators: false,

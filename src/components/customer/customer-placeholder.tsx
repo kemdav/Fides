@@ -9,7 +9,6 @@ import { buttonClasses } from "@/components/ui/button";
 import { useTenant } from "@/providers/tenant-provider";
 
 const sections = {
-  services: { title: "Services", icon: "layers", description: "The full service list is coming soon. You can try booking from Overview." },
   bookings: { title: "My Bookings", icon: "calendar", description: "Your full booking history is coming soon. View and manage upcoming appointments in Overview." },
   receipts: { title: "Receipts", icon: "document", description: "Your full receipt history is coming soon. Open receipts for recent visits in Overview." },
   account: { title: "My Account", icon: "user", description: "Profile details and supporting documents will be managed here." },

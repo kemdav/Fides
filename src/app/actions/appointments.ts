@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { createClient } from "@/lib/supabase/server";
 import { resolveTenantAccess } from "@/lib/merchant/access";
+import { SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { resolveCustomerName } from "@/lib/date-utils";
 import {
   getDateKeyInTimezone,
@@ -95,6 +96,10 @@ export async function rescheduleAppointmentAction(input: {
   if (!parsed.success) return { success: false, error: "Choose a valid date and time." };
   const { tenantId, appointmentId, date, time, expectedStart } = parsed.data;
   const supabase = await createClient();
+  const access = await resolveTenantAccess(supabase, tenantId);
+  if (!access) {
+    return { success: false, error: "You cannot modify appointments for this business right now." };
+  }
   const { error } = await supabase.rpc("reschedule_appointment", {
     p_tenant_id: tenantId, p_appointment_id: appointmentId, p_date: date,
     p_time: time, p_expected_start: expectedStart,
@@ -226,10 +231,13 @@ export async function createAppointmentBookingAction(rawInput: {
 
   const tenantId = access.tenantId;
   const [{ data: tenant }, rules, catalog] = await Promise.all([
-    supabase.from("tenants").select("slug").eq("id", tenantId).single(),
+    supabase.from("tenants").select("slug, status").eq("id", tenantId).single(),
     getTenantBookingRules(supabase, tenantId),
     loadActiveBookingCatalog(supabase, tenantId),
   ]);
+  if (tenant?.status === "suspended" || tenant?.status === "archived") {
+    return { success: false, error: SUSPENDED_MESSAGE };
+  }
   const tenantSlug: string | undefined = tenant?.slug;
 
   const cleanCustomerName = input.customerName.trim();
@@ -597,9 +605,12 @@ export async function addToWaitlistAction({
 
   const { data: tenant } = await supabase
     .from("tenants")
-    .select("slug")
+    .select("slug, status")
     .eq("id", tenantId)
     .single();
+  if (tenant?.status === "suspended" || tenant?.status === "archived") {
+    return { success: false, error: SUSPENDED_MESSAGE };
+  }
   const tenantSlug: string | undefined = tenant?.slug;
 
   const cleanCustomerName = customerName?.trim();

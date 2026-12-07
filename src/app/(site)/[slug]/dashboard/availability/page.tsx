@@ -33,9 +33,10 @@ export default async function AvailabilityPage({
 
   const tenant = await getTenantBySlug(slug);
   if (!tenant) notFound();
-  const access = await resolveTenantAccess(supabase, tenant.id);
+  const access = await resolveTenantAccess(supabase, tenant.id, { allowSuspended: true });
   const role = workspaceRoleFromLabel(access?.role);
   if (!access || !canManageBookings(role)) notFound();
+  if (tenant.status === "suspended") redirect(`${basePath}/dashboard`);
 
   const scheduleWeek = resolveScheduleWeek(filter);
   const [metrics, schedule, management] = await Promise.all([

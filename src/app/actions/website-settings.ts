@@ -3,6 +3,7 @@
 import dns from "node:dns/promises";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import {
   websiteSettingsSchema,
   websiteSettingsDraftSchema,
@@ -29,6 +30,7 @@ type TenantMemberAuth =
       userId: string;
       tenantId: string;
       tenantSlug: string;
+      tenantStatus: string;
       isOwner: boolean;
       isDemo: false;
     }
@@ -130,7 +132,7 @@ async function authenticateTenantMember(
 
   const { data: tenant } = await supabase
     .from("tenants")
-    .select("slug")
+    .select("slug, status")
     .eq("id", targetTenantId)
     .maybeSingle();
 
@@ -139,6 +141,7 @@ async function authenticateTenantMember(
     userId: user.id,
     tenantId: targetTenantId,
     tenantSlug: tenant?.slug ?? "",
+    tenantStatus: tenant?.status ?? "",
     isOwner,
     isDemo: false,
   };
@@ -158,6 +161,14 @@ async function authenticateOwner(
       success: false,
       error:
         "Access Denied: Only business owners have permission to modify website settings.",
+      statusCode: 403,
+    };
+  }
+
+  if (auth.tenantStatus === "suspended" || auth.tenantStatus === "archived") {
+    return {
+      success: false,
+      error: SUSPENDED_MESSAGE,
       statusCode: 403,
     };
   }

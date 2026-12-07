@@ -211,13 +211,16 @@ async function resolveOperationalAccess(tenantIdParam?: string): Promise<
       .maybeSingle(),
     supabase
       .from("tenants")
-      .select("id, slug, name")
+      .select("id, slug, name, status")
       .eq("id", targetTenantId)
       .maybeSingle(),
   ]);
 
   if (!tenant) {
     return { success: false, error: "Business workspace not found." };
+  }
+  if (tenant.status === "suspended" || tenant.status === "archived") {
+    return { success: false, error: SUSPENDED_MESSAGE };
   }
 
   const effectiveRole =

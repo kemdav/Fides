@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Icon } from "@/components/admin/icon";
+import { WarningDialogIcon } from "./warning-dialog-icon";
 import { Button } from "./button";
 import { Modal } from "./modal";
 
@@ -19,7 +19,7 @@ export function DiscardChangesDialog({
   return (
     <Modal open onClose={onKeepEditing} closeOnBackdrop={closeOnBackdrop} unstyled labelledBy={titleId}
       className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[400px] overflow-y-auto rounded-2xl border border-hairline bg-white px-7 py-8 text-center text-ink shadow-sheet">
-      <Icon name="alert" className="mx-auto mb-4 size-12 text-danger" />
+      <WarningDialogIcon className="mx-auto mb-4 size-12" />
       <h2 id={titleId} className="text-xl font-semibold">{title}</h2>
       <p className="mt-2.5 text-sm leading-relaxed text-muted">{description}</p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -32,6 +32,7 @@ export function DiscardChangesDialog({
 
 export function useDiscardChanges(dirty: boolean, onClose: () => void, busy = false): {
   requestClose: () => void;
+  requestDiscard: () => void;
   confirmation: React.JSX.Element | null;
 } {
   const [confirming, setConfirming] = useState(false);
@@ -40,6 +41,9 @@ export function useDiscardChanges(dirty: boolean, onClose: () => void, busy = fa
       if (busy) return;
       if (dirty) setConfirming(true);
       else onClose();
+    },
+    requestDiscard: () => {
+      if (!busy) setConfirming(true);
     },
     confirmation: confirming ? <DiscardChangesDialog onKeepEditing={() => setConfirming(false)} onDiscard={() => {
       setConfirming(false);

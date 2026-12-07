@@ -57,6 +57,7 @@ export function mapStorefrontServiceToBookingDto(
   return {
     id: service.id,
     name: service.name,
+    imageUrl: service.imageUrl,
     category: service.categoryName ?? "Service",
     description: service.description,
     durationMinutes: service.durationMinutes,

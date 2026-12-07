@@ -1,10 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import type { SaveServiceInput } from "@/features/services/schema";
+import { ServicePhoto } from "@/components/storefront/service-photo";
 import { Button } from "@/components/ui/button";
 import * as React from "react";
 import { useSyncOnChange } from "@/lib/use-sync-on-change";
 import { createPortal } from "react-dom";
 import { useTenantBranding } from "@/providers/tenant-branding";
+import { useOptionalTenant } from "@/providers/tenant-provider";
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { Icon } from "@/components/admin/icon";
 import { MetricCard } from "@/components/admin/metric-card";
@@ -16,7 +20,6 @@ import {
   archiveServiceAction,
   createAddonAction,
   createPackageAction,
-  createServiceAction,
   deleteAddonAction,
   deletePackageAction,
   deleteServiceAction,
@@ -28,7 +31,7 @@ import {
   unarchiveServiceAction,
   updateAddonAction,
   updatePackageAction,
-  updateServiceAction,
+  saveServiceAction,
 } from "@/app/actions/services";
 import type {
   AddonDTO,
@@ -48,6 +51,8 @@ import {
   DeleteModal,
   SuccessFeedbackModal,
 } from "./confirmation-modals";
+import { CategoryManager } from "./category-manager";
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { Modal } from "@/components/ui/modal";
 import { FilterButton } from "@/components/ui/filter-button";
 import { MetricGrid } from "@/components/ui/metric-grid";
@@ -72,6 +77,7 @@ export interface ServicesViewProps {
   initialAddons?: AddonDTO[];
   staff?: StaffOptionDTO[];
   categories?: ServiceCategoryDTO[];
+  canManageCategories?: boolean;
 }
 
 type TabKey = "services" | "packages" | "addons" | "archived";
@@ -314,9 +320,15 @@ export function ServicesView({
   initialPackages = EMPTY_PACKAGES,
   initialAddons = EMPTY_ADDONS,
   staff = EMPTY_STAFF,
-  categories = EMPTY_CATEGORIES,
+  categories: allCategories = EMPTY_CATEGORIES,
+  canManageCategories = false,
 }: ServicesViewProps) {
+  const router = useRouter();
+  const tenant = useOptionalTenant();
   // ─── State ─────────────────────────────────────────────────────────────────
+  const categories = React.useMemo(() => allCategories.filter((category) => category.active), [allCategories]);
+  const [categoryManagerOpen, setCategoryManagerOpen] = React.useState(false);
+  const [savingService, setSavingService] = React.useState(false);
   const [services, setServices] = React.useState<ServiceDTO[]>(initialServices);
   const [packages, setPackages] = React.useState<PackageDTO[]>(initialPackages);
   const [addons, setAddons] = React.useState<AddonDTO[]>(initialAddons);
@@ -335,7 +347,8 @@ export function ServicesView({
   const [activeTab, setActiveTab] = React.useState<TabKey>("services");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<StatusFilter>("all");
-  const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
+  const [selectedCategory, setCategoryFilter] = React.useState("all");
+  const categoryFilter = categories.some(({ id }) => id === selectedCategory) ? selectedCategory : "all";
   const [activeMenu, setActiveMenu] = React.useState<{
     id: string;
     items: ActionMenuItem[];
@@ -566,7 +579,7 @@ export function ServicesView({
 
     // Optimistic update
     setServices((prev) =>
-      prev.map((s) => (s.id === service.id ? { ...s, active: nextStatus } : s))
+      prev.map((s) => (s.id === service.id ? { ...s, active: nextStatus, featured: nextStatus ? s.featured : false } : s))
     );
 
     const res = await toggleServiceStatusAction(service.id, tenantId, nextStatus);
@@ -588,114 +601,44 @@ export function ServicesView({
     }
   };
 
-  const handleSaveService = async (data: {
-    id?: string;
-    name: string;
-    description: string;
-    durationMinutes: number;
-    bufferMinutes: number;
-    priceCents: number;
-    categoryId: string | null;
-    staffIds: string[];
-    active: boolean;
-  }) => {
-    setIsSubmitting(true);
-    if (data.id) {
-      // Update
-      const res = await updateServiceAction({
-        id: data.id,
-        tenantId,
-        name: data.name,
-        description: data.description,
-        durationMinutes: data.durationMinutes,
-        bufferMinutes: data.bufferMinutes,
-        priceCents: data.priceCents,
-        categoryId: data.categoryId,
-        staffIds: data.staffIds,
-        active: data.active,
-      });
-      setIsSubmitting(false);
-
-      if (res.success) {
-        setServices((prev) =>
-          prev.map((s) => {
-            if (s.id !== data.id) return s;
-            const assignedStaff = staff.filter((st) => data.staffIds.includes(st.id));
-            const category = categories.find((c) => c.id === data.categoryId);
-            return {
-              ...s,
-              name: data.name,
-              description: data.description,
-              durationMinutes: data.durationMinutes,
-              bufferMinutes: data.bufferMinutes,
-              priceCents: data.priceCents,
-              priceFormatted: `₱${(data.priceCents / 100).toLocaleString("en-PH")}`,
-              categoryId: data.categoryId,
-              categoryName: category?.name || null,
-              assignedStaff,
-              assignedStaffIds: data.staffIds,
-              active: data.active,
-            };
-          })
-        );
-        setServiceModalOpen(false);
-        setEditingService(null);
-        setSuccessModal({
-          title: "Service updated",
-          description: `Changes to “${data.name}” have been saved.`,
-        });
+  const handleSaveService = async (data: Omit<SaveServiceInput, "tenantId">): Promise<string | null> => {
+    setSavingService(true);
+    try {
+      const formData = new FormData();
+      formData.set("tenantId", tenantId);
+      if (data.id) formData.set("id", data.id);
+      formData.set("name", data.name);
+      formData.set("description", data.description);
+      formData.set("durationMinutes", String(data.durationMinutes));
+      formData.set("bufferMinutes", String(data.bufferMinutes));
+      formData.set("priceCents", String(data.priceCents));
+      formData.set("categoryId", data.categoryId ?? "");
+      formData.set("active", String(data.active));
+      formData.set("featured", String(data.featured));
+      for (const staffId of data.staffIds) {
+        formData.append("staffIds", staffId);
+      }
+      if (data.photo instanceof File) {
+        formData.set("photoMode", "replace");
+        formData.set("photo", data.photo);
       } else {
-        showError(res.error);
+        formData.set("photoMode", "keep");
       }
-    } else {
-      // Create
-      const res = await createServiceAction({
-        tenantId,
-        name: data.name,
-        description: data.description,
-        durationMinutes: data.durationMinutes,
-        bufferMinutes: data.bufferMinutes,
-        priceCents: data.priceCents,
-        categoryId: data.categoryId,
-        staffIds: data.staffIds,
-        active: data.active,
+
+      const result = await saveServiceAction(formData);
+      if (!result.ok) return result.error;
+      setServiceModalOpen(false);
+      setEditingService(null);
+      router.refresh();
+      setSuccessModal({
+        title: data.id ? "Service updated" : "Service created",
+        description: `Changes to “${data.name}” have been saved.`,
       });
-      setIsSubmitting(false);
-
-      if (!res.success) {
-        showError(res.error);
-        return;
-      }
-
-      if (res.data) {
-        const assignedStaff = staff.filter((st) => data.staffIds.includes(st.id));
-        const category = categories.find((c) => c.id === data.categoryId);
-        const newService: ServiceDTO = {
-          id: res.data.id,
-          tenantId,
-          name: data.name,
-          slug: data.name.toLowerCase().replace(/\s+/g, "-"),
-          description: data.description,
-          durationMinutes: data.durationMinutes,
-          bufferMinutes: data.bufferMinutes,
-          priceCents: data.priceCents,
-          priceFormatted: `₱${(data.priceCents / 100).toLocaleString("en-PH")}`,
-          active: data.active,
-          isArchived: false,
-          categoryId: data.categoryId,
-          categoryName: category?.name || null,
-          assignedStaff,
-          assignedStaffIds: data.staffIds,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-        setServices((prev) => [newService, ...prev]);
-        setServiceModalOpen(false);
-        setSuccessModal({
-          title: "Service created",
-          description: `“${data.name}” has been added to your service catalog.`,
-        });
-      }
+      return null;
+    } catch {
+      return "Could not save the service. Try again.";
+    } finally {
+      setSavingService(false);
     }
   };
 
@@ -971,7 +914,7 @@ export function ServicesView({
         setIsSubmitting(false);
         if (res.success) {
           setServices((prev) =>
-            prev.map((s) => (s.id === item.id ? { ...s, active: false } : s))
+            prev.map((s) => (s.id === item.id ? { ...s, active: false, featured: false } : s))
           );
           setArchiveTarget(null);
           setSuccessModal({
@@ -1021,7 +964,7 @@ export function ServicesView({
       if (res.success) {
         setServices((prev) =>
           prev.map((s) =>
-            s.id === item.id ? { ...s, isArchived: true, active: false } : s
+            s.id === item.id ? { ...s, isArchived: true, active: false, featured: false } : s
           )
         );
         setArchiveTarget(null);
@@ -1281,9 +1224,8 @@ export function ServicesView({
                 </h2>
               </div>
 
-              {/* Right: Search service input + single Filter dropdown button */}
-              <div className="flex w-full items-center gap-2.5 sm:w-auto">
-                <div className="relative min-w-0 flex-1 sm:w-60">
+              <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+                <div className={`relative min-w-0 flex-1 sm:w-60 ${activeTab === "services" && canManageCategories ? "max-sm:basis-full" : ""}`}>
                   <Icon
                     name="search"
                     className="pointer-events-none absolute left-3 top-3.5 size-4 text-glyph"
@@ -1330,7 +1272,7 @@ export function ServicesView({
                     <FilterButton open={filterOpen} filtered={hasActiveFilter} ref={filterTriggerRef} onClick={() => setFilterOpen((open) => !open)} aria-controls={filterPanelId} />
 
                     {filterOpen && (
-                      <div id={filterPanelId} className="absolute right-0 z-30 mt-1 max-h-[min(60dvh,24rem)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[10px] border border-hairline bg-white shadow-lg">
+                      <div id={filterPanelId} className={`absolute z-30 mt-1 max-h-[min(60dvh,24rem)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[10px] border border-hairline bg-white shadow-lg ${activeTab === "services" && canManageCategories ? "left-0 sm:left-auto sm:right-0" : "right-0"}`}>
                         <CatalogFilterSection title="Visibility" options={visibilityOptions} value={statusFilter} onChange={setStatusFilter} open />
                         {showCategoryFilter && (
                           <CatalogFilterSection
@@ -1357,6 +1299,13 @@ export function ServicesView({
                       </div>
                     )}
                   </div>
+                )}
+                {activeTab === "services" && canManageCategories && (
+                  <Button variant="outline" size="md" className="h-11 rounded-lg border-hairline bg-white px-3 font-semibold"
+                    aria-haspopup="dialog" onClick={() => setCategoryManagerOpen(true)}>
+                    <Icon name="layers" className="size-4 text-glyph" />
+                    Manage categories
+                  </Button>
                 )}
               </div>
             </div>
@@ -1426,8 +1375,22 @@ export function ServicesView({
                               key={service.id}
                               className="transition-colors hover:bg-mist"
                             >
-                              <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-ink">
-                                {service.name}
+                              <td className="px-5 py-3.5 font-semibold text-ink">
+                                <div className="flex min-w-0 items-center gap-3">
+                                  <ServicePhoto
+                                    src={service.imageUrl}
+                                    sizes="40px"
+                                    className="size-10 shrink-0 rounded-lg border border-hairline"
+                                  />
+                                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                    <span className="min-w-0 break-words sm:whitespace-nowrap">{service.name}</span>
+                                    {service.featured && (
+                                      <span className="shrink-0 rounded-full bg-burnt/10 px-2 py-0.5 text-xs font-semibold text-burnt-dark">
+                                        Featured
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
                               </td>
                               <td className="px-5 py-3.5 text-muted whitespace-nowrap">
                                 {service.categoryName || "—"}
@@ -1909,6 +1872,8 @@ export function ServicesView({
 
       {/* ─── Modals ─────────────────────────────────────────────────────────── */}
 
+      {categoryManagerOpen && <CategoryManager tenantId={tenantId} categories={allCategories} onClose={() => setCategoryManagerOpen(false)} />}
+
       {/* Add / Edit Service Modal */}
       <ServiceFormModal
         isOpen={serviceModalOpen}
@@ -1928,8 +1893,11 @@ export function ServicesView({
         initialService={editingService}
         categories={categories}
         staff={staff}
-        isLoading={isSubmitting}
+        otherFeaturedCount={services.filter((s) => !s.isArchived && s.active && s.featured && s.id !== editingService?.id).length}
+        isLoading={savingService}
       />
+
+      {savingService && <MascotLoadingDialog label="Saving service…" businessLogoUrl={tenant?.logo_url} />}
 
       {/* Add / Edit Package Modal */}
       <PackageFormModal
