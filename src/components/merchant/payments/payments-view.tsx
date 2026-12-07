@@ -342,7 +342,7 @@ export function PaymentsView({
       if (!res.ok) {
         setShowConfirmPartialModal(false);
         setErrorModal({
-          title: "Payment recording failed",
+          title: "Payment Recording Failed",
           message: res.error,
         });
         return;
@@ -400,7 +400,7 @@ export function PaymentsView({
       router.refresh();
     } catch {
       setErrorModal({
-        title: "Network or system error",
+        title: "Network or System Error",
         message:
           "Unable to reach server to record payment. Please check connection.",
       });
@@ -421,7 +421,7 @@ export function PaymentsView({
 
       if (!res.ok) {
         setErrorModal({
-          title: "Unable to void payment",
+          title: "Unable to Void Payment",
           message: res.error,
         });
         return;
@@ -438,14 +438,14 @@ export function PaymentsView({
 
       setShowVoidModal(false);
       setActionSuccessModal({
-        title: "Payment voided",
+        title: "Payment Voided",
         description:
           "The payment has been marked as voided. The appointment balance has been reopened.",
       });
       router.refresh();
     } catch {
       setErrorModal({
-        title: "Action error",
+        title: "Action Error",
         message: "Failed to process void transaction. Please try again.",
       });
     } finally {
@@ -470,7 +470,7 @@ export function PaymentsView({
 
       if (!res.ok) {
         setErrorModal({
-          title: "Refund failed",
+          title: "Refund Failed",
           message: res.error,
         });
         return;
@@ -487,13 +487,13 @@ export function PaymentsView({
 
       setShowRefundModal(false);
       setActionSuccessModal({
-        title: "Refund recorded",
+        title: "Refund Recorded",
         description: `Successfully processed refund of ${formatPeso(amountCents)}. The audit log has been updated.`,
       });
       router.refresh();
     } catch {
       setErrorModal({
-        title: "Action error",
+        title: "Action Error",
         message: "Failed to record refund. Please try again.",
       });
     } finally {
@@ -701,7 +701,7 @@ export function PaymentsView({
               <MetricCard
                 featured={isHistory}
                 pressed={isHistory}
-                label="Collected today"
+                label="Collected Today"
                 value={formatPeso(currentKpis.collectedTodayCents)}
                 caption={
                   "Across " +
@@ -713,7 +713,7 @@ export function PaymentsView({
                 onClick={() => changeTab("history")}
               />
               <MetricCard
-                label="Outstanding balance"
+                label="Outstanding Balance"
                 value={formatPeso(currentKpis.outstandingBalanceCents)}
                 caption={
                   currentKpis.outstandingAppointmentsCount +
@@ -724,14 +724,14 @@ export function PaymentsView({
               <MetricCard
                 featured={!isHistory}
                 pressed={!isHistory}
-                label="Unsettled appointments"
+                label="Unsettled Appointments"
                 value={currentKpis.unsettledAppointmentsCount}
                 caption="Awaiting full or partial settlement"
                 icon="calendar"
                 onClick={() => changeTab("unsettled")}
               />
               <MetricCard
-                label="Average payment"
+                label="Average Payment"
                 value={formatPeso(currentKpis.averagePaymentCents)}
                 caption="Per settled transaction"
                 icon="chart"
@@ -879,11 +879,11 @@ export function PaymentsView({
                 emptyTitle={
                   hasQuery
                     ? isHistory
-                      ? "No matching payments"
-                      : "No matching appointments"
+                      ? "No Matching Payments"
+                      : "No Matching Appointments"
                     : isHistory
-                      ? "No payments yet"
-                      : "No unsettled appointments"
+                      ? "No Payments Yet"
+                      : "No Unsettled Appointments"
                 }
                 emptyDescription={
                   hasQuery

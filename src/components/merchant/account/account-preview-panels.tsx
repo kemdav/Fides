@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState, type JSX } from "react";
+import { useEffect, useState, type JSX, type ReactNode } from "react";
 import { Icon } from "@/components/admin/icon";
 import { Button } from "@/components/ui/button";
-import { AccountDocuments } from "./account-documents";
 import { AccountInformation, type AccountProfile } from "./account-information";
 import { AccountSecurity } from "./account-security";
 import { AccountSessions } from "./account-sessions";
 
-export function AccountPreviewPanels(profile: AccountProfile): JSX.Element {
+export function AccountPreviewPanels({ verificationSummary, ...profile }: AccountProfile & {
+  verificationSummary: ReactNode;
+}): JSX.Element {
   const [toast, setToast] = useState<{ message: string } | null>(null);
 
   useEffect(() => {
@@ -25,7 +26,7 @@ export function AccountPreviewPanels(profile: AccountProfile): JSX.Element {
     <div className="grid w-full min-w-0 grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
       <div className="grid min-w-0 gap-6 lg:col-span-7 lg:row-span-2 lg:grid-rows-subgrid">
         <AccountInformation {...profile} onNotify={notify} />
-        <AccountDocuments onNotify={notify} />
+        {verificationSummary}
       </div>
       <div className="grid min-w-0 gap-6 lg:col-span-5 lg:row-span-2 lg:grid-rows-subgrid">
         <AccountSecurity onNotify={notify} />

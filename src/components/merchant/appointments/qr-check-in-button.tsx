@@ -182,7 +182,7 @@ export function QrCheckInButton({
         <StaffConfirmationDialog
           tone="warning"
           onClose={() => setError("")}
-          title="Couldn’t check in"
+          title="Couldn’t Check In"
           description={error}
         >
           <Button variant="brand" size="xs" onClick={() => setError("")}>Got it</Button>
@@ -202,7 +202,7 @@ export function QrCheckInButton({
                 id={titleId}
                 className="font-display text-[26px] leading-[34px] text-ink"
               >
-                QR check in
+                QR Check In
               </h2>
               {step === "code" && (
                 <p className="mt-1 text-xs text-muted">
@@ -345,7 +345,7 @@ export function QrCheckInButton({
       )}
       {showSyncReport && (
         <StaffConfirmationDialog
-          title={needsAttention ? "Check-in sync needs attention" : "Check-ins synced"}
+          title={needsAttention ? "Check-In Sync Needs Attention" : "Check-Ins Synced"}
           tone={needsAttention ? "warning" : "success"}
           onClose={closeSyncReport}
           description={<span className="grid gap-2">

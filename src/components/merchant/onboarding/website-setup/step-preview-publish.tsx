@@ -16,7 +16,7 @@ export function StepPreviewPublish({ items, onStep, verification }: {
         </div>
       )}
       <div>
-        <h2 className="text-sm font-semibold">{items.some((item) => item.issue) ? "Complete these items to publish" : "Ready to publish"}</h2>
+        <h2 className="text-sm font-semibold">{items.some((item) => item.issue) ? "Complete These Items to Publish" : "Ready to Publish"}</h2>
         <CompletionChecklist items={items} onStep={onStep} />
       </div>
     </div>

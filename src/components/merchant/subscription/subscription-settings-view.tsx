@@ -279,7 +279,7 @@ export function SubscriptionSettingsView({
     const priceLabel = formatPhp(result.data?.priceCents ?? nextPlanPriceCents);
 
     setOutcomeModal({
-      title: "Plan change scheduled",
+      title: "Plan Change Scheduled",
       description: `${targetName} starts ${effDate}. Your next invoice will be ${priceLabel}. No payment is due today.`,
     });
     router.refresh();
@@ -325,7 +325,7 @@ export function SubscriptionSettingsView({
     const trialEnd = subscription.trialEndsAt ?? subscription.currentPeriodEnd;
     const { nextStartIso: paidStart } = getNextCycleBounds(trialEnd, timezone);
     setOutcomeModal({
-      title: "Paid plan scheduled",
+      title: "Paid Plan Scheduled",
       description: `${subscription.tierName} billing starts ${formatLongDate(paidStart, timezone)}. Your trial remains active until ${formatMonthDay(trialEnd, timezone)}.`,
     });
     router.refresh();
@@ -370,7 +370,7 @@ export function SubscriptionSettingsView({
 
     setBillingDetailsOpen(false);
     setOutcomeModal({
-      title: "Billing details saved",
+      title: "Billing Details Saved",
       description:
         "Your billing contact and invoice preferences have been updated. Owner login details remain unchanged.",
     });
@@ -407,7 +407,7 @@ export function SubscriptionSettingsView({
 
     setDeliveryPrefsOpen(false);
     setOutcomeModal({
-      title: "Billing details saved",
+      title: "Billing Details Saved",
       description:
         "Your billing contact and invoice preferences have been updated. Owner login details remain unchanged.",
     });
@@ -439,7 +439,7 @@ export function SubscriptionSettingsView({
         flushSync(() => {
           setViewingInvoice((current) => current?.id === invoice.id ? null : current);
           setOutcomeModal({
-            title: "Invoice download",
+            title: "Invoice Download",
             description: "Your invoice PDF download will start automatically. If it doesn’t start, try again.",
           });
         });
@@ -454,7 +454,7 @@ export function SubscriptionSettingsView({
         window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 30_000);
       }
     } catch {
-      setOutcomeModal((current) => current?.title === "Invoice download" ? null : current);
+      setOutcomeModal((current) => current?.title === "Invoice Download" ? null : current);
       setInvoiceDownload({ ...download, status: "error" });
       return;
     }
@@ -500,13 +500,13 @@ export function SubscriptionSettingsView({
     setSubmitPaymentInvoice(null);
     if (result.data?.isPastDue) {
       setOutcomeModal({
-        title: "Payment verification pending",
+        title: "Payment Verification Pending",
         description:
           "Your payment report has been received. The subscription stays past due until billing verifies the transfer. Do not submit another transfer unless requested.",
       });
     } else {
       setOutcomeModal({
-        title: "Payment details submitted",
+        title: "Payment Details Submitted",
         description:
           "We’ll verify your bank transfer. Your invoice remains unpaid until verification is complete; no duplicate payment is needed.",
       });
@@ -550,7 +550,7 @@ export function SubscriptionSettingsView({
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <h1 className="font-display text-[28px] leading-[36px] text-ink sm:text-[32px] sm:leading-[40px]">
-                Subscription settings
+                Subscription Settings
               </h1>
               <p className="mt-2 text-[13px] leading-[20px] text-muted">
                 Manage your plan, usage, invoices, and billing preferences.
@@ -785,8 +785,8 @@ export function SubscriptionSettingsView({
             <section className={cardClass}>
               <h2 className="text-[17px] font-medium leading-[24px] text-ink">
                 {isCancelling || isEnded
-                  ? "Subscription ending"
-                  : "Next invoice"}
+                  ? "Subscription Ending"
+                  : "Next Invoice"}
               </h2>
               <p className="mt-3 text-[24px] font-medium leading-[30px] tracking-[-0.01em] text-ink">
                 {isCancelling || isEnded
@@ -900,7 +900,7 @@ export function SubscriptionSettingsView({
           </div>
 
           {/* Included Features Section */}
-          <PhoneCollapse title="What your plan includes"><section className={cardClass}>
+          <PhoneCollapse title="What Your Plan Includes"><section className={cardClass}>
             <h2 className="text-[17px] font-medium leading-[24px] text-ink">
               Included in {subscription.tierName}
             </h2>
@@ -931,9 +931,9 @@ export function SubscriptionSettingsView({
           </section></PhoneCollapse>
 
           {/* Billing History Table */}
-          <PhoneCollapse title="Billing history"><section className={cardClass}>
+          <PhoneCollapse title="Billing History"><section className={cardClass}>
             <h2 className="text-[17px] font-medium leading-[24px] text-ink">
-              Billing history
+              Billing History
             </h2>
 
             {!viewingInvoice && (
@@ -955,7 +955,7 @@ export function SubscriptionSettingsView({
               </p>
             ) : null}
             {invoiceList.total === 0 ? (
-              <EmptyState compact title="No invoices yet" description="Subscription invoices and bank transfer payment records will appear here once issued." />
+              <EmptyState compact title="No Invoices Yet" description="Subscription invoices and bank transfer payment records will appear here once issued." />
             ) : (
               <>
                 <div className="mt-4 overflow-x-auto overflow-y-hidden">

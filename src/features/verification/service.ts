@@ -7,7 +7,7 @@ import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
 import { manilaMidnight } from "@/lib/manila";
 import { readPaged } from "@/lib/paging";
 import { searchTerm } from "@/lib/search";
-import type { AccountApplicationRow, RejectedAccountRow } from "@/types/database.types";
+import type { AccountApplicationRow, RejectedAccountRow } from "@/types/database.helpers";
 import {
   REVIEW_PAGE_SIZE,
   REVIEW_TARGET_DAYS,

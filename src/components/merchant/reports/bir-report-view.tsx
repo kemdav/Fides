@@ -57,7 +57,7 @@ function QuarterlyConsolidation({ quarters, year, today, period, showTax, onSele
   onSelect: (quarter: Quarter) => void;
 }): ReactElement {
   return (
-    <ReportCard title={`Quarterly consolidation · ${year}`}>
+    <ReportCard title={`Quarterly Consolidation · ${year}`}>
       <div className="mt-4">
         <ReportTable label="Quarterly consolidation" stack>
           <thead><tr>
@@ -176,7 +176,7 @@ export function BirReportView({ slug, tenantId, setup, initialQuery, initial }: 
     if (!rows) return;
     const name = filters.book === "sales" ? "sales-journal" : "cash-receipts-book";
     exportRows(`${name}-${filters.year}-Q${filters.quarter}.csv`, ledgerCsvRows(rows, tax));
-    setConfirmation("CSV export prepared");
+    setConfirmation("CSV Export Prepared");
   }
 
   async function print(): Promise<void> {
@@ -185,7 +185,7 @@ export function BirReportView({ slug, tenantId, setup, initialQuery, initial }: 
     flushSync(() => setPrintRows(rows));
     window.print();
     setPrintRows(null);
-    setConfirmation("Printable column sheet prepared");
+    setConfirmation("Printable Column Sheet Prepared");
   }
 
   return (
@@ -195,7 +195,7 @@ export function BirReportView({ slug, tenantId, setup, initialQuery, initial }: 
           <Icon name="arrow-left" className="size-4" /> Back to reports
         </Link>
         <PageHeading
-          title="BIR report view"
+          title="BIR Report View"
           description="Review sales records and prepare a columnar export for internal filing."
           actions={
             <div className="flex flex-wrap gap-2 print:hidden">

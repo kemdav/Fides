@@ -1,9 +1,9 @@
 import { Icon, type IconName } from "@/components/admin/icon";
 
 const topics: { icon: IconName; title: string; description: string }[] = [
-  { icon: "layers", title: "Brand and homepage", description: "Choose your logo, colors, and the first thing customers see." },
-  { icon: "book-settings", title: "Business details and address", description: "Give customers the information and link they need to find you." },
-  { icon: "check", title: "Preview and publish", description: "Review the site on desktop and mobile before you finish." },
+  { icon: "layers", title: "Brand and Homepage", description: "Choose your logo, colors, and the first thing customers see." },
+  { icon: "book-settings", title: "Business Details and Address", description: "Give customers the information and link they need to find you." },
+  { icon: "check", title: "Preview and Publish", description: "Review the site on desktop and mobile before you finish." },
 ];
 
 export function StepWelcome() {

@@ -1,3 +1,4 @@
+import { selectedBranchId } from "@/features/branches/service";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { StaffView, type StaffItem } from "@/components/merchant/staff/staff-view";
@@ -24,7 +25,7 @@ export async function generateMetadata({
   return {
     title: tenant?.name?.trim()
       ? `${tenant.name.trim()} Staff & Permissions`
-      : "Staff & permissions",
+      : "Staff & Permissions",
     description:
       "Manage team access, service eligibility, invitations, and commission rules.",
   };
@@ -51,9 +52,11 @@ export default async function StaffPage({ params }: StaffPageProps) {
   const today = staffDateKey(now, timezone);
   const todayStart = zonedDateToUtc(today, timezone).toISOString();
   const todayEnd = zonedDateToUtc(today, timezone, true).toISOString();
+  const branchId = await selectedBranchId(tenant.id);
+  const branchScope = branchId ? { branch_id: branchId } : {};
   const [rows, memberships, skills, services, shifts, leaves, invitations, seatLimit, commission] = await Promise.all([
     db.from("staff_members").select("id, full_name, title, active, image_url, profile_id, commission_type, commission_value")
-      .eq("tenant_id", tenant.id).order("sort_order").order("full_name"),
+      .eq("tenant_id", tenant.id).match(branchScope).order("sort_order").order("full_name"),
     db.from("tenant_memberships").select("profile_id, role, profiles(full_name, email)").eq("tenant_id", tenant.id),
     db.from("staff_service_skills").select("staff_id, services!inner(name)").eq("tenant_id", tenant.id).eq("services.active", true),
     db.from("services").select("id, name, duration_minutes, price_cents").eq("tenant_id", tenant.id).eq("active", true).order("name"),

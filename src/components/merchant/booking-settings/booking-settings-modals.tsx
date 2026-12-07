@@ -29,7 +29,7 @@ export function BookingSettingsSavedModal({
           id="booking-saved-title"
           className="text-xl font-semibold text-ink"
         >
-          Booking settings saved
+          Booking Settings Saved
         </h2>
         <p className="mt-2.5 text-sm leading-relaxed text-subtle">
           Your booking rules are saved. Time-based rules use {timeZone}.
@@ -60,7 +60,7 @@ export function ConfirmDiscardModal({
   if (!isOpen) return null;
 
   const isLeave = variant === "leave";
-  const title = isLeave ? "Leave without saving?" : "Discard unsaved changes?";
+  const title = isLeave ? "Leave Without Saving?" : "Discard Unsaved Changes?";
   const description = isLeave
     ? "You have unsaved booking settings. Leave this page and discard them, or stay to keep editing."
     : "Your unsaved booking settings will be lost. This cannot be undone. Your last saved settings will remain in effect.";

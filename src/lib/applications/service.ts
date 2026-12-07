@@ -27,9 +27,9 @@ import type {
   AccountApplicationRow,
   ActivityCategory,
   ApplicationBusinessRow,
-  ApplicationDocumentRow,
+  ApplicationDocumentInsert,
   ApplicationIdentityRow,
-} from "@/types/database.types";
+} from "@/types/database.helpers";
 import { findTier, listTiers } from "./tiers";
 
 const LOGO_BUCKET = "business-logos";
@@ -180,7 +180,7 @@ export async function submitApplication(
     if (applicationError || !application) fail(applicationError, "Could not save the application");
 
     // Documents: one private object per document type, inside this applicant's own folder.
-    const documentRows: Omit<ApplicationDocumentRow, "id" | "created_at" | "updated_at">[] = [];
+    const documentRows: ApplicationDocumentInsert[] = [];
     for (const doc of preparedDocuments) {
       const path = `${application.id}/${doc.key}.${doc.extension}`;
       const { error: uploadError } = await admin.storage
