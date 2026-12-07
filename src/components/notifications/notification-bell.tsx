@@ -5,12 +5,14 @@ import Link from "next/link";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { SidebarNotifications } from "@/components/ui/sidebar-notifications";
 import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
-import { useInbox } from "./inbox-provider";
+import { useOptionalInbox } from "./inbox-provider";
 import { NotificationAction } from "./notification-action";
 
 /** the sidebar bell and its slide-over, fed by the signed-in person's inbox */
-export function NotificationBell({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }): JSX.Element {
-  const { slug, state, items, unread, problem, hasMore, loadMore, markAll, openSettings } = useInbox();
+export function NotificationBell({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }): JSX.Element | null {
+  const inbox = useOptionalInbox();
+  if (!inbox) return null;
+  const { slug, state, items, unread, problem, hasMore, loadMore, markAll, openSettings } = inbox;
   const note =
     problem ??
     (state.status === "loading" ? "Loading…" : null) ??

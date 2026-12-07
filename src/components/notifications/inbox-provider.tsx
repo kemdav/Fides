@@ -38,6 +38,11 @@ type InboxContextValue = {
 
 const InboxContext = createContext<InboxContextValue | null>(null);
 
+/** null on a screen with no business behind it, such as the standalone settings preview */
+export function useOptionalInbox(): InboxContextValue | null {
+  return useContext(InboxContext);
+}
+
 export function useInbox(): InboxContextValue {
   const inbox = useContext(InboxContext);
   if (!inbox) throw new Error("The notification inbox is missing");
