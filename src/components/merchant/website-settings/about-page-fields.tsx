@@ -76,9 +76,6 @@ export function AboutPageFields({
           onSelect={(file) => { void onPhotoUpload(file, type); }}
           onRemove={() => onContentChange({ [field.url]: undefined, [field.alt]: undefined })}
         />
-        {type === "about-hero" && !url && (
-          <p className="text-xs text-muted">Uses your homepage cover photo until you add an About hero photo.</p>
-        )}
         {url && textField(field.alt, `${field.label} description for screen readers`)}
       </div>
     );
@@ -95,7 +92,6 @@ export function AboutPageFields({
         {textField("heading", aboutPageFields.heading.label, aboutPageFields.heading.maxLength)}
         <TextField label="About your business" value={data.about} onChange={onDescriptionChange} maxLength={1000} rows={3} disabled={!canEdit} />
         <p className="text-xs text-muted">This description also appears on your homepage.</p>
-        {photoField("about-hero")}
       </Surface>
 
       <Surface className="space-y-4">

@@ -549,7 +549,7 @@ export function WebsiteSettingsView({
   );
 
   return (
-    <div className="flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-powder text-ink lg:flex-row">
       {/* Toast notifications */}
       {linkCopiedToast && (
         <div className="fixed top-4 right-4 left-4 sm:left-auto z-50 bg-ink text-white px-4 py-2.5 rounded-[10px] shadow-xl flex items-center gap-2 text-xs font-medium max-w-md">
@@ -598,7 +598,7 @@ export function WebsiteSettingsView({
       />
 
       {/* Main content */}
-      <div className="flex-1 flex min-w-0 flex-col overflow-x-hidden lg:h-dvh lg:overflow-y-auto">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <PageContent>
           {/* Page Heading */}
           <PageHeading
@@ -1722,9 +1722,8 @@ export function WebsiteSettingsView({
           )}
         </PageContent>
 
-        {/* Sticky bottom action bar */}
         {canEdit && (
-          <div className="sticky bottom-0 z-30 mt-auto bg-white/95 backdrop-blur-md border-t border-hairline px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+          <div className="sticky bottom-0 z-30 mt-auto flex shrink-0 flex-col gap-3 border-t border-hairline bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:py-4 lg:px-8">
             <div className="min-w-0">
               <span className="text-sm font-semibold text-ink block">
                 Draft ·{" "}
