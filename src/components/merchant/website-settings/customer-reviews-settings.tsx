@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectField } from "@/components/ui/select-field";
 import { Switch } from "@/components/ui/switch";
+import { useReorderDrag } from "@/lib/use-reorder-drag";
 import { cn } from "@/lib/utils";
 import { MAX_SELECTED_REVIEWS } from "@/lib/validations/review-display";
 import type { ReviewDisplay } from "@/lib/validations/review-display";
@@ -38,9 +39,7 @@ export function CustomerReviewsSettings({ display, disabled, onChange }: {
 }): JSX.Element | null {
   const store = useReviews();
   const [search, setSearch] = useState("");
-  if (!store) return null;
-
-  const approved = store.reviews.filter(({ status }) => status === "approved");
+  const approved = store?.reviews.filter(({ status }) => status === "approved") ?? [];
   const selected = getDisplayedReviews(approved, { ...display, selection: "selected" });
   const selectedIds = new Set(selected.map(({ appointmentId }) => appointmentId));
   const available = getDisplayedReviews(approved, { ...display, selection: "all" })
@@ -51,14 +50,18 @@ export function CustomerReviewsSettings({ display, disabled, onChange }: {
     customer.toLocaleLowerCase().includes(query) || comment.toLocaleLowerCase().includes(query),
   );
   const manualOrder = display.sort === "manual";
+  const reorder = useReorderDrag<HTMLFieldSetElement>((id, { targetId, before }) => {
+    if (!disabled) moveReview(id, targetId, before);
+  });
 
-  function moveReview(id: string, offset: number): void {
+  if (!store) return null;
+
+  function moveReview(id: string, targetId: string, before: boolean): void {
     const reviewIds = selected.map(({ appointmentId }) => appointmentId);
-    const index = reviewIds.indexOf(id);
-    const position = index + offset;
-    if (index < 0 || position < 0 || position >= reviewIds.length) return;
-    reviewIds.splice(index, 1);
-    reviewIds.splice(position, 0, id);
+    if (id === targetId || !reviewIds.includes(id) || !reviewIds.includes(targetId)) return;
+    reviewIds.splice(reviewIds.indexOf(id), 1);
+    const targetIndex = reviewIds.indexOf(targetId);
+    reviewIds.splice(targetIndex + (before ? 0 : 1), 0, id);
     onChange({
       ...display,
       reviewIds: [...reviewIds, ...display.reviewIds.filter((reviewId) => !selectedIds.has(reviewId))],
@@ -82,7 +85,7 @@ export function CustomerReviewsSettings({ display, disabled, onChange }: {
 
       {display.visible && (
         <>
-          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div className="min-w-0 space-y-1">
               <label htmlFor="review-display-selection" className="block text-xs font-semibold text-ink">Reviews to display</label>
               <SelectField<ReviewDisplay["selection"]>
@@ -121,7 +124,7 @@ export function CustomerReviewsSettings({ display, disabled, onChange }: {
           </div>
 
           {display.selection === "selected" && (
-            <fieldset className="min-w-0 space-y-3 rounded-xl border border-hairline bg-mist/40 p-3 sm:p-4">
+            <fieldset ref={reorder.listRef} className="min-w-0 space-y-3 rounded-xl border border-hairline bg-mist/40 p-3 sm:p-4">
               <legend className="px-1 text-xs font-semibold text-ink">Choose approved reviews</legend>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p role="status" className="text-sm font-semibold text-ink">{selected.length} of {approved.length} selected</p>
@@ -151,13 +154,23 @@ export function CustomerReviewsSettings({ display, disabled, onChange }: {
                 <p className="text-sm text-muted">No reviews match your search.</p>
               )}
               {display.reviewIds.length >= MAX_SELECTED_REVIEWS && <p className="text-xs text-muted">You can select up to {MAX_SELECTED_REVIEWS} reviews.</p>}
-              {manualOrder && <p className="text-xs text-muted">Use the arrows on selected reviews to change their order.</p>}
+              {manualOrder && <p id="review-order-hint" className="text-xs text-muted">Drag the handles to reorder selected reviews, or focus a handle and use the arrow keys.</p>}
               {shownReviews.map((review) => {
                 const id = review.appointmentId;
                 const checked = selectedIds.has(id);
                 const position = selected.findIndex(({ appointmentId }) => appointmentId === id);
+                const drop = reorder.preview?.targetId === id ? reorder.preview : null;
                 return (
-                  <div key={id} className={cn("flex flex-wrap items-start gap-2 rounded-lg border p-3", checked ? "border-burnt/40 bg-powder" : "border-hairline bg-white")}>
+                  <div
+                    key={id}
+                    data-reorder-id={checked && manualOrder ? id : undefined}
+                    className={cn(
+                      "relative flex flex-wrap items-start gap-2 rounded-lg border p-3",
+                      checked ? "border-burnt/40 bg-powder" : "border-hairline bg-white",
+                      reorder.draggedId === id && "bg-mist",
+                    )}
+                  >
+                    {drop && <span aria-hidden className={cn("pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-burnt", drop.before ? "top-0" : "bottom-0")} />}
                     <Checkbox
                       className="w-full flex-1 basis-44"
                       align="start"
@@ -179,14 +192,36 @@ export function CustomerReviewsSettings({ display, disabled, onChange }: {
                       }
                     />
                     {checked && manualOrder && (
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="sm" disabled={disabled || position === 0} aria-label={`Move ${review.customer} up`} onClick={() => moveReview(id, -1)}>
-                          <Icon name="arrow-up" className="size-4" />
-                        </Button>
-                        <Button variant="ghost" size="sm" disabled={disabled || position === selected.length - 1} aria-label={`Move ${review.customer} down`} onClick={() => moveReview(id, 1)}>
-                          <Icon name="arrow-up" className="size-4 rotate-180" />
-                        </Button>
-                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={cn("w-8 shrink-0 touch-none select-none p-0 text-glyph max-md:w-11", reorder.draggedId === id ? "!cursor-grabbing" : "!cursor-grab")}
+                        aria-label={`Reorder ${review.customer}`}
+                        aria-describedby="review-order-hint"
+                        aria-keyshortcuts="ArrowUp ArrowDown"
+                        aria-disabled={disabled || selected.length < 2}
+                        title="Drag to reorder"
+                        onPointerDown={(event) => {
+                          if (!disabled && selected.length > 1) reorder.start(event, id);
+                        }}
+                        onPointerMove={reorder.move}
+                        onPointerUp={reorder.finish}
+                        onLostPointerCapture={reorder.cancel}
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape" && reorder.draggedId) {
+                            event.preventDefault();
+                            reorder.cancel();
+                          }
+                          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+                          event.preventDefault();
+                          const neighbor = selected[position + (event.key === "ArrowUp" ? -1 : 1)];
+                          if (!disabled && !reorder.draggedId && neighbor) {
+                            moveReview(id, neighbor.appointmentId, event.key === "ArrowUp");
+                          }
+                        }}
+                      >
+                        <Icon name="sort" className="size-4" />
+                      </Button>
                     )}
                   </div>
                 );

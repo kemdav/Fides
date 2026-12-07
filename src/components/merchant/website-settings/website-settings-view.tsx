@@ -1039,7 +1039,7 @@ export function WebsiteSettingsView({
                     />
                   </div>
 
-                  <div className="pt-1 grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+                  <div className="pt-1 grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
                     <div className="min-w-0 md:col-span-6">
                       <WebsitePhotoUpload
                         id="homepage-cover-photo"
@@ -1049,6 +1049,7 @@ export function WebsiteSettingsView({
                         disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
                         uploading={isUploadingCover}
                         onSelect={(file) => { void handleFileUpload(file, "cover"); }}
+                        stretch
                       />
                     </div>
 
@@ -1062,6 +1063,7 @@ export function WebsiteSettingsView({
                         uploading={isUploadingHomepageAbout}
                         onSelect={(file) => { void handleFileUpload(file, "homepage-about"); }}
                         onRemove={() => handleChange("homepageAboutPhotoUrl", null)}
+                        stretch
                       />
                     </div>
 

@@ -8,7 +8,7 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export function WebsitePhotoUpload({
-  id, label, url, hint, disabled, uploading, onSelect, onRemove,
+  id, label, url, hint, disabled, uploading, onSelect, onRemove, stretch = false,
 }: {
   id: string;
   label: string;
@@ -18,16 +18,18 @@ export function WebsitePhotoUpload({
   uploading: boolean;
   onSelect: (file: File) => void;
   onRemove?: () => void;
+  stretch?: boolean;
 }): JSX.Element {
   const [dragging, setDragging] = useState(false);
   const descriptionId = `${id}-description`;
 
   return (
-    <div className="min-w-0 space-y-2">
+    <div className={cn("min-w-0 space-y-2", stretch && "flex h-full flex-col")}>
       <p className="text-xs font-semibold text-ink">{label}</p>
       <div
         className={cn(
           "rounded-xl border bg-mist p-3 transition-colors sm:p-4",
+          stretch && "flex-1",
           url ? "border-hairline" : "border-dashed border-outline",
           dragging && !disabled && "border-burnt bg-powder",
         )}

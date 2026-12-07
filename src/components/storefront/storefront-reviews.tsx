@@ -28,7 +28,7 @@ export function StorefrontReviews({ businessName, display = defaultReviewDisplay
     <section id="reviews" aria-labelledby="storefront-reviews-title" className="bg-powder">
       <div className={`mx-auto flex max-w-[1440px] flex-col px-5 sm:px-8 lg:px-[90px] ${compactSelection ? "gap-3 py-6 sm:py-8" : "gap-6 py-10 md:py-14 lg:py-20"}`}>
         <h2 id="storefront-reviews-title" className="font-display text-3xl leading-[1.1] text-ink sm:text-[32px]">Customer Reviews</h2>
-        {!compactSelection && <Surface aria-label="Rating summary" className="grid items-center gap-5 rounded-2xl border border-hairline sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] sm:gap-8">
+        <Surface aria-label="Rating summary" className="grid items-center gap-5 rounded-2xl border border-hairline sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] sm:gap-8">
           <div className="flex flex-col items-center gap-2 text-center sm:border-r sm:border-hairline sm:py-3">
             <span className="font-display text-5xl leading-none text-ink tabular-nums">{approved.length ? average.toFixed(1) : "—"}</span>
             <ReviewStars rating={average} className="text-2xl" />
@@ -48,7 +48,7 @@ export function StorefrontReviews({ businessName, display = defaultReviewDisplay
               );
             })}
           </ul>
-        </Surface>}
+        </Surface>
 
         {reviews.length ? (
           <ul aria-label="Approved reviews" className={`grid gap-4 ${display.layout === "grid" ? "md:grid-cols-2" : ""}`}>
