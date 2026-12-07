@@ -1484,137 +1484,175 @@ export function WebsiteSettingsView({
                   <div>
                     <h2 className={sectionTitle}>Opening hours</h2>
                     <p className={sectionSubtitle}>
-                      Choose the days your business is open and select its hours.
-                      Appointment availability follows Booking settings.
+                      Select the days each schedule applies to, then set the
+                      opening and closing times. Appointment availability
+                      follows Booking settings.
                     </p>
                   </div>
-                  <div className="space-y-3">
-                    {contactOpeningHours.map((openingHour, index) => {
-                      const dayOptions = contactWeekdays.map((day) => ({
-                        value: day,
-                        label: day,
-                        disabled: !openingHour.days.includes(day) && contactOpeningHours.some(
-                          (otherHour, otherIndex) => otherIndex !== index && otherHour.days.includes(day),
-                        ),
-                      }));
 
+                  <div className="space-y-2">
+                    {contactOpeningHours.map((openingHour, index) => {
+                      const dayLabel = formatOpeningDayRange(openingHour.days) || "No days selected";
                       return (
-                        <div key={openingHour.id} className="rounded-lg border border-hairline bg-mist/40 p-3">
-                          <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-start">
-                            <div className="min-w-0">
-                              <label htmlFor={`contact-hours-${openingHour.id}-days`} className="mb-1.5 block text-xs font-semibold text-ink">
-                                Days
-                              </label>
-                              <SelectField<ContactWeekday>
-                                id={`contact-hours-${openingHour.id}-days`}
-                                multiple
-                                value={openingHour.days}
-                                options={dayOptions}
-                                disabled={!canEdit}
-                                ariaLabel="Select opening days"
-                                onChange={(days) => updateContactOpeningHour(index, { days })}
-                              />
-                              <p className="mt-1.5 text-xs text-muted">
-                                {formatOpeningDayRange(openingHour.days) || "Select one or more days"}
-                              </p>
-                            </div>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="size-11 p-0 text-danger-dark hover:bg-danger-bg"
-                              disabled={!canEdit}
-                              aria-label={`Delete ${formatOpeningDayRange(openingHour.days) || "opening hours"} schedule`}
-                              title="Delete schedule"
-                              onClick={() => updateContactPage({ openingHours: contactOpeningHours.filter((_, itemIndex) => itemIndex !== index) })}
+                        <div
+                          key={openingHour.id}
+                          className="overflow-hidden rounded-xl border border-hairline bg-white shadow-card-sm"
+                        >
+                          {/* ── Header: day toggles + range label + delete ── */}
+                          <div className="flex items-center gap-2 border-b border-hairline bg-mist/50 px-3 py-2.5">
+                            <div
+                              className="flex flex-1 flex-wrap gap-1"
+                              role="group"
+                              aria-label={`Days for schedule ${index + 1}`}
                             >
-                              <Icon name="trash" className="size-4" />
-                            </Button>
+                              {contactWeekdays.map((day) => {
+                                const isSelected = openingHour.days.includes(day);
+                                // a day claimed by another row: visually dim but still clickable
+                                // — toggling it on here will move it to this row via the data layer
+                                const isElsewhere = !isSelected && contactOpeningHours.some(
+                                  (other, otherIndex) => otherIndex !== index && other.days.includes(day),
+                                );
+                                return (
+                                  <button
+                                    key={day}
+                                    type="button"
+                                    disabled={!canEdit}
+                                    aria-pressed={isSelected}
+                                    aria-label={day}
+                                    title={isElsewhere ? `Move ${day} to this schedule` : day}
+                                    onClick={() => {
+                                      if (isSelected) {
+                                        // deselect — keep at least one day
+                                        const next = openingHour.days.filter((d) => d !== day);
+                                        if (next.length > 0) updateContactOpeningHour(index, { days: next });
+                                      } else {
+                                        // select — remove from any other row first
+                                        const cleaned = contactOpeningHours.map((other, otherIndex) =>
+                                          otherIndex !== index
+                                            ? { ...other, days: other.days.filter((d) => d !== day) }
+                                            : other,
+                                        ).filter((other, otherIndex) =>
+                                          otherIndex === index || other.days.length > 0,
+                                        );
+                                        const next = [...openingHour.days, day].sort(
+                                          (a, b) => contactWeekdays.indexOf(a) - contactWeekdays.indexOf(b),
+                                        );
+                                        updateContactPage({
+                                          openingHours: cleaned.map((other, otherIndex) =>
+                                            otherIndex === index ? { ...other, days: next } : other,
+                                          ),
+                                        });
+                                      }
+                                    }}
+                                    className={[
+                                      "inline-flex h-7 w-8 items-center justify-center rounded-md text-xs font-semibold transition-colors",
+                                      "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus",
+                                      "disabled:cursor-not-allowed disabled:opacity-40",
+                                      isSelected
+                                        ? "bg-burnt text-on-burnt shadow-sm"
+                                        : isElsewhere
+                                          ? "bg-mist text-glyph hover:bg-sky/50 hover:text-ink"
+                                          : "bg-powder text-muted hover:bg-sky/60 hover:text-ink",
+                                    ].join(" ")}
+                                  >
+                                    {day.slice(0, 2)}
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            {/* Formatted range summary */}
+                            <span className="hidden shrink-0 max-w-[140px] truncate text-xs font-medium text-ink sm:block">
+                              {dayLabel}
+                            </span>
+
+                            {/* Delete */}
+                            <button
+                              type="button"
+                              disabled={!canEdit}
+                              aria-label={`Delete ${dayLabel} schedule`}
+                              title="Delete schedule"
+                              onClick={() => updateContactPage({
+                                openingHours: contactOpeningHours.filter((_, i) => i !== index),
+                              })}
+                              className="ml-1 flex size-7 shrink-0 items-center justify-center rounded-lg text-danger-dark transition-colors hover:bg-danger-bg disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              <Icon name="trash" className="size-3.5" />
+                            </button>
                           </div>
-                          <div className="mt-3 flex flex-wrap items-end gap-3">
-                            <div className="flex min-w-0 flex-1 flex-wrap items-end gap-3">
-                              {openingHour.customHours !== undefined ? (
-                                <div className="min-w-[180px] flex-1">
-                                  <label htmlFor={`contact-hours-${openingHour.id}-custom`} className="mb-1.5 block text-xs font-semibold text-ink">
-                                    Hours note
+
+                          {/* ── Body: time inputs or closed state ── */}
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-3 py-3">
+                            {openingHour.isClosed ? (
+                              <span className="flex-1 rounded-lg border border-hairline bg-mist px-3 py-2 text-sm font-medium text-muted">
+                                Closed all day
+                              </span>
+                            ) : (
+                              <div className="flex flex-1 flex-wrap items-end gap-2">
+                                <div className="flex min-w-[120px] flex-1 flex-col gap-1">
+                                  <label
+                                    htmlFor={`contact-hours-${openingHour.id}-opens`}
+                                    className="text-xs font-semibold text-ink"
+                                  >
+                                    Opens
                                   </label>
                                   <input
-                                    id={`contact-hours-${openingHour.id}-custom`}
-                                    type="text"
-                                    maxLength={contactPageFields.openingHours.hoursMaxLength}
-                                    disabled={!canEdit || openingHour.isClosed}
-                                    value={openingHour.customHours}
-                                    onChange={(event) => updateContactOpeningHour(index, { customHours: event.currentTarget.value })}
+                                    id={`contact-hours-${openingHour.id}-opens`}
+                                    type="time"
+                                    disabled={!canEdit}
+                                    value={openingHour.opensAt}
+                                    onChange={(e) => updateContactOpeningHour(index, { opensAt: e.currentTarget.value })}
                                     className={fieldInput}
                                   />
-                                  <button
-                                    type="button"
-                                    disabled={!canEdit || openingHour.isClosed}
-                                    className="mt-1 text-xs font-semibold text-burnt underline-offset-2 hover:underline disabled:opacity-50"
-                                    onClick={() => updateContactOpeningHour(index, { customHours: undefined })}
-                                  >
-                                    Use a time range
-                                  </button>
                                 </div>
-                              ) : (
-                                <>
-                                  <div className="min-w-[130px] flex-1">
-                                    <label htmlFor={`contact-hours-${openingHour.id}-opens`} className="mb-1.5 block text-xs font-semibold text-ink">
-                                      Opens
-                                    </label>
-                                    <input
-                                      id={`contact-hours-${openingHour.id}-opens`}
-                                      type="time"
-                                      disabled={!canEdit || openingHour.isClosed}
-                                      value={openingHour.opensAt}
-                                      onChange={(event) => updateContactOpeningHour(index, { opensAt: event.currentTarget.value })}
-                                      className={fieldInput}
-                                    />
-                                  </div>
-                                  <span aria-hidden="true" className="pb-3 text-sm text-muted">to</span>
-                                  <div className="min-w-[130px] flex-1">
-                                    <label htmlFor={`contact-hours-${openingHour.id}-closes`} className="mb-1.5 block text-xs font-semibold text-ink">
-                                      Closes
-                                    </label>
-                                    <input
-                                      id={`contact-hours-${openingHour.id}-closes`}
-                                      type="time"
-                                      disabled={!canEdit || openingHour.isClosed}
-                                      value={openingHour.closesAt}
-                                      onChange={(event) => updateContactOpeningHour(index, { closesAt: event.currentTarget.value })}
-                                      className={fieldInput}
-                                    />
-                                  </div>
-                                </>
-                              )}
+                                <span aria-hidden="true" className="mb-2.5 shrink-0 text-sm text-glyph">–</span>
+                                <div className="flex min-w-[120px] flex-1 flex-col gap-1">
+                                  <label
+                                    htmlFor={`contact-hours-${openingHour.id}-closes`}
+                                    className="text-xs font-semibold text-ink"
+                                  >
+                                    Closes
+                                  </label>
+                                  <input
+                                    id={`contact-hours-${openingHour.id}-closes`}
+                                    type="time"
+                                    disabled={!canEdit}
+                                    value={openingHour.closesAt}
+                                    onChange={(e) => updateContactOpeningHour(index, { closesAt: e.currentTarget.value })}
+                                    className={fieldInput}
+                                  />
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Closed checkbox — right-aligned, vertically centred with inputs */}
+                            <div className="flex shrink-0 self-end pb-0.5">
+                              <Checkbox
+                                checked={openingHour.isClosed}
+                                disabled={!canEdit}
+                                label="Closed"
+                                onChange={(isClosed) => updateContactOpeningHour(index, { isClosed })}
+                              />
                             </div>
-                            <Checkbox
-                              className="pb-2"
-                              checked={openingHour.isClosed}
-                              disabled={!canEdit}
-                              label="Closed"
-                              onChange={(isClosed) => updateContactOpeningHour(index, { isClosed })}
-                            />
                           </div>
                         </div>
                       );
                     })}
-                    <Button
+
+                    {/* Add schedule */}
+                    <button
                       type="button"
-                      variant="brand-outline"
-                      size="sm"
-                      className="w-full justify-center"
                       disabled={!canEdit || contactOpeningHours.length >= contactPageFields.openingHours.maxCount}
                       onClick={addContactOpeningHour}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-burnt/40 bg-brand-tint/40 py-3 text-sm font-semibold text-burnt transition-colors hover:border-burnt/70 hover:bg-brand-tint disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      <Icon name="calendar" className="size-4" />
+                      <Icon name="clock" className="size-4" />
                       Add hours schedule
-                    </Button>
+                    </button>
                   </div>
-                  <div className="border-t border-hairline pt-3 space-y-3">
-                    <p className="text-xs text-muted">
-                      Time zone · {form.timeZone}
-                    </p>
+
+                  <div className="border-t border-hairline pt-3">
+                    <p className="text-xs text-muted">Time zone · {form.timeZone}</p>
                   </div>
                 </Surface>
 

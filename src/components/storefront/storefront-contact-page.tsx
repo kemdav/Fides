@@ -327,7 +327,7 @@ export function StorefrontContactPage({
 
       <section aria-labelledby="contact-direct-details" className="border-t border-line bg-powder">
         <div className="mx-auto max-w-[1440px] px-5 py-10 sm:px-8 sm:py-14 lg:px-[90px] lg:py-16">
-          <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+          <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start lg:gap-16">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-burnt">
                 Reach us directly
@@ -399,34 +399,239 @@ export function StorefrontContactPage({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Open ${locationLabel} in Google Maps (opens in a new tab)`}
-                className="group overflow-hidden rounded-xl border border-outline bg-white shadow-sm transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-glyph"
+                className="group block overflow-hidden rounded-2xl bg-white shadow-card transition-all hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-glyph self-start"
               >
-                <div aria-hidden="true" className="relative h-48 overflow-hidden border-b border-outline bg-sand-200 sm:h-56">
-                  <div className="absolute inset-0 opacity-75 [background-image:linear-gradient(to_right,var(--color-sand-line)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-sand-line)_1px,transparent_1px)] [background-size:36px_36px]" />
-                  <div className="absolute left-[-8%] top-[35%] h-4 w-[116%] -rotate-[13deg] rounded-full border-y border-sand-400 bg-white shadow-sm" />
-                  <div className="absolute left-[47%] top-[-18%] h-[136%] w-3 rotate-[18deg] rounded-full border-x border-sand-400 bg-white shadow-sm" />
-                  <div className="absolute left-[5%] top-[73%] h-2 w-[90%] rotate-[5deg] rounded-full bg-sand-300" />
-                  <div className="absolute left-[59%] top-[39%] flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-burnt/15 ring-1 ring-burnt/30">
-                    <span className="size-4 rounded-full border-[3px] border-white bg-burnt shadow-sm" />
+                {/* ── Map canvas ── */}
+                <div
+                  aria-hidden="true"
+                  className="relative overflow-hidden transition-transform duration-500 group-hover:scale-[1.02]"
+                  style={{ height: 280, background: "linear-gradient(135deg, #e3d5be 0%, #d8c8ad 100%)" }}
+                >
+                  {/* Organic contour lines — topographic feel */}
+                  <svg className="absolute inset-0 h-full w-full opacity-20" viewBox="0 0 400 280" preserveAspectRatio="none">
+                    <path
+                      d="M-20,80 Q100,60 200,70 T420,80"
+                      fill="none"
+                      stroke="#b8a68a"
+                      strokeWidth="1.5"
+                    />
+                    <path
+                      d="M-20,140 Q120,130 220,135 T420,145"
+                      fill="none"
+                      stroke="#b8a68a"
+                      strokeWidth="1.5"
+                    />
+                    <path
+                      d="M-20,200 Q80,190 180,195 T420,205"
+                      fill="none"
+                      stroke="#b8a68a"
+                      strokeWidth="1.5"
+                    />
+                    <path
+                      d="M-20,110 Q150,95 250,105 T420,110"
+                      fill="none"
+                      stroke="#c4b39a"
+                      strokeWidth="1"
+                    />
+                    <path
+                      d="M-20,170 Q110,160 230,168 T420,175"
+                      fill="none"
+                      stroke="#c4b39a"
+                      strokeWidth="1"
+                    />
+                  </svg>
+
+                  {/* Urban fabric — building footprints with varied angles */}
+                  <div className="absolute left-[8%] top-[12%] h-16 w-20 rounded-sm bg-[#cdbfaa]" style={{ transform: "rotate(-8deg)", opacity: 0.75 }} />
+                  <div className="absolute left-[25%] top-[8%] h-14 w-14 rounded-sm bg-[#cdbfaa]" style={{ transform: "rotate(12deg)", opacity: 0.7 }} />
+                  <div className="absolute left-[58%] top-[14%] h-18 w-24 rounded-sm bg-[#cdbfaa]" style={{ transform: "rotate(-4deg)", opacity: 0.75 }} />
+                  <div className="absolute left-[78%] top-[10%] h-20 w-16 rounded-sm bg-[#cdbfaa]" style={{ transform: "rotate(6deg)", opacity: 0.7 }} />
+                  <div className="absolute left-[12%] top-[58%] h-16 w-18 rounded-sm bg-[#cdbfaa]" style={{ transform: "rotate(3deg)", opacity: 0.75 }} />
+                  <div className="absolute left-[66%] top-[62%] h-18 w-22 rounded-sm bg-[#cdbfaa]" style={{ transform: "rotate(-6deg)", opacity: 0.75 }} />
+                  
+                  {/* Parks / green spaces */}
+                  <div className="absolute left-[42%] top-[22%] h-14 w-16 rounded-lg bg-[#b8c9a8]/60" style={{ transform: "rotate(-12deg)" }} />
+                  <div className="absolute left-[6%] top-[74%] h-12 w-20 rounded-lg bg-[#b8c9a8]/60" style={{ transform: "rotate(8deg)" }} />
+
+                  {/* Main arterial — curved diagonal road */}
+                  <div
+                    className="absolute bg-white"
+                    style={{
+                      left: "-5%",
+                      top: "32%",
+                      width: "110%",
+                      height: 20,
+                      transform: "rotate(-8deg)",
+                      boxShadow: "0 2px 4px rgba(0,0,0,0.08), inset 0 1px 0 rgba(0,0,0,0.04)",
+                      borderRadius: "2px",
+                    }}
+                  />
+
+                  {/* Crossing avenue */}
+                  <div
+                    className="absolute bg-white"
+                    style={{
+                      left: "48%",
+                      top: "-6%",
+                      width: 14,
+                      height: "112%",
+                      transform: "rotate(10deg)",
+                      boxShadow: "0 2px 4px rgba(0,0,0,0.08), inset 0 1px 0 rgba(0,0,0,0.04)",
+                      borderRadius: "2px",
+                    }}
+                  />
+
+                  {/* River / waterfront curve */}
+                  <svg className="absolute inset-0 h-full w-full" viewBox="0 0 400 280" preserveAspectRatio="none">
+                    <path
+                      d="M -40,240 Q 100,220 200,230 T 440,250"
+                      fill="none"
+                      stroke="#a8b8c8"
+                      strokeWidth="18"
+                      opacity="0.4"
+                    />
+                  </svg>
+
+                  {/* Pin with 3D effect */}
+                  <div
+                    className="absolute"
+                    style={{ left: "54%", top: "40%", transform: "translate(-50%, -50%)" }}
+                  >
+                    {/* Subtle glow around pin group */}
+                    <span
+                      className="absolute rounded-full"
+                      style={{
+                        width: 56,
+                        height: 56,
+                        top: "50%",
+                        left: "50%",
+                        transform: "translate(-50%, -50%)",
+                        background: "radial-gradient(circle, var(--color-burnt, #c35000) 0%, transparent 70%)",
+                        opacity: 0.15,
+                      }}
+                    />
+                    
+                    {/* Pin base shadow */}
+                    <span
+                      className="absolute rounded-full"
+                      style={{
+                        width: 28,
+                        height: 10,
+                        top: "calc(50% + 18px)",
+                        left: "50%",
+                        transform: "translateX(-50%)",
+                        background: "radial-gradient(ellipse, rgba(0,0,0,0.3) 0%, transparent 70%)",
+                        filter: "blur(3px)",
+                      }}
+                    />
+                    
+                    {/* Pin body — 3D teardrop shape */}
+                    <div
+                      className="absolute"
+                      style={{
+                        width: 28,
+                        height: 36,
+                        top: "50%",
+                        left: "50%",
+                        transform: "translate(-50%, -50%) rotate(-45deg)",
+                        background: "linear-gradient(145deg, var(--color-burnt, #c35000) 0%, color-mix(in srgb, var(--color-burnt, #c35000) 80%, black) 100%)",
+                        borderRadius: "50% 50% 50% 0",
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.3), inset -2px -2px 4px rgba(0,0,0,0.2)",
+                      }}
+                    >
+                      {/* Highlight shine */}
+                      <span
+                        className="absolute rounded-full bg-white"
+                        style={{
+                          width: 8,
+                          height: 8,
+                          top: "20%",
+                          left: "30%",
+                          opacity: 0.4,
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="absolute bottom-4 left-4 max-w-[calc(100%-2rem)] rounded-lg border border-outline bg-white px-3 py-2 shadow-md">
-                    <p className="text-xs font-semibold text-ink">Business location</p>
-                    <p className="mt-0.5 max-w-[260px] truncate text-xs text-muted">{locationLabel}</p>
+
+                  {/* Address overlay — frosted glass card in top-right */}
+                  <div
+                    className="absolute overflow-hidden rounded-xl"
+                    style={{
+                      top: 12,
+                      right: 12,
+                      maxWidth: "calc(100% - 24px)",
+                      backdropFilter: "blur(12px)",
+                      WebkitBackdropFilter: "blur(12px)",
+                      background: "rgba(255, 255, 255, 0.92)",
+                      boxShadow: "0 8px 24px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.08)",
+                      border: "1px solid rgba(255,255,255,0.6)",
+                    }}
+                  >
+                    <div className="px-3 py-2.5">
+                      <div className="flex items-start gap-2">
+                        <div
+                          className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
+                          style={{ background: "var(--color-burnt, #c35000)" }}
+                        >
+                          <svg className="h-3 w-3 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+                          </svg>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold leading-tight text-ink">Our location</p>
+                          {locationLabel && (
+                            <p
+                              className="mt-1 text-xs leading-tight text-muted"
+                              style={{
+                                maxWidth: 200,
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                display: "-webkit-box",
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: "vertical",
+                              }}
+                            >
+                              {locationLabel}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-3 border-t border-hairline bg-white px-4 py-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">Google Maps</span>
-                  <span className="shrink-0 rounded-full bg-brand-tint px-3 py-1.5 text-xs font-semibold text-burnt group-hover:underline">
-                    Get directions <span aria-hidden="true">↗</span>
+
+                {/* ── Footer ── compact inline attribution + CTA */}
+                <div className="flex items-center justify-between gap-3 border-t border-hairline bg-white px-4 py-3">
+                  <div className="flex items-center gap-2 text-xs text-muted">
+                    <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#4285F4] text-[8px] font-bold leading-none text-white">G</span>
+                    <span className="font-medium">Powered by Google Maps</span>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-burnt px-3 py-1.5 text-xs font-semibold text-on-burnt transition-transform group-hover:scale-105">
+                    Get directions
+                    <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
+                    </svg>
                   </span>
                 </div>
               </a>
             ) : (
-              <div className="flex min-h-48 items-center justify-center rounded-xl border border-dashed border-outline bg-powder px-6 py-10 text-center sm:min-h-56">
-                <div>
-                  <p className="font-display text-xl text-ink">Location map</p>
-                  <p className="mt-2 max-w-sm text-sm/6 text-muted">
-                    A map and directions will appear here once the business address is added.
+              <div
+                className="flex items-center justify-center rounded-2xl border-2 border-dashed border-outline bg-powder text-center self-start"
+                style={{ height: 280 }}
+              >
+                <div className="px-6">
+                  <div
+                    className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full"
+                    style={{ background: "var(--color-mist)" }}
+                  >
+                    <svg className="h-6 w-6 text-glyph" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                    </svg>
+                  </div>
+                  <p className="font-semibold text-ink">No location set</p>
+                  <p className="mt-1.5 max-w-[200px] text-xs leading-relaxed text-muted">
+                    Add your business address to display a map and directions for customers.
                   </p>
                 </div>
               </div>
