@@ -1,44 +1,62 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notFound, redirect } from "next/navigation";
-import { workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
-import { getStorefrontServices } from "@/lib/storefront";
+import { extractSetupMeta, type WebsiteSetupBootstrap } from "@/features/website-setup/model";
+import { loadWebsiteSetupBootstrap } from "@/features/website-setup/service";
+import { resolveTenantAccess } from "@/lib/merchant/access";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database.types";
 
-export async function getWebsitePublished(supabase: SupabaseClient<Database>, tenantId: string) {
+/**
+ * Returns whether the first-time website setup prompt should stay hidden:
+ * true when published or explicitly dismissed, false when still incomplete, null on read error.
+ */
+export async function getWebsitePublished(
+  supabase: SupabaseClient<Database>,
+  tenantId: string
+): Promise<boolean | null> {
   const { data, error } = await supabase
     .from("tenant_settings")
-    .select("is_published, tagline, business_email, supporting_message, cover_photo_url")
+    .select("is_published, draft_settings")
     .eq("tenant_id", tenantId)
     .maybeSingle();
 
   if (error) return null;
-  // Provisioned tenants get an is_published default before any website content is saved.
-  return Boolean(data?.is_published && (
-    data.tagline?.trim() || data.business_email?.trim() ||
-    data.supporting_message?.trim() || data.cover_photo_url
-  ));
+  if (data?.is_published === true) return true;
+  const meta = extractSetupMeta(data?.draft_settings);
+  if (meta.dismissedAt) return true;
+  return false;
 }
 
-export async function loadWebsiteWorkspace(slug: string, returnTo: string) {
+export async function loadWebsiteWorkspace(
+  slug: string,
+  returnTo: string
+): Promise<{
+  user: { id: string; email?: string };
+  tenantId: string;
+  bootstrap: WebsiteSetupBootstrap;
+}> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) redirect(`/login?${new URLSearchParams({ redirect: returnTo })}`);
 
-  const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();
+  const { data: tenant } = await supabase
+    .from("tenants")
+    .select("id")
+    .eq("slug", slug)
+    .maybeSingle();
   if (!tenant) notFound();
 
-  const [{ data: membership }, { data: profile }] = await Promise.all([
-    supabase.from("tenant_memberships").select("role").eq("tenant_id", tenant.id).eq("profile_id", user.id).maybeSingle(),
-    supabase.from("profiles").select("tenant_id, role").eq("id", user.id).maybeSingle(),
-  ]);
-  const role = membership?.role ?? (profile?.tenant_id === tenant.id ? workspaceRoleFromLabel(profile.role) : undefined);
-  if (role !== "owner") notFound();
+  const access = await resolveTenantAccess(supabase, tenant.id, { allowSuspended: true });
+  if (access?.role !== "owner") notFound();
 
-  const catalog = await getStorefrontServices(tenant.id);
+  const bootstrap = await loadWebsiteSetupBootstrap(supabase, tenant.id);
+  if (!bootstrap.ok) notFound();
+
   return {
-    user,
+    user: { id: user.id, email: user.email },
     tenantId: tenant.id,
-    services: catalog.slice(0, 3).map(({ id, name, durationMinutes, priceCents }) => ({ id, name, durationMinutes, priceCents })),
+    bootstrap: bootstrap.value,
   };
 }
