@@ -119,6 +119,18 @@ export type PreviewAppointmentConflictInput = z.infer<
   typeof previewAppointmentConflictInputSchema
 >;
 
+const bookingContactShape = {
+  customerName: z.string().trim().min(1, "Full name is required.").max(120),
+  customerEmail: z.string().trim().max(200).pipe(z.email("Enter a valid email address.")),
+  customerPhone: z
+    .string()
+    .trim()
+    .min(7, "Enter a valid phone number.")
+    .max(30, "Phone number is too long.")
+    .regex(/^[0-9+() .-]+$/, "Enter a valid phone number."),
+  notes: z.string().trim().max(500, "Notes can be up to 500 characters.").optional(),
+};
+
 export const createPublicBookingInputSchema = z.object({
   slug: tenantSlugSchema,
   serviceId: z.uuid("Choose a valid service."),
@@ -133,11 +145,10 @@ export const createPublicBookingInputSchema = z.object({
   staffId: staffSelectionSchema,
   branchId: z.uuid("Choose a valid branch.").optional(),
   startsAt: z.iso.datetime({ offset: true, message: "Choose a valid ISO-8601 appointment time." }),
-  customerName: z.string().trim().min(1, "Full name is required.").max(120),
-  customerEmail: z.email("Enter a valid email address.").max(200),
-  customerPhone: z.string().trim().min(7, "Enter a valid phone number.").max(40),
-  notes: z.string().trim().max(500).optional(),
+  ...bookingContactShape,
 });
+
+export const bookingContactSchema = z.object(bookingContactShape);
 
 export type CreatePublicBookingInput = z.infer<typeof createPublicBookingInputSchema>;
 

@@ -371,10 +371,15 @@ export async function getBookingAvailabilityContext(params: {
   toDate: string;
   allowTeamPreview?: boolean;
   branchId?: string;
+  /** a booking being moved must not block its own new time */
+  excludeAppointmentId?: string;
+  /** only for moving a booking the caller has proved is theirs: that stays possible while the website is offline */
+  existingBooking?: boolean;
 }): Promise<AvailabilityContext | null> {
   const meta = await resolveActiveTenantMeta(params.slug);
   if (!meta) return null;
   if (
+    !params.existingBooking &&
     !(await canViewStorefront(
       meta.tenantId,
       "active",
@@ -386,6 +391,7 @@ export async function getBookingAvailabilityContext(params: {
   }
   return loadAvailabilityContextForMeta(meta, params.fromDate, params.toDate, {
     branchId: params.branchId,
+    excludeAppointmentId: params.excludeAppointmentId,
   });
 }
 

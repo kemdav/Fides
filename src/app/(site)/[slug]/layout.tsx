@@ -9,6 +9,7 @@ import {
   STOREFRONT_GOOGLE_FONTS_HREF,
 } from "@/lib/brand-colors";
 import {
+  isBookingLinkRoute,
   isWorkspaceUtilityRoute,
   loadSuspendedViewerState,
   resolveSuspendedRouteAction,
@@ -63,7 +64,7 @@ export default async function TenantLayout({
 
   const isWorkspaceRoute = isWorkspaceUtilityRoute(tenant.slug, pathname);
   const sitePublic = isSitePublic(tenant.status, tenant.is_published);
-  const showOfflineGate = tenant.status === "active" && !isWorkspaceRoute && !sitePublic;
+  const showOfflineGate = tenant.status === "active" && !isWorkspaceRoute && !isBookingLinkRoute(tenant.slug, pathname) && !sitePublic;
   const canPreviewOffline = showOfflineGate
     ? await canViewStorefront(tenant.id, tenant.status, tenant.is_published, true)
     : false;

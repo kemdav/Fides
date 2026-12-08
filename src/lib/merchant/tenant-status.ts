@@ -35,6 +35,15 @@ export function isWorkspaceUtilityRoute(slug: string, pathname: string): boolean
 }
 
 /**
+ * The private page behind "manage booking" in an email. It stays open while a website is offline,
+ * because the appointment still exists and its customer must be able to move or cancel it.
+ */
+export function isBookingLinkRoute(slug: string, pathname: string): boolean {
+  const [, workspace, section, token, ...rest] = normalizeWorkspacePath(pathname).split("/");
+  return (workspace === slug || workspace === encodeURIComponent(slug)) && section === "booking" && Boolean(token) && rest.length === 0;
+}
+
+/**
  * Determines how a request under `/[slug]/*` should be handled when the workspace is suspended:
  * - `/[slug]/suspended` renders without redirecting to avoid loops
  * - `/[slug]/login` stays open so owners can authenticate and reach billing

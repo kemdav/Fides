@@ -16,6 +16,11 @@ import {
   getBookingAvailabilityContext,
   getBookingConflictContextForTimestamp,
 } from "@/lib/booking/queries";
+<<<<<<< HEAD
+=======
+import { logError } from "@/lib/log";
+import { resolveTenantAccess } from "@/lib/merchant/access";
+>>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { submitPublicBookingData } from "@/lib/booking/submission";
 import {
@@ -236,12 +241,162 @@ export async function submitPublicBooking(
     );
   }
 
+<<<<<<< HEAD
   const result = await submitPublicBookingData(parsed.data);
   if (result.ok) {
     deliverSoon();
     revalidatePath(`/${parsed.data.slug}/book`);
     revalidatePath(`/${parsed.data.slug}/dashboard`);
     revalidatePath(`/${parsed.data.slug}/dashboard/appointments`);
+=======
+  const input: CreatePublicBookingInput = parsed.data;
+
+  if (
+    await limitByClient(
+      "public-booking-submit",
+      { limit: 15, windowMs: MINUTES },
+      input.slug
+    )
+  ) {
+    return fail(
+      "RATE_LIMITED",
+      "Too many booking attempts. Please wait a moment and try again."
+    );
+  }
+
+  // every booking emails this address, so one visitor cannot flood it
+  if (await limitByClient("public-booking-email", { limit: 5, windowMs: 60 * MINUTES }, input.customerEmail.toLowerCase())) {
+    return fail("RATE_LIMITED", "Too many bookings for this email address. Please try again later.");
+  }
+
+  try {
+    const resolved = await getBookingConflictContextWithMeta({
+      slug: input.slug,
+      startsAtIso: input.startsAt,
+      allowTeamPreview: true,
+      branchId: input.branchId,
+    });
+    if (!resolved) {
+      return fail("NOT_FOUND", "This booking portal is unavailable.");
+    }
+
+    const sessionClient = await createClient();
+    if (!isSitePublic("active", resolved.isPublished)) {
+      const teamAccess = await resolveTenantAccess(sessionClient, resolved.tenantId);
+      if (!teamAccess) {
+        return fail(
+          "UNAVAILABLE",
+          "This storefront is currently offline and not accepting online bookings."
+        );
+      }
+    }
+
+    const preview = evaluateAppointmentConflict(resolved.context, {
+      serviceId: input.serviceId,
+      extraServiceIds: input.extraServiceIds,
+      addonIds: input.addonIds,
+      staffId: input.staffId,
+      startsAt: input.startsAt,
+    });
+
+    if (preview.hasConflict) {
+      const code =
+        preview.reasonCode === "INVALID_TIME"
+          ? "VALIDATION_ERROR"
+          : preview.reasonCode === "SERVICE_UNAVAILABLE"
+            ? "UNAVAILABLE"
+            : "CONFLICT";
+      return fail(
+        code,
+        preview.message ?? "That time slot is no longer available. Please choose another time."
+      );
+    }
+
+    const admin = getAdminClient();
+    if (!admin) {
+      return fail(
+        "INTERNAL_ERROR",
+        "Online booking service is temporarily unavailable."
+      );
+    }
+
+    // Attach customer profile if signed in (skipping internal merchant operators testing public flow)
+    const {
+      data: { user },
+    } = await sessionClient.auth.getUser();
+
+    let customerProfileId: string | null = null;
+    if (user) {
+      const { data: membership } = await admin
+        .from("tenant_memberships")
+        .select("role")
+        .eq("tenant_id", resolved.tenantId)
+        .eq("profile_id", user.id)
+        .maybeSingle();
+      if (!membership || membership.role === "customer") {
+        customerProfileId = user.id;
+      }
+    }
+
+    const targetStaffId = input.staffId ?? preview.assignedStaffId;
+    const { data, error } = await admin.rpc("create_public_booking", {
+      p_tenant_id: resolved.tenantId,
+      p_service_id: input.serviceId,
+      p_extra_service_ids: input.extraServiceIds,
+      p_addon_ids: input.addonIds,
+      p_staff_id: targetStaffId ?? undefined,
+      p_starts_at: input.startsAt,
+      p_customer_name: input.customerName,
+      p_customer_email: input.customerEmail,
+      p_customer_phone: input.customerPhone,
+      p_notes: input.notes ?? null,
+      p_customer_profile_id: customerProfileId,
+    });
+
+    if (error || !data?.[0]) {
+      if (error?.message) {
+        return mapPublicBookingRpcError(error.message);
+      }
+      return fail(
+        "INTERNAL_ERROR",
+        "Unable to complete your booking right now. Please try again."
+      );
+    }
+
+    const created = data[0];
+    const resolvedStatus =
+      created.status === "confirmed" || created.status === "pending_approval"
+        ? created.status
+        : resolveOnlineBookingStatus(resolved.context.rules.autoConfirm);
+
+    deliverSoon();
+    revalidatePath(`/${resolved.slug}/book`);
+    revalidatePath(`/${resolved.slug}/dashboard`);
+    revalidatePath(`/${resolved.slug}/dashboard/appointments`);
+
+    return {
+      ok: true,
+      data: {
+        appointmentId: created.appointment_id,
+        status: resolvedStatus,
+        startsAt: created.starts_at,
+        endsAt: created.ends_at,
+        assignedStaffId: created.staff_id,
+        assignedStaffName: created.staff_name,
+        totalDurationMinutes: created.total_duration_minutes,
+        bufferMinutes: created.buffer_minutes,
+        totalPriceCents: created.total_cents,
+        timezone: created.timezone,
+        autoConfirmed: resolved.context.rules.autoConfirm,
+      },
+    };
+  } catch (error) {
+    logError("booking.public", error);
+    return fail(
+      "INTERNAL_ERROR",
+      "Unable to complete your booking right now. Please try again."
+    );
+>>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
   }
   return result;
 }

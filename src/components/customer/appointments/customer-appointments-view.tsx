@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { JSX, KeyboardEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
 import { PageHeading, Surface } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
@@ -10,19 +11,20 @@ import { SearchField } from "@/components/ui/search-field";
 import { SelectField } from "@/components/ui/select-field";
 import { ToastRegion } from "@/components/ui/toast-region";
 import type { ToastMessage } from "@/components/ui/toast-region";
-import { getManilaDateKey } from "@/lib/date-utils";
+import { BOOKING_STATUS, bookingDayKey, bookingLongDay, bookingTitle, timezoneLabel } from "@/features/customer-appointments/model";
+import type { BookingGroup, BookingStatus, CustomerBooking } from "@/features/customer-appointments/model";
+import { addDaysToDateKey } from "@/lib/booking/availability";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
+<<<<<<< HEAD
 import { CustomerBookAppointmentButton } from "../customer-book-appointment-button";
+=======
+import { useCustomerDashboard } from "../customer-dashboard-shell";
+>>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
 import { CustomerAppointmentCalendar } from "./customer-appointment-calendar";
 import { CustomerAppointmentRow } from "./customer-appointment-row";
 import { CustomerDialogs } from "./customer-dialogs";
 import type { CustomerDialog } from "./customer-dialogs";
-import {
-  appointmentGroups, createPreviewBookings, dateFromKey, longDayFormat,
-  manilaTimeLabel, previewServices, shiftDay,
-} from "./customer-preview-data";
-import type { AppointmentGroup, AppointmentStatus, BookingSelection, Cancellation, PreviewBooking } from "./customer-preview-data";
 
 const dateOptions = [
   { value: "all", label: "Any date" },
@@ -32,7 +34,12 @@ const dateOptions = [
   { value: "previous", label: "Last 30 days" },
 ] as const;
 type DateFilter = (typeof dateOptions)[number]["value"];
-const emptyTitles: Record<AppointmentGroup["id"], string> = {
+const appointmentGroups: readonly { id: BookingGroup; label: string }[] = [
+  { id: "upcoming", label: "Upcoming" },
+  { id: "past", label: "Past" },
+  { id: "closed", label: "Cancelled / Declined" },
+];
+const emptyTitles: Record<BookingGroup, string> = {
   upcoming: "No upcoming appointments",
   past: "No past appointments",
   closed: "No cancelled or declined appointments",
@@ -43,35 +50,37 @@ function dateMatches(day: string, today: string, filter: DateFilter): boolean {
     case "all": return true;
     case "today": return day === today;
     case "month": return day.slice(0, 7) === today.slice(0, 7);
-    case "next": return day >= today && day <= shiftDay(today, 29);
-    case "previous": return day <= today && day >= shiftDay(today, -29);
+    case "next": return day >= today && day <= addDaysToDateKey(today, 29);
+    case "previous": return day <= today && day >= addDaysToDateKey(today, -29);
   }
 }
 
-export function CustomerAppointmentsView({ today, initialError }: { today: string; initialError: boolean }): JSX.Element {
+export function CustomerAppointmentsView(): JSX.Element {
   const { businessName, slug } = useTenant();
-  const [bookings, setBookings] = useState(() => createPreviewBookings(today));
-  const [group, setGroup] = useState<AppointmentGroup>(appointmentGroups[0]);
+  const { bookings, catalog, timezone, today } = useCustomerDashboard();
+  const router = useRouter();
+  const [group, setGroup] = useState<BookingGroup>("upcoming");
   const [view, setView] = useState<"List" | "Calendar">("List");
-  const [status, setStatus] = useState<AppointmentStatus | "all">("all");
+  const [status, setStatus] = useState<BookingStatus | "all">("all");
   const [date, setDate] = useState<DateFilter>("all");
   const [query, setQuery] = useState("");
   const [day, setDay] = useState<string | null>(null);
-  const [loadFailed, setLoadFailed] = useState(initialError);
   const [dialog, setDialog] = useState<CustomerDialog | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const terms = query.trim().toLowerCase();
-  const statuses: readonly AppointmentStatus[] = group.statuses;
-  const filtered = bookings.filter((booking) => (
-    statuses.includes(booking.status) && (status === "all" || booking.status === status) &&
-    (previewServices[booking.serviceId].name.toLowerCase().includes(terms) || booking.reference.toLowerCase().includes(terms)) &&
-    dateMatches(getManilaDateKey(booking.startsAt), today, date)
-  )).sort((a, b) => group.id === "upcoming" ? a.startsAt.localeCompare(b.startsAt) : b.startsAt.localeCompare(a.startsAt));
+  const keyOf = (booking: CustomerBooking): string => bookingDayKey(booking.startsAt, booking.timezone);
+  const inGroup = bookings.filter((booking) => booking.group === group);
+  const statuses = [...new Set(inGroup.map((booking) => booking.status))];
+  const filtered = inGroup.filter((booking) => (
+    (status === "all" || booking.status === status) &&
+    (bookingTitle(booking).toLowerCase().includes(terms) || booking.reference.toLowerCase().includes(terms)) &&
+    dateMatches(keyOf(booking), today, date)
+  )).sort((a, b) => group === "upcoming" ? a.startsAt.localeCompare(b.startsAt) : b.startsAt.localeCompare(a.startsAt));
   const firstMatch = filtered[0];
-  const selectedDay = day ?? (firstMatch ? getManilaDateKey(firstMatch.startsAt) : today);
-  const visible = view === "List" ? filtered : filtered.filter(({ startsAt }) => getManilaDateKey(startsAt) === selectedDay);
+  const selectedDay = day ?? (firstMatch ? keyOf(firstMatch) : today);
+  const visible = view === "List" ? filtered : filtered.filter((booking) => keyOf(booking) === selectedDay);
   const filtersActive = Boolean(terms || status !== "all" || date !== "all");
 
   useEffect(() => {
@@ -80,11 +89,7 @@ export function CustomerAppointmentsView({ today, initialError }: { today: strin
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  function notify(title: string): void {
-    setToast({ id: crypto.randomUUID(), type: "success", title });
-  }
-
-  function selectGroup(next: AppointmentGroup): void {
+  function selectGroup(next: BookingGroup): void {
     setGroup(next);
     setStatus("all");
     setDay(null);
@@ -96,7 +101,7 @@ export function CustomerAppointmentsView({ today, initialError }: { today: strin
     const next = appointmentGroups[destinations[event.key] ?? -1];
     if (!next) return;
     event.preventDefault();
-    selectGroup(next);
+    selectGroup(next.id);
     tabsRef.current?.querySelector<HTMLButtonElement>(`#appointment-tab-${next.id}`)?.focus();
   }
 
@@ -107,16 +112,16 @@ export function CustomerAppointmentsView({ today, initialError }: { today: strin
     setDay(null);
   }
 
-  function showBookingIn(target: AppointmentGroup, startsAt: string, message: string): void {
+  function done(message: string, target: BookingGroup): void {
     setGroup(target);
     clearFilters();
-    setDay(getManilaDateKey(startsAt));
-    setLoadFailed(false);
     setDialog(null);
-    notify(message);
+    setToast({ id: crypto.randomUUID(), type: "success", title: message });
+    router.refresh();
     window.requestAnimationFrame(() => resultsRef.current?.focus({ preventScroll: true }));
   }
 
+<<<<<<< HEAD
   function saveBooking(slot: BookingSelection & { startsAt: string }, original?: PreviewBooking): void {
     const at = new Date().toISOString();
     if (original) {
@@ -150,6 +155,9 @@ export function CustomerAppointmentsView({ today, initialError }: { today: strin
     setBookings((current) => current.map((item) => item.reference === booking.reference ? cancelled : item));
     showBookingIn(appointmentGroups[2], booking.startsAt, terms.refund > 0 ? `${message} · Refund pending` : message);
   }
+=======
+  const book = (): void => setDialog({ kind: "book" });
+>>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
 
   return (
     <>
@@ -161,13 +169,13 @@ export function CustomerAppointmentsView({ today, initialError }: { today: strin
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 pt-2 sm:px-5">
             <div ref={tabsRef} role="tablist" aria-label="Appointment status groups" className="flex min-w-0 flex-wrap gap-x-1 sm:gap-x-4">
               {appointmentGroups.map((tab, index) => {
-                const active = group.id === tab.id;
-                const count = bookings.filter((booking) => tab.statuses.some((status) => status === booking.status)).length;
+                const active = group === tab.id;
+                const count = bookings.filter((booking) => booking.group === tab.id).length;
 
                 return (
                   <button key={tab.id} id={`appointment-tab-${tab.id}`} type="button" role="tab" aria-selected={active}
                     aria-controls="customer-appointment-results" tabIndex={active ? 0 : -1}
-                    onClick={() => selectGroup(tab)} onKeyDown={(event) => handleTabKey(event, index)}
+                    onClick={() => selectGroup(tab.id)} onKeyDown={(event) => handleTabKey(event, index)}
                     className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-t-md border-b-2 px-2 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:text-sm",
                       active ? "border-burnt text-burnt" : "border-transparent text-muted hover:bg-mist hover:text-ink")}>
                     {tab.label}
@@ -193,41 +201,35 @@ export function CustomerAppointmentsView({ today, initialError }: { today: strin
             <SearchField className="min-w-0 grow sm:w-64 sm:max-w-80" placeholder="Search service or booking reference" aria-label="Search appointments"
               value={query} maxLength={80} onChange={(event) => { setQuery(event.target.value); setDay(null); }} />
             <SelectField compact floating ariaLabel="Filter by status" className="min-w-0 flex-[1.2] sm:flex-none sm:basis-44" value={status}
-              options={[{ value: "all", label: "All statuses" }, ...statuses.map((value) => ({ value, label: value }))]}
+              options={[{ value: "all", label: "All statuses" }, ...statuses.map((value) => ({ value, label: BOOKING_STATUS[value].label }))]}
               onChange={(value) => { setStatus(value); setDay(null); }} />
             <SelectField compact floating ariaLabel="Filter by date" className="min-w-0 flex-1 sm:flex-none sm:basis-40" value={date}
               options={dateOptions} onChange={(value) => { setDate(value); setDay(null); }} />
             <p className="flex w-full items-center gap-1.5 text-xs font-semibold text-muted sm:ml-auto sm:w-auto">
-              <Icon name="clock" className="size-4" />{manilaTimeLabel}
+              <Icon name="clock" className="size-4" />{timezoneLabel(timezone)}
             </p>
           </div>
         </Surface>
 
-        <div id="customer-appointment-results" role="tabpanel" aria-labelledby={`appointment-tab-${group.id}`} tabIndex={0} ref={resultsRef}
+        <div id="customer-appointment-results" role="tabpanel" aria-labelledby={`appointment-tab-${group}`} tabIndex={0} ref={resultsRef}
           className="min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph">
-          {loadFailed ? (
-            <Surface className="border border-hairline text-center">
-              <EmptyState compact title="Couldn’t load appointments" description="Please try loading your appointments again." />
-              <Button variant="brand" onClick={() => setLoadFailed(false)}>Try again</Button>
-            </Surface>
-          ) : (
             <div className={cn("grid min-w-0 gap-4", view === "Calendar" && "items-start lg:grid-cols-[minmax(20rem,22rem)_minmax(0,1fr)]")}>
               {view === "Calendar" && <CustomerAppointmentCalendar selectedDay={selectedDay} today={today} bookings={filtered} onSelect={setDay} />}
               <div className="min-w-0 space-y-3">
-                {view === "Calendar" && <h2 className="text-base font-semibold text-ink">{longDayFormat.format(dateFromKey(selectedDay))}</h2>}
+                {view === "Calendar" && <h2 className="text-base font-semibold text-ink">{bookingLongDay(`${selectedDay}T12:00:00Z`, "UTC")}</h2>}
                 <p role="status" className="sr-only">{visible.length} {visible.length === 1 ? "appointment" : "appointments"}</p>
                 {visible.length > 0 ? (
                   <ul className="grid gap-3">
                     {visible.map((booking) => (
-                      <li key={booking.reference} className="min-w-0">
+                      <li key={booking.id} className="min-w-0">
                         <CustomerAppointmentRow booking={booking} businessName={businessName} onOpen={setDialog} />
                       </li>
                     ))}
                   </ul>
                 ) : (
                   <Surface className="border border-hairline text-center">
-                    <EmptyState compact title={view === "Calendar" ? "No appointments on this date" : filtersActive ? "No matching appointments" : emptyTitles[group.id]}
-                      description={filtersActive ? "Try changing your search or clearing the filters." : "Book an appointment to plan your next visit to the studio."} />
+                    <EmptyState compact title={view === "Calendar" ? "No appointments on this date" : filtersActive ? "No matching appointments" : emptyTitles[group]}
+                      description={filtersActive ? "Try changing your search or clearing the filters." : "Book an appointment to plan your next visit."} />
                     <div className="flex flex-wrap justify-center gap-2">
                       {filtersActive && <Button variant="outline" onClick={clearFilters}>Clear filters</Button>}
                       <CustomerBookAppointmentButton />
@@ -236,12 +238,10 @@ export function CustomerAppointmentsView({ today, initialError }: { today: strin
                 )}
               </div>
             </div>
-          )}
         </div>
-        <p className="text-xs text-muted">Sample appointments. Changes reset when you reload the page.</p>
       </div>
-      <CustomerDialogs dialog={dialog} bookings={bookings} today={today} businessName={businessName} slug={slug}
-        onClose={() => setDialog(null)} onOpen={setDialog} onSave={saveBooking} onCancel={cancelBooking} />
+      <CustomerDialogs dialog={dialog} catalog={catalog} businessName={businessName} slug={slug}
+        onClose={() => setDialog(null)} onOpen={setDialog} onDone={done} />
       <ToastRegion toasts={toast ? [toast] : []} onDismiss={() => setToast(null)} />
     </>
   );

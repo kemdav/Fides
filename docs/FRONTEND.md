@@ -98,5 +98,6 @@ A business's colours are configured through `lib/brand-colors.ts`. Orange-filled
 | `/admin/login` | Fides admins (separate design) |
 | `/admin/...` | Admin portal (needs a platform admin) |
 | `/[slug]/login` | Tenant staff sign-in; add `?audience=customer` for the customer sign-in view |
+| `/[slug]/booking/[token]` | One booking, opened from the Manage booking link in its email; no sign-in |
 | `/[slug]/dashboard/...` | Merchant dashboard |
 | `/[slug]/...` | Tenant storefront |

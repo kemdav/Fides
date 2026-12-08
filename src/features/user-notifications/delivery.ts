@@ -1,18 +1,42 @@
 // sends the email copies of notifications. it reads other people's addresses, so it uses the service role
 import "server-only";
 import { after } from "next/server";
+import { createManageLink } from "@/features/customer-appointments/queries";
 import { publicEnv } from "@/lib/env";
 import { logError } from "@/lib/log";
 import { isMailConfigured } from "@/lib/mail/mailer";
-import { sendNotificationEmail } from "@/lib/mail/notification-email";
+import { sendAppointmentEmail, sendNotificationEmail } from "@/lib/mail/notification-email";
 import { fail, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { DRAIN_LIMIT, MAX_ATTEMPTS, unsubscribeUrls, wordsFor, workspacePath } from "./delivery-model";
+import type { AdminClient } from "@/lib/supabase/admin";
+import { appointmentCopy, isAppointmentEmail } from "./appointment-email-model";
+import { readAppointmentDetails } from "./appointment-email-queries";
+import { appointmentIdOf, DRAIN_LIMIT, MAX_ATTEMPTS, unsubscribeUrls, wordsFor, workspacePath } from "./delivery-model";
+import type { Delivery } from "./delivery-model";
 import { claimDeliveries, markDelivered, markUndelivered, readUnsubscribeLink, switchOffEmail } from "./delivery-queries";
 import type { UnsubscribeInput } from "./schema";
 
 export type DeliveryResult = { sent: number; retrying: number; gaveUp: number; skipped: boolean };
+
+/** a customer's booking news carries the details; everything else is the short notice */
+async function send(admin: AdminClient, row: Delivery, to: string): Promise<void> {
+  const unsubscribe = row.guest ? null : unsubscribeUrls(publicEnv.siteUrl, await readUnsubscribeLink(admin, row.id));
+  const common = { to, name: row.recipient_name, businessName: row.business_name, path: workspacePath(row), guest: row.guest, unsubscribe };
+
+  const appointmentId = row.audience === "customer" && isAppointmentEmail(row.type) ? appointmentIdOf(row.payload) : null;
+  const details = appointmentId ? await readAppointmentDetails(admin, row.tenant_id, appointmentId) : null;
+  const copy = details ? appointmentCopy(row.type, details) : null;
+  if (!details || !copy) {
+    await sendNotificationEmail({ ...common, ...wordsFor(row) });
+    return;
+  }
+  const colors = { brand: details.brandColor, secondary: details.secondaryColor, accent: details.accentColor };
+  // only a booking that is still on can be moved or cancelled
+  const open = details.status === "pending_approval" || details.status === "confirmed";
+  const managePath = open ? `/${row.business_slug}/booking/${await createManageLink(admin, details.id)}` : null;
+  await sendAppointmentEmail({ ...common, ...copy, colors, typography: details.typography, managePath });
+}
 
 /** sends what is due. a failure waits and tries again, then is given up on */
 export async function drainDeliveries(limit: number = DRAIN_LIMIT): Promise<DeliveryResult> {
@@ -27,8 +51,7 @@ export async function drainDeliveries(limit: number = DRAIN_LIMIT): Promise<Deli
       continue;
     }
     try {
-      const unsubscribe = unsubscribeUrls(publicEnv.siteUrl, await readUnsubscribeLink(admin, row.id));
-      await sendNotificationEmail({ to: row.destination, name: row.recipient_name, businessName: row.business_name, path: workspacePath(row), unsubscribe, ...wordsFor(row) });
+      await send(admin, row, row.destination);
       await markDelivered(admin, row.id);
       result.sent += 1;
     } catch (error) {

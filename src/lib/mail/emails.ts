@@ -154,6 +154,8 @@ type ActionEmail = {
   preheader: string;
   body: string[];
   action?: { label: string; url: string } | { code: string; boxed?: boolean };
+  /** a picture attached to the message, with the text that stands in for it */
+  image?: { cid: string; alt: string; caption: string; code: string };
   note?: string;
   details?: EmailDetailSection[];
   steps?: { text: string; link?: { label: string; url: string } }[];
@@ -232,6 +234,7 @@ export function renderActionEmail(input: ActionEmail) {
       ...body.flatMap((paragraph) => [paragraph, ""]),
       ...(linkAction ? [linkAction.label, linkAction.url, ""] : codeAction ? [`Code: ${codeAction.code}`, ""] : []),
       ...(note ? [note, ""] : []),
+      ...(input.image ? [input.image.caption, input.image.code, ""] : []),
       ...details.flatMap(({ title, rows }) => [title, ...rows.map(([key, value]) => `${key}: ${value}`), ""]),
       ...(steps.length ? [
         "What happens next:",
@@ -318,6 +321,15 @@ export function renderActionEmail(input: ActionEmail) {
               ${note ? `<p style="font-size:13px;line-height:20px;color:${mutedText};${codeAction?.boxed ? "margin:10px 0 0;text-align:center;" : "margin:14px 0 0;"}">${escapeHtml(note)}</p>` : ""}
             </td>
           </tr>
+
+          ${input.image ? `
+          <tr>
+            <td class="px" align="center" style="padding:20px 32px 0;font-family:${font};">
+              <img src="cid:${escapeHtml(input.image.cid)}" width="180" height="180" alt="${escapeHtml(input.image.alt)}" style="display:block;margin:0 auto;width:180px;height:180px;">
+              <p style="margin:10px 0 4px;font-size:13px;line-height:20px;color:#374151;">${escapeHtml(input.image.caption)}</p>
+              <p style="margin:0;font-family:Courier,monospace;font-size:13px;line-height:20px;word-break:break-all;color:${headingColor};">${escapeHtml(input.image.code)}</p>
+            </td>
+          </tr>` : ""}
 
           ${details.map(({ title, rows }) => `
           <tr>
@@ -600,6 +612,23 @@ export async function sendRegistrationCodeEmail(input: { to: string; code: strin
   });
 }
 
+/** a customer proving their address while making an account with one business */
+export async function sendCustomerSignupCodeEmail(input: { to: string; code: string; minutesValid: number; businessName: string }) {
+  return sendMail({
+    to: input.to,
+    ...renderActionEmail({
+      label: input.businessName,
+      subject: `Your ${input.businessName} account code`,
+      heading: "Verify your email address",
+      preheader: "Enter this code to finish creating your account.",
+      body: [`Use the code below to finish creating your account with ${input.businessName}.`],
+      action: { code: input.code, boxed: true },
+      note: `This code expires in ${input.minutesValid} minutes.`,
+      closing: "If you did not ask for this code, you can safely ignore this email.",
+    }),
+  });
+}
+
 /** Sent by the Forgot Password flow with a 4-character code. */
 export async function sendPasswordResetCodeEmail(input: {
   to: string;
@@ -679,6 +708,7 @@ export async function sendPlanPriceEmail(input: {
   });
 }
 
+<<<<<<< HEAD
 export async function sendAppointmentEventEmail(input: {
   to: string;
   recipientName: string | null;
@@ -726,4 +756,45 @@ export async function sendAppointmentEventEmail(input: {
   });
 
   await sendMail({ to: input.to, ...message });
+=======
+export type AppointmentMessage = {
+  name: string | null;
+  merchant: string;
+  typography: string | null;
+  colors: StaffMessageRecipient["colors"];
+  subject: string;
+  label: string;
+  heading: string;
+  body: string;
+  rows: [string, string][];
+  /** the one-time check-in code, only for a confirmed booking */
+  checkInCode: string | null;
+  action: { label: string; url: string };
+  closing: string;
+  unsubscribe?: { label: string; url: string };
+};
+
+export const CHECK_IN_IMAGE_ID = "fides-check-in";
+
+/** every appointment email, in the business's own colours */
+export function appointmentMessage(input: AppointmentMessage) {
+  return renderActionEmail({
+    brandName: input.merchant,
+    name: input.name ?? undefined,
+    colors: input.colors,
+    typography: input.typography,
+    subject: input.subject,
+    label: input.label,
+    heading: input.heading,
+    preheader: input.body,
+    body: [input.body],
+    action: input.action,
+    image: input.checkInCode
+      ? { cid: CHECK_IN_IMAGE_ID, alt: "Check-in QR code", caption: "Show this at the front desk. It works for one check-in.", code: input.checkInCode }
+      : undefined,
+    details: input.rows.length ? [{ title: "Appointment details", rows: input.rows }] : [],
+    closing: input.closing,
+    unsubscribe: input.unsubscribe,
+  });
+>>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
 }

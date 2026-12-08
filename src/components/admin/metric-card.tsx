@@ -22,6 +22,8 @@ type MetricCardProps = {
   iconWeight?: "regular" | "bold" | "fill";
   valuePrefix?: string;
   valueSuffix?: string;
+  /** a second, smaller line under the value, such as the time under a date */
+  valueDetail?: string;
   largeValue?: boolean;
   compact?: boolean;
   stackOnMobile?: boolean;
@@ -43,6 +45,7 @@ export function MetricCard({
   iconWeight,
   valuePrefix,
   valueSuffix,
+  valueDetail,
   largeValue = false,
   compact = false,
   stackOnMobile = false,
@@ -78,13 +81,15 @@ export function MetricCard({
       <div
         className={cn(
           "flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap",
-          useLargeValue ? "min-h-8 sm:h-9" : "min-h-9",
+          useLargeValue && !valueDetail ? "min-h-8 sm:h-9" : "min-h-9",
           stackOnMobile && "max-sm:col-span-2",
         )}
       >
         <p
           className={cn(
             "min-w-0 wrap-anywhere font-semibold",
+            // with a detail line the card is exactly two lines, so neither may wrap
+            valueDetail && "whitespace-nowrap",
             useLargeValue
               ? "text-xl leading-7 sm:text-[32px] sm:leading-9"
               : "text-xl leading-7 sm:text-2xl 2xl:text-[28px]",
@@ -93,6 +98,7 @@ export function MetricCard({
           {valuePrefix}
           {typeof value === "number" ? value.toLocaleString() : value}
           {valueSuffix}
+          {valueDetail ? <span className="block text-base leading-6">{valueDetail}</span> : null}
         </p>
         {badge}
       </div>
