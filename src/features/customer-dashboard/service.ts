@@ -20,8 +20,11 @@ export type CustomerDashboardMetrics = {
 
 export type CustomerDashboardAppointment = {
   id: string;
+  branchId: string | null;
+  staffId: string | null;
   startsAt: string;
   status: Tables<"appointments">["status"];
+  serviceIds: string[];
   serviceNames: string[];
   specialist: string;
   durationMinutes: number;
@@ -45,8 +48,11 @@ function mapAppointment(
   const staff = relatedOne(row.staff_members);
   return {
     id: row.id,
+    branchId: row.branch_id,
+    staffId: row.staff_id,
     startsAt: row.starts_at,
     status: row.status,
+    serviceIds: row.appointment_services.map(({ service_id }) => service_id),
     serviceNames: row.appointment_services.flatMap(({ services }) => {
       const service = relatedOne(services);
       return service ? [service.name] : [];

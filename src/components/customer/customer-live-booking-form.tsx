@@ -44,7 +44,12 @@ export function CustomerLiveBookingForm({
 }: {
   initialServiceName?: string;
   onDismiss: () => void;
-  onSuccess: (booking: PublicBookingResultDto, serviceNames: string[]) => void;
+  onSuccess: (
+    booking: PublicBookingResultDto,
+    serviceNames: string[],
+    serviceIds: string[],
+    branchId: string | null
+  ) => void;
 }): JSX.Element {
   const id = useId();
   const { slug } = useTenant();
@@ -280,7 +285,12 @@ export function CustomerLiveBookingForm({
         if (result.error.code === "CONFLICT") resetSchedule();
         return;
       }
-      onSuccess(result.data, selectedServices.map((service) => service.name));
+      onSuccess(
+        result.data,
+        selectedServices.map((service) => service.name),
+        selectedServices.map((service) => service.id),
+        activeBranchId || null
+      );
     } catch {
       setSubmitError("Unable to submit your appointment. Please try again.");
     } finally {

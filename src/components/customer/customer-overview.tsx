@@ -126,7 +126,10 @@ function toPreviewBooking(appointment: CustomerDashboardAppointment): PreviewBoo
   return {
     id: appointment.id,
     services: [toPreviewService(appointment)],
+    serviceIds: appointment.serviceIds,
     specialist: appointment.specialist,
+    staffId: appointment.staffId,
+    branchId: appointment.branchId,
     startsAt: appointment.startsAt,
     status: appointment.status === "confirmed" ? "Confirmed" : "Pending approval",
   };

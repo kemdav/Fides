@@ -98,13 +98,24 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
     setToast({ message });
   }
 
+  function handleCustomerBookingRescheduled(_booking: PreviewBooking, message: string): void {
+    setDialog(null);
+    setToast({ message });
+    router.refresh();
+  }
+
   function createBooking(draft: BookingDraft): PreviewBooking {
     const booking: PreviewBooking = { ...draft, id: `AP-${nextBookingReference.current++}`, status: "Pending approval" };
     setData((current) => ({ ...current, bookings: [...current.bookings, booking] }));
     return booking;
   }
 
-  function handleCustomerBookingCreated(booking: PublicBookingResultDto, serviceNames: string[]): void {
+  function handleCustomerBookingCreated(
+    booking: PublicBookingResultDto,
+    serviceNames: string[],
+    serviceIds: string[],
+    branchId: string | null
+  ): void {
     const serviceName = serviceNames.join(", ") || "appointment";
     const pending = booking.status === "pending_approval";
     const description = pending
@@ -117,7 +128,10 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
         duration: booking.totalDurationMinutes,
         price: booking.totalPriceCents / 100,
       }],
+      serviceIds,
       specialist: booking.assignedStaffName,
+      staffId: booking.assignedStaffId,
+      branchId,
       startsAt: booking.startsAt,
       status: pending ? "Pending approval" : "Confirmed",
     };
@@ -164,7 +178,8 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
             {children}
           </PageContent>
           <CustomerDialogs dialog={dialog} referenceDay={referenceDay} bookings={data.bookings} onClose={() => setDialog(null)} onOpen={setDialog}
-            onBookingChange={updateBooking} onBookingCreated={handleCustomerBookingCreated} onLogout={() => {
+            onBookingChange={updateBooking} onBookingRescheduled={handleCustomerBookingRescheduled}
+            onBookingCreated={handleCustomerBookingCreated} onLogout={() => {
               setDialog(null);
               router.replace(storefrontHref);
             }} />

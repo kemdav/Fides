@@ -10,6 +10,7 @@ import { formatTimeManila } from "@/lib/date-utils";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerBookingTimeForm } from "./customer-booking-time-form";
 import { CustomerLiveBookingForm } from "./customer-live-booking-form";
+import { CustomerLiveRescheduleForm } from "./customer-live-reschedule-form";
 import type { CustomerDialog } from "./customer-dashboard-shell";
 import type { PublicBookingResultDto } from "@/lib/booking/dtos";
 import { formatPreviewAppointment, formatPreviewPrice, formatPreviewServices, getPreviewBookingEstimate, getPreviewEndTime, manilaTimeLabel } from "./customer-preview-data";
@@ -31,14 +32,20 @@ const descriptions: Partial<Record<CustomerDialog["kind"], string>> = {
   receipt: "Payment details",
 };
 
-export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpen, onBookingChange, onBookingCreated, onLogout }: {
+export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpen, onBookingChange, onBookingRescheduled, onBookingCreated, onLogout }: {
   dialog: CustomerDialog | null;
   referenceDay: string;
   bookings: readonly PreviewBooking[];
   onClose: () => void;
   onOpen: (dialog: CustomerDialog) => void;
   onBookingChange: (booking: PreviewBooking, message: string) => void;
-  onBookingCreated: (booking: PublicBookingResultDto, serviceNames: string[]) => void;
+  onBookingRescheduled: (booking: PreviewBooking, message: string) => void;
+  onBookingCreated: (
+    booking: PublicBookingResultDto,
+    serviceNames: string[],
+    serviceIds: string[],
+    branchId: string | null
+  ) => void;
   onLogout: () => void;
 }): JSX.Element {
   const id = useId();
@@ -107,8 +114,13 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
           )}
 
           {dialog.kind === "reschedule" && (
-            <CustomerBookingTimeForm key="reschedule" referenceDay={referenceDay} bookings={bookings}
-              booking={dialog.booking} dismissLabel={previous ? "Back" : "Close"} onDismiss={back} onSave={onBookingChange} />
+            dialog.booking.serviceIds?.length ? (
+              <CustomerLiveRescheduleForm key="live-reschedule" booking={dialog.booking}
+                dismissLabel={previous ? "Back" : "Close"} onDismiss={back} onRescheduled={onBookingRescheduled} />
+            ) : (
+              <CustomerBookingTimeForm key="preview-reschedule" referenceDay={referenceDay} bookings={bookings}
+                booking={dialog.booking} dismissLabel={previous ? "Back" : "Close"} onDismiss={back} onSave={onBookingChange} />
+            )
           )}
 
           {dialog.kind === "cancel" && (
