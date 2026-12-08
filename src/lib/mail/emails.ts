@@ -502,7 +502,7 @@ export async function sendChangesRequestedEmail(input: {
       preheader: "Send what we asked for to continue your application.",
       body: [
         `We reviewed the application for ${input.businessName} and need an update.`,
-        ...(input.documents.length ? [`Documents to upload again: ${input.documents.join(", ")}.`] : []),
+        ...(input.documents.length ? [`Documents to upload: ${input.documents.join(", ")}.`] : []),
         ...(input.details.length ? [`Business details to correct: ${input.details.join(", ")}.`] : []),
         ...(input.note ? [`Message from our team: ${input.note}`] : []),
       ],

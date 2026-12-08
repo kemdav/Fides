@@ -75,7 +75,7 @@ export async function requestChanges(applicationId: string, documentTypes: strin
   if (error) failed(error, "Could not send the application back.");
 
   const asked = [
-    documentTypes.length ? `upload ${documentTypes.length === 1 ? "a document" : "documents"} again` : null,
+    documentTypes.length ? `upload ${documentTypes.length === 1 ? "a document" : "documents"}` : null,
     businessFields.length ? "correct their business details" : null,
   ]
     .filter(Boolean)
@@ -108,6 +108,24 @@ async function sendFreshLink(admin: AdminClient, applicationId: string): Promise
   });
   if (restoreError) logError("application-updates.restore", restoreError);
   return false;
+}
+
+/**
+ * for an applicant who has just proved their password: the address of their own update page.
+ * it replaces the emailed link, because only the hash of that one is stored.
+ */
+export async function openOwnUpdatePath(applicationId: string): Promise<string | null> {
+  const link = newLink();
+  const { data: renewed, error } = await createAdminClient().rpc("renew_change_link", {
+    p_application_id: applicationId,
+    p_token_hash: link.tokenHash,
+    p_expires_at: link.expiresAt,
+  });
+  if (error) {
+    logError("application-updates.sign-in", error);
+    return null;
+  }
+  return renewed ? `${UPDATE_PATH}?token=${link.token}` : null;
 }
 
 export async function resendChangesLink(applicationId: string): Promise<Result> {

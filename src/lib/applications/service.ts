@@ -596,15 +596,16 @@ export async function setAccess(ids: string[], access: "active" | "suspended", r
 
 export type AccountAccess =
   | { ok: true; applicationId: string; tenantId: string | null }
-  | { ok: false; reason: "none" | "pending" | "rejected" | "suspended" };
+  | { ok: false; reason: "none" | "pending" | "rejected" | "suspended" }
+  | { ok: false; reason: "changes_requested"; applicationId: string };
 
 export async function getAccountAccess(userId: string): Promise<AccountAccess> {
   const admin = createAdminClient();
   const { data } = await admin.from("account_applications").select("id, status, tenant_id").eq("user_id", userId).maybeSingle();
   if (!data) return { ok: false, reason: "none" };
   if (data.status === "approved") return { ok: true, applicationId: data.id, tenantId: data.tenant_id };
-  // waiting on the applicant is still waiting
-  return { ok: false, reason: data.status === "changes_requested" ? "pending" : data.status };
+  if (data.status === "changes_requested") return { ok: false, reason: data.status, applicationId: data.id };
+  return { ok: false, reason: data.status };
 }
 
 export async function getDashboardProfile(userId: string) {

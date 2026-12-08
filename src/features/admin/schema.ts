@@ -31,11 +31,13 @@ export const changePlanInput = z.strictObject({ applicationId: id, planCode, rea
 
 export const remindersInput = z.strictObject({ applicationIds: ids });
 
+export const MAX_REQUESTED_DOCUMENTS = 20;
+
 export const requestChangesInput = z.strictObject({
   applicationId: id,
   documents: z
     .array(z.string().regex(/^[a-z][a-z0-9_]{1,59}$/, "Choose a valid document."))
-    .max(20, "Select 20 documents or fewer."),
+    .max(MAX_REQUESTED_DOCUMENTS, `Select ${MAX_REQUESTED_DOCUMENTS} documents or fewer.`),
   businessFields: z.array(z.enum(businessFieldKeys)).max(businessFieldKeys.length).default([]),
   note: z.string().trim().max(REASON_MAX, `Keep the message under ${REASON_MAX} characters.`),
 }).refine((input) => input.documents.length + input.businessFields.length > 0, {

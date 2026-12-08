@@ -71,7 +71,7 @@ describe("weekly verification counts", () => {
   const week = weekActivity(
     [
       { action: "Application submitted", created_at: "2026-11-28T16:10:00Z" },
-      { action: "Documents resubmitted", created_at: "2026-11-27T20:00:00Z" },
+      { action: "Application resubmitted", created_at: "2026-11-27T20:00:00Z" },
       { action: "Verification completed", created_at: "2026-11-27T20:00:00Z" },
       { action: "Account suspended", created_at: "2026-11-27T20:00:00Z" },
       { action: "Application submitted", created_at: "2026-11-01T00:00:00Z" },

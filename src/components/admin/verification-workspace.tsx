@@ -441,11 +441,12 @@ const bannerTones = {
 
 function ChangeRequestSummary({ item, now }: { item: ReviewItem; now: string }) {
   const request = item.changeRequest;
-  if (!request) return <p>Waiting for the applicant to upload documents.</p>;
+  if (!request) return <p>Waiting for the applicant to send their update.</p>;
   const expired = Date.parse(request.expiresAt) <= Date.parse(now);
   return (
     <>
-      <p>Waiting for the applicant to upload: {request.documents.join(", ")}.</p>
+      {request.documents.length ? <p>Waiting for the applicant to upload: {request.documents.join(", ")}.</p> : null}
+      {request.details.length ? <p>Waiting for the applicant to correct: {request.details.join(", ")}.</p> : null}
       {request.note ? <p className="break-words">Message: {request.note}</p> : null}
       <p>
         {expired ? "The link expired on " : "The link works until "}

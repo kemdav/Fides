@@ -1,4 +1,5 @@
 import "server-only";
+import { businessFieldLabel } from "@/features/application-updates/fields";
 import { buildDocumentList, initialsOf } from "@/lib/applications/documents";
 import { listTiers } from "@/lib/applications/tiers";
 import { isMailConfigured } from "@/lib/mail/mailer";
@@ -43,8 +44,10 @@ function idTypeLabel(stored: string | undefined): string {
   return ID_TYPES.find(({ value }) => value === stored || ID_TYPE_STORAGE_VALUES[value] === stored)?.label ?? stored;
 }
 
-function changeRequestOf(row: { document_types: string[]; note: string | null; expires_at: string } | undefined) {
-  return row ? { documents: row.document_types.map(documentTitle), note: row.note, expiresAt: row.expires_at } : null;
+function changeRequestOf(row: { document_types: string[]; business_fields: string[]; note: string | null; expires_at: string } | undefined) {
+  return row
+    ? { documents: row.document_types.map(documentTitle), details: row.business_fields.map(businessFieldLabel), note: row.note, expiresAt: row.expires_at }
+    : null;
 }
 
 async function applicationItems(admin: AdminClient, applications: AccountApplicationRow[], planName: Map<string, string>): Promise<ReviewItem[]> {
