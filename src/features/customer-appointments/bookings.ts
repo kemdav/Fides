@@ -100,6 +100,7 @@ export async function readOpenTimes({ tenant, appointmentId, owner }: ResolvedTa
       toDate,
       branchId: owned.branchId,
       excludeAppointmentId: appointmentId,
+      existingBooking: true,
     });
     if (!context) return fail("INVALID_STATE", "This business is not taking changes online right now.");
 
