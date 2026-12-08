@@ -3,6 +3,7 @@ import { changeAccountPasswordAction } from "@/app/actions/merchant-account";
 import { PasswordRequirements } from "@/components/auth/password-requirements";
 import { SuccessFeedbackModal } from "@/components/merchant/services/confirmation-modals";
 import { Button } from "@/components/ui/button";
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { inputClasses } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { passwordChangeSchema } from "@/features/merchant-account/schema";
@@ -70,9 +71,10 @@ export function ChangePasswordDialog({ slug, onClose }: {
     <AccountPreviewDialog title="Change Password" onClose={() => { if (!pending) onClose(); }} onSubmit={submit} actions={
       <>
         <Button variant="secondary" disabled={pending} onClick={onClose}>Cancel</Button>
-        <Button variant="brand" type="submit" disabled={pending} formNoValidate>{pending ? "Saving…" : "Save password"}</Button>
+        <Button variant="brand" type="submit" disabled={pending} formNoValidate>Save password</Button>
       </>
     }>
+      {pending && <MascotLoadingDialog label="Updating your password…" />}
       {error && <p role="alert" className="text-sm text-danger-dark">{error}</p>}
       {passwordFields.map(({ name, label, autoComplete }) => {
         const inputId = `${id}-${name}`;

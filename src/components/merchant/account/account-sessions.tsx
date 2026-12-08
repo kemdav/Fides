@@ -5,10 +5,11 @@ import { signOutAccountDevicesAction } from "@/app/actions/merchant-account";
 import { Icon } from "@/components/admin/icon";
 import { StatusPill, Surface } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import { AccountPreviewDialog, useAccountPreviewDialog } from "./account-preview-dialog";
 
-export function AccountSessions({ slug, onNotify }: { slug: string; onNotify: (message: string) => void }): JSX.Element {
+export function AccountSessions({ slug, onNotify }: { slug: string; onNotify: (title: string, description?: string) => void }): JSX.Element {
   const heading = useRef<HTMLHeadingElement>(null);
   const { dialog, open, close } = useAccountPreviewDialog<"sign-out">(heading);
   const [pending, startTransition] = useTransition();
@@ -24,7 +25,7 @@ export function AccountSessions({ slug, onNotify }: { slug: string; onNotify: (m
           return;
         }
         close();
-        onNotify("Other devices signed out");
+        onNotify("Devices Signed Out", "Other devices will need to sign in again.");
       } catch {
         setError("Could not sign out other devices. Try again.");
       }
@@ -54,12 +55,13 @@ export function AccountSessions({ slug, onNotify }: { slug: string; onNotify: (m
           <>
             <Button variant="secondary" disabled={pending} onClick={close}>Cancel</Button>
             <Button variant="danger" disabled={pending} onClick={signOutOthers}>
-              {pending ? "Signing out…" : "Sign out other devices"}
+              Sign out other devices
             </Button>
           </>
         }>
           <WarningDialogIcon className="mx-auto mb-4 size-12" />
           <p className="text-sm text-muted">Other devices will need to sign in again when their access tokens expire. This device stays signed in.</p>
+          {pending && <MascotLoadingDialog label="Signing out other devices…" />}
           {error && <p role="alert" className="text-sm text-danger-dark">{error}</p>}
         </AccountPreviewDialog>
       )}

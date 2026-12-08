@@ -11,9 +11,12 @@ type Props = {
   onChange: (digits: string[]) => void;
   disabled: boolean;
   error?: string;
+  label?: string;
+  /** keep the label for screen readers only, when the surrounding text already says it */
+  hideLabel?: boolean;
 };
 
-export function CustomerVerificationCode({ digits, onChange, disabled, error }: Props): JSX.Element {
+export function CustomerVerificationCode({ digits, onChange, disabled, error, label = "6-digit verification code", hideLabel = false }: Props): JSX.Element {
   const errorId = useId();
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -52,7 +55,7 @@ export function CustomerVerificationCode({ digits, onChange, disabled, error }: 
 
   return (
     <fieldset disabled={disabled} aria-describedby={error ? errorId : undefined} className="min-w-0 w-full space-y-2">
-      <legend className="mb-2 text-sm font-semibold text-ink">6-digit verification code</legend>
+      <legend className={cn("text-sm font-semibold text-ink", hideLabel ? "sr-only" : "mb-2")}>{label}</legend>
       <div className="grid w-full grid-cols-6 gap-2 sm:gap-3">
         {digits.map((digit, index) => (
           <input

@@ -4,6 +4,7 @@ import { useRef, useState, useTransition, type JSX } from "react";
 import { startAuthenticatorAction } from "@/app/actions/merchant-account";
 import { StatusPill, Surface } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { useAccountPreviewDialog } from "./account-preview-dialog";
 import type { AuthenticatorSetup } from "@/features/merchant-account/service";
 import { AuthenticatorSetupDialog, DisableAuthenticatorDialog } from "./authenticator-dialogs";
@@ -12,7 +13,7 @@ import { ChangePasswordDialog } from "./change-password-dialog";
 export function AccountSecurity({ slug, authenticatorEnabled, onNotify }: {
   slug: string;
   authenticatorEnabled: boolean | null;
-  onNotify: (message: string) => void;
+  onNotify: (title: string, description?: string) => void;
 }): JSX.Element {
   const trigger = useRef<HTMLButtonElement>(null);
   const { dialog, open, close } = useAccountPreviewDialog<"password" | "disable-authenticator">(trigger);
@@ -54,7 +55,7 @@ export function AccountSecurity({ slug, authenticatorEnabled, onNotify }: {
               )}
               {authenticatorEnabled === false && (
                 <Button variant="brand-outline" size="xs" disabled={starting} onClick={startSetup}>
-                  {starting ? "Starting…" : "Set up"}
+                  Set up
                 </Button>
               )}
               {authenticatorEnabled && (
@@ -64,13 +65,14 @@ export function AccountSecurity({ slug, authenticatorEnabled, onNotify }: {
               )}
             </div>
           </div>
+          {starting && <MascotLoadingDialog label="Preparing your authenticator setup…" />}
           {setupError && <p role="alert" className="mt-2 text-sm text-danger-dark">{setupError}</p>}
         </li>
       </ul>
       {setup && <AuthenticatorSetupDialog slug={slug} setup={setup} onClose={() => setSetup(null)} />}
       {dialog === "disable-authenticator" && <DisableAuthenticatorDialog slug={slug} onClose={close} onDisabled={() => {
         close();
-        onNotify("Authenticator app turned off");
+        onNotify("Authenticator App Turned Off", "Your account now relies on your password alone.");
       }} />}
       {dialog === "password" && <ChangePasswordDialog slug={slug} onClose={close} />}
     </Surface>

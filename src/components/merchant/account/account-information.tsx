@@ -20,7 +20,7 @@ const profileFields = ["name", "phone"] as const;
 
 export function AccountInformation({ account, onNotify }: {
   account: AccountView;
-  onNotify: (message: string) => void;
+  onNotify: (title: string, description?: string) => void;
 }): JSX.Element {
   const { name, role, email, emailVerified, workspace, photoUrl } = account;
   const [uploading, startUpload] = useTransition();
@@ -40,7 +40,7 @@ export function AccountInformation({ account, onNotify }: {
     startUpload(async () => {
       try {
         const result = await updateAccountPhotoAction(account.slug, data);
-        if (result.ok) onNotify("Profile photo updated");
+        if (result.ok) onNotify("Photo Updated", "Your profile photo has been changed.");
         else setPhotoError(result.error);
       } catch {
         setPhotoError("Could not save your photo. Try again.");
@@ -101,7 +101,7 @@ export function AccountInformation({ account, onNotify }: {
       {uploading && <MascotLoadingDialog label="Uploading profile photo…" />}
       {dialog === "profile" && <EditProfileDialog profile={account} onClose={close} onSave={() => {
         close();
-        onNotify("Profile updated");
+        onNotify("Profile Updated", "Your profile details have been saved.");
       }} />}
     </Surface>
   );
@@ -157,8 +157,9 @@ function EditProfileDialog({ profile, onClose, onSave }: {
       context={`${profile.role} · ${profile.workspace}`} onClose={() => { if (!pending) onClose(); }} onSubmit={submit}
       actions={<>
         <Button variant="secondary" disabled={pending} onClick={onClose}>Cancel</Button>
-        <Button variant="brand" type="submit" disabled={pending} formNoValidate>{pending ? "Saving…" : "Save profile"}</Button>
+        <Button variant="brand" type="submit" disabled={pending} formNoValidate>Save profile</Button>
       </>}>
+      {pending && <MascotLoadingDialog label="Saving your profile…" />}
       {error && <p role="alert" className="text-sm text-danger-dark">{error}</p>}
       <AuthField id={`${id}-name`} name="name" label="Full name" type="text" autoComplete="name" maxLength={120}
         defaultValue={profile.name} required disabled={pending} error={errors.name}
