@@ -25,9 +25,10 @@ export const profileSchema = z.object({
   timezone,
 });
 export const profileMetadataSchema = z.object({
+  name: profileSchema.shape.name.optional().catch(undefined),
   phone: phone.catch(""),
   timezone: timezone.catch(MANILA_TIMEZONE),
-});
+}).catch({ phone: "", timezone: MANILA_TIMEZONE });
 
 export const photoSchema = z.file().min(1).max(FILE_LIMITS.logoBytes).mime([...FILE_LIMITS.logoTypes]);
 

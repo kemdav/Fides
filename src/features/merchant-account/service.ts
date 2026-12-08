@@ -54,14 +54,14 @@ export async function loadAccount(client: AccountClient, slug: string): Promise<
   if (user?.id !== userId) return fail("UNAUTHENTICATED", "Sign in to manage your account.");
 
   const email = user.email || profile?.email || "";
-  const preferences = profileMetadataSchema.parse(user.user_metadata.merchant_account_profile ?? {});
+  const preferences = profileMetadataSchema.parse(user.user_metadata.merchant_account_profile);
   return ok({
     role,
     verificationGroups,
     account: {
       ...preferences,
       slug: workspace.slug,
-      name: profile?.full_name?.trim() || email || "My Account",
+      name: preferences.name || profile?.full_name?.trim() || email || "My Account",
       role: role === "owner" ? "Business owner" : staffRoleLabels[role],
       email,
       emailVerified: Boolean(user.email && user.email_confirmed_at),

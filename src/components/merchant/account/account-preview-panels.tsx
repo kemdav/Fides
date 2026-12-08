@@ -3,11 +3,13 @@
 import { useEffect, useState, type JSX, type ReactNode } from "react";
 import { Icon } from "@/components/admin/icon";
 import { Button } from "@/components/ui/button";
-import { AccountInformation, type AccountProfile } from "./account-information";
+import type { AccountView } from "@/features/merchant-account/service";
+import { AccountInformation } from "./account-information";
 import { AccountSecurity } from "./account-security";
 import { AccountSessions } from "./account-sessions";
 
-export function AccountPreviewPanels({ verificationSummary, ...profile }: AccountProfile & {
+export function AccountPanels({ verificationSummary, account }: {
+  account: AccountView;
   verificationSummary: ReactNode;
 }): JSX.Element {
   const [toast, setToast] = useState<{ message: string } | null>(null);
@@ -25,12 +27,12 @@ export function AccountPreviewPanels({ verificationSummary, ...profile }: Accoun
   return (
     <div className="grid w-full min-w-0 grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
       <div className="grid min-w-0 gap-6 lg:col-span-7 lg:row-span-2 lg:grid-rows-subgrid">
-        <AccountInformation {...profile} onNotify={notify} />
+        <AccountInformation account={account} onNotify={notify} />
         {verificationSummary}
       </div>
       <div className="grid min-w-0 gap-6 lg:col-span-5 lg:row-span-2 lg:grid-rows-subgrid">
-        <AccountSecurity onNotify={notify} />
-        <AccountSessions onNotify={notify} />
+        <AccountSecurity slug={account.slug} authenticatorEnabled={account.authenticatorEnabled} onNotify={notify} />
+        <AccountSessions slug={account.slug} onNotify={notify} />
       </div>
       <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-end">
         {toast && (

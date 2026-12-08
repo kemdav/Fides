@@ -1,73 +1,71 @@
-﻿import { useId, useState, type FormEvent, type JSX } from "react";
-import { z } from "zod";
+import { useId, useState, useTransition, type FormEvent, type JSX } from "react";
+import { changeAccountPasswordAction } from "@/app/actions/merchant-account";
 import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { registrationPasswordRules } from "@/lib/registration/schema";
+import { passwordChangeSchema } from "@/features/merchant-account/schema";
+import { fieldErrorsFrom } from "@/lib/result";
+import type { FieldErrors } from "@/lib/result";
 import { AccountPreviewDialog } from "./account-preview-dialog";
 
 const passwordFields = [
-  { name: "currentPassword", label: "Current password" },
-  { name: "newPassword", label: "New password" },
-  { name: "confirmPassword", label: "Confirm new password" },
+  { name: "currentPassword", label: "Current password", autoComplete: "current-password" },
+  { name: "newPassword", label: "New password", autoComplete: "new-password" },
+  { name: "confirmPassword", label: "Confirm new password", autoComplete: "new-password" },
 ] as const;
 
-const passwordChangeSchema = z
-  .object({
-    currentPassword: z.string().refine((value) => value.trim().length > 0, "Enter your current password."),
-    newPassword: z.string().min(1, "Enter a new password.").refine(
-      (value) => registrationPasswordRules.every((rule) => rule.passes(value)),
-      "Your new password must meet the requirements below.",
-    ),
-    confirmPassword: z.string().min(1, "Confirm your new password."),
-  })
-  .refine(({ currentPassword, newPassword }) => !newPassword || currentPassword !== newPassword, {
-    path: ["newPassword"],
-    message: "Choose a password different from your current one.",
-  })
-  .refine(({ newPassword, confirmPassword }) => !newPassword || !confirmPassword || newPassword === confirmPassword, {
-    path: ["confirmPassword"],
-    message: "Passwords do not match.",
-  });
-
-type PasswordErrors = Partial<Record<keyof z.infer<typeof passwordChangeSchema>, string[]>>;
-
-export function ChangePasswordDialog({ onClose, onConfirm }: { onClose: () => void; onConfirm: () => void }): JSX.Element {
+export function ChangePasswordDialog({ slug, onClose, onConfirm }: {
+  slug: string;
+  onClose: () => void;
+  onConfirm: () => void;
+}): JSX.Element {
   const id = useId();
-  const [errors, setErrors] = useState<PasswordErrors>({});
+  const [errors, setErrors] = useState<Partial<FieldErrors>>({});
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
 
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
+    if (pending) return;
     const form = event.currentTarget;
-    const values = new FormData(form);
-    const result = passwordChangeSchema.safeParse(Object.fromEntries(values));
-
-    if (result.success) {
-      onConfirm();
+    const result = passwordChangeSchema.safeParse(Object.fromEntries(new FormData(form)));
+    setError("");
+    if (!result.success) {
+      const fields = fieldErrorsFrom(result.error.issues);
+      setErrors(fields);
+      const first = passwordFields.find(({ name }) => fields[name]);
+      const input = first && form.elements.namedItem(first.name);
+      if (input instanceof HTMLInputElement) input.focus();
       return;
     }
-
-    const fieldErrors = z.flattenError(result.error).fieldErrors;
-    setErrors(fieldErrors);
-    const firstInvalid = passwordFields.find(({ name }) => fieldErrors[name]);
-    const input = firstInvalid && form.elements.namedItem(firstInvalid.name);
-    if (input instanceof HTMLInputElement) input.focus();
+    setErrors({});
+    startTransition(async () => {
+      try {
+        const saved = await changeAccountPasswordAction(slug, result.data);
+        if (saved.ok) onConfirm();
+        else {
+          setErrors(saved.fieldErrors ?? {});
+          setError(saved.error);
+        }
+      } catch {
+        setError("Could not change your password. Try again.");
+      }
+    });
   }
 
   return (
-    <AccountPreviewDialog title="Change Password" description="Use sample passwords to preview this flow." onClose={onClose}
-      onSubmit={submit} actions={
-        <>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button variant="brand" type="submit" formNoValidate>Save password</Button>
-        </>
-      }>
-      {passwordFields.map(({ name, label }) => {
+    <AccountPreviewDialog title="Change Password" onClose={() => { if (!pending) onClose(); }} onSubmit={submit} actions={
+      <>
+        <Button variant="secondary" disabled={pending} onClick={onClose}>Cancel</Button>
+        <Button variant="brand" type="submit" disabled={pending} formNoValidate>{pending ? "Saving…" : "Save password"}</Button>
+      </>
+    }>
+      {error && <p role="alert" className="text-sm text-danger-dark">{error}</p>}
+      {passwordFields.map(({ name, label, autoComplete }) => {
         const inputId = `${id}-${name}`;
-        const error = errors[name]?.[0];
+        const fieldError = errors[name];
         const hintId = name === "newPassword" ? `${inputId}-hint` : "";
-        const describedBy = [hintId, error ? `${inputId}-error` : ""].filter(Boolean).join(" ");
-
+        const describedBy = [hintId, fieldError ? `${inputId}-error` : ""].filter(Boolean).join(" ");
         return (
           <div key={name} className="space-y-2">
             <label htmlFor={inputId} className="block text-sm font-semibold">{label}</label>
@@ -75,14 +73,15 @@ export function ChangePasswordDialog({ onClose, onConfirm }: { onClose: () => vo
               id={inputId}
               name={name}
               fieldLabel={label.toLowerCase()}
-              autoComplete="off"
+              autoComplete={autoComplete}
               required
-              aria-invalid={Boolean(error)}
+              disabled={pending}
+              aria-invalid={Boolean(fieldError)}
               aria-describedby={describedBy || undefined}
-              inputClassName={inputClasses(Boolean(error))}
+              inputClassName={inputClasses(Boolean(fieldError))}
               onChange={() => setErrors((current) => ({ ...current, [name]: undefined }))}
             />
-            {error && <p id={`${inputId}-error`} role="alert" className="text-sm text-danger-dark">{error}</p>}
+            {fieldError && <p id={`${inputId}-error`} role="alert" className="text-sm text-danger-dark">{fieldError}</p>}
             {hintId && <p id={hintId} className="text-xs text-muted">Use at least 8 characters, including an uppercase letter, a number, and a special character.</p>}
           </div>
         );
