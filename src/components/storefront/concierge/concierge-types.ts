@@ -15,6 +15,12 @@ export type ConciergeBookingDraft = {
   time: string;
 };
 
+/** a booking being put together in the chat */
+export type ConciergeDraftState = Partial<ConciergeBookingDraft> & {
+  /** the finished booking while one of its details is being changed */
+  previous?: ConciergeBookingDraft;
+};
+
 /** public business details the concierge can quote */
 export type ConciergeBusinessInfo = {
   name: string;

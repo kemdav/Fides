@@ -9,7 +9,7 @@ import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { useTenant } from "@/providers/tenant-provider";
 import { BookingConfirmationModal } from "./booking-confirmation-modal";
 import {
-  chooseServiceMessage,
+  editBooking,
   formatMessageTime,
   greeting,
   messageId,
@@ -21,6 +21,7 @@ import {
 import type {
   ConciergeBookingDraft,
   ConciergeBusinessInfo,
+  ConciergeDraftState,
   ConciergeMessage,
   ConciergeOption,
   ConciergeService,
@@ -63,7 +64,7 @@ export function ConciergeDrawer({
   const inputId = useId();
   const [messages, setMessages] = useState<ConciergeMessage[]>(() => [greeting(business)]);
   const [typing, setTyping] = useState(false);
-  const [draft, setDraft] = useState<Partial<ConciergeBookingDraft>>({});
+  const [draft, setDraft] = useState<ConciergeDraftState>({});
   const [reviewDraft, setReviewDraft] = useState<ConciergeBookingDraft | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -72,13 +73,13 @@ export function ConciergeDrawer({
     if (timer.current) clearTimeout(timer.current);
   }, []);
 
-  // keep the newest message in view
+  // keep the newest message in view, also when reopening (a hidden list cannot scroll)
   useEffect(() => {
     const list = listRef.current;
     if (list) list.scrollTop = list.scrollHeight;
-  }, [messages, typing]);
+  }, [messages, typing, open]);
 
-  function reply(next: ConciergeMessage): void {
+  function reply(next: ConciergeMessage, review?: ConciergeBookingDraft): void {
     setTyping(true);
     if (timer.current) clearTimeout(timer.current);
     // longer answers "type" a little longer so replies feel natural
@@ -86,6 +87,7 @@ export function ConciergeDrawer({
     timer.current = setTimeout(() => {
       setTyping(false);
       setMessages((current) => [...current, { ...next, time: formatMessageTime(new Date()) }]);
+      if (review) setReviewDraft(review);
     }, delay);
   }
 
@@ -98,8 +100,9 @@ export function ConciergeDrawer({
 
   function apply(result: ConciergeReply): void {
     if (result.draft) setDraft(result.draft);
-    if (result.review) setReviewDraft(result.review);
-    if (result.message) reply(result.message);
+    // with a message, the confirmation opens once the message is in
+    if (result.message) reply(result.message, result.review);
+    else if (result.review) setReviewDraft(result.review);
   }
 
   function context(): ConciergeContext {
@@ -137,9 +140,10 @@ export function ConciergeDrawer({
   }
 
   function handleEdit(): void {
+    if (!reviewDraft) return;
     setReviewDraft(null);
-    setDraft({});
-    reply(chooseServiceMessage(services, business, "No problem. Which service would you like?"));
+    say("Edit details");
+    apply(editBooking(reviewDraft, services));
   }
 
   const lastMessage = messages[messages.length - 1];
@@ -354,14 +358,15 @@ export function ConciergeDrawer({
           </p>
         </form>
   
-        <BookingConfirmationModal
-          open={reviewDraft !== null}
-          draft={reviewDraft}
-          onClose={() => setReviewDraft(null)}
-          onEdit={handleEdit}
-          onConfirm={handleConfirm}
-        />
       </Modal>
+      {/* kept outside the drawer: react bubbles a nested dialog's close and esc events to its parent */}
+      <BookingConfirmationModal
+        open={open && reviewDraft !== null}
+        draft={reviewDraft}
+        onClose={() => setReviewDraft(null)}
+        onEdit={handleEdit}
+        onConfirm={handleConfirm}
+      />
       {routing ? <MascotLoadingDialog label="Taking you to log in…" /> : null}
     </>
   );

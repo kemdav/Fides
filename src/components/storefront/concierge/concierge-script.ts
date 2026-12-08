@@ -4,6 +4,7 @@
 import type {
   ConciergeBookingDraft,
   ConciergeBusinessInfo,
+  ConciergeDraftState,
   ConciergeMessage,
   ConciergeOption,
   ConciergeService,
@@ -15,14 +16,14 @@ const DAYS_OFFERED = 5;
 export type ConciergeContext = {
   business: ConciergeBusinessInfo;
   services: ConciergeService[];
-  draft: Partial<ConciergeBookingDraft>;
+  draft: ConciergeDraftState;
 };
 
 /** what the drawer should do next; every field is optional */
 export type ConciergeReply = {
   message?: ConciergeMessage;
   /** replaces the booking in progress */
-  draft?: Partial<ConciergeBookingDraft>;
+  draft?: ConciergeDraftState;
   /** open the confirmation modal for this booking */
   review?: ConciergeBookingDraft;
 };
@@ -426,15 +427,18 @@ function fallbackMessage(business: ConciergeBusinessInfo, services: ConciergeSer
   );
 }
 
+function dateOptions(business: ConciergeBusinessInfo, exclude?: string): ConciergeOption[] {
+  return nextOpenDays(business, new Date(), DAYS_OFFERED)
+    .map((date) => dayFormat.format(date))
+    .filter((label) => label !== exclude)
+    .map((label) => ({ kind: "reply", id: `date:${label}`, label }));
+}
+
 function chooseDateMessage(service: ConciergeService, business: ConciergeBusinessInfo, text?: string): ConciergeMessage {
-  const options: ConciergeOption[] = nextOpenDays(business, new Date(), DAYS_OFFERED).map((date) => {
-    const label = dayFormat.format(date);
-    return { kind: "reply", id: `date:${label}`, label };
-  });
   return assistant(
     text ??
       `${pick("Great choice!", "Lovely choice!", "Good pick!")} ${service.name} takes ${service.duration} and costs ${service.price}. Which day works for you? Tap a day or type one, like “Friday”.`,
-    { options }
+    { options: dateOptions(business) }
   );
 }
 
@@ -444,35 +448,121 @@ function chooseTimeMessage(dateLabel: string, text?: string): ConciergeMessage {
   });
 }
 
-function draftMessage(draft: ConciergeBookingDraft): ConciergeMessage {
-  return assistant("Here’s your booking. Tap Review booking to confirm, or just type “yes”.", {
+function draftMessage(draft: ConciergeBookingDraft, text?: string): ConciergeMessage {
+  return assistant(text ?? "Here’s your booking. Tap Review booking to confirm, or just type “yes”.", {
     draft,
-    options: [
-      { kind: "reply", id: "change:date", label: "Change day" },
-      { kind: "reply", id: "change:time", label: "Change time" },
-    ],
+    options: [{ kind: "reply", id: "edit", label: "Edit details" }],
   });
 }
 
+/** asks which detail to change; each choice shows its current value */
+function editMessage(draft: ConciergeBookingDraft, services: ConciergeService[]): ConciergeMessage {
+  const options: ConciergeOption[] = [
+    { kind: "reply", id: "change:date", label: "Change day", detail: draft.dateLabel },
+    { kind: "reply", id: "change:time", label: "Change time", detail: draft.time },
+  ];
+  if (services.length > 1) {
+    options.unshift({ kind: "reply", id: "change:service", label: "Change service", detail: draft.service.name });
+  }
+  options.push({ kind: "reply", id: "keep", label: "Keep it as is" });
+  return assistant("Sure! What would you like to change? I’ll keep everything else the same.", { options });
+}
+
+function changeSummary(before: ConciergeBookingDraft, after: ConciergeBookingDraft): string {
+  const changes = [
+    before.service.id !== after.service.id ? `the service to ${after.service.name}` : null,
+    before.dateLabel !== after.dateLabel ? `the day to ${after.dateLabel}` : null,
+    before.time !== after.time ? `the time to ${after.time}` : null,
+  ].filter((change): change is string => change !== null);
+  return changes.length > 0
+    ? `Done! I’ve changed ${changes.join(" and ")}. Here’s your updated booking.`
+    : "No problem, I’ve kept your booking as it was.";
+}
+
 // ---------------------------------------------------------------- booking steps
+
+/** the finished booking an edit started from, if there is one */
+function bookingBeforeEdit(draft: ConciergeDraftState): ConciergeBookingDraft | undefined {
+  return completeDraft(draft) ?? draft.previous;
+}
 
 function startBooking(ctx: ConciergeContext, service?: ConciergeService): ConciergeReply {
   if (!service) return { draft: {}, message: chooseServiceMessage(ctx.services, ctx.business) };
   return { draft: { service }, message: chooseDateMessage(service, ctx.business) };
 }
 
+/** every detail is known; an edit goes straight back to the confirmation */
+function finishBooking(draft: ConciergeBookingDraft, previous?: ConciergeBookingDraft): ConciergeReply {
+  if (!previous) return { draft, message: draftMessage(draft) };
+  return { draft, message: draftMessage(draft, changeSummary(previous, draft)), review: draft };
+}
+
+/** re-asks one detail and keeps the others */
+function changeDetail(ctx: ConciergeContext, detail: string): ConciergeReply {
+  const { business, services, draft } = ctx;
+  const previous = bookingBeforeEdit(draft);
+  const service = draft.service ?? previous?.service;
+  const dateLabel = draft.dateLabel ?? previous?.dateLabel;
+  const time = draft.time ?? previous?.time;
+  if (!service) return startBooking(ctx);
+  const keep = (label: string): ConciergeOption[] => (previous ? [{ kind: "reply", id: "keep", label: `Keep ${label}` }] : []);
+
+  if (detail === "service") {
+    if (!previous || !dateLabel || !time) return startBooking(ctx);
+    return {
+      draft: { dateLabel, time, previous },
+      message: assistant(`Which service would you like instead? I’ll keep ${dateLabel} at ${time}.`, {
+        options: [...services.filter((item) => item.id !== service.id).map(serviceOption), ...keep(service.name)],
+      }),
+    };
+  }
+  if (detail === "time" && dateLabel) {
+    return {
+      draft: { service, dateLabel, previous },
+      message: assistant(`Which time would you prefer on ${dateLabel}?`, {
+        options: [
+          ...TIME_SLOTS.filter((slot) => slot !== previous?.time).map(timeOption),
+          ...keep(previous?.time ?? ""),
+        ],
+      }),
+    };
+  }
+  return {
+    draft: { service, time, previous },
+    message: assistant(time ? `Which day would you prefer? I’ll keep ${time}.` : "Which day would you prefer?", {
+      options: [...dateOptions(business, previous?.dateLabel), ...keep(previous?.dateLabel ?? "")],
+    }),
+  };
+}
+
+/** a chosen service; keeps the day and time when only the service is being changed */
+function pickService(ctx: ConciergeContext, service: ConciergeService | undefined): ConciergeReply {
+  const { dateLabel, time, previous } = ctx.draft;
+  if (service && !ctx.draft.service && dateLabel && time) return finishBooking({ service, dateLabel, time }, previous);
+  return startBooking(ctx, service);
+}
+
+/** a chosen day; keeps the time when only the day is being changed */
+function pickDate(ctx: ConciergeContext, service: ConciergeService, dateLabel: string, text?: string): ConciergeReply {
+  const previous = bookingBeforeEdit(ctx.draft);
+  const { time } = ctx.draft;
+  if (time) return finishBooking({ service, dateLabel, time }, previous);
+  return { draft: { service, dateLabel, previous }, message: chooseTimeMessage(dateLabel, text) };
+}
+
 function pickDay(ctx: ConciergeContext, service: ConciergeService, day: DayMatch): ConciergeReply {
   const { business } = ctx;
+  const retry = { service, time: ctx.draft.time, previous: bookingBeforeEdit(ctx.draft) };
   if (day.isToday) {
     const call = business.phone ? `, but you can call us on ${business.phone} to check for a gap today` : "";
     return {
-      draft: { service },
+      draft: retry,
       message: chooseDateMessage(service, business, `We can’t take same-day bookings online${call}. Which other day works for you?`),
     };
   }
   if (isClosed(business, day.date)) {
     return {
-      draft: { service },
+      draft: retry,
       message: chooseDateMessage(
         service,
         business,
@@ -481,21 +571,17 @@ function pickDay(ctx: ConciergeContext, service: ConciergeService, day: DayMatch
     };
   }
   const dateLabel = dayFormat.format(day.date);
-  return {
-    draft: { service, dateLabel },
-    message: chooseTimeMessage(dateLabel, `${dateLabel} it is. What time suits you?`),
-  };
+  return pickDate(ctx, service, dateLabel, `${dateLabel} it is. What time suits you?`);
 }
 
-function pickTime(service: ConciergeService, dateLabel: string, time: TimeMatch): ConciergeReply {
-  if (time.kind === "slot") {
-    const draft: ConciergeBookingDraft = { service, dateLabel, time: time.slot };
-    return { draft, message: draftMessage(draft) };
-  }
+function pickTime(ctx: ConciergeContext, service: ConciergeService, dateLabel: string, time: TimeMatch): ConciergeReply {
+  const previous = bookingBeforeEdit(ctx.draft);
+  if (time.kind === "slot") return finishBooking({ service, dateLabel, time: time.slot }, previous);
+  const draft = { service, dateLabel, previous };
   const allTimes: ConciergeOption = { kind: "reply", id: "change:time", label: "See all times" };
   if (time.slots.length === 0) {
     return {
-      draft: { service, dateLabel },
+      draft,
       message: chooseTimeMessage(dateLabel, `We don’t have anything ${time.asked} on ${dateLabel}. Here are all the times:`),
     };
   }
@@ -503,10 +589,7 @@ function pickTime(service: ConciergeService, dateLabel: string, time: TimeMatch)
     time.kind === "near"
       ? `${time.asked} isn’t available on ${dateLabel}, but these times are close:`
       : `Here are the times ${time.asked} on ${dateLabel}:`;
-  return {
-    draft: { service, dateLabel },
-    message: assistant(text, { options: [...time.slots.map(timeOption), allTimes] }),
-  };
+  return { draft, message: assistant(text, { options: [...time.slots.map(timeOption), allTimes] }) };
 }
 
 /** a day, and maybe a time, typed in one go: "friday at 2pm" */
@@ -514,7 +597,12 @@ function pickDayAndTime(ctx: ConciergeContext, service: ConciergeService, day: D
   const reply = pickDay(ctx, service, day);
   const dateLabel = reply.draft?.dateLabel;
   const time = dateLabel ? findTime(text, false) : null;
-  return dateLabel && time ? pickTime(service, dateLabel, time) : reply;
+  return dateLabel && time ? pickTime(ctx, service, dateLabel, time) : reply;
+}
+
+/** "edit details": choose what to change instead of starting over */
+export function editBooking(booking: ConciergeBookingDraft, services: ConciergeService[]): ConciergeReply {
+  return { draft: booking, message: editMessage(booking, services) };
 }
 
 // ---------------------------------------------------------------- intents
@@ -522,6 +610,8 @@ function pickDayAndTime(ctx: ConciergeContext, service: ConciergeService, day: D
 const CANCEL = /\b(cancel|cancellation|reschedule|rebook|move my|change my (booking|appointment))\b/;
 const AFFIRM = /^(yes|yep|yeah|yup|sure|ok|okay|confirm|book it|sounds good|perfect|great|correct|go ahead|lets do it)( please| thanks| thank you)?$/;
 const NEGATE = /^(no|nope|nah|not yet|wait)\b/;
+const KEEP = /^(keep|never ?mind|leave it|go back)\b/;
+const EDIT = /^(please )?(edit|change|((can i|i want to|id like to) (edit|change)))( (it|that|something|details|the details|my details|booking|my booking|the booking|my appointment))?( please)?$/;
 const CHANGE = /\b(change|different|another|other|switch|instead)\b/;
 const BOOK = /\b(book|booking|appointment|appt|schedule|reserve|reservation|slots?|availability|available)\b/;
 const PRICE = /\b(prices?|pricing|costs?|how much|rates?|fees?)\b/;
@@ -550,25 +640,15 @@ export function respondToOption(option: ConciergeOption, ctx: ConciergeContext):
   const kind = separator === -1 ? option.id : option.id.slice(0, separator);
   const value = separator === -1 ? "" : option.id.slice(separator + 1);
 
-  if (kind === "service") return startBooking(ctx, services.find((service) => service.id === value));
+  const booking = bookingBeforeEdit(draft);
+  if (kind === "edit" && booking) return editBooking(booking, services);
+  if (kind === "keep" && booking) return finishBooking(booking, booking);
+  if (kind === "service") return pickService(ctx, services.find((service) => service.id === value));
+  if (kind === "change") return changeDetail(ctx, value);
   if (!draft.service) return startBooking(ctx);
-  if (kind === "date" && value) {
-    return { draft: { service: draft.service, dateLabel: value }, message: chooseTimeMessage(value) };
-  }
+  if (kind === "date" && value) return pickDate(ctx, draft.service, value);
   if (kind === "time" && value && draft.dateLabel) {
-    return pickTime(draft.service, draft.dateLabel, { kind: "slot", slot: value });
-  }
-  if (kind === "change" && value === "time" && draft.dateLabel) {
-    return {
-      draft: { service: draft.service, dateLabel: draft.dateLabel },
-      message: chooseTimeMessage(draft.dateLabel, `No problem. Which time would you prefer on ${draft.dateLabel}?`),
-    };
-  }
-  if (kind === "change") {
-    return {
-      draft: { service: draft.service },
-      message: chooseDateMessage(draft.service, business, "No problem. Which day would you prefer?"),
-    };
+    return pickTime(ctx, draft.service, draft.dateLabel, { kind: "slot", slot: value });
   }
   return {};
 }
@@ -580,45 +660,34 @@ export function respond(input: string, ctx: ConciergeContext): ConciergeReply {
   const now = new Date();
   if (!text) return {};
 
-  if (CANCEL.test(text)) return { message: cancelMessage(business) };
-
-  // a finished booking waiting for a yes
+  // a finished booking, or one detail of it being changed
   const complete = completeDraft(draft);
+  const booking = bookingBeforeEdit(draft);
+  if (draft.previous && KEEP.test(text)) return finishBooking(draft.previous, draft.previous);
   if (complete && AFFIRM.test(text)) return { review: complete };
-  if (complete && NEGATE.test(text)) {
-    return {
-      message: assistant("No problem. What would you like to change?", {
-        options: [
-          { kind: "reply", id: "change:date", label: "Change day" },
-          { kind: "reply", id: "change:time", label: "Change time" },
-          { kind: "reply", id: "book", label: "Different service" },
-        ],
-      }),
-    };
-  }
+  if (complete && KEEP.test(text)) return finishBooking(complete, complete);
+  if (booking && (EDIT.test(text) || NEGATE.test(text))) return editBooking(booking, services);
+
+  if (CANCEL.test(text)) return { message: cancelMessage(business) };
 
   // a booking in progress: read days and times first
   const service = draft.service;
   const asksSomethingElse = HOURS.test(text) || LOCATION.test(text) || CONTACT.test(text);
   if (service && !asksSomethingElse) {
-    if (CHANGE.test(text) && /\bservice\b/.test(text)) return startBooking(ctx);
-    if (CHANGE.test(text) && /\btime\b/.test(text) && draft.dateLabel) {
-      return respondToOption({ kind: "reply", id: "change:time", label: "" }, ctx);
-    }
-    if (CHANGE.test(text) && /\b(day|date)\b/.test(text)) {
-      return respondToOption({ kind: "reply", id: "change:date", label: "" }, ctx);
-    }
     const day = findDay(text, now);
     if (day) return pickDayAndTime(ctx, service, day, input);
-    if (draft.dateLabel && !draft.time) {
-      const time = findTime(input, true);
-      if (time) return pickTime(service, draft.dateLabel, time);
-    }
-    if (!draft.dateLabel && findTime(input, false)) {
+    const time = findTime(input, draft.dateLabel !== undefined && !draft.time);
+    if (time && draft.dateLabel) return pickTime(ctx, service, draft.dateLabel, time);
+    if (time) {
       return {
         message: chooseDateMessage(service, business, "Let’s pick a day first, then I’ll show you the times."),
       };
     }
+  }
+  if ((service ?? booking) && CHANGE.test(text)) {
+    if (/\bservice\b/.test(text)) return changeDetail(ctx, "service");
+    if (/\btime\b/.test(text)) return changeDetail(ctx, "time");
+    if (/\b(day|date)\b/.test(text)) return changeDetail(ctx, "date");
   }
 
   // a service named in the text
@@ -627,7 +696,10 @@ export function respond(input: string, ctx: ConciergeContext): ConciergeReply {
   const [match] = matches;
   if (matches.length === 1 && match) {
     const day = findDay(text, now);
-    if (day) return pickDayAndTime(ctx, match, day, input);
+    if (day) return pickDayAndTime({ ...ctx, draft: {} }, match, day, input);
+    // naming a service while changing one swaps it and keeps the day and time
+    if (booking && !draft.service) return pickService(ctx, match);
+    if (complete && CHANGE.test(text)) return finishBooking({ ...complete, service: match }, complete);
     return wantsBooking ? startBooking(ctx, match) : { message: serviceDetailMessage(match) };
   }
   if (matches.length > 1) {
