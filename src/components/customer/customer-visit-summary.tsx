@@ -24,7 +24,7 @@ export function CustomerVisitSummary(props: VisitSummaryProps): JSX.Element {
     <section aria-label="Your visit summary" aria-busy={props.status === "loading"}
       className="grid min-w-0 grid-cols-2 gap-5 md:grid-cols-3">
       <div className="col-span-2 grid min-w-0 md:col-span-1">
-        <MetricCard compact featured label="Next Appointment" icon="calendar"
+        <MetricCard compact featured stackOnMobile label="Next Appointment" icon="calendar"
           value={metrics ? nextLabel : "—"}
           caption={metrics
             ? next ? next.serviceNames.join(", ") || "Upcoming appointment" : "Book an appointment to plan your next visit."

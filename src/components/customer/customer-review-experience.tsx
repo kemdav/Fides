@@ -163,7 +163,7 @@ export function CustomerReviewExperience({ children, referenceDay, businessName,
     <CustomerReviewContext.Provider value={store ? openReview : null}>
       {children}
       {nudge && (
-        <section aria-label="Rate your recent visit" className="fixed bottom-4 left-4 z-40 w-[calc(100%-2rem)] max-w-sm space-y-3 rounded-2xl border border-burnt/20 bg-brand-tint p-4 shadow-lg sm:left-5">
+        <section aria-label="Rate your recent visit" className="fixed bottom-4 left-4 z-40 w-[calc(100%-2rem)] max-w-sm space-y-3 rounded-2xl border border-burnt/20 bg-brand-tint p-4 shadow-lg sm:left-5 lg:right-6 lg:left-auto">
           <div className="flex items-start gap-3">
             <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-xl text-burnt">★</span>
             <div className="min-w-0 flex-1 space-y-1">

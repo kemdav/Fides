@@ -202,25 +202,37 @@ ON CONFLICT (appointment_id, service_id) DO UPDATE SET
   price_cents = EXCLUDED.price_cents,
   duration_minutes = EXCLUDED.duration_minutes;
 
-INSERT INTO public.notifications (id, tenant_id, recipient_id, type, payload, read_at)
+INSERT INTO public.notifications (id, tenant_id, recipient_id, audience, type, payload, read_at)
 VALUES
 (
   '66666666-6666-4666-8666-666666666605',
   '11111111-1111-4111-8111-111111111111',
   '66666666-6666-4666-8666-666666666601',
-  'appointment_confirmed',
-  '{"title":"Appointment confirmed","message":"Your haircut is booked for three days from now."}'::jsonb,
+  'customer',
+  'booking_confirmed',
+  jsonb_build_object(
+    'appointmentId', '66666666-6666-4666-8666-666666666602',
+    'startsAt', ((((now() at time zone 'Asia/Manila')::date + 3) + time '10:00') at time zone 'Asia/Manila'),
+    'timezone', 'Asia/Manila'
+  ),
   NULL
 ),
 (
   '66666666-6666-4666-8666-666666666606',
   '11111111-1111-4111-8111-111111111111',
   '66666666-6666-4666-8666-666666666601',
-  'appointment_pending',
-  '{"title":"Appointment request received","message":"Your spa manicure is awaiting confirmation."}'::jsonb,
+  'customer',
+  'booking_received',
+  jsonb_build_object(
+    'appointmentId', '66666666-6666-4666-8666-666666666603',
+    'startsAt', ((((now() at time zone 'Asia/Manila')::date + 5) + time '14:00') at time zone 'Asia/Manila'),
+    'timezone', 'Asia/Manila'
+  ),
   NULL
 )
 ON CONFLICT (id) DO UPDATE SET
+  audience = EXCLUDED.audience,
+  type = EXCLUDED.type,
   payload = EXCLUDED.payload,
   read_at = NULL;
 

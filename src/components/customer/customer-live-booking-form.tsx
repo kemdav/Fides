@@ -416,6 +416,8 @@ export function CustomerLiveBookingForm({
                 <div className="space-y-1.5">
                   <label htmlFor={`${id}-staff`} className="text-sm font-semibold">Staff member</label>
                   <SelectField id={`${id}-staff`} value={effectiveStaffId} onChange={(value) => {
+                    // picking the current staff again changes nothing, so the times must not be cleared
+                    if (value === effectiveStaffId) return;
                     setStaffId(value);
                     resetSchedule();
                   }} floating
