@@ -49,7 +49,7 @@ export function CustomerSidebar({ name, onLogout }: {
         <nav aria-label="Customer navigation" className={mobile ? dashboardNavListClasses : "flex flex-col gap-1 py-1"}>
           {navigation.map((item) => {
             const href = `${basePath}${item.href}`;
-            const active = pathname === href;
+            const active = pathname === href || (item.href === "/bookings" && pathname === `${basePath}/appointments`);
             return (
               <Link key={href} href={href} aria-current={active ? "page" : undefined} onClick={close}
                 className={cn(

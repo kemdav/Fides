@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent, type ReactElement } from "react";
 import { confirmSignupAction, requestSignupCodeAction } from "@/app/actions/customer-signup";
 import {
@@ -18,6 +19,7 @@ import type { FieldErrors } from "@/lib/result";
 import { tenantLoginPath } from "@/lib/tenant/login-path";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerAuthShell } from "./customer-auth-shell";
+import { CustomerVerificationSentModal } from "./customer-check-email-modal";
 import { MIN_PASSWORD_LENGTH } from "./customer-auth-validation";
 
 export type CustomerRegisterViewProps = {
@@ -35,6 +37,8 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
   const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [sent, setSent] = useState(false);
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const input: SignupInput = { slug, ...values };
 
@@ -55,6 +59,7 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
       setError("");
       setNotice(resend ? "We sent a new code." : "");
       setStep("code");
+      if (!resend) setSent(true);
     });
   }
 
@@ -139,6 +144,7 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
           </div>
         </AuthCard>
       </div>
+      <CustomerVerificationSentModal open={sent} onClose={() => setSent(false)} onBackToSignIn={() => router.push(loginHref)} />
     </CustomerAuthShell>
   );
 }

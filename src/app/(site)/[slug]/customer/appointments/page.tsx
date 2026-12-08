@@ -1,7 +1,8 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 
-/** the old address of My Bookings */
-export default async function CustomerAppointmentsPage({ params }: { params: Promise<{ slug: string }> }): Promise<never> {
-  const { slug } = await params;
-  redirect(`/${encodeURIComponent(slug)}/customer/bookings`);
-}
+export const metadata: Metadata = {
+  title: "My Bookings",
+  robots: { index: false, follow: false },
+};
+
+export { CustomerAppointmentsView as default } from "@/components/customer/appointments/customer-appointments-view";

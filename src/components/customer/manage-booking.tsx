@@ -10,8 +10,8 @@ import { BOOKING_STATUS, bookingTitle, calendarFileHref } from "@/features/custo
 import type { CustomerBooking } from "@/features/customer-appointments/model";
 import type { BookingTarget } from "@/features/customer-appointments/schema";
 import { useTenant } from "@/providers/tenant-provider";
-import { BookingFacts, CustomerBookingDialogs } from "./appointments/customer-dialogs";
-import type { BookingDialog } from "./appointments/customer-dialogs";
+import { BookingFacts, CustomerBookingDialogs } from "./manage-booking-dialogs";
+import type { BookingDialog } from "./manage-booking-dialogs";
 
 /** the page behind "manage booking" in an email: one booking, no sign-in */
 export function ManageBooking({ booking, token }: { booking: CustomerBooking; token: string }): JSX.Element {

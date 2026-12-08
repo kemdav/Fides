@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { CustomerDashboardShell } from "@/components/customer/customer-dashboard-shell";
 import { InboxProvider } from "@/components/notifications/inbox-provider";
 import { readCustomerPortal } from "@/features/customer-appointments/bookings";
+import { readPortalCatalog } from "@/features/customer-appointments/catalog";
 import { isSitePublic } from "@/lib/storefront/visibility";
 import { createClient } from "@/lib/supabase/server";
 import { getTenantBySlug } from "@/lib/supabase/queries";
@@ -24,13 +25,18 @@ export default async function CustomerLayout({ children, params }: {
 
   const { data: { user } } = await (await createClient()).auth.getUser();
   const portal = user ? await readCustomerPortal(tenant.slug, user.id) : null;
-  if (!portal) redirect(storefrontBookingLoginPath(tenant.slug));
+  if (!user || !portal) redirect(storefrontBookingLoginPath(tenant.slug));
 
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: portal.bookings[0]?.timezone ?? "Asia/Manila" }).format(new Date());
+  const catalog = await readPortalCatalog(tenant.slug, { name: portal.name, email: user.email ?? "", phone: portal.phone });
+  const timezone = catalog?.branches[0]?.bootstrap.rules.timezone ?? portal.bookings[0]?.timezone ?? "Asia/Manila";
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date());
 
   return (
     <InboxProvider key={tenant.slug} slug={tenant.slug} audience="customer">
-      <CustomerDashboardShell key={tenant.slug} name={portal.name} bookings={portal.bookings} today={today}>{children}</CustomerDashboardShell>
+      <CustomerDashboardShell key={tenant.slug} name={portal.name} bookings={portal.bookings} catalog={catalog}
+        timezone={timezone} today={today}>
+        {children}
+      </CustomerDashboardShell>
     </InboxProvider>
   );
 }

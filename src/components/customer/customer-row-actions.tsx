@@ -24,11 +24,11 @@ export function CustomerRowActions({ primary, menuLabel, items }: CustomerRowAct
         {primary.icon && <Icon name={primary.icon} className="hidden size-4 @min-[27rem]:block" />}
         {primary.label}
       </Button>
-      <Button variant="ghost" aria-label={menuLabel} aria-haspopup="menu" aria-expanded={menuAnchor !== null}
+      {items.length > 0 && <Button variant="ghost" aria-label={menuLabel} aria-haspopup="menu" aria-expanded={menuAnchor !== null}
         className="size-10 shrink-0 p-0! text-muted aria-expanded:bg-mist"
         onClick={(event) => setMenuAnchor(menuAnchor ? null : event.currentTarget)}>
         <Icon name="more" weight="fill" className="size-5" />
-      </Button>
+      </Button>}
       <RowActionMenu label={menuLabel} isOpen={menuAnchor !== null} anchorEl={menuAnchor}
         onClose={() => setMenuAnchor(null)} items={items} />
     </div>

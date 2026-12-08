@@ -9,7 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { bookedMinutes, bookingGroupOf, bookingReference, selfServiceFor, withBookedDuration } from "./model";
 import type { CustomerBooking } from "./model";
-import { readBookingRows, readBookingTenant, readCustomerName, readManageLink } from "./queries";
+import { readBookingRows, readBookingTenant, readCustomerRecord, readManageLink } from "./queries";
 import type { BookingTenant } from "./queries";
 import type { BookingTarget } from "./schema";
 import { readOwnedAppointment } from "./service";
@@ -69,16 +69,16 @@ export async function readLinkedBooking(slug: string, token: string): Promise<Cu
   return booking ?? null;
 }
 
-export type CustomerPortal = { name: string; bookings: CustomerBooking[] };
+export type CustomerPortal = { name: string; phone: string; bookings: CustomerBooking[] };
 
 /** null when this account is not a customer of the business */
 export async function readCustomerPortal(slug: string, userId: string): Promise<CustomerPortal | null> {
   const admin = createAdminClient();
   const tenant = await readBookingTenant(admin, slug);
   if (!tenant) return null;
-  const name = await readCustomerName(admin, tenant.id, userId);
-  if (name === null) return null;
-  return { name, bookings: await toBookings(tenant, { profileId: userId }) };
+  const customer = await readCustomerRecord(admin, tenant.id, userId);
+  if (!customer) return null;
+  return { ...customer, bookings: await toBookings(tenant, { profileId: userId }) };
 }
 
 export type OpenTimes = { today: string; timezone: string; days: { date: string; times: { startsAt: string; label: string }[] }[] };

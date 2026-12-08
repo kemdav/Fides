@@ -44,9 +44,16 @@ export type BookingRow = {
   staffName: string | null;
   branchName: string | null;
   address: string | null;
+  lines: { serviceId: string; name: string; durationMinutes: number; priceCents: number }[];
+  notes: string | null;
+  createdAt: string;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
+  paymentStatus: "unpaid" | "partial" | "paid";
+  payments: { id: string; amountCents: number; method: string; reference: string; paidAt: string }[];
 };
 
-const COLUMNS = "id, status, starts_at, ends_at, timezone, total_cents, staff_id, branch_id, customers!inner(profile_id)";
+const COLUMNS = "id, status, starts_at, ends_at, timezone, total_cents, staff_id, branch_id, notes, created_at, cancelled_at, cancellation_reason, payment_status, customers!inner(profile_id)";
 const LIST_LIMIT = 200;
 
 /** one booking by id, or every booking of one signed-in customer */
@@ -64,18 +71,20 @@ export async function readBookingRows(
 
   const ids = rows.map((row) => row.id);
   const staffIds = [...new Set(rows.flatMap((row) => (row.staff_id ? [row.staff_id] : [])))];
-  const [lines, staff, branches, tenant, settings] = await Promise.all([
-    admin.from("appointment_services").select("appointment_id, service_id").eq("tenant_id", tenantId).in("appointment_id", ids),
+  const [lines, staff, branches, tenant, settings, payments] = await Promise.all([
+    admin.from("appointment_services").select("appointment_id, service_id, duration_minutes, price_cents").eq("tenant_id", tenantId).in("appointment_id", ids),
     admin.from("staff_members").select("id, full_name").eq("tenant_id", tenantId).in("id", staffIds),
     admin.from("branches").select("id, name, address, is_default").eq("tenant_id", tenantId),
     admin.from("tenants").select("address").eq("id", tenantId).maybeSingle(),
     admin.from("tenant_settings").select("street_address, city_province, postal_code").eq("tenant_id", tenantId).maybeSingle(),
+    admin.from("payments").select("id, appointment_id, amount_cents, method, reference, reference_number, paid_at, created_at").eq("tenant_id", tenantId).eq("status", "paid").in("appointment_id", ids),
   ]);
   check("appointment_services", lines.error);
   check("staff_members", staff.error);
   check("branches", branches.error);
   check("tenants", tenant.error);
   check("tenant_settings", settings.error);
+  check("payments", payments.error);
   // the same address the booking emails show
   const street = [settings.data?.street_address, settings.data?.city_province, settings.data?.postal_code].filter(Boolean).join(", ");
 
@@ -102,15 +111,33 @@ export async function readBookingRows(
       staffName: row.staff_id ? (staffName.get(row.staff_id) ?? null) : null,
       branchName: branch && !branch.is_default ? branch.name : null,
       address: (branch && !branch.is_default ? branch.address : null) || street || tenant.data?.address || null,
+      lines: (lines.data ?? []).filter((line) => line.appointment_id === row.id).map((line) => ({
+        serviceId: line.service_id,
+        name: serviceName.get(line.service_id) ?? "Service",
+        durationMinutes: line.duration_minutes,
+        priceCents: line.price_cents,
+      })),
+      notes: row.notes,
+      createdAt: row.created_at,
+      cancelledAt: row.cancelled_at,
+      cancellationReason: row.cancellation_reason,
+      paymentStatus: row.payment_status,
+      payments: (payments.data ?? []).filter((payment) => payment.appointment_id === row.id).map((payment) => ({
+        id: payment.id,
+        amountCents: payment.amount_cents,
+        method: payment.method,
+        reference: payment.reference_number || payment.reference || payment.id.slice(0, 8).toUpperCase(),
+        paidAt: payment.paid_at ?? payment.created_at,
+      })),
     };
   });
 }
 
 /** the name on the customer record, which also proves the account belongs to this business */
-export async function readCustomerName(admin: AdminClient, tenantId: string, profileId: string): Promise<string | null> {
+export async function readCustomerRecord(admin: AdminClient, tenantId: string, profileId: string): Promise<{ name: string; phone: string } | null> {
   const { data, error } = await admin
     .from("customers")
-    .select("full_name")
+    .select("full_name, phone")
     .eq("tenant_id", tenantId)
     .eq("profile_id", profileId)
     .is("archived_at", null)
@@ -118,5 +145,5 @@ export async function readCustomerName(admin: AdminClient, tenantId: string, pro
     .limit(1)
     .maybeSingle();
   check("customers", error);
-  return data?.full_name ?? null;
+  return data ? { name: data.full_name, phone: data.phone ?? "" } : null;
 }
