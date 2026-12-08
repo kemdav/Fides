@@ -14,7 +14,7 @@ export async function readPortalCatalog(slug: string, contact: PortalCatalog["co
   // one branch needs no choosing, so it is booked without naming it, as the public page does
   const choices = branches.length > 1 ? branches : [{ id: null, name: branches[0]?.name ?? tenant.name }];
   const loaded = await Promise.all(choices.map(async ({ id, name }) => {
-    const bootstrap = await getBookingBootstrapData(slug, undefined, false, id);
+    const bootstrap = await getBookingBootstrapData(slug, undefined, undefined, false, id);
     return bootstrap ? { id, name, bootstrap } : null;
   }));
   const available = loaded.flatMap((branch) => (branch ? [branch] : []));

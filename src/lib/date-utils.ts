@@ -213,14 +213,39 @@ export function resolveStaffName(
   return s?.full_name?.trim() || "Unassigned";
 }
 
+export interface AppointmentServiceNameLine {
+  item_name?: string | null;
+  services?: { name?: string | null } | { name?: string | null }[] | null;
+  packages?: { name?: string | null } | { name?: string | null }[] | null;
+  service_addons?: { name?: string | null } | { name?: string | null }[] | null;
+}
+
+function extractLineName(line: AppointmentServiceNameLine | null | undefined): string | null {
+  if (!line) return null;
+  if (line.item_name?.trim()) return line.item_name.trim();
+  const svc = Array.isArray(line.services) ? line.services[0] : line.services;
+  if (svc?.name?.trim()) return svc.name.trim();
+  const pkg = Array.isArray(line.packages) ? line.packages[0] : line.packages;
+  if (pkg?.name?.trim()) return pkg.name.trim();
+  const addon = Array.isArray(line.service_addons) ? line.service_addons[0] : line.service_addons;
+  if (addon?.name?.trim()) return addon.name.trim();
+  return null;
+}
+
 export function resolveServiceName(
   appointmentServices:
-    | { services?: { name?: string | null } | { name?: string | null }[] | null }
-    | { services?: { name?: string | null } | { name?: string | null }[] | null }[]
+    | AppointmentServiceNameLine
+    | AppointmentServiceNameLine[]
     | null
     | undefined,
 ): string {
-  const item = Array.isArray(appointmentServices) ? appointmentServices[0] : appointmentServices;
-  const svc = Array.isArray(item?.services) ? item?.services[0] : item?.services;
-  return svc?.name?.trim() || "Signature Service";
+  const lines = Array.isArray(appointmentServices)
+    ? appointmentServices
+    : appointmentServices
+      ? [appointmentServices]
+      : [];
+  const names = lines
+    .map(extractLineName)
+    .filter((name): name is string => Boolean(name));
+  return names.length > 0 ? names.join(", ") : "Signature Service";
 }

@@ -1,4 +1,8 @@
-import type { BookingRulesDto } from "@/lib/booking/dtos";
+import type {
+  BookableAddonDto,
+  BookablePackageDto,
+  BookingRulesDto,
+} from "@/lib/booking/dtos";
 import type { AppointmentServiceOption } from "./appointments";
 
 export type WaitlistStatus =
@@ -64,5 +68,7 @@ export interface WalkInWorkspaceData {
   waitingList: WaitlistQueueItem[];
   availableNow: WalkInStaffOption[];
   services: WalkInServiceOption[];
+  packages: BookablePackageDto[];
+  addons: BookableAddonDto[];
   staff: WalkInStaffOption[];
 }
