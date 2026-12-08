@@ -6,7 +6,7 @@ import { workspaceLoginSchema } from "@/features/workspace-login/schema";
 import type { WorkspaceLoginState } from "@/features/workspace-login/schema";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
-import { workspaceDashboardRedirect } from "@/lib/tenant/login-path";
+import { customerDashboardPath, workspaceDashboardRedirect } from "@/lib/tenant/login-path";
 
 export async function workspaceLogin(
   slug: string,
@@ -27,9 +27,11 @@ export async function workspaceLogin(
     } };
   }
 
+  const customerDashboard = customerDashboardPath(parsed.data.slug);
+  const returnToCustomerDashboard = returnTo === customerDashboard;
   let destination: "merchant" | "customer";
   try {
-    const result = await signInToWorkspace(parsed.data, preferCustomer && !returnTo);
+    const result = await signInToWorkspace(parsed.data, preferCustomer && (!returnTo || returnToCustomerDashboard));
     if (!result.ok) return { status: result.code, message: result.error, email: parsed.data.email };
     const supabase = await createClient();
     const { error } = await supabase.auth.setSession(result.session);
@@ -38,5 +40,8 @@ export async function workspaceLogin(
   } catch {
     return { status: "error", message: "Could not sign in to this workspace. Try again.", email: parsed.data.email };
   }
-  redirect(destination === "customer" ? `/${parsed.data.slug}/book` : workspaceDashboardRedirect(returnTo, parsed.data.slug));
+  if (destination === "customer") {
+    redirect(returnToCustomerDashboard ? customerDashboard : `/${parsed.data.slug}/book`);
+  }
+  redirect(workspaceDashboardRedirect(returnTo, parsed.data.slug));
 }

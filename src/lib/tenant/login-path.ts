@@ -12,6 +12,10 @@ export function storefrontBookingLoginPath(slug: string): string {
   return `${tenantLoginPath(slug)}?audience=customer`;
 }
 
+export function customerDashboardPath(slug: string): string {
+  return `/${slug}/customer/dashboard`;
+}
+
 export function workspaceSlugFromDashboardPath(path: string): string | undefined {
   return /^\/([a-z0-9-]{1,80})\/dashboard(?:\/|\?|$)/.exec(path)?.[1];
 }

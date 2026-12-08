@@ -8,7 +8,7 @@ import { getCustomerDashboardMetrics } from "@/features/customer-dashboard";
 import { isSitePublic } from "@/lib/storefront/visibility";
 import { getTenantBySlug } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
-import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
+import { customerDashboardPath, tenantLoginPath } from "@/lib/tenant/login-path";
 import { tenantSlugSchema } from "@/lib/validations/booking";
 
 export default async function CustomerDashboardPage({ params }: {
@@ -38,8 +38,9 @@ async function VisitSummary({ slug }: { slug: string }): Promise<JSX.Element | n
     return <CustomerVisitSummary status="unavailable" message="Your visit summary is temporarily unavailable. Refresh to try again." />;
   }
   if (!user) {
+    const signIn = `${tenantLoginPath(slug, customerDashboardPath(slug))}&audience=customer`;
     return <CustomerVisitSummary status="unavailable" message={
-      <><Link href={storefrontBookingLoginPath(slug)} className="font-semibold underline">Sign in</Link> to see your visit summary.</>
+      <><Link href={signIn} className="font-semibold underline">Sign in</Link> to see your visit summary.</>
     } />;
   }
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { reviewDisplaySchema } from "./review-display";
+import { reviewDisplaySchema } from "./review-display.ts";
 import { isWebsitePhone } from "@/lib/website-phone";
 import { RESERVED_SUBDOMAINS } from "@/lib/tenant/constants";
 
