@@ -1,9 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
-import { drainMailQuietly } from "@/features/notifications/service";
 import type { z } from "zod";
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import {
   cancelCustomerAppointment,
   rescheduleCustomerAppointment,
@@ -17,6 +16,7 @@ import {
 } from "@/lib/validations/booking";
 
 function revalidateCustomerPaths(slug: string | null) {
+  deliverSoon();
   if (!slug) return;
   revalidatePath(`/${slug}/customer/dashboard`);
   revalidatePath(`/${slug}/customer/bookings`);
@@ -47,7 +47,6 @@ export async function cancelCustomerAppointmentAction(
   const result = await cancelCustomerAppointment(supabase, user.id, parsed.data);
   if (!result.ok) return result;
 
-  after(drainMailQuietly);
   revalidateCustomerPaths(result.value.tenantSlug);
   return ok(
     {
@@ -81,7 +80,6 @@ export async function rescheduleCustomerAppointmentAction(
   const result = await rescheduleCustomerAppointment(supabase, user.id, parsed.data);
   if (!result.ok) return result;
 
-  after(drainMailQuietly);
   revalidateCustomerPaths(result.value.tenantSlug);
   return ok(
     {

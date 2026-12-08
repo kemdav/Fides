@@ -4,27 +4,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fail, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import type { Database, Tables } from "@/types/database.types";
-import { getStorefrontTenant } from "@/lib/storefront/queries";
-import { isSitePublic } from "@/lib/storefront/visibility";
 import { logError } from "@/lib/log";
 import {
-  mapCustomerNotification,
-  type CustomerDashboardNotification,
-} from "./notifications-model";
-import {
   countAppointments,
-  countUnreadUpdates,
-  findCustomerNotifications,
   findCustomerProfile,
   findRecentVisits,
   findUpcomingAppointments,
-  markCustomerNotificationsRead,
 } from "./queries";
 
 export type CustomerDashboardMetrics = {
   nextAppointment: { startsAt: string; serviceNames: string[] } | null;
   completedVisits: number;
-  unreadUpdates: number;
 };
 
 export type CustomerDashboardAppointment = {
@@ -43,7 +33,6 @@ export type CustomerDashboardAppointment = {
 export type CustomerDashboardData = {
   customerName: string;
   metrics: CustomerDashboardMetrics;
-  notifications: CustomerDashboardNotification[];
   upcomingAppointments: CustomerDashboardAppointment[];
   recentVisits: CustomerDashboardAppointment[];
 };
@@ -81,16 +70,13 @@ export async function getCustomerDashboardData(
     const customer = await findCustomerProfile(supabase, tenantId, userId);
     if (!customer) return fail("FORBIDDEN", "This account has no customer profile with this business.");
 
-    const [upcomingRows, recentVisitRows, completedVisits, unreadUpdates, notificationRows] = await Promise.all([
+    const [upcomingRows, recentVisitRows, completedVisits] = await Promise.all([
       findUpcomingAppointments(supabase, tenantId, customer.id, now),
       findRecentVisits(supabase, tenantId, customer.id),
       countAppointments(supabase, tenantId, customer.id, "completed"),
-      countUnreadUpdates(supabase, tenantId, userId),
-      findCustomerNotifications(supabase, tenantId, userId),
     ]);
     const upcomingAppointments = upcomingRows.map(mapAppointment);
     const recentVisits = recentVisitRows.map(mapAppointment);
-    const notifications = notificationRows.map(mapCustomerNotification);
     const firstUpcoming = upcomingAppointments[0];
     return ok({
       customerName: customer.full_name.trim(),
@@ -99,37 +85,12 @@ export async function getCustomerDashboardData(
           ? { startsAt: firstUpcoming.startsAt, serviceNames: firstUpcoming.serviceNames }
           : null,
         completedVisits,
-        unreadUpdates,
       },
-      notifications,
       upcomingAppointments,
       recentVisits,
     });
   } catch (error) {
     logError("customer-dashboard.load", error);
     return fail("INTERNAL", "Your customer dashboard is temporarily unavailable. Refresh to try again.");
-  }
-}
-
-export async function markCustomerDashboardNotificationsRead(
-  supabase: SupabaseClient<Database>,
-  slug: string,
-  userId: string,
-  notificationIds?: readonly string[],
-): Promise<ActionResult> {
-  try {
-    const tenant = await getStorefrontTenant(slug);
-    if (!tenant || !isSitePublic(tenant.status, tenant.isPublished)) {
-      return fail("NOT_FOUND", "This customer workspace is unavailable.");
-    }
-    const tenantId = tenant.id;
-    const customer = await findCustomerProfile(supabase, tenantId, userId);
-    if (!customer) return fail("FORBIDDEN", "This account has no customer profile with this business.");
-
-    await markCustomerNotificationsRead(supabase, tenantId, userId, notificationIds);
-    return ok(undefined);
-  } catch (error) {
-    logError("customer-dashboard.notifications-read", error);
-    return fail("INTERNAL", "Unable to update your notifications.");
   }
 }

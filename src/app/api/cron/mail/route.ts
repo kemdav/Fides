@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { drainMail } from "@/features/notifications/service";
+import { drainDeliveries } from "@/features/user-notifications/delivery";
 import { getServerEnv } from "@/lib/env";
 import { logError } from "@/lib/log";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
@@ -24,7 +25,8 @@ export async function GET(request: Request): Promise<NextResponse> {
   if (!sameSecret(bearer, secret)) return NextResponse.json({ error: "Not allowed." }, { status: 401 });
 
   try {
-    return NextResponse.json(await drainMail());
+    const mail = await drainMail();
+    return NextResponse.json({ ...mail, notifications: await drainDeliveries() });
   } catch (error) {
     logError("cron.mail", error);
     return NextResponse.json({ error: "The mail run failed." }, { status: 500 });

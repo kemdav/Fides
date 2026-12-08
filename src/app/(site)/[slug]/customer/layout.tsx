@@ -3,6 +3,7 @@ import type { JSX, ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { CustomerDashboardShell } from "@/components/customer/customer-dashboard-shell";
 import { getCustomerDashboardData } from "@/features/customer-dashboard";
+import { InboxProvider } from "@/components/notifications/inbox-provider";
 import { getManilaTodayKey } from "@/lib/date-utils";
 import { isSitePublic } from "@/lib/storefront/visibility";
 import { getTenantBySlug } from "@/lib/supabase/queries";
@@ -43,9 +44,11 @@ export default async function CustomerLayout({ children, params }: {
         : "Sign in to see your customer dashboard.";
 
   return (
-    <CustomerDashboardShell key={tenant.slug} referenceDay={getManilaTodayKey()} customerName={customerName}
-      dashboardData={dashboardData} dashboardMessage={dashboardMessage}>
-      {children}
-    </CustomerDashboardShell>
+    <InboxProvider key={tenant.slug} slug={tenant.slug} audience="customer">
+      <CustomerDashboardShell key={tenant.slug} referenceDay={getManilaTodayKey()} customerName={customerName}
+        dashboardData={dashboardData} dashboardMessage={dashboardMessage}>
+        {children}
+      </CustomerDashboardShell>
+    </InboxProvider>
   );
 }

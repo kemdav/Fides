@@ -3,28 +3,27 @@
 import { createContext, useContext, useRef, useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { markCustomerNotificationsReadAction } from "@/app/(site)/[slug]/customer/actions";
+import { useInbox } from "@/components/notifications/inbox-provider";
 import { PageContent } from "@/components/admin/primitives";
 import { StaffSuccessDialog } from "@/components/merchant/staff/staff-confirmation-dialog";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerDialogs } from "./customer-dialogs";
 import { CustomerReviewExperience } from "./customer-review-experience";
 import { createPreviewData } from "./customer-preview-data";
-import type { PreviewAlert, PreviewBooking, PreviewService, PreviewVisit } from "./customer-preview-data";
+import type { PreviewBooking, PreviewService, PreviewVisit } from "./customer-preview-data";
 import { CustomerSidebar } from "./customer-sidebar";
 import type {
   CustomerDashboardAppointment,
   CustomerDashboardData,
-  CustomerDashboardNotification,
 } from "@/features/customer-dashboard";
 import type { PublicBookingResultDto } from "@/lib/booking/dtos";
 
-type BookingDetailsDialog = { kind: "booking"; booking: PreviewBooking; alert?: PreviewAlert };
+type BookingDetailsDialog = { kind: "booking"; booking: PreviewBooking };
 
 export type CustomerDialog =
   | BookingDetailsDialog
   | { kind: "reschedule" | "cancel"; booking: PreviewBooking; returnTo?: BookingDetailsDialog }
-  | { kind: "receipt"; visit: PreviewVisit; alert?: PreviewAlert }
+  | { kind: "receipt"; visit: PreviewVisit }
   | { kind: "book"; service?: PreviewService }
   | { kind: "logout" };
 
@@ -60,30 +59,10 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
   const nextBookingReference = useRef(1052);
   const [dialog, setDialog] = useState<CustomerDialog | null>(null);
   const [bookingSuccess, setBookingSuccess] = useState<{ title: string; description: string } | null>(null);
-  const alerts = dashboardData?.notifications ?? [];
-  const unreadCount = dashboardData?.metrics.unreadUpdates ?? 0;
-  const [notificationError, setNotificationError] = useState<string | null>(null);
-  const storefrontHref = `/${tenant.slug}`;
+  const { refresh: refreshInbox } = useInbox();
 
-  async function markRead(notificationIds?: readonly string[]): Promise<void> {
-    if (notificationIds && !alerts.some((alert) => notificationIds.includes(alert.id) && alert.unread)) return;
-    if (!notificationIds && unreadCount === 0) return;
-
-    setNotificationError(null);
-    const result = await markCustomerNotificationsReadAction({
-      slug: tenant.slug,
-      ...(notificationIds ? { notificationIds: [...new Set(notificationIds)] } : {}),
-    });
-    if (!result.ok) {
-      setNotificationError(result.error);
-    }
-  }
-
-  function openAlert(alert: CustomerDashboardNotification): void {
-    void markRead([alert.id]);
-    const appointment = alert.appointmentId
-      ? dashboardData?.upcomingAppointments.find((item) => item.id === alert.appointmentId)
-      : undefined;
+  function openNotificationBooking(id: string): void {
+    const appointment = dashboardData?.upcomingAppointments.find((item) => item.id === id);
     if (appointment) setDialog({ kind: "booking", booking: toPreviewBooking(appointment) });
   }
 
@@ -109,6 +88,7 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
     setDialog(null);
     setBookingSuccess({ title: "Appointment Rescheduled", description: message });
     router.refresh();
+    refreshInbox();
   }
 
   function createBooking(draft: BookingDraft): PreviewBooking {
@@ -149,6 +129,7 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
     });
     setData((current) => ({ ...current, bookings: [customerBooking, ...current.bookings] }));
     router.refresh();
+    refreshInbox();
   }
 
   return (
@@ -163,18 +144,14 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
     }}>
       <CustomerReviewExperience referenceDay={referenceDay} businessName={tenant.businessName} suppressNudge={dialog !== null}>
         <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
-          <CustomerSidebar customerName={dashboardData?.customerName || customerName} alerts={alerts} unreadCount={unreadCount}
-            notificationError={notificationError} onMarkAll={() => { void markRead(); }} onAlert={openAlert}
+          <CustomerSidebar customerName={dashboardData?.customerName || customerName} onOpenBooking={openNotificationBooking}
             onLogout={() => setDialog({ kind: "logout" })} />
           <PageContent id="customer-main" className="min-w-0 flex-1 lg:pt-6">
             {children}
           </PageContent>
           <CustomerDialogs dialog={dialog} referenceDay={referenceDay} bookings={data.bookings} onClose={() => setDialog(null)} onOpen={setDialog}
             onBookingChange={updateBooking} onBookingRescheduled={handleCustomerBookingRescheduled}
-            onBookingCreated={handleCustomerBookingCreated} onLogout={() => {
-              setDialog(null);
-              router.replace(storefrontHref);
-            }} />
+            onBookingCreated={handleCustomerBookingCreated} />
           {bookingSuccess && (
             <StaffSuccessDialog {...bookingSuccess} onClose={() => setBookingSuccess(null)} />
           )}

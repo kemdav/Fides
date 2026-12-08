@@ -3,9 +3,6 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/types/database.types";
 
-import { customerNotificationTypes } from "./notifications-model";
-import type { CustomerNotificationRow } from "./notifications-model";
-
 type SessionClient = SupabaseClient<Database>;
 
 export type CustomerDashboardAppointmentRow = Pick<
@@ -60,41 +57,4 @@ export async function countAppointments(
     .eq("tenant_id", tenantId).eq("customer_id", customerId).eq("status", status);
   if (error) throw error;
   return count ?? 0;
-}
-
-export async function findCustomerNotifications(
-  supabase: SessionClient, tenantId: string, userId: string,
-): Promise<CustomerNotificationRow[]> {
-  const { data, error } = await supabase.from("notifications")
-    .select("id, type, payload, read_at, created_at")
-    .eq("tenant_id", tenantId).eq("recipient_id", userId).eq("channel", "in_app").in("type", customerNotificationTypes)
-    .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(50);
-  if (error) throw error;
-  return data ?? [];
-}
-
-export async function countUnreadUpdates(
-  supabase: SessionClient, tenantId: string, userId: string,
-): Promise<number> {
-  const { count, error } = await supabase.from("notifications")
-    .select("id", { count: "exact", head: true })
-    .eq("tenant_id", tenantId).eq("recipient_id", userId)
-    .eq("channel", "in_app").in("type", customerNotificationTypes).is("read_at", null);
-  if (error) throw error;
-  return count ?? 0;
-}
-
-export async function markCustomerNotificationsRead(
-  supabase: SessionClient,
-  tenantId: string,
-  userId: string,
-  notificationIds?: readonly string[],
-): Promise<void> {
-  const update = supabase.from("notifications").update({ read_at: new Date().toISOString() })
-    .eq("tenant_id", tenantId).eq("recipient_id", userId).eq("channel", "in_app").in("type", customerNotificationTypes)
-    .is("read_at", null);
-  const result = notificationIds
-    ? await update.in("id", [...notificationIds])
-    : await update;
-  if (result.error) throw result.error;
 }

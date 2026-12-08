@@ -160,6 +160,7 @@ type ActionEmail = {
   nextMessage?: string;
   closing: string;
   footer?: string;
+  unsubscribe?: { label: string; url: string };
 };
 
 export function renderActionEmail(input: ActionEmail) {
@@ -239,6 +240,7 @@ export function renderActionEmail(input: ActionEmail) {
       ] : []),
       ...(nextMessage ? [nextMessage, ""] : []),
       closing,
+      ...(input.unsubscribe ? ["", `${input.unsubscribe.label}: ${input.unsubscribe.url}`] : []),
       "",
       input.footer ?? "Powered by Fides",
     ].join("\n"),
@@ -365,6 +367,7 @@ export function renderActionEmail(input: ActionEmail) {
               <p style="margin:0 0 18px;font-size:12px;line-height:18px;word-break:break-all;overflow-wrap:anywhere;"><a href="${actionUrl}" style="color:${strong};text-decoration:underline;">${actionUrl}</a></p>` : ""}
               ${nextMessage ? `<p style="margin:0 0 12px;${nextMessageTypography}">${escapeHtml(nextMessage)}</p>` : ""}
               <p style="margin:0;${nextMessage ? nextMessageTypography : `font-size:12px;line-height:18px;color:${mutedText};`}">${escapeHtml(closing)}</p>
+              ${input.unsubscribe ? `<p style="margin:12px 0 0;font-size:12px;line-height:18px;"><a href="${escapeHtml(input.unsubscribe.url)}" style="color:${strong};text-decoration:underline;">${escapeHtml(input.unsubscribe.label)}</a></p>` : ""}
             </td>
           </tr>
 

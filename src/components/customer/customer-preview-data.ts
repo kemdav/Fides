@@ -1,4 +1,3 @@
-import type { SidebarAlert } from "@/components/ui/sidebar-notifications";
 import { combineDateAndTimeManila, formatTimeManila, getManilaDateKey, MANILA_TIMEZONE } from "@/lib/date-utils";
 import type { TenantContextValue } from "@/providers/tenant-provider";
 
@@ -42,10 +41,6 @@ export type PreviewVisit = {
   reference: string;
   method: "GCash" | "Card";
 };
-export type PreviewAlert = SidebarAlert & (
-  | { kind: "booking"; recordId: string }
-  | { kind: "receipt"; recordId: string }
-);
 
 type PreviewData = {
   bookings: PreviewBooking[];

@@ -15,6 +15,7 @@ export interface MailMessage {
   html?: string;
   text?: string;
   replyTo?: string;
+  headers?: Record<string, string>;
   allowTestRecipientRedirect?: boolean;
   attachments?: MailAttachment[];
 }

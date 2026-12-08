@@ -453,6 +453,60 @@ type DatabaseCore = {
           },
         ];
       };
+      inquiries: {
+        Row: {
+          created_at: string;
+          email: string;
+          id: string;
+          internal_note: string;
+          message: string;
+          name: string;
+          phone: string | null;
+          read_at: string | null;
+          resolved_at: string | null;
+          status: string;
+          tenant_id: string | null;
+          topic: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          email: string;
+          id?: string;
+          internal_note?: string;
+          message: string;
+          name: string;
+          phone?: string | null;
+          read_at?: string | null;
+          resolved_at?: string | null;
+          status?: string;
+          tenant_id?: string | null;
+          topic: string;
+        };
+        Update: {
+          created_at?: string;
+          email?: string;
+          id?: string;
+          internal_note?: string;
+          message?: string;
+          name?: string;
+          phone?: string | null;
+          read_at?: string | null;
+          resolved_at?: string | null;
+          status?: string;
+          tenant_id?: string | null;
+          topic?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inquiries_tenant_id_fkey";
+            columns: ["tenant_id"];
+            isOneToOne: false;
+            referencedRelation: "tenants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       leaves: {
         Row: {
           approved: boolean;
@@ -499,8 +553,159 @@ type DatabaseCore = {
           },
         ];
       };
+      notification_outbox: {
+        Row: {
+          attempts: number;
+          audience: string;
+          created_at: string;
+          id: string;
+          last_error: string | null;
+          next_attempt_at: string;
+          payload: NonNullable<Json>;
+          recipient_id: string;
+          sent_at: string | null;
+          status: string;
+          tenant_id: string;
+          type: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          audience: string;
+          created_at?: string;
+          id?: string;
+          last_error?: string | null;
+          next_attempt_at?: string;
+          payload?: NonNullable<Json>;
+          recipient_id: string;
+          sent_at?: string | null;
+          status?: string;
+          tenant_id: string;
+          type: string;
+        };
+        Update: {
+          attempts?: number;
+          audience?: string;
+          created_at?: string;
+          id?: string;
+          last_error?: string | null;
+          next_attempt_at?: string;
+          payload?: NonNullable<Json>;
+          recipient_id?: string;
+          sent_at?: string | null;
+          status?: string;
+          tenant_id?: string;
+          type?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_outbox_recipient_id_fkey";
+            columns: ["recipient_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notification_outbox_tenant_id_fkey";
+            columns: ["tenant_id"];
+            isOneToOne: false;
+            referencedRelation: "tenants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notification_unsubscribe_links: {
+        Row: {
+          audience: string;
+          created_at: string;
+          profile_id: string;
+          tenant_id: string;
+          token: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          audience: string;
+          created_at?: string;
+          profile_id: string;
+          tenant_id: string;
+          token?: string;
+        };
+        Update: {
+          audience?: string;
+          created_at?: string;
+          profile_id?: string;
+          tenant_id?: string;
+          token?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_unsubscribe_links_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notification_unsubscribe_links_tenant_id_fkey";
+            columns: ["tenant_id"];
+            isOneToOne: false;
+            referencedRelation: "tenants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notification_preferences: {
+        Row: {
+          audience: string;
+          created_at: string;
+          email: boolean;
+          in_app: boolean;
+          profile_id: string;
+          tenant_id: string;
+          topic: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          audience: string;
+          created_at?: string;
+          email: boolean;
+          in_app: boolean;
+          profile_id: string;
+          tenant_id: string;
+          topic: string;
+          updated_at?: string;
+        };
+        Update: {
+          audience?: string;
+          created_at?: string;
+          email?: boolean;
+          in_app?: boolean;
+          profile_id?: string;
+          tenant_id?: string;
+          topic?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notification_preferences_tenant_id_fkey";
+            columns: ["tenant_id"];
+            isOneToOne: false;
+            referencedRelation: "tenants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       notifications: {
         Row: {
+          audience: string;
           channel: Database["public"]["Enums"]["notification_channel"];
           created_at: string;
           customer_recipient_id: string | null;
@@ -514,6 +719,7 @@ type DatabaseCore = {
         };
         ComputedFields: never;
         Insert: {
+          audience?: string;
           channel?: Database["public"]["Enums"]["notification_channel"];
           created_at?: string;
           customer_recipient_id?: never;
@@ -526,6 +732,7 @@ type DatabaseCore = {
           type: string;
         };
         Update: {
+          audience?: string;
           channel?: Database["public"]["Enums"]["notification_channel"];
           created_at?: string;
           customer_recipient_id?: never;
@@ -539,25 +746,11 @@ type DatabaseCore = {
         };
         Relationships: [
           {
-            foreignKeyName: "notifications_recipient_customer_fkey";
-            columns: ["tenant_id", "customer_recipient_id"];
-            isOneToOne: false;
-            referencedRelation: "customers";
-            referencedColumns: ["tenant_id", "profile_id"];
-          },
-          {
             foreignKeyName: "notifications_recipient_id_fkey";
             columns: ["recipient_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "notifications_recipient_membership_fkey";
-            columns: ["tenant_id", "merchant_recipient_id"];
-            isOneToOne: false;
-            referencedRelation: "tenant_memberships";
-            referencedColumns: ["tenant_id", "profile_id"];
           },
           {
             foreignKeyName: "notifications_tenant_id_fkey";
@@ -2163,6 +2356,18 @@ type DatabaseCore = {
       };
     };
     Functions: {
+      notification_unsubscribe_link: {
+        Args: { p_delivery_id: string };
+        Returns: Json;
+      };
+      unsubscribe_notification_email: {
+        Args: { p_token: string; p_topic: string };
+        Returns: boolean;
+      };
+      claim_notification_deliveries: {
+        Args: { p_limit: number };
+        Returns: Json;
+      };
       save_shared_resource: {
         Args: {
           p_capacity: number;

@@ -14,20 +14,28 @@ const shortDateFormat = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 
+const longWeekdayFormat = new Intl.DateTimeFormat("en-US", { timeZone: MANILA_TIMEZONE, weekday: "long" });
+const shortWeekdayFormat = new Intl.DateTimeFormat("en-US", { timeZone: MANILA_TIMEZONE, weekday: "short" });
+
 export function CustomerResponsiveDateTimeText({
   value,
   includeTime = false,
+  includeWeekday = false,
 }: {
   value: string;
   includeTime?: boolean;
+  includeWeekday?: boolean;
 }): JSX.Element {
   const date = new Date(value);
   const time = includeTime ? ` · ${formatTimeManila(value)}` : "";
 
+  const longWeekday = includeWeekday ? `${longWeekdayFormat.format(date)}, ` : "";
+  const shortWeekday = includeWeekday ? `${shortWeekdayFormat.format(date)}, ` : "";
+
   return (
     <>
-      <span className="hidden sm:inline">{`${longDateFormat.format(date)}${time}`}</span>
-      <span className="sm:hidden">{`${shortDateFormat.format(date)}${time}`}</span>
+      <span className="hidden sm:inline">{`${longWeekday}${longDateFormat.format(date)}${time}`}</span>
+      <span className="sm:hidden">{`${shortWeekday}${shortDateFormat.format(date)}${time}`}</span>
     </>
   );
 }

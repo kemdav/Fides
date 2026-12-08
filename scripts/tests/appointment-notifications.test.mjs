@@ -59,6 +59,10 @@ test("appointment events notify merchants and persist customer unread updates", 
     }));
   }
 
+  await must(service.from("notification_preferences").insert(recipients.map(({ id }) => ({
+    tenant_id: tenantId, profile_id: id, audience: "team", topic: "bookings", in_app: true, email: true,
+  }))));
+
   const staff = await must(service.from("staff_members").insert({
     tenant_id: tenantId,
     profile_id: recipients[1].id,
@@ -89,7 +93,7 @@ test("appointment events notify merchants and persist customer unread updates", 
     ends_at: end.toISOString(),
     timezone: "Asia/Manila",
     status: "pending_approval",
-    source: "phone",
+    source: "online",
   }).select("id").single());
 
   await must(service.from("appointments").update({ status: "confirmed" }).eq("id", appointment.id));
@@ -104,40 +108,27 @@ test("appointment events notify merchants and persist customer unread updates", 
     cancelled_at: new Date().toISOString(),
   }).eq("id", appointment.id));
 
-  const notifications = await must(service.from("notifications")
-    .select("recipient_id, type, payload")
-    .eq("tenant_id", tenantId)
-    .in("recipient_id", recipients.map((row) => row.id))
-    .eq("payload->>appointment_id", appointment.id));
-  assert.equal(notifications.length, 6);
+  const notifications = await must(service.from("notifications").select("recipient_id, type")
+    .eq("tenant_id", tenantId).eq("audience", "team").eq("payload->>appointmentId", appointment.id));
+  assert.deepEqual(notifications.map((row) => row.type).sort(), [
+    "booking_cancelled", "booking_pending", "booking_pending", "booking_rescheduled",
+  ]);
   assert.deepEqual(new Set(notifications.map((row) => row.recipient_id)), new Set(recipients.map((row) => row.id)));
-  assert.deepEqual(
-    notifications.map((row) => row.type).sort(),
-    ["appointment_cancelled", "appointment_cancelled", "appointment_created", "appointment_created", "appointment_rescheduled", "appointment_rescheduled"],
-  );
 
-  const emails = await must(service.from("mail_outbox")
-    .select("recipient, kind, payload")
-    .eq("tenant_id", tenantId)
-    .eq("kind", "appointment_event")
-    .eq("payload->>appointment_id", appointment.id));
-  assert.equal(emails.length, 6);
-  assert.deepEqual(new Set(emails.map((row) => row.recipient)), new Set(recipients.map((row) => row.email)));
-  assert.deepEqual(
-    emails.map((row) => row.payload.event).sort(),
-    ["cancelled", "cancelled", "created", "created", "rescheduled", "rescheduled"],
-  );
+  const emails = await must(service.from("notification_outbox").select("type")
+    .eq("tenant_id", tenantId).eq("audience", "team").eq("payload->>appointmentId", appointment.id));
+  assert.deepEqual(emails.map((row) => row.type).sort(), notifications.map((row) => row.type).sort());
 
   const unread = await must(customerClient.from("notifications").select("id, type")
-    .eq("tenant_id", tenantId).is("read_at", null));
+    .eq("tenant_id", tenantId).eq("audience", "customer").is("read_at", null));
   assert.deepEqual(unread.map((row) => row.type).sort(), [
-    "customer_appointment_cancelled",
-    "customer_appointment_confirmed",
-    "customer_appointment_pending",
-    "customer_appointment_rescheduled",
+    "booking_cancelled",
+    "booking_confirmed",
+    "booking_received",
+    "booking_rescheduled",
   ]);
   await must(customerClient.from("notifications").update({ read_at: new Date().toISOString() })
     .eq("tenant_id", tenantId).eq("recipient_id", user.id).is("read_at", null));
   assert.deepEqual(await must(customerClient.from("notifications").select("id")
-    .eq("tenant_id", tenantId).is("read_at", null)), []);
+    .eq("tenant_id", tenantId).eq("audience", "customer").is("read_at", null)), []);
 });

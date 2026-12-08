@@ -18,6 +18,7 @@ export interface ServiceCardData {
   price: string;
   categoryId?: string | null;
   imageSrc: string | null;
+  fallbackImageSrc?: string | null;
   /** Booking href for the "Select service" button. */
   href: string;
 }
@@ -28,12 +29,13 @@ export function ServiceCard({
   duration,
   price,
   imageSrc,
+  fallbackImageSrc,
   href,
 }: ServiceCardData) {
   const { ref, isVisible } = useScrollAnimation({ threshold: 0.2 });
 
   return (
-    <div 
+    <div
       ref={ref as React.RefObject<HTMLDivElement>}
       className="group flex flex-col overflow-hidden rounded-lg border border-line bg-white shadow-sm transition-all duration-500 hover:shadow-xl hover:scale-[1.02] hover:-translate-y-1"
       style={{
@@ -43,10 +45,11 @@ export function ServiceCard({
       }}
     >
       <div className="relative overflow-hidden">
-        <ServicePhoto 
-          src={imageSrc} 
-          className="aspect-[2.4/1] w-full transition-transform duration-500 group-hover:scale-110" 
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" 
+        <ServicePhoto
+          src={imageSrc}
+          fallbackSrc={fallbackImageSrc}
+          className="aspect-[2.4/1] w-full transition-transform duration-500 group-hover:scale-110"
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
         />
         {/* Overlay gradient on hover */}
         <div className="absolute inset-0 bg-gradient-to-t from-ink/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
@@ -78,4 +81,3 @@ export function ServiceCard({
     </div>
   );
 }
-

@@ -1,4 +1,5 @@
 import type { JSX, ReactNode } from "react";
+import { useInbox } from "@/components/notifications/inbox-provider";
 import { MetricCard } from "@/components/admin/metric-card";
 import type { CustomerDashboardMetrics } from "@/features/customer-dashboard";
 import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
@@ -11,10 +12,11 @@ type VisitSummaryProps =
 const countFormat = new Intl.NumberFormat("en-PH");
 
 export function CustomerVisitSummary(props: VisitSummaryProps): JSX.Element {
+  const { state, unread } = useInbox();
   const metrics = props.status === "ready" ? props.metrics : null;
   const next = metrics?.nextAppointment;
   const nextLabel = next
-    ? <time dateTime={next.startsAt}><CustomerResponsiveDateTimeText value={next.startsAt} includeTime /></time>
+    ? <time dateTime={next.startsAt}><CustomerResponsiveDateTimeText value={next.startsAt} includeTime includeWeekday /></time>
     : "None scheduled";
   const fallbackCaption = props.status === "loading" ? "Loading…" : "Unavailable";
 
@@ -32,10 +34,12 @@ export function CustomerVisitSummary(props: VisitSummaryProps): JSX.Element {
         value={metrics ? countFormat.format(metrics.completedVisits) : "—"}
         valueSuffix={metrics ? metrics.completedVisits === 1 ? " visit" : " visits" : undefined}
         caption={metrics ? "Total visits with this business" : fallbackCaption} />
-      <div className="grid min-w-0">
+      <div aria-live="polite" aria-atomic="true" className="grid min-w-0">
         <MetricCard compact stackOnMobile largeValue label="Unread Updates" icon="bell"
-          value={metrics ? countFormat.format(metrics.unreadUpdates) : "—"}
-          caption={metrics ? metrics.unreadUpdates ? "In your notifications" : "You’re all caught up" : fallbackCaption} />
+          value={state.status === "ready" ? countFormat.format(unread) : "—"}
+          caption={state.status === "ready"
+            ? unread ? "In your notifications" : "You’re all caught up"
+            : state.status === "loading" ? "Loading…" : "Unavailable"} />
       </div>
       {props.status === "unavailable" && <p role="status" className="col-span-full text-sm text-muted">{props.message}</p>}
     </section>

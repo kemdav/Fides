@@ -1,0 +1,63 @@
+// sends the email copies of notifications. it reads other people's addresses, so it uses the service role
+import "server-only";
+import { after } from "next/server";
+import { publicEnv } from "@/lib/env";
+import { logError } from "@/lib/log";
+import { isMailConfigured } from "@/lib/mail/mailer";
+import { sendNotificationEmail } from "@/lib/mail/notification-email";
+import { fail, ok } from "@/lib/result";
+import type { ActionResult } from "@/lib/result";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { DRAIN_LIMIT, MAX_ATTEMPTS, unsubscribeUrls, wordsFor, workspacePath } from "./delivery-model";
+import { claimDeliveries, markDelivered, markUndelivered, readUnsubscribeLink, switchOffEmail } from "./delivery-queries";
+import type { UnsubscribeInput } from "./schema";
+
+export type DeliveryResult = { sent: number; retrying: number; gaveUp: number; skipped: boolean };
+
+/** sends what is due. a failure waits and tries again, then is given up on */
+export async function drainDeliveries(limit: number = DRAIN_LIMIT): Promise<DeliveryResult> {
+  const result: DeliveryResult = { sent: 0, retrying: 0, gaveUp: 0, skipped: false };
+  if (!isMailConfigured()) return { ...result, skipped: true };
+
+  const admin = createAdminClient();
+  for (const row of await claimDeliveries(admin, limit)) {
+    if (!row.destination) {
+      await markUndelivered(admin, row.id, "no address", true);
+      result.gaveUp += 1;
+      continue;
+    }
+    try {
+      const unsubscribe = unsubscribeUrls(publicEnv.siteUrl, await readUnsubscribeLink(admin, row.id));
+      await sendNotificationEmail({ to: row.destination, name: row.recipient_name, businessName: row.business_name, path: workspacePath(row), unsubscribe, ...wordsFor(row) });
+      await markDelivered(admin, row.id);
+      result.sent += 1;
+    } catch (error) {
+      const giveUp = row.attempts >= MAX_ATTEMPTS;
+      logError("notifications.deliver", error);
+      // a mail server's message can quote the address, so it is not kept
+      await markUndelivered(admin, row.id, "send failed", giveUp).catch((markError) => logError("notifications.mark", markError));
+      if (giveUp) result.gaveUp += 1;
+      else result.retrying += 1;
+    }
+  }
+  return result;
+}
+
+/** the link in an email is the proof: it can only switch that person's email off */
+export async function stopEmail({ token, topic }: UnsubscribeInput): Promise<ActionResult> {
+  const done = await switchOffEmail(createAdminClient(), token, topic);
+  return done ? ok(undefined) : fail("NOT_FOUND", "This link is no longer valid. You can change your emails under the bell after signing in.");
+}
+
+async function drainQuietly(): Promise<void> {
+  try {
+    await drainDeliveries();
+  } catch (error) {
+    logError("notifications.drain", error);
+  }
+}
+
+/** sends after the response, so nobody waits on a mail server. the scheduled run catches anything missed */
+export function deliverSoon(): void {
+  after(drainQuietly);
+}

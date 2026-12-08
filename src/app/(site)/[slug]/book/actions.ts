@@ -1,7 +1,7 @@
 "use server";
 
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
 import {
   computeAvailableSlots,
   evaluateAppointmentConflict,
@@ -18,7 +18,6 @@ import {
 } from "@/lib/booking/queries";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { submitPublicBookingData } from "@/lib/booking/submission";
-import { drainMailQuietly } from "@/features/notifications/service";
 import {
   createPublicBookingInputSchema,
   getAvailableSlotsInputSchema,
@@ -239,7 +238,7 @@ export async function submitPublicBooking(
 
   const result = await submitPublicBookingData(parsed.data);
   if (result.ok) {
-    after(drainMailQuietly);
+    deliverSoon();
     revalidatePath(`/${parsed.data.slug}/book`);
     revalidatePath(`/${parsed.data.slug}/dashboard`);
     revalidatePath(`/${parsed.data.slug}/dashboard/appointments`);
