@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import type { JSX } from "react";
+import { logout } from "@/app/actions/auth";
 import { AppointmentCheckInCode } from "@/components/merchant/appointments/appointment-check-in-code";
 import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ const titles: Record<CustomerDialog["kind"], string> = {
   cancel: "Cancel Booking?",
   receipt: "Receipt Details",
   book: "Book Appointment",
-  logout: "Log Out of the Customer Preview?",
+  logout: "Log Out?",
 };
 
 const descriptions: Partial<Record<CustomerDialog["kind"], string>> = {
@@ -29,17 +30,16 @@ const descriptions: Partial<Record<CustomerDialog["kind"], string>> = {
   receipt: "Payment details",
 };
 
-export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpen, onBookingChange, onLogout }: {
+export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpen, onBookingChange }: {
   dialog: CustomerDialog | null;
   referenceDay: string;
   bookings: readonly PreviewBooking[];
   onClose: () => void;
   onOpen: (dialog: CustomerDialog) => void;
   onBookingChange: (booking: PreviewBooking, message: string) => void;
-  onLogout: () => void;
 }): JSX.Element {
   const id = useId();
-  const { businessName } = useTenant();
+  const { businessName, slug } = useTenant();
   const previous = dialog?.kind === "cancel" || dialog?.kind === "reschedule" ? dialog.returnTo : undefined;
 
   function back(): void {
@@ -117,11 +117,14 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
           {dialog.kind === "logout" && (
             <>
               <DashboardModalBody>
-                <p className="text-sm leading-6 text-body">You’ll return to {businessName} and clear your changes to this preview.</p>
+                <p className="text-sm leading-6 text-body">You will need to sign in again to see your updates from {businessName}.</p>
               </DashboardModalBody>
               <DashboardModalFooter>
                 <Button variant="secondary" onClick={onClose}>Stay here</Button>
-                <Button variant="brand" onClick={onLogout}>Log out</Button>
+                <form action={logout} className="flex">
+                  <input type="hidden" name="workspace" value={slug} />
+                  <Button type="submit" variant="brand">Log out</Button>
+                </form>
               </DashboardModalFooter>
             </>
           )}

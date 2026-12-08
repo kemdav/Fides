@@ -2,7 +2,6 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { JSX, ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
 import { PageContent } from "@/components/admin/primitives";
 import { useInbox } from "@/components/notifications/inbox-provider";
@@ -46,13 +45,11 @@ export function CustomerDashboardShell({ referenceDay, children }: {
   children: ReactNode;
 }): JSX.Element {
   const tenant = useTenant();
-  const router = useRouter();
   const [data, setData] = useState(() => createPreviewData(referenceDay));
   const nextBookingReference = useRef(1052);
   const [dialog, setDialog] = useState<CustomerDialog | null>(null);
   const [toast, setToast] = useState<{ message: string } | null>(null);
   const { unread: unreadCount } = useInbox();
-  const storefrontHref = `/${tenant.slug}`;
 
   useEffect(() => {
     if (!toast) return;
@@ -86,10 +83,7 @@ export function CustomerDashboardShell({ referenceDay, children }: {
             {children}
           </PageContent>
           <CustomerDialogs dialog={dialog} referenceDay={referenceDay} bookings={data.bookings} onClose={() => setDialog(null)} onOpen={setDialog}
-            onBookingChange={updateBooking} onLogout={() => {
-              setDialog(null);
-              router.replace(storefrontHref);
-            }} />
+            onBookingChange={updateBooking} />
         </div>
         <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-end">
           {toast && (
