@@ -453,6 +453,60 @@ type DatabaseCore = {
           },
         ];
       };
+      inquiries: {
+        Row: {
+          created_at: string;
+          email: string;
+          id: string;
+          internal_note: string;
+          message: string;
+          name: string;
+          phone: string | null;
+          read_at: string | null;
+          resolved_at: string | null;
+          status: string;
+          tenant_id: string | null;
+          topic: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          email: string;
+          id?: string;
+          internal_note?: string;
+          message: string;
+          name: string;
+          phone?: string | null;
+          read_at?: string | null;
+          resolved_at?: string | null;
+          status?: string;
+          tenant_id?: string | null;
+          topic: string;
+        };
+        Update: {
+          created_at?: string;
+          email?: string;
+          id?: string;
+          internal_note?: string;
+          message?: string;
+          name?: string;
+          phone?: string | null;
+          read_at?: string | null;
+          resolved_at?: string | null;
+          status?: string;
+          tenant_id?: string | null;
+          topic?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inquiries_tenant_id_fkey";
+            columns: ["tenant_id"];
+            isOneToOne: false;
+            referencedRelation: "tenants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       leaves: {
         Row: {
           approved: boolean;
