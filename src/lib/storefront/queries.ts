@@ -76,6 +76,30 @@ export interface StorefrontStaff {
   imageUrl: string | null;
 }
 
+export interface StorefrontPackage {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  durationMinutes: number;
+  priceCents: number;
+}
+
+export interface StorefrontAddOn {
+  id: string;
+  name: string;
+  description: string | null;
+  durationMinutes: number;
+  priceCents: number;
+  linkedServiceIds: string[];
+}
+
+export interface StorefrontBranch {
+  id: string;
+  name: string;
+  isDefault: boolean;
+}
+
 export interface StorefrontHomeData {
   tenant: StorefrontTenant;
   featuredServices: StorefrontService[];
@@ -86,6 +110,16 @@ export interface StorefrontServicesData {
   tenant: StorefrontTenant;
   services: StorefrontService[];
   categories: StorefrontServiceCategory[];
+}
+
+export interface CustomerServicesData {
+  tenant: StorefrontTenant;
+  services: StorefrontService[];
+  categories: StorefrontServiceCategory[];
+  packages: StorefrontPackage[];
+  addOns: StorefrontAddOn[];
+  staff: StorefrontStaff[];
+  branches: StorefrontBranch[];
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -314,5 +348,89 @@ export async function getStorefrontStaff(
     title: member.title,
     bio: member.bio,
     imageUrl: member.image_url,
+  }));
+}
+
+// ─── Packages Query ─────────────────────────────────────────────────────────
+
+export async function getStorefrontPackages(
+  tenantId: string
+): Promise<StorefrontPackage[]> {
+  if (!tenantId) return [];
+
+  const supabase = await getClient();
+
+  const { data, error } = await supabase
+    .from("packages")
+    .select("id, name, slug, description, duration_minutes, price_cents")
+    .eq("tenant_id", tenantId)
+    .eq("active", true)
+    .eq("is_archived", false)
+    .order("created_at", { ascending: true });
+
+  if (error || !data) return [];
+
+  return data.map((pkg) => ({
+    id: pkg.id,
+    name: pkg.name,
+    slug: pkg.slug,
+    description: pkg.description,
+    durationMinutes: pkg.duration_minutes,
+    priceCents: pkg.price_cents,
+  }));
+}
+
+// ─── Add-ons Query ──────────────────────────────────────────────────────────
+
+export async function getStorefrontAddOns(
+  tenantId: string
+): Promise<StorefrontAddOn[]> {
+  if (!tenantId) return [];
+
+  const supabase = await getClient();
+
+  const { data, error } = await supabase
+    .from("service_addons")
+    .select("id, name, description, duration_minutes, price_cents, service_addon_links(service_id)")
+    .eq("tenant_id", tenantId)
+    .eq("active", true)
+    .eq("is_archived", false)
+    .order("created_at", { ascending: true });
+
+  if (error || !data) return [];
+
+  return data.map((addon) => ({
+    id: addon.id,
+    name: addon.name,
+    description: addon.description,
+    durationMinutes: addon.duration_minutes,
+    priceCents: addon.price_cents,
+    linkedServiceIds: (addon.service_addon_links ?? []).map((link) => link.service_id),
+  }));
+}
+
+// ─── Branches Query ─────────────────────────────────────────────────────────
+
+export async function getStorefrontBranches(
+  tenantId: string
+): Promise<StorefrontBranch[]> {
+  if (!tenantId) return [];
+
+  const supabase = await getClient();
+
+  const { data, error } = await supabase
+    .from("branches")
+    .select("id, name, is_default")
+    .eq("tenant_id", tenantId)
+    .eq("active", true)
+    .order("is_default", { ascending: false })
+    .order("name", { ascending: true });
+
+  if (error || !data) return [];
+
+  return data.map((branch) => ({
+    id: branch.id,
+    name: branch.name,
+    isDefault: branch.is_default,
   }));
 }

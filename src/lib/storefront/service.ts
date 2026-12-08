@@ -3,12 +3,19 @@ import { cache } from "react";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { createClient } from "@/lib/supabase/server";
 import {
+  getStorefrontAddOns,
+  getStorefrontBranches,
   getStorefrontCategories,
+  getStorefrontPackages,
   getStorefrontServices,
   getStorefrontStaff,
   getStorefrontTenant,
 } from "./queries";
-import type { StorefrontHomeData, StorefrontServicesData } from "./queries";
+import type {
+  CustomerServicesData,
+  StorefrontHomeData,
+  StorefrontServicesData,
+} from "./queries";
 import { isSitePublic } from "./visibility";
 
 const isStorefrontTeamMember = cache(async (tenantId: string): Promise<boolean> => {
@@ -71,5 +78,38 @@ export async function getStorefrontServicesData(
     tenant,
     services,
     categories,
+  };
+}
+
+/**
+ * Fetches all active catalog data for the customer portal services page
+ * in parallel: tenant, services, categories, packages, add-ons, staff, and branches.
+ */
+export async function getCustomerServicesPageData(
+  slug: string,
+  allowOwnerPreview = false,
+): Promise<CustomerServicesData | null> {
+  const tenant = await getStorefrontTenant(slug);
+  if (!tenant || !(await canViewStorefront(tenant.id, tenant.status, tenant.isPublished, allowOwnerPreview))) {
+    return null;
+  }
+
+  const [services, categories, packages, addOns, staff, branches] = await Promise.all([
+    getStorefrontServices(tenant.id),
+    getStorefrontCategories(tenant.id),
+    getStorefrontPackages(tenant.id),
+    getStorefrontAddOns(tenant.id),
+    getStorefrontStaff(tenant.id),
+    getStorefrontBranches(tenant.id),
+  ]);
+
+  return {
+    tenant,
+    services,
+    categories,
+    packages,
+    addOns,
+    staff,
+    branches,
   };
 }
