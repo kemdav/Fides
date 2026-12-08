@@ -578,6 +578,23 @@ export async function sendRegistrationCodeEmail(input: { to: string; code: strin
   });
 }
 
+/** a customer proving their address while making an account with one business */
+export async function sendCustomerSignupCodeEmail(input: { to: string; code: string; minutesValid: number; businessName: string }) {
+  return sendMail({
+    to: input.to,
+    ...renderActionEmail({
+      label: input.businessName,
+      subject: `Your ${input.businessName} account code`,
+      heading: "Verify your email address",
+      preheader: "Enter this code to finish creating your account.",
+      body: [`Use the code below to finish creating your account with ${input.businessName}.`],
+      action: { code: input.code, boxed: true },
+      note: `This code expires in ${input.minutesValid} minutes.`,
+      closing: "If you did not ask for this code, you can safely ignore this email.",
+    }),
+  });
+}
+
 /** Sent by the Forgot Password flow with a 4-character code. */
 export async function sendPasswordResetCodeEmail(input: {
   to: string;
