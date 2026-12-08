@@ -2350,6 +2350,7 @@ type DatabaseCore = {
       };
     };
     Functions: {
+      abandoned_uploads: { Args: { p_limit?: number }; Returns: string[] }
       notification_unsubscribe_link: {
         Args: { p_delivery_id: string };
         Returns: Json;

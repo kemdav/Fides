@@ -188,3 +188,16 @@ test("documents and details can be asked together, and a request must ask for so
   const [row] = await must(service.from("application_businesses").select("established_year").eq("application_id", id));
   assert.equal(row.established_year, 2018);
 });
+
+test("only the server can list abandoned uploads, and a fresh upload is not one", async () => {
+  const bucket = service.storage.from("application-documents");
+  const path = `staged/${randomUUID()}/mayors_permit`;
+  assert.equal((await bucket.upload(path, Buffer.from("%PDF-1.4"), { contentType: "application/pdf" })).error, null);
+  try {
+    const listed = await must(service.rpc("abandoned_uploads", { p_limit: 1000 }));
+    assert.equal(listed.includes(path), false);
+    assert.ok((await anon.rpc("abandoned_uploads", { p_limit: 1 })).error, "listing callable without signing in");
+  } finally {
+    await bucket.remove([path]);
+  }
+});
