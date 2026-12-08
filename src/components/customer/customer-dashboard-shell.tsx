@@ -3,6 +3,7 @@
 import { createContext, useContext, useRef, useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { markCustomerNotificationsReadAction } from "@/app/(site)/[slug]/customer/actions";
 import { PageContent } from "@/components/admin/primitives";
 import { StaffSuccessDialog } from "@/components/merchant/staff/staff-confirmation-dialog";
 import { useTenant } from "@/providers/tenant-provider";
@@ -11,7 +12,11 @@ import { CustomerReviewExperience } from "./customer-review-experience";
 import { createPreviewData } from "./customer-preview-data";
 import type { PreviewAlert, PreviewBooking, PreviewService, PreviewVisit } from "./customer-preview-data";
 import { CustomerSidebar } from "./customer-sidebar";
-import type { CustomerDashboardData } from "@/features/customer-dashboard";
+import type {
+  CustomerDashboardAppointment,
+  CustomerDashboardData,
+  CustomerDashboardNotification,
+} from "@/features/customer-dashboard";
 import type { PublicBookingResultDto } from "@/lib/booking/dtos";
 
 type BookingDetailsDialog = { kind: "booking"; booking: PreviewBooking; alert?: PreviewAlert };
@@ -35,6 +40,11 @@ type CustomerDashboard = {
 };
 
 type BookingDraft = Omit<PreviewBooking, "id" | "status">;
+type CustomerNotificationState = {
+  source: CustomerDashboardData | null;
+  alerts: readonly CustomerDashboardNotification[];
+  unreadCount: number;
+};
 
 const DashboardContext = createContext<CustomerDashboard | null>(null);
 
@@ -57,25 +67,53 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
   const nextBookingReference = useRef(1052);
   const [dialog, setDialog] = useState<CustomerDialog | null>(null);
   const [bookingSuccess, setBookingSuccess] = useState<{ title: string; description: string } | null>(null);
-  const unreadCount = data.alerts.filter((alert) => alert.unread).length;
+  const [notificationState, setNotificationState] = useState<CustomerNotificationState>(() => ({
+    source: dashboardData,
+    alerts: dashboardData?.notifications ?? [],
+    unreadCount: dashboardData?.metrics.unreadUpdates ?? 0,
+  }));
+  if (notificationState.source !== dashboardData) {
+    setNotificationState({
+      source: dashboardData,
+      alerts: dashboardData?.notifications ?? [],
+      unreadCount: dashboardData?.metrics.unreadUpdates ?? 0,
+    });
+  }
+  const { alerts, unreadCount } = notificationState;
+  const [notificationError, setNotificationError] = useState<string | null>(null);
   const storefrontHref = `/${tenant.slug}`;
 
-  function markRead(id?: string): void {
-    setData((current) => ({
+  async function markRead(notificationIds?: readonly string[]): Promise<void> {
+    if (notificationIds && !alerts.some((alert) => notificationIds.includes(alert.id) && alert.unread)) return;
+    if (!notificationIds && unreadCount === 0) return;
+
+    setNotificationError(null);
+    const result = await markCustomerNotificationsReadAction({
+      slug: tenant.slug,
+      ...(notificationIds ? { notificationIds: [...new Set(notificationIds)] } : {}),
+    });
+    if (!result.ok) {
+      setNotificationError(result.error);
+      console.error("[customer-notifications] Could not update notifications:", result.error);
+      return;
+    }
+
+    setNotificationState((current) => ({
       ...current,
-      alerts: current.alerts.map((alert) => !id || alert.id === id ? { ...alert, unread: false } : alert),
+      alerts: current.alerts.map((alert) =>
+        !notificationIds || notificationIds.includes(alert.id) ? { ...alert, unread: false } : alert,
+      ),
+      unreadCount: result.value.unreadUpdates,
     }));
+    router.refresh();
   }
 
-  function openAlert(alert: PreviewAlert): void {
-    markRead(alert.id);
-    if (alert.kind === "booking") {
-      const booking = data.bookings.find((item) => item.id === alert.recordId);
-      if (booking) setDialog({ kind: "booking", booking, alert });
-    } else {
-      const visit = data.visits.find((item) => item.id === alert.recordId);
-      if (visit) setDialog({ kind: "receipt", visit, alert });
-    }
+  function openAlert(alert: CustomerDashboardNotification): void {
+    void markRead([alert.id]);
+    const appointment = alert.appointmentId
+      ? dashboardData?.upcomingAppointments.find((item) => item.id === alert.appointmentId)
+      : undefined;
+    if (appointment) setDialog({ kind: "booking", booking: toPreviewBooking(appointment) });
   }
 
   function updateBooking(booking: PreviewBooking, message: string): void {
@@ -133,27 +171,12 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
       startsAt: booking.startsAt,
       status: pending ? "Pending approval" : "Confirmed",
     };
-    const alert: PreviewAlert = {
-      id: `booking-${booking.appointmentId}`,
-      title: pending ? "Booking Successful" : "Booking Confirmed",
-      description,
-      timestamp: new Date().toISOString(),
-      icon: "check-circle",
-      unread: true,
-      kind: "booking",
-      recordId: booking.appointmentId,
-    };
-
     setDialog(null);
     setBookingSuccess({
       title: pending ? "Booking Successful" : "Appointment Confirmed",
       description,
     });
-    setData((current) => ({
-      ...current,
-      bookings: [customerBooking, ...current.bookings],
-      alerts: [alert, ...current.alerts],
-    }));
+    setData((current) => ({ ...current, bookings: [customerBooking, ...current.bookings] }));
     router.refresh();
   }
 
@@ -170,8 +193,9 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
     }}>
       <CustomerReviewExperience referenceDay={referenceDay} businessName={tenant.businessName} suppressNudge={dialog !== null}>
         <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
-          <CustomerSidebar customerName={dashboardData?.customerName || customerName} alerts={data.alerts}
-            onMarkAll={() => markRead()} onAlert={openAlert} onLogout={() => setDialog({ kind: "logout" })} />
+          <CustomerSidebar customerName={dashboardData?.customerName || customerName} alerts={alerts}
+            notificationError={notificationError} onMarkAll={() => { void markRead(); }} onAlert={openAlert}
+            onLogout={() => setDialog({ kind: "logout" })} />
           <PageContent id="customer-main" className="min-w-0 flex-1 lg:pt-6">
             {children}
           </PageContent>
@@ -188,4 +212,21 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
       </CustomerReviewExperience>
     </DashboardContext.Provider>
   );
+}
+
+function toPreviewBooking(appointment: CustomerDashboardAppointment): PreviewBooking {
+  return {
+    id: appointment.id,
+    services: [{
+      name: appointment.serviceNames.join(", ") || "Appointment",
+      duration: appointment.durationMinutes,
+      price: appointment.totalCents / 100,
+    }],
+    specialist: appointment.specialist,
+    serviceIds: appointment.serviceIds,
+    staffId: appointment.staffId,
+    branchId: appointment.branchId,
+    startsAt: appointment.startsAt,
+    status: appointment.status === "confirmed" ? "Confirmed" : "Pending approval",
+  };
 }

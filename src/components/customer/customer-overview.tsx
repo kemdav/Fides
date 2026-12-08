@@ -23,7 +23,7 @@ import type { PreviewBooking, PreviewService, PreviewVisit } from "./customer-pr
 
 export function CustomerOverview(): JSX.Element {
   const { businessName, slug } = useTenant();
-  const { dashboardData, dashboardMessage, customerName, openDialog } = useCustomerDashboard();
+  const { dashboardData, dashboardMessage, customerName, unreadCount, openDialog } = useCustomerDashboard();
   const firstName = dashboardData?.customerName.trim().split(/\s+/)[0]
     || customerName.trim().split(/\s+/)[0]
     || "there";
@@ -44,7 +44,7 @@ export function CustomerOverview(): JSX.Element {
       />
 
       {dashboardData
-        ? <CustomerVisitSummary status="ready" metrics={dashboardData.metrics} />
+        ? <CustomerVisitSummary status="ready" metrics={{ ...dashboardData.metrics, unreadUpdates: unreadCount }} />
         : <CustomerVisitSummary status="unavailable" message={dashboardMessage === "Sign in to see your customer dashboard."
           ? <><Link href={`${tenantLoginPath(slug, customerDashboardPath(slug))}&audience=customer`} className="font-semibold underline">Sign in</Link> to see your visit summary.</>
           : dashboardMessage ?? "Your customer dashboard is temporarily unavailable."} />}

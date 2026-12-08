@@ -50,7 +50,6 @@ export type PreviewAlert = SidebarAlert & (
 type PreviewData = {
   bookings: PreviewBooking[];
   visits: PreviewVisit[];
-  alerts: PreviewAlert[];
 };
 
 const dayFormat = new Intl.DateTimeFormat("en-US", {
@@ -173,23 +172,6 @@ export function createPreviewData(day: string): PreviewData {
       { id: "VIS-994", service: massage, startsAt: previewDate(day, -46, "10:00"), receiptNumber: "RC-994", reference: "DEMO-CARD-042676", method: "Card" },
       { id: "VIS-981", service: hair, startsAt: previewDate(day, -59, "15:00"), receiptNumber: "RC-981", reference: "DEMO-GC-041981", method: "GCash" },
       { id: "VIS-976", service: facial, startsAt: previewDate(day, -73, "11:00"), receiptNumber: "RC-976", reference: "DEMO-GC-041476", method: "GCash" },
-    ],
-    alerts: [
-      {
-        id: "reminder", title: "Appointment Reminder", icon: "clock", kind: "booking", recordId: confirmed.id,
-        description: `Review the appointment details and check-in pass for your ${massage.name.toLowerCase()}.`,
-        timestamp: previewDate(day, 0, "09:00"), unread: true,
-      },
-      {
-        id: "confirmed", title: "Booking Confirmed", icon: "check-circle", kind: "booking", recordId: confirmed.id,
-        description: `Your ${massage.name.toLowerCase()} was confirmed.`,
-        timestamp: previewDate(day, -3, "14:20"), unread: true,
-      },
-      {
-        id: "receipt", title: "Receipt Ready", icon: "document", kind: "receipt", recordId: latestVisit.id,
-        description: `View the receipt for your ${latestVisit.service.name.toLowerCase()}.`,
-        timestamp: previewDate(day, -6, "14:05"), unread: false,
-      },
     ],
   };
 }

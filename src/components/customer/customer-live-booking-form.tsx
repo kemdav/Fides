@@ -340,11 +340,6 @@ export function CustomerLiveBookingForm({
 
           {options && bootstrap && (
             <>
-              <div className="rounded-lg bg-mist px-4 py-3">
-                <p className="text-sm font-semibold">{options.customer.fullName}</p>
-                <p className="mt-0.5 break-all text-xs text-muted">{options.customer.email}</p>
-              </div>
-
               {needsBranchChoice && (
                 <div className="space-y-1.5">
                   <label htmlFor={`${id}-branch`} className="text-sm font-semibold">Branch</label>

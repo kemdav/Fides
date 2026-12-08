@@ -5,6 +5,11 @@ import type { Database, Tables } from "@/types/database.types";
 
 type SessionClient = SupabaseClient<Database>;
 
+export type CustomerDashboardNotificationRow = Pick<
+  Tables<"notifications">,
+  "id" | "type" | "payload" | "read_at" | "created_at"
+>;
+
 export type CustomerDashboardAppointmentRow = Pick<
   Tables<"appointments">,
   "id" | "branch_id" | "staff_id" | "starts_at" | "status" | "total_cents"
@@ -24,6 +29,15 @@ export async function findCustomerProfile(
     .eq("tenant_id", tenantId).eq("profile_id", userId).maybeSingle();
   if (error) throw error;
   return data;
+}
+
+export async function findCustomerDashboardTenantId(
+  supabase: SessionClient, slug: string,
+): Promise<string | null> {
+  const { data, error } = await supabase.from("tenants").select("id")
+    .eq("slug", slug).eq("status", "active").maybeSingle();
+  if (error) throw error;
+  return data?.id ?? null;
 }
 
 export async function findUpcomingAppointments(
@@ -59,6 +73,17 @@ export async function countAppointments(
   return count ?? 0;
 }
 
+export async function findCustomerNotifications(
+  supabase: SessionClient, tenantId: string, userId: string,
+): Promise<CustomerDashboardNotificationRow[]> {
+  const { data, error } = await supabase.from("notifications")
+    .select("id, type, payload, read_at, created_at")
+    .eq("tenant_id", tenantId).eq("recipient_id", userId).eq("channel", "in_app")
+    .order("created_at", { ascending: false }).limit(50);
+  if (error) throw error;
+  return data ?? [];
+}
+
 export async function countUnreadUpdates(
   supabase: SessionClient, tenantId: string, userId: string,
 ): Promise<number> {
@@ -68,4 +93,20 @@ export async function countUnreadUpdates(
     .eq("channel", "in_app").is("read_at", null);
   if (error) throw error;
   return count ?? 0;
+}
+
+export async function markCustomerNotificationsRead(
+  supabase: SessionClient,
+  tenantId: string,
+  userId: string,
+  notificationIds?: readonly string[],
+): Promise<number> {
+  const update = supabase.from("notifications").update({ read_at: new Date().toISOString() })
+    .eq("tenant_id", tenantId).eq("recipient_id", userId).eq("channel", "in_app")
+    .is("read_at", null);
+  const result = notificationIds
+    ? await update.in("id", [...notificationIds]).select("id")
+    : await update.select("id");
+  if (result.error) throw result.error;
+  return result.data?.length ?? 0;
 }

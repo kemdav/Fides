@@ -11,7 +11,7 @@ import { SidebarNotifications } from "@/components/ui/sidebar-notifications";
 import { merchantNameTypography } from "@/lib/brand-colors";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
-import type { PreviewAlert } from "./customer-preview-data";
+import type { CustomerDashboardNotification } from "@/features/customer-dashboard";
 
 const navigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/dashboard", label: "Overview", icon: "grid" },
@@ -20,11 +20,12 @@ const navigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/receipts", label: "Receipts", icon: "document" },
 ];
 
-export function CustomerSidebar({ customerName, alerts, onMarkAll, onAlert, onLogout }: {
+export function CustomerSidebar({ customerName, alerts, notificationError, onMarkAll, onAlert, onLogout }: {
   customerName: string;
-  alerts: readonly PreviewAlert[];
+  alerts: readonly CustomerDashboardNotification[];
+  notificationError: string | null;
   onMarkAll: () => void;
-  onAlert: (alert: PreviewAlert) => void;
+  onAlert: (alert: CustomerDashboardNotification) => void;
   onLogout: () => void;
 }): JSX.Element {
   const tenant = useTenant();
@@ -42,14 +43,17 @@ export function CustomerSidebar({ customerName, alerts, onMarkAll, onAlert, onLo
           profile={{ href: accountHref, active: pathname === accountHref, name: customerName, subtitle: "Customer" }}
           onNavigate={closeMenu}
           notifications={
-            <SidebarNotifications alerts={alerts} onMarkAll={onMarkAll}
-              renderAlert={(alert, { body, className, close }) => (
-                <button type="button" className={className} onClick={() => {
-                  close();
-                  closeMenu();
-                  onAlert(alert);
-                }}>{body}</button>
-              )} />
+            <div className="space-y-2">
+              <SidebarNotifications alerts={alerts} onMarkAll={onMarkAll}
+                renderAlert={(alert, { body, className, close }) => (
+                  <button type="button" className={className} onClick={() => {
+                    close();
+                    closeMenu();
+                    onAlert(alert);
+                  }}>{body}</button>
+                )} />
+              {notificationError && <p role="alert" className="px-3 text-xs font-semibold text-danger-dark">{notificationError}</p>}
+            </div>
           }
           logout={<DashboardSidebarLogoutButton onClick={() => {
             closeMenu();

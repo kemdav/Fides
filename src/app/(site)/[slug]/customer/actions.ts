@@ -7,13 +7,19 @@ import { createClient } from "@/lib/supabase/server";
 import { drainMailQuietly } from "@/features/notifications/service";
 import type { ActionResult, PublicBookingResultDto } from "@/lib/booking/dtos";
 import {
+  markCustomerDashboardNotificationsRead,
+} from "@/features/customer-dashboard";
+import { customerNotificationReadSchema } from "@/features/customer-dashboard/schema";
+import { fail as dashboardFail, type ActionResult as DashboardActionResult } from "@/lib/result";
+import { logError } from "@/lib/log";
+import type { z } from "zod";
+import {
   createCustomerBooking,
   getCustomerBookingOptions,
   customerBookingOptionsSchema,
   customerBookingSubmissionSchema,
 } from "@/features/customer-booking";
 import type { CustomerBookingOptions } from "@/features/customer-booking";
-import type { z } from "zod";
 
 function fieldErrors(error: z.ZodError): Record<string, string[]> {
   const result: Record<string, string[]> = {};
@@ -87,5 +93,29 @@ export async function submitCustomerBookingAction(
     revalidatePath(`/${parsed.data.slug}/customer/bookings`);
     revalidatePath(`/${parsed.data.slug}/customer/appointments`);
   }
+  return result;
+}
+
+export async function markCustomerNotificationsReadAction(
+  rawInput: unknown,
+): Promise<DashboardActionResult<{ updatedCount: number; unreadUpdates: number }>> {
+  const parsed = customerNotificationReadSchema.safeParse(rawInput);
+  if (!parsed.success) return dashboardFail("VALIDATION", "Invalid notification request.");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error) {
+    logError("customer-notifications.authenticate", error);
+    return dashboardFail("INTERNAL", "Unable to verify your customer account.");
+  }
+  if (!data.user) return dashboardFail("UNAUTHENTICATED", "Sign in to manage your notifications.");
+
+  const result = await markCustomerDashboardNotificationsRead(
+    supabase,
+    parsed.data.slug,
+    data.user.id,
+    parsed.data.notificationIds,
+  );
+  if (result.ok) revalidatePath(`/${parsed.data.slug}/customer/dashboard`);
   return result;
 }
