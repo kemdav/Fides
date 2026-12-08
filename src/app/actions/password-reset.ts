@@ -9,6 +9,9 @@ export type ResetResult<T = object> = ({ ok: true } & T) | { ok: false; error: s
 
 const emailSchema = z.string().trim().min(1, "Enter your registered email address.").email("Enter a valid email address.");
 
+const codeSchema = z.string().max(20);
+const secretSchema = z.object({ token: z.string().max(200), password: z.string().max(200), confirm: z.string().max(200) });
+
 const TOO_MANY = { ok: false, error: "Too many attempts. Please wait a few minutes and try again." } as const;
 
 function fail(error: unknown): { ok: false; error: string } {
@@ -35,7 +38,7 @@ export async function verifyResetCodeAction(email: string, code: string): Promis
   if (!parsed.success) return { ok: false, error: "Enter a valid email address." };
   if (await limitByClient("reset-verify", { limit: 10, windowMs: 15 * MINUTES }, parsed.data)) return TOO_MANY;
   try {
-    const { token } = await verifyResetCode(parsed.data, code);
+    const { token } = await verifyResetCode(parsed.data, codeSchema.parse(code));
     return { ok: true, token };
   } catch (error) {
     return fail(error);
@@ -45,7 +48,7 @@ export async function verifyResetCodeAction(email: string, code: string): Promis
 export async function resetPasswordAction(email: string, token: string, password: string, confirm: string): Promise<ResetResult> {
   const parsed = emailSchema.safeParse(email);
   if (!parsed.success) return { ok: false, error: "Enter a valid email address." };
-  if (!password) return { ok: false, error: "Enter a new password." };
+  if (!secretSchema.safeParse({ token, password, confirm }).success || !password) return { ok: false, error: "Enter a new password." };
   const checks = checkPassword(password);
   if (!checks.length || !checks.mixedCase || !checks.unique) return { ok: false, error: "Password does not meet all the requirements." };
   if (password !== confirm) return { ok: false, error: "Passwords do not match." };

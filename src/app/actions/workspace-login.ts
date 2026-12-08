@@ -38,5 +38,5 @@ export async function workspaceLogin(
   } catch {
     return { status: "error", message: "Could not sign in to this workspace. Try again.", email: parsed.data.email };
   }
-  redirect(destination === "customer" ? `/${parsed.data.slug}/book` : workspaceDashboardRedirect(returnTo, parsed.data.slug));
+  redirect(destination === "customer" ? `/${parsed.data.slug}/customer/dashboard` : workspaceDashboardRedirect(returnTo, parsed.data.slug));
 }

@@ -234,6 +234,7 @@ export function StorefrontContactPage({
                 <input
                   required
                   name="name"
+                  maxLength={120}
                   placeholder="Juan Dela Cruz"
                   disabled={isPending}
                   className={cn(inputClasses(), "mt-2")}
@@ -245,6 +246,7 @@ export function StorefrontContactPage({
                   required
                   type="email"
                   name="email"
+                  maxLength={254}
                   placeholder="juan@gmail.com"
                   disabled={isPending}
                   className={cn(inputClasses(), "mt-2")}
@@ -254,6 +256,7 @@ export function StorefrontContactPage({
                 Phone
                 <input
                   name="phone"
+                  maxLength={30}
                   placeholder="09123456789"
                   disabled={isPending}
                   className={cn(inputClasses(), "mt-2")}
@@ -284,6 +287,7 @@ export function StorefrontContactPage({
                 <textarea
                   required
                   name="message"
+                  maxLength={2000}
                   placeholder="How can we help you?"
                   disabled={isPending}
                   className={cn(inputClasses(false, true), "mt-2 min-h-32")}
