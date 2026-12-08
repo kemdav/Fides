@@ -15,7 +15,7 @@ import { findCustomerBookingIdentity } from "./queries";
 export type CustomerBookingOptions = {
   bootstrap: BookingBootstrapDto;
   branches: Awaited<ReturnType<typeof loadPublicBranches>>;
-  customer: { fullName: string; email: string; phone: string | null };
+  customer: { phone: string | null };
 };
 
 function fail<T>(
@@ -109,7 +109,7 @@ export async function getCustomerBookingOptions(
       data: {
         bootstrap,
         branches: resolved.branches,
-        customer: resolved.customer,
+        customer: { phone: resolved.customer.phone },
       },
     };
   } catch (error) {

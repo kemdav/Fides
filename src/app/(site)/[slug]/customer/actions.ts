@@ -6,10 +6,7 @@ import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { drainMailQuietly } from "@/features/notifications/service";
 import type { ActionResult, PublicBookingResultDto } from "@/lib/booking/dtos";
-import {
-  markCustomerDashboardNotificationsRead,
-} from "@/features/customer-dashboard";
-import { customerNotificationReadSchema } from "@/features/customer-dashboard/schema";
+import { customerNotificationReadSchema, markCustomerDashboardNotificationsRead } from "@/features/customer-dashboard";
 import { fail as dashboardFail, type ActionResult as DashboardActionResult } from "@/lib/result";
 import { logError } from "@/lib/log";
 import type { z } from "zod";
@@ -89,7 +86,7 @@ export async function submitCustomerBookingAction(
   const result = await createCustomerBooking({ ...parsed.data, ...customer });
   if (result.ok) {
     after(drainMailQuietly);
-    revalidatePath(`/${parsed.data.slug}/customer/dashboard`);
+    revalidatePath(`/${parsed.data.slug}/customer`, "layout");
     revalidatePath(`/${parsed.data.slug}/customer/bookings`);
     revalidatePath(`/${parsed.data.slug}/customer/appointments`);
   }
@@ -98,12 +95,15 @@ export async function submitCustomerBookingAction(
 
 export async function markCustomerNotificationsReadAction(
   rawInput: unknown,
-): Promise<DashboardActionResult<{ updatedCount: number; unreadUpdates: number }>> {
+): Promise<DashboardActionResult> {
   const parsed = customerNotificationReadSchema.safeParse(rawInput);
   if (!parsed.success) return dashboardFail("VALIDATION", "Invalid notification request.");
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
+  if (!data.user && (!error || error.name === "AuthSessionMissingError" || error.status === 401)) {
+    return dashboardFail("UNAUTHENTICATED", "Sign in to manage your notifications.");
+  }
   if (error) {
     logError("customer-notifications.authenticate", error);
     return dashboardFail("INTERNAL", "Unable to verify your customer account.");
@@ -116,6 +116,6 @@ export async function markCustomerNotificationsReadAction(
     data.user.id,
     parsed.data.notificationIds,
   );
-  if (result.ok) revalidatePath(`/${parsed.data.slug}/customer/dashboard`);
+  if (result.ok) revalidatePath(`/${parsed.data.slug}/customer`, "layout");
   return result;
 }

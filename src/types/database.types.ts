@@ -503,7 +503,9 @@ type DatabaseCore = {
         Row: {
           channel: Database["public"]["Enums"]["notification_channel"];
           created_at: string;
+          customer_recipient_id: string | null;
           id: string;
+          merchant_recipient_id: string | null;
           payload: NonNullable<Json>;
           read_at: string | null;
           recipient_id: string;
@@ -514,7 +516,9 @@ type DatabaseCore = {
         Insert: {
           channel?: Database["public"]["Enums"]["notification_channel"];
           created_at?: string;
+          customer_recipient_id?: never;
           id?: string;
+          merchant_recipient_id?: never;
           payload?: NonNullable<Json>;
           read_at?: string | null;
           recipient_id: string;
@@ -524,7 +528,9 @@ type DatabaseCore = {
         Update: {
           channel?: Database["public"]["Enums"]["notification_channel"];
           created_at?: string;
+          customer_recipient_id?: never;
           id?: string;
+          merchant_recipient_id?: never;
           payload?: NonNullable<Json>;
           read_at?: string | null;
           recipient_id?: string;
@@ -532,6 +538,13 @@ type DatabaseCore = {
           type?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "notifications_recipient_customer_fkey";
+            columns: ["tenant_id", "customer_recipient_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["tenant_id", "profile_id"];
+          },
           {
             foreignKeyName: "notifications_recipient_id_fkey";
             columns: ["recipient_id"];
@@ -541,7 +554,7 @@ type DatabaseCore = {
           },
           {
             foreignKeyName: "notifications_recipient_membership_fkey";
-            columns: ["tenant_id", "recipient_id"];
+            columns: ["tenant_id", "merchant_recipient_id"];
             isOneToOne: false;
             referencedRelation: "tenant_memberships";
             referencedColumns: ["tenant_id", "profile_id"];

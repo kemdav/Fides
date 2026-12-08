@@ -6,3 +6,4 @@ export type {
   CustomerDashboardMetrics,
 } from "./service";
 export type { CustomerDashboardNotification } from "./notifications-model";
+export { customerNotificationReadSchema } from "./schema";

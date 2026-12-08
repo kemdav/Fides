@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fail, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import type { Database, Tables } from "@/types/database.types";
+import { getStorefrontTenant } from "@/lib/storefront/queries";
+import { isSitePublic } from "@/lib/storefront/visibility";
 import { logError } from "@/lib/log";
 import {
   mapCustomerNotification,
@@ -12,7 +14,6 @@ import {
 import {
   countAppointments,
   countUnreadUpdates,
-  findCustomerDashboardTenantId,
   findCustomerNotifications,
   findCustomerProfile,
   findRecentVisits,
@@ -115,16 +116,18 @@ export async function markCustomerDashboardNotificationsRead(
   slug: string,
   userId: string,
   notificationIds?: readonly string[],
-): Promise<ActionResult<{ updatedCount: number; unreadUpdates: number }>> {
+): Promise<ActionResult> {
   try {
-    const tenantId = await findCustomerDashboardTenantId(supabase, slug);
-    if (!tenantId) return fail("NOT_FOUND", "This customer workspace is unavailable.");
+    const tenant = await getStorefrontTenant(slug);
+    if (!tenant || !isSitePublic(tenant.status, tenant.isPublished)) {
+      return fail("NOT_FOUND", "This customer workspace is unavailable.");
+    }
+    const tenantId = tenant.id;
     const customer = await findCustomerProfile(supabase, tenantId, userId);
     if (!customer) return fail("FORBIDDEN", "This account has no customer profile with this business.");
 
-    const updatedCount = await markCustomerNotificationsRead(supabase, tenantId, userId, notificationIds);
-    const unreadUpdates = await countUnreadUpdates(supabase, tenantId, userId);
-    return ok({ updatedCount, unreadUpdates });
+    await markCustomerNotificationsRead(supabase, tenantId, userId, notificationIds);
+    return ok(undefined);
   } catch (error) {
     logError("customer-dashboard.notifications-read", error);
     return fail("INTERNAL", "Unable to update your notifications.");

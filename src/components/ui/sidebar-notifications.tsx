@@ -34,6 +34,7 @@ export type SidebarAlert = {
 
 type SidebarNotificationsProps<Alert extends SidebarAlert> = {
   alerts: readonly Alert[];
+  unreadCount?: number;
   showCount?: boolean;
   compact?: boolean;
   onMarkAll: () => void;
@@ -41,7 +42,7 @@ type SidebarNotificationsProps<Alert extends SidebarAlert> = {
 };
 
 export function SidebarNotifications<Alert extends SidebarAlert>({
-  alerts, showCount = true, compact = false, onMarkAll, renderAlert,
+  alerts, unreadCount, showCount = true, compact = false, onMarkAll, renderAlert,
 }: SidebarNotificationsProps<Alert>): JSX.Element {
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -50,7 +51,8 @@ export function SidebarNotifications<Alert extends SidebarAlert>({
   const [modalOpen, setModalOpen] = useState(false);
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
   const unread = alerts.filter((alert) => alert.unread);
-  const showUnreadCount = showCount && unread.length > 0;
+  const totalUnread = unreadCount ?? unread.length;
+  const showUnreadCount = showCount && totalUnread > 0;
   const visibleAlerts = filter === "Unread" ? unread : alerts;
 
   useLayoutEffect(() => {
@@ -105,12 +107,12 @@ export function SidebarNotifications<Alert extends SidebarAlert>({
     setModalOpen(false);
   }
 
-  const inbox = { unread, visibleAlerts, filter, setFilter, onMarkAll, renderAlert };
+  const inbox = { totalUnread, visibleAlerts, filter, setFilter, onMarkAll, renderAlert };
 
   return (
     <>
       <Button ref={triggerRef} variant="ghost" popoverTarget={id} aria-haspopup="dialog" aria-expanded={popoverOpen || modalOpen}
-        aria-label={compact ? (showUnreadCount ? `Notifications, ${unread.length} unread` : "Notifications") : undefined}
+        aria-label={compact ? (showUnreadCount ? `Notifications, ${totalUnread} unread` : "Notifications") : undefined}
         className={compact
           ? "relative size-11 shrink-0 rounded-lg p-0! text-burnt aria-expanded:bg-mist"
           : "w-full justify-start gap-3 rounded-[9px] px-3 text-sm font-semibold text-body aria-expanded:bg-mist aria-expanded:text-ink"}
@@ -124,11 +126,11 @@ export function SidebarNotifications<Alert extends SidebarAlert>({
         {!compact && <span>Notifications</span>}
         {compact && showUnreadCount && (
           <span aria-hidden="true" className="absolute right-1.5 top-1.5 grid min-w-4 place-items-center rounded-full bg-burnt px-1 text-xs font-semibold leading-4 text-on-burnt">
-            {unread.length}
+            {totalUnread}
           </span>
         )}
         {!compact && showUnreadCount && (
-          <UnreadCountBadge count={unread.length} />
+          <UnreadCountBadge count={totalUnread} />
         )}
       </Button>
       <div ref={panelRef} id={id} popover="auto" role="dialog" aria-labelledby={`${id}-desktop-title`}
@@ -147,21 +149,21 @@ export function SidebarNotifications<Alert extends SidebarAlert>({
 type NotificationContentProps<Alert extends SidebarAlert> = Pick<SidebarNotificationsProps<Alert>, "onMarkAll" | "renderAlert"> & {
   titleId: string;
   close: () => void;
-  unread: readonly Alert[];
+  totalUnread: number;
   visibleAlerts: readonly Alert[];
   filter: (typeof filters)[number];
   setFilter: (filter: (typeof filters)[number]) => void;
 };
 
 function NotificationContent<Alert extends SidebarAlert>({
-  titleId, close, unread, visibleAlerts, filter, setFilter, onMarkAll, renderAlert,
+  titleId, close, totalUnread, visibleAlerts, filter, setFilter, onMarkAll, renderAlert,
 }: NotificationContentProps<Alert>): JSX.Element {
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-x-2 px-4 pt-3">
         <h2 id={titleId} className="text-base font-semibold">Notifications</h2>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" className="px-2 text-xs font-semibold text-ink!" disabled={unread.length === 0} onClick={onMarkAll}>
+          <Button variant="ghost" className="px-2 text-xs font-semibold text-ink!" disabled={totalUnread === 0} onClick={onMarkAll}>
             Mark all as read
           </Button>
           <Button variant="ghost" className="size-10 p-0! text-muted" aria-label="Close notifications" onClick={close}>

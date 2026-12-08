@@ -20,9 +20,10 @@ const navigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/receipts", label: "Receipts", icon: "document" },
 ];
 
-export function CustomerSidebar({ customerName, alerts, notificationError, onMarkAll, onAlert, onLogout }: {
+export function CustomerSidebar({ customerName, alerts, unreadCount, notificationError, onMarkAll, onAlert, onLogout }: {
   customerName: string;
   alerts: readonly CustomerDashboardNotification[];
+  unreadCount: number;
   notificationError: string | null;
   onMarkAll: () => void;
   onAlert: (alert: CustomerDashboardNotification) => void;
@@ -44,7 +45,7 @@ export function CustomerSidebar({ customerName, alerts, notificationError, onMar
           onNavigate={closeMenu}
           notifications={
             <div className="space-y-2">
-              <SidebarNotifications alerts={alerts} onMarkAll={onMarkAll}
+              <SidebarNotifications alerts={alerts} unreadCount={unreadCount} onMarkAll={onMarkAll}
                 renderAlert={(alert, { body, className, close }) => (
                   <button type="button" className={className} onClick={() => {
                     close();

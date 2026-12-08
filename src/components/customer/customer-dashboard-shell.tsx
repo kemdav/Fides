@@ -31,7 +31,6 @@ export type CustomerDialog =
 type CustomerDashboard = {
   bookings: readonly PreviewBooking[];
   visits: readonly PreviewVisit[];
-  unreadCount: number;
   customerName: string;
   dashboardData: CustomerDashboardData | null;
   dashboardMessage: string | null;
@@ -40,12 +39,6 @@ type CustomerDashboard = {
 };
 
 type BookingDraft = Omit<PreviewBooking, "id" | "status">;
-type CustomerNotificationState = {
-  source: CustomerDashboardData | null;
-  alerts: readonly CustomerDashboardNotification[];
-  unreadCount: number;
-};
-
 const DashboardContext = createContext<CustomerDashboard | null>(null);
 
 export function useCustomerDashboard(): CustomerDashboard {
@@ -67,19 +60,8 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
   const nextBookingReference = useRef(1052);
   const [dialog, setDialog] = useState<CustomerDialog | null>(null);
   const [bookingSuccess, setBookingSuccess] = useState<{ title: string; description: string } | null>(null);
-  const [notificationState, setNotificationState] = useState<CustomerNotificationState>(() => ({
-    source: dashboardData,
-    alerts: dashboardData?.notifications ?? [],
-    unreadCount: dashboardData?.metrics.unreadUpdates ?? 0,
-  }));
-  if (notificationState.source !== dashboardData) {
-    setNotificationState({
-      source: dashboardData,
-      alerts: dashboardData?.notifications ?? [],
-      unreadCount: dashboardData?.metrics.unreadUpdates ?? 0,
-    });
-  }
-  const { alerts, unreadCount } = notificationState;
+  const alerts = dashboardData?.notifications ?? [];
+  const unreadCount = dashboardData?.metrics.unreadUpdates ?? 0;
   const [notificationError, setNotificationError] = useState<string | null>(null);
   const storefrontHref = `/${tenant.slug}`;
 
@@ -94,18 +76,7 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
     });
     if (!result.ok) {
       setNotificationError(result.error);
-      console.error("[customer-notifications] Could not update notifications:", result.error);
-      return;
     }
-
-    setNotificationState((current) => ({
-      ...current,
-      alerts: current.alerts.map((alert) =>
-        !notificationIds || notificationIds.includes(alert.id) ? { ...alert, unread: false } : alert,
-      ),
-      unreadCount: result.value.unreadUpdates,
-    }));
-    router.refresh();
   }
 
   function openAlert(alert: CustomerDashboardNotification): void {
@@ -184,7 +155,6 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
     <DashboardContext.Provider value={{
       bookings: data.bookings,
       visits: data.visits,
-      unreadCount,
       customerName,
       dashboardData,
       dashboardMessage,
@@ -193,7 +163,7 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
     }}>
       <CustomerReviewExperience referenceDay={referenceDay} businessName={tenant.businessName} suppressNudge={dialog !== null}>
         <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
-          <CustomerSidebar customerName={dashboardData?.customerName || customerName} alerts={alerts}
+          <CustomerSidebar customerName={dashboardData?.customerName || customerName} alerts={alerts} unreadCount={unreadCount}
             notificationError={notificationError} onMarkAll={() => { void markRead(); }} onAlert={openAlert}
             onLogout={() => setDialog({ kind: "logout" })} />
           <PageContent id="customer-main" className="min-w-0 flex-1 lg:pt-6">

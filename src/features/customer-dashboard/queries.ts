@@ -3,12 +3,10 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/types/database.types";
 
-type SessionClient = SupabaseClient<Database>;
+import { customerNotificationTypes } from "./notifications-model";
+import type { CustomerNotificationRow } from "./notifications-model";
 
-export type CustomerDashboardNotificationRow = Pick<
-  Tables<"notifications">,
-  "id" | "type" | "payload" | "read_at" | "created_at"
->;
+type SessionClient = SupabaseClient<Database>;
 
 export type CustomerDashboardAppointmentRow = Pick<
   Tables<"appointments">,
@@ -29,15 +27,6 @@ export async function findCustomerProfile(
     .eq("tenant_id", tenantId).eq("profile_id", userId).maybeSingle();
   if (error) throw error;
   return data;
-}
-
-export async function findCustomerDashboardTenantId(
-  supabase: SessionClient, slug: string,
-): Promise<string | null> {
-  const { data, error } = await supabase.from("tenants").select("id")
-    .eq("slug", slug).eq("status", "active").maybeSingle();
-  if (error) throw error;
-  return data?.id ?? null;
 }
 
 export async function findUpcomingAppointments(
@@ -75,11 +64,11 @@ export async function countAppointments(
 
 export async function findCustomerNotifications(
   supabase: SessionClient, tenantId: string, userId: string,
-): Promise<CustomerDashboardNotificationRow[]> {
+): Promise<CustomerNotificationRow[]> {
   const { data, error } = await supabase.from("notifications")
     .select("id, type, payload, read_at, created_at")
-    .eq("tenant_id", tenantId).eq("recipient_id", userId).eq("channel", "in_app")
-    .order("created_at", { ascending: false }).limit(50);
+    .eq("tenant_id", tenantId).eq("recipient_id", userId).eq("channel", "in_app").in("type", customerNotificationTypes)
+    .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(50);
   if (error) throw error;
   return data ?? [];
 }
@@ -90,7 +79,7 @@ export async function countUnreadUpdates(
   const { count, error } = await supabase.from("notifications")
     .select("id", { count: "exact", head: true })
     .eq("tenant_id", tenantId).eq("recipient_id", userId)
-    .eq("channel", "in_app").is("read_at", null);
+    .eq("channel", "in_app").in("type", customerNotificationTypes).is("read_at", null);
   if (error) throw error;
   return count ?? 0;
 }
@@ -100,13 +89,12 @@ export async function markCustomerNotificationsRead(
   tenantId: string,
   userId: string,
   notificationIds?: readonly string[],
-): Promise<number> {
+): Promise<void> {
   const update = supabase.from("notifications").update({ read_at: new Date().toISOString() })
-    .eq("tenant_id", tenantId).eq("recipient_id", userId).eq("channel", "in_app")
+    .eq("tenant_id", tenantId).eq("recipient_id", userId).eq("channel", "in_app").in("type", customerNotificationTypes)
     .is("read_at", null);
   const result = notificationIds
-    ? await update.in("id", [...notificationIds]).select("id")
-    : await update.select("id");
+    ? await update.in("id", [...notificationIds])
+    : await update;
   if (result.error) throw result.error;
-  return result.data?.length ?? 0;
 }

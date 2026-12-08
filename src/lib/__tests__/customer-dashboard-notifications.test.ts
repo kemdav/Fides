@@ -6,7 +6,7 @@ describe("customer dashboard notifications", () => {
   it("uses stored notification copy and identifies unread appointment updates", () => {
     const notification = mapCustomerNotification({
       id: "00000000-0000-4000-8000-000000000001",
-      type: "appointment_pending",
+      type: "customer_appointment_pending",
       payload: {
         title: "Appointment request received",
         message: "Your appointment is awaiting confirmation.",
@@ -36,13 +36,16 @@ describe("customer dashboard notifications", () => {
     assert.equal(notification.unread, false);
   });
 
-  it("rejects malformed notification payloads", () => {
-    assert.throws(() => mapCustomerNotification({
+  it("uses fallback copy for malformed notification payloads", () => {
+    const notification = mapCustomerNotification({
       id: "00000000-0000-4000-8000-000000000003",
-      type: "appointment_pending",
+      type: "customer_appointment_pending",
       payload: { title: 42 },
       read_at: null,
       created_at: "2026-12-09T01:00:00.000Z",
-    }));
+    });
+    assert.equal(notification.title, "Appointment request received");
+    assert.equal(notification.appointmentId, null);
+    assert.equal(notification.unread, true);
   });
 });
