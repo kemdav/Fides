@@ -23,7 +23,7 @@ export function FeaturedServices({
 
   return (
     <section 
-      ref={ref as React.RefObject<HTMLElement>}
+      ref={ref}
       id="services" 
       className="bg-white"
       style={{

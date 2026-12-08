@@ -2,17 +2,25 @@ import type { StorefrontService, StorefrontStaff } from "@/lib/storefront";
 import {
   buildWeeklyHoursArray,
   getDateKeyInTimezone,
+  resolvePreselectedPackageId,
   resolvePreselectedServiceId,
   type AvailabilityBusinessHour,
   type WeeklyOpeningHoursFallback,
 } from "./availability";
 import type {
+  BookablePackageBundledServiceDto,
+  BookablePackageDto,
   BookableStaffDto,
   BookingAddonDto,
   BookingBootstrapDto,
   BookingRulesDto,
   BookingServiceDto,
 } from "./dtos";
+import {
+  computePackageBufferMinutes,
+  computePackageDurationMinutes,
+  computePackageEligibleStaffIds,
+} from "./pricing";
 
 export { mapBookingRulesDto } from "./policies";
 
@@ -29,6 +37,16 @@ export interface RawBookingAddonRow {
   durationMinutes: number;
   priceCents: number;
   linkedServiceIds: string[];
+}
+
+export interface RawBookablePackageRow {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  priceCents: number;
+  durationMinutes: number | null;
+  bundledServices: BookablePackageBundledServiceDto[];
 }
 
 export function mapStorefrontServiceToBookingDto(
@@ -61,14 +79,41 @@ export function mapStorefrontStaffToBookingDto(
   };
 }
 
+export function mapBookablePackageDto(
+  row: RawBookablePackageRow
+): BookablePackageDto {
+  const durationMinutes = computePackageDurationMinutes(
+    row.durationMinutes,
+    row.bundledServices
+  );
+  const bufferMinutes = computePackageBufferMinutes(row.bundledServices);
+  const bundledServiceIds = Array.from(
+    new Set(row.bundledServices.map((item) => item.id))
+  );
+  const eligibleStaffIds = computePackageEligibleStaffIds(row.bundledServices);
+
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    description: row.description,
+    priceCents: Math.max(0, row.priceCents),
+    durationMinutes,
+    bufferMinutes,
+    bundledServices: row.bundledServices,
+    bundledServiceIds,
+    eligibleStaffIds,
+  };
+}
+
 export function mapBookingAddonDto(row: RawBookingAddonRow): BookingAddonDto {
   return {
     id: row.id,
     name: row.name,
     description: row.description,
-    durationMinutes: row.durationMinutes,
-    priceCents: row.priceCents,
-    linkedServiceIds: row.linkedServiceIds,
+    durationMinutes: Math.max(0, row.durationMinutes),
+    priceCents: Math.max(0, row.priceCents),
+    linkedServiceIds: Array.from(new Set(row.linkedServiceIds)),
   };
 }
 
@@ -76,7 +121,9 @@ export function mapBookingBootstrapDto(params: {
   slug: string;
   tenantName: string;
   candidateServiceId: string | null;
+  candidatePackageId?: string | null;
   services: BookingServiceDto[];
+  packages?: BookablePackageDto[];
   addons: BookingAddonDto[];
   staff: BookableStaffDto[];
   rules: BookingRulesDto;
@@ -85,6 +132,7 @@ export function mapBookingBootstrapDto(params: {
   now?: Date;
 }): BookingBootstrapDto {
   const now = params.now ?? new Date();
+  const packages = params.packages ?? [];
   return {
     slug: params.slug,
     tenantName: params.tenantName,
@@ -92,7 +140,12 @@ export function mapBookingBootstrapDto(params: {
       params.candidateServiceId,
       params.services
     ),
+    preselectedPackageId: resolvePreselectedPackageId(
+      params.candidatePackageId ?? null,
+      packages
+    ),
     services: params.services,
+    packages,
     addons: params.addons,
     staff: params.staff,
     rules: params.rules,

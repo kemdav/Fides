@@ -11,7 +11,7 @@ const number = z.coerce.number();
 
 const summaryDocument = z.object({
   daily: z.array(z.object({ day: z.string(), source: z.string(), count: number, gross: number })),
-  outcomes: z.array(z.object({ staff_id: z.string(), status: z.string(), count: number })),
+  outcomes: z.array(z.object({ staff_id: z.string().nullable(), status: z.string(), count: number })),
   staff: z.array(z.object({ staff_id: z.string(), services: number, revenue: number, commission: number })),
   months: z.array(z.object({ month: z.string(), gross: number })),
 });

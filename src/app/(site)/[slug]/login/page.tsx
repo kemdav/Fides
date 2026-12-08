@@ -3,7 +3,10 @@ import type { ReactElement } from "react";
 import { CustomerLoginView } from "@/components/customer";
 import type { CustomerLoginStatus } from "@/components/customer";
 import { notFound } from "next/navigation";
+import { resolveTenantAccess } from "@/lib/merchant/access";
+import { createClient } from "@/lib/supabase/server";
 import { getTenantBySlug } from "@/lib/supabase/queries";
+import { isStorefrontBookingPath, storefrontBookingReturnRedirect } from "@/lib/tenant/login-path";
 
 export const metadata: Metadata = {
   title: "Workspace sign-in",
@@ -35,10 +38,31 @@ export default async function WorkspaceLoginPage({ params, searchParams }: {
   // suspended workspaces keep their sign-in page so owners can reach billing
   if (!tenant || (tenant.status !== "active" && tenant.status !== "suspended")) notFound();
 
+  const rawRedirect = typeof query.redirect === "string" ? query.redirect : undefined;
+  const preferCustomer = query.audience === "customer";
+  const bookingReturnHref =
+    preferCustomer && rawRedirect && isStorefrontBookingPath(rawRedirect, tenant.slug)
+      ? storefrontBookingReturnRedirect(rawRedirect, tenant.slug)
+      : undefined;
+
+  let activeMerchantSession = false;
+  if (preferCustomer) {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) {
+      const access = await resolveTenantAccess(supabase, tenant.id, { allowSuspended: true });
+      activeMerchantSession = Boolean(access);
+    }
+  }
+
   return (
     <CustomerLoginView slug={tenant.slug} initialStatus={previewState(query.state)}
-      preferCustomer={query.audience === "customer"}
-      returnTo={typeof query.redirect === "string" ? query.redirect : undefined}
+      preferCustomer={preferCustomer}
+      returnTo={rawRedirect}
+      bookingReturnHref={bookingReturnHref}
+      activeMerchantSession={activeMerchantSession}
       message={typeof query.message === "string" ? query.message.slice(0, 300) : undefined} />
   );
 }

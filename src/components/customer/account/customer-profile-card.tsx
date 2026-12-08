@@ -6,7 +6,6 @@ import { z } from "zod";
 import { Icon } from "@/components/admin/icon";
 import { StatusPill, Surface } from "@/components/admin/primitives";
 import { AuthField } from "@/components/auth/auth-ui";
-import { previewCustomer } from "@/components/customer/customer-preview-data";
 import { AccountPreviewDialog, useAccountPreviewDialog } from "@/components/merchant/account/account-preview-dialog";
 import { Button } from "@/components/ui/button";
 import { DatePicker, formatDisplayDate } from "@/components/ui/date-picker";
@@ -37,7 +36,7 @@ const profileFields = [
 ] as const;
 
 const initialProfile: CustomerProfile = {
-  name: previewCustomer.name,
+  name: "Bea Flores",
   email: "bea.flores@example.com",
   phone: "+63 917 555 0128",
   address: "",

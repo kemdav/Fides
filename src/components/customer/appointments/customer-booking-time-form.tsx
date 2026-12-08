@@ -6,148 +6,178 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DashboardModalBody, DashboardModalFooter } from "@/components/ui/dashboard-modal";
 import { DatePicker } from "@/components/ui/date-picker";
+import { inputClasses } from "@/components/ui/input";
 import { SelectField } from "@/components/ui/select-field";
-import { formatTimeManila } from "@/lib/date-utils";
-import {
-  availableBookingTimes, bookingEstimate, formatBookingSchedule, formatPreviewPrice, manilaTimeLabel,
-  previewAddOns, previewPackages, previewServices, shiftDay,
-} from "./customer-preview-data";
-import type { AddOnId, BookingSelection, PreviewBooking } from "./customer-preview-data";
+import { bookedMinutes, bookingSchedule, timezoneLabel } from "@/features/customer-appointments/model";
+import type { CustomerBooking, PortalCatalog } from "@/features/customer-appointments/model";
+import { formatPeso } from "@/lib/payments";
+import { useNewBooking } from "../use-new-booking";
+import { useReschedule } from "../use-open-times";
 
-type BookingSlot = BookingSelection & { startsAt: string };
-const services = ["massage", "facial", "hair"] as const satisfies readonly BookingSelection["serviceId"][];
-const addOnIds = ["aroma", "stone", "eye"] as const satisfies readonly AddOnId[];
-
-export function CustomerBookingTimeForm({ mode, booking, bookings, today, onClose, onSave }: {
-  mode: "book" | "reschedule";
-  booking?: PreviewBooking;
-  bookings: readonly PreviewBooking[];
-  today: string;
+type FormProps = {
+  slug: string;
+  catalog: PortalCatalog | null;
+  businessName: string;
   onClose: () => void;
-  onSave: (slot: BookingSlot) => void;
-}): JSX.Element {
+  onDone: (message: string) => void;
+};
+
+export function CustomerBookingTimeForm({ mode, booking, ...props }: FormProps & { mode: "book" | "reschedule"; booking?: CustomerBooking }): JSX.Element {
+  if (mode === "reschedule" && booking) return <RescheduleFields booking={booking} {...props} />;
+  if (props.catalog) return <NewBookingFields {...props} catalog={props.catalog} serviceId={booking?.serviceIds[0]} />;
+  return (
+    <>
+      <DashboardModalBody><p className="text-sm text-body">This business is not taking online bookings right now.</p></DashboardModalBody>
+      <DashboardModalFooter><Button variant="secondary" size="dialog" onClick={props.onClose}>Close</Button></DashboardModalFooter>
+    </>
+  );
+}
+
+function RescheduleFields({ slug, booking, onClose, onDone }: FormProps & { booking: CustomerBooking }): JSX.Element {
   const id = useId();
-  const [openedAt, setOpenedAt] = useState(() => Date.now());
-  const [serviceId, setService] = useState<BookingSelection["serviceId"] | "">(booking?.serviceId ?? "");
-  const [packageId, setPackage] = useState<BookingSelection["packageId"] | "">(booking?.packageId ?? "");
-  const [addOns, setAddOns] = useState<readonly AddOnId[]>(booking?.addOnIds ?? []);
+  const { open, error, saving, save } = useReschedule(slug, booking, onDone);
   const [day, setDay] = useState("");
   const [startsAt, setStartsAt] = useState("");
-  const [error, setError] = useState("");
-  const reschedule = mode === "reschedule" ? booking : undefined;
-  const selection = serviceId ? { serviceId, packageId: packageId || undefined, addOnIds: addOns } : undefined;
-  const price = selection ? bookingEstimate(selection, reschedule ? reschedule.discount : 0) : undefined;
-  const needsApproval = !reschedule || previewServices[reschedule.serviceId].rescheduleRequiresApproval;
-  const occupied = reschedule ? bookings.filter(({ reference }) => reference !== reschedule.reference) : bookings;
-  const timesFor = (now: number): string[] => selection
-    ? availableBookingTimes(day, selection, occupied, now).filter((time) => time !== reschedule?.startsAt)
-    : [];
-  const times = timesFor(openedAt);
+  const times = open?.days.find((item) => item.date === day)?.times ?? [];
+  const canSave = times.some((time) => time.startsAt === startsAt) && !saving;
 
-  function save(event: FormEvent<HTMLFormElement>): void {
+  function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const now = new Date().getTime();
-    if (!selection || !timesFor(now).includes(startsAt)) {
-      setOpenedAt(now);
-      setStartsAt("");
-      setError("That time has passed or is unavailable. Choose another time.");
-      return;
-    }
-    onSave({ ...selection, startsAt });
-  }
-
-  function resetTime(): void {
-    setStartsAt("");
-    setError("");
+    if (canSave) save(startsAt);
   }
 
   return (
     <>
       <DashboardModalBody>
-        <form id={id} className="space-y-4" onSubmit={save}>
-          {reschedule ? (
-            <dl className="rounded-lg bg-mist px-4 py-3 text-sm">
-              <dt className="font-semibold text-muted">Current schedule</dt>
-              <dd className="mt-1 font-semibold text-ink">{formatBookingSchedule(reschedule)}</dd>
+        <form id={id} className="space-y-4" onSubmit={submit}>
+          <dl className="rounded-lg bg-mist px-4 py-3 text-sm">
+            <dt className="font-semibold text-muted">Current schedule</dt>
+            <dd className="mt-1 font-semibold text-ink">{bookingSchedule(booking)}</dd>
+          </dl>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="min-w-0 space-y-1.5">
+              <label htmlFor={`${id}-date`} className="text-sm font-semibold">New date</label>
+              <DatePicker id={`${id}-date`} min={open?.days[0]?.date} max={open?.days.at(-1)?.date} value={day} disabled={!open?.days.length}
+                isDateDisabled={(value) => !open?.days.some((item) => item.date === value)}
+                placeholder={open ? (open.days.length ? "Choose a date" : "No dates available") : "Loading…"}
+                onChange={(value) => { setDay(value); setStartsAt(""); }} />
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <label htmlFor={`${id}-time`} className="text-sm font-semibold">New time</label>
+              <SelectField id={`${id}-time`} value={startsAt} onChange={setStartsAt} floating
+                disabled={times.length === 0} invalid={Boolean(error)} describedBy={`${id}-zone`}
+                placeholder="Choose a time" options={times.map((time) => ({ value: time.startsAt, label: time.label }))} />
+            </div>
+          </div>
+          <p id={`${id}-zone`} className="text-xs text-muted">{timezoneLabel(booking.timezone)}</p>
+          {error && <p role="alert" className="text-sm font-semibold text-danger-dark">{error}</p>}
+          <div className="space-y-2 rounded-lg bg-mist px-4 py-3 text-sm">
+            <dl className="flex flex-wrap items-center justify-between gap-2">
+              <div><dt className="text-xs text-muted">Duration</dt><dd className="font-semibold">{bookedMinutes(booking.startsAt, booking.endsAt)} min</dd></div>
+              <div className="text-right"><dt className="text-xs text-muted">Unchanged total</dt><dd className="font-semibold">{formatPeso(booking.totalCents)}</dd></div>
             </dl>
-          ) : (
-            <>
-              <div className="space-y-1.5">
-                <label htmlFor={`${id}-service`} className="text-sm font-semibold">Service</label>
-                <SelectField id={`${id}-service`} value={serviceId} onChange={(value) => {
-                  setService(value);
-                  setPackage("");
-                  resetTime();
-                }} placeholder="Choose a service" floating
-                  options={services.map((value) => ({ value, label: previewServices[value].name, detail: formatPreviewPrice(previewServices[value].price) }))} />
+            <p className="text-body">Your booking keeps its current status, and any payment stays on it.</p>
+          </div>
+        </form>
+      </DashboardModalBody>
+      <DashboardModalFooter className="max-sm:[&>*]:flex-1">
+        <Button variant="secondary" size="dialog" onClick={onClose}>Keep current schedule</Button>
+        <Button variant="brand" size="dialog" type="submit" form={id} disabled={!canSave}>{saving ? "Saving…" : "Confirm new schedule"}</Button>
+      </DashboardModalFooter>
+    </>
+  );
+}
+
+function NewBookingFields({ slug, catalog, businessName, serviceId, onClose, onDone }: FormProps & {
+  catalog: PortalCatalog;
+  serviceId?: string;
+}): JSX.Element | null {
+  const id = useId();
+  const draft = useNewBooking(slug, catalog, serviceId ? [serviceId] : []);
+  if (!draft) return null;
+  const selected = draft.services[0];
+
+  function submit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    draft?.submit((result) => onDone(result.status === "confirmed" ? "Appointment booked" : "Appointment requested · Pending approval"));
+  }
+
+  return (
+    <>
+      <DashboardModalBody>
+        <form id={id} className="space-y-4" onSubmit={submit}>
+          {catalog.branches.length > 1 && (
+            <div className="space-y-1.5">
+              <label htmlFor={`${id}-branch`} className="text-sm font-semibold">Branch</label>
+              <SelectField id={`${id}-branch`} value={String(draft.branchIndex)} onChange={(value) => draft.setBranchIndex(Number(value))} floating
+                options={catalog.branches.map((branch, index) => ({ value: String(index), label: branch.name }))} />
+            </div>
+          )}
+          <div className="space-y-1.5">
+            <label htmlFor={`${id}-service`} className="text-sm font-semibold">Service</label>
+            <SelectField id={`${id}-service`} value={selected?.id ?? ""} onChange={draft.setOnlyService} placeholder="Choose a service" floating
+              options={draft.branch.bootstrap.services.map((item) => ({ value: item.id, label: item.name, detail: formatPeso(item.priceCents) }))} />
+          </div>
+          {draft.compatibleAddons.length > 0 && (
+            <fieldset className="min-w-0">
+              <legend className="mb-2 text-sm font-semibold">Add-ons <span className="text-xs font-normal text-muted">(optional)</span></legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {draft.compatibleAddons.map((addon) => (
+                  <Checkbox key={addon.id} checked={draft.addons.some((item) => item.id === addon.id)} align="start"
+                    onChange={(checked) => draft.toggleAddon(addon.id, checked)}
+                    className="min-h-12 w-full rounded-lg border border-hairline px-3 py-2 hover:bg-mist has-checked:border-burnt has-checked:bg-burnt/5"
+                    label={<span className="min-w-0">
+                      <span className="block font-semibold">{addon.name}</span>
+                      <span className="block text-xs text-muted">+{addon.durationMinutes} min · {formatPeso(addon.priceCents)}</span>
+                    </span>}
+                  />
+                ))}
               </div>
-              {serviceId === previewPackages.renewal.serviceId && (
-                <div className="space-y-1.5">
-                  <label htmlFor={`${id}-package`} className="text-sm font-semibold">Package</label>
-                  <SelectField id={`${id}-package`} value={packageId ?? ""} onChange={(value) => { setPackage(value); resetTime(); }} floating
-                    options={[
-                      { value: "", label: "No package" },
-                      { value: "renewal", label: previewPackages.renewal.name, detail: formatPreviewPrice(previewPackages.renewal.price) },
-                    ]} />
-                </div>
-              )}
-              {serviceId && (
-                <fieldset className="min-w-0">
-                  <legend className="mb-2 text-sm font-semibold">Add-ons <span className="text-xs font-normal text-muted">(optional)</span></legend>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {addOnIds.map((id) => {
-                      const addOn = previewAddOns[id];
-                      return (
-                        <Checkbox key={id} checked={addOns.includes(id)} align="start" onChange={(checked) => {
-                          setAddOns((current) => checked ? [...current, id] : current.filter((value) => value !== id));
-                          resetTime();
-                        }} className="min-h-12 w-full rounded-lg border border-hairline px-3 py-2 hover:bg-mist has-checked:border-burnt has-checked:bg-burnt/5"
-                          label={<span className="min-w-0">
-                            <span className="block font-semibold">{addOn.name}</span>
-                            <span className="block text-xs text-muted">+{addOn.duration} min · {formatPreviewPrice(addOn.price)}</span>
-                          </span>}
-                        />
-                      );
-                    })}
-                  </div>
-                </fieldset>
-              )}
-            </>
+            </fieldset>
           )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="min-w-0 space-y-1.5">
-              <label htmlFor={`${id}-date`} className="text-sm font-semibold">{reschedule ? "New date" : "Appointment date"}</label>
-              <DatePicker id={`${id}-date`} min={today} max={shiftDay(today, 30)} value={day} disabled={!selection} onChange={(value) => { setDay(value); resetTime(); }} />
+              <label htmlFor={`${id}-date`} className="text-sm font-semibold">Appointment date</label>
+              <DatePicker id={`${id}-date`} min={draft.today} max={draft.lastDay} value={draft.day} disabled={!selected || draft.loading}
+                isDateDisabled={(day) => !draft.isDayAvailable(day)} placeholder={draft.loading ? "Loading…" : "Choose a date"} onChange={draft.setDay} />
             </div>
             <div className="min-w-0 space-y-1.5">
-              <label htmlFor={`${id}-time`} className="text-sm font-semibold">{reschedule ? "New time" : "Appointment time"}</label>
-              <SelectField id={`${id}-time`} value={startsAt} onChange={(value) => { setStartsAt(value); setError(""); }} floating
-                disabled={times.length === 0} invalid={Boolean(error)} describedBy={`${id}-zone`}
-                placeholder={day && !times.length ? "No times available" : "Choose a time"}
-                options={times.map((value) => ({ value, label: formatTimeManila(value) }))} />
+              <label htmlFor={`${id}-time`} className="text-sm font-semibold">Appointment time</label>
+              <SelectField id={`${id}-time`} value={draft.startsAt} onChange={draft.setStartsAt} floating
+                disabled={draft.slots.length === 0} describedBy={`${id}-zone`} placeholder="Choose a time"
+                options={draft.slots.map((slot) => ({ value: slot.startsAt, label: slot.startTimeLabel }))} />
             </div>
           </div>
-          <p id={`${id}-zone`} className="text-xs text-muted">{manilaTimeLabel}{day && !times.length ? " · Choose another date." : ""}</p>
-          {error && <p role="alert" className="text-sm font-semibold text-danger-dark">{error}</p>}
+          <p id={`${id}-zone`} className="text-xs text-muted">{timezoneLabel(draft.timezone)}</p>
+          {draft.needsPhone && (
+            <div className="space-y-1.5">
+              <label htmlFor={`${id}-phone`} className="text-sm font-semibold">Phone number</label>
+              <input id={`${id}-phone`} type="tel" autoComplete="tel" maxLength={30} value={draft.phone}
+                onChange={(event) => draft.setPhone(event.target.value)} className={inputClasses(false)} />
+            </div>
+          )}
+          {draft.error && <p role="alert" className="text-sm font-semibold text-danger-dark">{draft.error}</p>}
+          {selected && draft.hint && <p className="text-xs text-muted">{draft.hint}</p>}
 
-          {price && (
+          {selected && (
             <div className="space-y-2 rounded-lg bg-mist px-4 py-3 text-sm">
               <dl aria-live="polite" className="flex flex-wrap items-center justify-between gap-2">
-                <div><dt className="text-xs text-muted">Duration</dt><dd className="font-semibold">{price.duration} min</dd></div>
-                <div className="text-right"><dt className="text-xs text-muted">{reschedule ? "Unchanged total" : "Current total"}</dt><dd className="font-semibold">{formatPreviewPrice(price.total)}</dd></div>
+                <div><dt className="text-xs text-muted">Duration</dt><dd className="font-semibold">{draft.minutes} min</dd></div>
+                <div className="text-right"><dt className="text-xs text-muted">Current total</dt><dd className="font-semibold">{formatPeso(draft.cents)}</dd></div>
               </dl>
-              <p className="text-body">{reschedule
-                ? needsApproval ? "The new schedule will be pending approval. Any payment stays on this booking." : "Your new schedule will be confirmed immediately. Any payment stays on this booking."
-                : "Bella Vita Studio will review your request. No payment is collected in this preview."}</p>
+              <p className="text-body">
+                {draft.branch.bootstrap.rules.autoConfirm ? "Your booking is confirmed right away." : `${businessName} will review your request.`}
+                {" "}No online payment is taken.
+              </p>
             </div>
           )}
         </form>
       </DashboardModalBody>
       <DashboardModalFooter className="max-sm:[&>*]:flex-1">
-        <Button variant="secondary" size="dialog" onClick={onClose}>Keep {reschedule ? "current schedule" : "browsing"}</Button>
-        <Button variant="brand" size="dialog" type="submit" form={id} disabled={!times.includes(startsAt)}>
-          {reschedule ? needsApproval ? "Request reschedule" : "Confirm new schedule" : "Request appointment"}
+        <Button variant="secondary" size="dialog" onClick={onClose}>Keep browsing</Button>
+        <Button variant="brand" size="dialog" type="submit" form={id} disabled={Boolean(draft.hint) || draft.pending}>
+          {draft.pending ? "Sending…" : "Request appointment"}
         </Button>
       </DashboardModalFooter>
     </>

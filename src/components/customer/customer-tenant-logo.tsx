@@ -9,9 +9,11 @@ import { useTenant } from "@/providers/tenant-provider";
 export function CustomerTenantLogo({
   compact = false,
   display = false,
+  eager = false,
 }: {
   compact?: boolean;
   display?: boolean;
+  eager?: boolean;
 }): JSX.Element {
   const { businessName, logo_url: logoUrl } = useTenant();
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -25,7 +27,7 @@ export function CustomerTenantLogo({
         : cn("rounded-lg bg-burnt text-on-burnt", compact ? "size-8 text-xs" : "size-11"),
     )}>
       {logoUrl && logoUrl !== failedUrl ? (
-        <Image src={logoUrl} alt="" width={size} height={size} unoptimized
+        <Image src={logoUrl} alt="" width={size} height={size} unoptimized loading={eager ? "eager" : undefined}
           onError={() => setFailedUrl(logoUrl)} className="size-full bg-white object-contain" />
       ) : getInitials(businessName)}
     </span>
