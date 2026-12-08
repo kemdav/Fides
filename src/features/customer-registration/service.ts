@@ -21,6 +21,8 @@ export async function sendCustomerCode(input: CustomerRegistrationEmailInput): P
     if (!canDeliverVerificationLinks()) return fail("INTERNAL", "We can’t send a verification code right now. Try again later.");
     return ok(await sendRegistrationCode(input.email, {
       merchant: tenant.displayName?.trim() || tenant.name,
+      logoUrl: tenant.logoUrl,
+      logoInitials: tenant.logoInitials,
       typography: tenant.typography,
       colors: { brand: tenant.brandColor, secondary: tenant.secondaryColor, accent: tenant.accentColor },
     }));

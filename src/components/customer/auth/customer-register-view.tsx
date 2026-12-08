@@ -10,6 +10,7 @@ import { PasswordRequirements } from "@/components/auth/password-requirements";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PageLoading } from "@/components/ui/page-loading";
+import { Spinner } from "@/components/ui/spinner";
 import { customerRegistrationSchema } from "@/features/customer-registration/schema";
 import type { CustomerRegistrationInput } from "@/features/customer-registration/schema";
 import { staffPasswordSchema } from "@/lib/merchant/staff-password";
@@ -105,16 +106,15 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
     void sendCode(parsed.data);
   }
 
-  async function verify(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
-    if (!details || !codeComplete || requestPending.current) return;
+  async function verify(submittedCode: string): Promise<void> {
+    if (!details || submittedCode.length !== REGISTRATION_CODE_LENGTH || requestPending.current) return;
     requestPending.current = true;
     setBusy("verify");
     setMessage("");
     setErrors({});
     setResent(false);
     try {
-      const result = await completeCustomerRegistration(details, code);
+      const result = await completeCustomerRegistration(details, submittedCode);
       if (result.ok) {
         setDetails(null);
         setPassword("");
@@ -146,29 +146,34 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
           description={verifying ? undefined : `Book your next visit at ${businessName}.`}>
           {message && <AuthBanner title={message} />}
           {verifying ? (
-            <form key="verification" onSubmit={(event) => { void verify(event); }} noValidate aria-busy={busy !== null} className="flex min-w-0 flex-col gap-5">
+            <form key="verification" onSubmit={(event) => { event.preventDefault(); void verify(code); }} noValidate aria-busy={busy !== null} className="flex min-w-0 flex-col gap-5">
               <div className="flex min-w-0 flex-col items-center text-center">
                 <p role={resent ? "status" : undefined} className="w-full text-sm leading-5 text-subtle">
                   {resent ? "We sent a new code to" : "Enter the code we sent to"}
                   <strong className="mt-1 block wrap-anywhere font-semibold text-ink">{details?.email}</strong>
                 </p>
-                <Button variant="ghost" type="button" disabled={busy !== null} onClick={() => {
+                <Button suppressHydrationWarning variant="ghost" size="sm" className="mt-1 cursor-pointer text-burnt underline underline-offset-4 hover:text-burnt-dark" type="button" disabled={busy !== null} onClick={() => {
                   setVerifying(false);
                   setMessage("");
                   setErrors({});
-                }}>Change email</Button>
+                }}>Wrong email? Change it</Button>
               </div>
               <CustomerVerificationCode key={retryAt} digits={codeDigits} error={errors.code} disabled={busy !== null}
                 onChange={(digits) => {
                   setCodeDigits(digits);
                   clearError("code");
+                  if (digits.join("").length === REGISTRATION_CODE_LENGTH) void verify(digits.join(""));
                 }} />
-              <AuthSubmit loading={busy === "verify"} loadingLabel="Verifying email…" disabled={busy !== null || !codeComplete}>
-                Verify email
+              <AuthSubmit suppressHydrationWarning loading={busy === "verify"} loadingLabel="Creating account…" disabled={busy !== null || !codeComplete}>
+                Create account
               </AuthSubmit>
+              {busy === "verify" && <p role="status" aria-live="polite" className="flex items-center justify-center gap-2 text-sm text-subtle">
+                <Spinner className="size-4" />
+                Checking code…
+              </p>}
               <div className="flex flex-col items-center border-t border-hairline pt-3 text-center">
                 <p className="text-sm text-subtle">Didn’t get the code?</p>
-                <Button variant="ghost" type="button" disabled={busy !== null || secondsLeft > 0}
+                <Button suppressHydrationWarning variant="ghost" type="button" disabled={busy !== null || secondsLeft > 0}
                   aria-describedby={secondsLeft > 0 ? "customer-code-cooldown" : undefined}
                   onClick={() => { if (details) void sendCode(details); }}>
                   Resend code
@@ -180,13 +185,13 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
             </form>
           ) : (
             <form key="details" onSubmit={submitDetails} noValidate aria-busy={busy !== null} className="mt-1 flex flex-col gap-5">
-              <AuthField id="customer-register-name" name="fullName" label="Full name" placeholder="Juan Dela Cruz"
+              <AuthField suppressHydrationWarning id="customer-register-name" name="fullName" label="Full name" placeholder="Juan Dela Cruz"
                 autoComplete="name" defaultValue={details?.fullName} maxLength={120} required disabled={busy !== null}
                 error={errors.fullName} onChange={() => clearError("fullName")} />
-              <AuthField id="customer-register-email" name="email" type="email" label="Email address"
+              <AuthField suppressHydrationWarning id="customer-register-email" name="email" type="email" label="Email address"
                 placeholder="juandelacruz@gmail.com" autoComplete="email" defaultValue={details?.email}
                 maxLength={254} required disabled={busy !== null} error={errors.email} onChange={() => clearError("email")} />
-              <AuthField id="customer-register-phone" name="phone" type="tel" label="Phone number (optional)"
+              <AuthField suppressHydrationWarning id="customer-register-phone" name="phone" type="tel" label="Phone number (optional)"
                 prefixText={WEBSITE_PHONE_PREFIX} className="pl-14" placeholder="9171234567"
                 autoComplete="tel-national" inputMode="numeric" pattern="[0-9]*" maxLength={WEBSITE_PHONE_MAX_DIGITS}
                 value={phone} required={false} disabled={busy !== null} error={errors.phone}
@@ -202,20 +207,20 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
                   clearError("phone");
                 }} />
               <div className="flex flex-col gap-2">
-                <AuthPasswordField id="customer-register-password" name="password" label="Create password"
+                <AuthPasswordField suppressHydrationWarning id="customer-register-password" name="password" label="Create password"
                   placeholder="Enter your password" autoComplete="new-password" required disabled={busy !== null}
                   value={password} error={errors.password} aria-describedby={showPasswordRequirements ? "customer-password-help" : undefined}
                   onFocus={() => setPasswordFocused(true)} onBlur={() => setPasswordFocused(false)}
                   onChange={(event) => { setPassword(event.target.value); setErrors((current) => ({ ...current, password: "", confirmPassword: "" })); }} />
                 {showPasswordRequirements && <PasswordRequirements id="customer-password-help" password={password} />}
               </div>
-              <AuthPasswordField id="customer-register-confirm-password" name="confirmPassword" label="Confirm password"
+              <AuthPasswordField suppressHydrationWarning id="customer-register-confirm-password" name="confirmPassword" label="Confirm password"
                 placeholder="Re-enter your password" autoComplete="new-password" required disabled={busy !== null}
                 value={confirmation}
                 error={confirmation && confirmation !== password ? "Passwords do not match." : errors.confirmPassword}
                 onChange={(event) => { setConfirmation(event.target.value); clearError("confirmPassword"); }} />
               <div className="flex flex-col gap-1">
-                <Checkbox align="start" name="acceptTerms" required checked={acceptTerms} disabled={busy !== null}
+                <Checkbox suppressHydrationWarning align="start" name="acceptTerms" required checked={acceptTerms} disabled={busy !== null}
                   aria-invalid={Boolean(errors.acceptTerms)}
                   aria-describedby={errors.acceptTerms ? "customer-register-terms-error" : undefined}
                   onChange={(checked) => { setAcceptTerms(checked); clearError("acceptTerms"); }}
@@ -225,7 +230,7 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
                   </span>} />
                 {errors.acceptTerms && <p id="customer-register-terms-error" role="alert" className="text-sm text-danger-text">{errors.acceptTerms}</p>}
               </div>
-              <AuthSubmit disabled={busy !== null}>Continue</AuthSubmit>
+              <AuthSubmit suppressHydrationWarning disabled={busy !== null}>Continue</AuthSubmit>
             </form>
           )}
           {!verifying && <AuthFootnote>Already have an account? <AuthTextLink href={loginHref}>Sign in</AuthTextLink></AuthFootnote>}

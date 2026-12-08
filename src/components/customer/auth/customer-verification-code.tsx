@@ -58,6 +58,7 @@ export function CustomerVerificationCode({ digits, onChange, disabled, error }: 
           <input
             key={index}
             ref={(input) => { inputs.current[index] = input; }}
+            suppressHydrationWarning
             aria-label={`Digit ${index + 1} of ${REGISTRATION_CODE_LENGTH}`}
             aria-invalid={Boolean(error)}
             type="text"

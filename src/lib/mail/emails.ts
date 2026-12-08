@@ -73,7 +73,10 @@ type StaffMessageRecipient = {
   };
 };
 
-export type RegistrationEmailBrand = Omit<StaffMessageRecipient, "name">;
+export type RegistrationEmailBrand = Omit<StaffMessageRecipient, "name"> & {
+  logoUrl: string | null;
+  logoInitials: string | null;
+};
 
 export function staffInvitationMessage(input: StaffMessageRecipient & { invitationUrl: URL; signInUrl: URL }) {
   return renderStaffMessage({ ...input, url: input.invitationUrl, kind: "invitation" });
@@ -140,6 +143,8 @@ type ActionEmail = {
   header?: "fides-wordmark";
   wordmarkAccent?: boolean;
   useMerchantPalette?: boolean;
+  logoUrl?: string | null;
+  logoInitials?: string | null;
   name?: string;
   colors?: StaffMessageRecipient["colors"];
   typography?: string | null;
@@ -188,16 +193,20 @@ export function renderActionEmail(input: ActionEmail) {
   const nextMessageTypography = `font-size:15px;line-height:24px;color:${bodyText};`;
 
   const initial = escapeHtml(
-    (Array.from(brandName.trim())[0] ?? "F").toUpperCase(),
+    (input.logoInitials?.trim() || Array.from(brandName.trim())[0] || "F").toUpperCase(),
   );
   const greeting = input.name ? `Hi ${input.name},` : null;
   const merchant = escapeHtml(brandName);
+  const logoUrl = input.logoUrl?.trim();
   const linkAction = action && "url" in action ? action : null;
   const codeAction = action && "code" in action ? action : null;
   const actionUrl = linkAction ? escapeHtml(linkAction.url) : null;
 
   const useMerchantFonts = input.typography === "Playfair + Inter";
   const { body: font, heading: serif } = useMerchantFonts ? merchantEmailFonts : systemEmailFonts;
+  const merchantLogo = logoUrl && /^https?:\/\//i.test(logoUrl)
+    ? `<img src="${escapeHtml(logoUrl)}" alt="${merchant} logo" width="44" height="44" style="display:block;width:44px;height:44px;border-radius:10px;background-color:#ffffff;object-fit:contain;">`
+    : `<div style="width:44px;height:44px;line-height:44px;border-radius:10px;background-color:${strong};color:#ffffff;font-family:${serif};font-size:22px;font-weight:bold;text-align:center;">${initial}</div>`;
 
   const step = (n: number, content: string, last = false) =>
     `<tr>
@@ -279,7 +288,7 @@ export function renderActionEmail(input: ActionEmail) {
               <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td valign="middle" style="padding-right:14px;">
-                    <div style="width:44px;height:44px;line-height:44px;border-radius:10px;background-color:${strong};color:#ffffff;font-family:${serif};font-size:22px;font-weight:bold;text-align:center;">${initial}</div>
+                    ${merchantLogo}
                   </td>
                   <td valign="middle" style="font-family:${font};">
                     <div style="font-family:${serif};font-size:20px;line-height:24px;color:${headerText};">${merchant}</div>
@@ -562,7 +571,14 @@ export async function sendRegistrationCodeEmail(input: { to: string; code: strin
     allowTestRecipientRedirect: !brand,
     ...renderActionEmail({
       ...(brand
-        ? { brandName: brand.merchant, colors: brand.colors, typography: brand.typography, useMerchantPalette: true }
+        ? {
+            brandName: brand.merchant,
+            logoUrl: brand.logoUrl,
+            logoInitials: brand.logoInitials,
+            colors: brand.colors,
+            typography: brand.typography,
+            useMerchantPalette: true,
+          }
         : { header: "fides-wordmark", wordmarkAccent: true }),
       label: "Email verification",
       subject: `Verify your email for ${brand?.merchant ?? "Fides"}`,
