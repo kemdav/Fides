@@ -5,12 +5,12 @@ import Link from "next/link";
 import { Icon } from "@/components/admin/icon";
 import { PageHeading, Surface } from "@/components/admin/primitives";
 import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { CustomerDashboardAppointment } from "@/features/customer-dashboard";
 import { CustomerVisitSummary } from "./customer-visit-summary";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerAppointmentRow } from "./customer-appointment-row";
+import { CustomerBookAppointmentButton } from "./customer-book-appointment-button";
 import { CustomerBusinessCard } from "./customer-business-card";
 import { useCustomerDashboard } from "./customer-dashboard-shell";
 import { CustomerRowActions } from "./customer-row-actions";
@@ -35,12 +35,7 @@ export function CustomerOverview(): JSX.Element {
       <PageHeading
         title={`Welcome Back, ${firstName}`}
         description={`View your upcoming appointments, check-in passes, and recent visits with ${businessName}.`}
-        actions={
-          <Button variant="brand" aria-haspopup="dialog" onClick={() => openDialog({ kind: "book" })} className="shrink-0">
-            <span aria-hidden="true" className="text-lg leading-none">+</span>
-            Book Appointment
-          </Button>
-        }
+        actions={<CustomerBookAppointmentButton />}
       />
 
       {dashboardData
