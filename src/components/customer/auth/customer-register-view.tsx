@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactElement } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,6 +9,7 @@ import { AuthBanner, AuthCard, AuthField, AuthFootnote, AuthPasswordField, AuthS
 import { PasswordRequirements } from "@/components/auth/password-requirements";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { PageLoading } from "@/components/ui/page-loading";
 import { customerRegistrationSchema } from "@/features/customer-registration/schema";
 import type { CustomerRegistrationInput } from "@/features/customer-registration/schema";
 import { staffPasswordSchema } from "@/lib/merchant/staff-password";
@@ -19,6 +20,7 @@ import { customerDashboardPath, tenantLoginPath } from "@/lib/tenant/login-path"
 import { isWebsitePhone, normalizeWebsitePhone, WEBSITE_PHONE_MAX_DIGITS, WEBSITE_PHONE_PREFIX } from "@/lib/website-phone";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerAuthShell } from "./customer-auth-shell";
+import { CustomerVerificationCode } from "./customer-verification-code";
 
 export type CustomerRegisterViewProps = { slug: string };
 
@@ -33,13 +35,16 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
   const [password, setPassword] = useState("");
   const [passwordFocused, setPasswordFocused] = useState(false);
   const [confirmation, setConfirmation] = useState("");
-  const [code, setCode] = useState("");
+  const [codeDigits, setCodeDigits] = useState(() => Array.from({ length: REGISTRATION_CODE_LENGTH }, () => ""));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState<"send" | "verify" | null>(null);
   const [retryAt, setRetryAt] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [resent, setResent] = useState(false);
+  const requestPending = useRef(false);
+  const code = codeDigits.join("");
+  const codeComplete = code.length === REGISTRATION_CODE_LENGTH;
   const showPasswordRequirements = password.length > 0 && (
     passwordFocused || !staffPasswordSchema.safeParse(password).success
   );
@@ -55,7 +60,10 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
   }, [retryAt]);
 
   async function sendCode(input: CustomerRegistrationInput): Promise<void> {
-    if (busy) return;
+    if (requestPending.current) return;
+    requestPending.current = true;
+    setDetails(input);
+    setPasswordFocused(false);
     setBusy("send");
     setMessage("");
     setErrors({});
@@ -67,8 +75,7 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
         setMessage(result.error);
         return;
       }
-      setDetails(input);
-      setCode("");
+      setCodeDigits(Array.from({ length: REGISTRATION_CODE_LENGTH }, () => ""));
       setResent(verifying);
       setRetryAt(result.value.retryAt);
       setSecondsLeft(Math.max(0, Math.ceil((result.value.retryAt - Date.now()) / 1000)));
@@ -76,6 +83,7 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
     } catch {
       setMessage("We couldn’t send your verification code. Try again.");
     } finally {
+      requestPending.current = false;
       setBusy(null);
     }
   }
@@ -99,7 +107,8 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
 
   async function verify(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (!details || busy) return;
+    if (!details || !codeComplete || requestPending.current) return;
+    requestPending.current = true;
     setBusy("verify");
     setMessage("");
     setErrors({});
@@ -118,12 +127,15 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
     } catch {
       setMessage("We couldn’t create your account. Try again.");
     }
+    requestPending.current = false;
     setBusy(null);
   }
 
   function clearError(field: string): void {
     setErrors((current) => ({ ...current, [field]: "" }));
   }
+
+  if (busy === "send") return <PageLoading />;
 
   return (
     <CustomerAuthShell businessName={businessName} homeHref={`/${slug}`}>
@@ -137,13 +149,12 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
                 {resent ? "A new code was sent to " : "We sent a six-digit code to "}
                 <strong className="text-ink">{details?.email}</strong>.
               </p>
-              <AuthField id="customer-register-code" name="code" label="Verification code" inputMode="numeric"
-                autoComplete="one-time-code" maxLength={REGISTRATION_CODE_LENGTH} autoFocus required disabled={busy !== null}
-                value={code} error={errors.code} onChange={(event) => {
-                  setCode(event.target.value.replace(/\D/g, "").slice(0, REGISTRATION_CODE_LENGTH));
+              <CustomerVerificationCode key={retryAt} digits={codeDigits} error={errors.code} disabled={busy !== null}
+                onChange={(digits) => {
+                  setCodeDigits(digits);
                   clearError("code");
                 }} />
-              <AuthSubmit loading={busy === "verify"} loadingLabel="Creating account…" disabled={busy === "send"}>
+              <AuthSubmit loading={busy === "verify"} loadingLabel="Creating account…" disabled={busy !== null || !codeComplete}>
                 Create account
               </AuthSubmit>
               <div className="flex flex-wrap justify-between gap-2">
@@ -153,10 +164,14 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
                   setErrors({});
                 }}>Edit details</Button>
                 <Button variant="ghost" type="button" disabled={busy !== null || secondsLeft > 0}
+                  aria-describedby={secondsLeft > 0 ? "customer-code-cooldown" : undefined}
                   onClick={() => { if (details) void sendCode(details); }}>
-                  {busy === "send" ? "Sending…" : secondsLeft > 0 ? `Resend in ${secondsLeft}s` : "Resend code"}
+                  Resend code
                 </Button>
               </div>
+              {secondsLeft > 0 && <p id="customer-code-cooldown" className="text-right text-xs text-muted">
+                Resend available in {secondsLeft}s
+              </p>}
             </form>
           ) : (
             <form key="details" onSubmit={submitDetails} noValidate aria-busy={busy !== null} className="mt-1 flex flex-col gap-5">
@@ -205,7 +220,7 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
                   </span>} />
                 {errors.acceptTerms && <p id="customer-register-terms-error" role="alert" className="text-sm text-danger-text">{errors.acceptTerms}</p>}
               </div>
-              <AuthSubmit loading={busy === "send"} loadingLabel="Sending code…">Continue</AuthSubmit>
+              <AuthSubmit disabled={busy !== null}>Continue</AuthSubmit>
             </form>
           )}
           <AuthFootnote>Already have an account? <AuthTextLink href={loginHref}>Sign in</AuthTextLink></AuthFootnote>

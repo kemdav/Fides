@@ -105,7 +105,7 @@ export default async function TenantLayout({
       tenantId={tenant.id}
       publishedColors={{
         mainColor: tenant.brand_color || theme?.brandColor || DEFAULT_BRAND_COLORS.mainColor,
-        secondaryColor: tenant.secondary_color || DEFAULT_BRAND_COLORS.secondaryColor,
+        secondaryColor: tenant.secondary_color || theme?.secondaryColor || DEFAULT_BRAND_COLORS.secondaryColor,
         accentColor: accentColor || DEFAULT_BRAND_COLORS.accentColor,
       }}
       typography={typography}

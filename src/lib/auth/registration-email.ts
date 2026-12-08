@@ -3,6 +3,7 @@ import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto"
 import { z } from "zod";
 import { getServerEnv } from "@/lib/env";
 import { sendRegistrationCodeEmail } from "@/lib/mail/emails";
+import type { RegistrationEmailBrand } from "@/lib/mail/emails";
 import { isMailConfigured } from "@/lib/mail/mailer";
 import { REGISTRATION_CODE_LENGTH } from "@/lib/registration/options";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -41,7 +42,8 @@ function equalHash(a: string, b: string) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-export async function sendRegistrationCode(rawEmail: unknown, purpose: RegistrationPurpose = "business") {
+export async function sendRegistrationCode(rawEmail: unknown, brand?: RegistrationEmailBrand) {
+  const purpose: RegistrationPurpose = brand ? "customer" : "business";
   const email = normalizeEmail(rawEmail);
   if (!isMailConfigured()) throw new RegistrationEmailError("Email delivery is temporarily unavailable.");
 
@@ -75,7 +77,7 @@ export async function sendRegistrationCode(rawEmail: unknown, purpose: Registrat
   if (!data) throw new RegistrationEmailError("A code was just requested. Please wait before trying again.");
 
   try {
-    await sendRegistrationCodeEmail({ to: email, code, minutesValid: CODE_MINUTES, customer: purpose === "customer" });
+    await sendRegistrationCodeEmail({ to: email, code, minutesValid: CODE_MINUTES, brand });
   } catch {
     throw new RegistrationEmailError("We couldn’t send the code. Please try again in a moment.");
   }

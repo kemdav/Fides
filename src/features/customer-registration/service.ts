@@ -16,9 +16,14 @@ async function registrationIsOpen(slug: string): Promise<boolean> {
 
 export async function sendCustomerCode(input: CustomerRegistrationEmailInput): Promise<ActionResult<{ retryAt: number }>> {
   try {
-    if (!(await registrationIsOpen(input.slug))) return fail("NOT_FOUND", "Registration is unavailable for this business.");
+    const tenant = await getStorefrontTenant(input.slug);
+    if (!tenant || !isSitePublic(tenant.status, tenant.isPublished)) return fail("NOT_FOUND", "Registration is unavailable for this business.");
     if (!canDeliverVerificationLinks()) return fail("INTERNAL", "We can’t send a verification code right now. Try again later.");
-    return ok(await sendRegistrationCode(input.email, "customer"));
+    return ok(await sendRegistrationCode(input.email, {
+      merchant: tenant.displayName?.trim() || tenant.name,
+      typography: tenant.typography,
+      colors: { brand: tenant.brandColor, secondary: tenant.secondaryColor, accent: tenant.accentColor },
+    }));
   } catch (error) {
     return error instanceof RegistrationEmailError
       ? fail("INVALID_STATE", error.message)
