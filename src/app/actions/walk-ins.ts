@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { drainMailQuietly } from "@/features/notifications/service";
 import {
   getDateKeyInTimezone,
   zonedDateTimeToUtc,
@@ -418,6 +420,7 @@ export async function createSafeWalkInAppointmentAction(input: {
     return { success: false, error: parsed.error, code: parsed.code };
   }
 
+  after(drainMailQuietly);
   revalidateWalkInPaths();
 
   return {
@@ -588,6 +591,7 @@ export async function convertWaitlistEntryAction(input: {
     return { success: false, error: parsed.error, code: parsed.code };
   }
 
+  after(drainMailQuietly);
   revalidateWalkInPaths();
 
   return {

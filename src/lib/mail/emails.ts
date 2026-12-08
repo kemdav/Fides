@@ -716,7 +716,7 @@ export async function sendAppointmentEventEmail(input: {
       rows: [
         ["Customer", input.customerName],
         ["Assigned staff", input.staffName],
-        ["Date and time", `${schedule}–${endTime} (${input.timezone})`],
+        ["Date and time", `${schedule} to ${endTime} (${input.timezone})`],
       ],
     }],
     closing: "This is an automated appointment update from your Fides workspace.",

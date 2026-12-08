@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { drainMailQuietly } from "@/features/notifications/service";
 import type { ActionResult, PublicBookingResultDto } from "@/lib/booking/dtos";
 import {
   createCustomerBooking,
@@ -80,6 +82,7 @@ export async function submitCustomerBookingAction(
 
   const result = await createCustomerBooking({ ...parsed.data, ...customer });
   if (result.ok) {
+    after(drainMailQuietly);
     revalidatePath(`/${parsed.data.slug}/customer/dashboard`);
     revalidatePath(`/${parsed.data.slug}/customer/bookings`);
     revalidatePath(`/${parsed.data.slug}/customer/appointments`);

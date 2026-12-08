@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { canManageBookings } from "@/lib/merchant/workspace-roles";
 import { createClient } from "@/lib/supabase/server";
 import { resolveTenantAccess } from "@/lib/merchant/access";
@@ -17,6 +18,7 @@ import {
   resolveOnlineBookingStatus,
 } from "@/lib/booking/policies";
 import { getTenantBookingRules } from "@/lib/booking/queries";
+import { drainMailQuietly } from "@/features/notifications/service";
 import { z } from "zod";
 import type { Database } from "@/types/database.types";
 
@@ -97,6 +99,7 @@ export async function rescheduleAppointmentAction(input: {
     p_time: time, p_expected_start: expectedStart,
   });
   if (error) return { success: false, error: error.code === "P0001" ? error.message : "The appointment could not be rescheduled." };
+  after(drainMailQuietly);
   const { data: tenant } = await supabase.from("tenants").select("slug").eq("id", tenantId).maybeSingle();
   await revalidateTenantDashboard(tenant?.slug);
   return { success: true, message: "Appointment rescheduled." };
@@ -159,6 +162,7 @@ export async function updateAppointmentStatusAction({
   }
   if (!updated) return { success: false, error: expectedStatus ? "This appointment changed. Reopen its details and try again." : "Appointment not found." };
 
+  if (dbStatus === "cancelled") after(drainMailQuietly);
   await revalidateTenantDashboard(tenant?.slug);
 
   return { success: true, message: `Appointment status updated to ${newStatus}.` };
@@ -550,6 +554,7 @@ export async function createAppointmentBookingAction({
     });
   }
 
+  after(drainMailQuietly);
   await revalidateTenantDashboard(tenantSlug);
 
   return {

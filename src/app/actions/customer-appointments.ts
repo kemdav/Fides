@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { drainMailQuietly } from "@/features/notifications/service";
 import type { z } from "zod";
 import {
   cancelCustomerAppointment,
@@ -45,6 +47,7 @@ export async function cancelCustomerAppointmentAction(
   const result = await cancelCustomerAppointment(supabase, user.id, parsed.data);
   if (!result.ok) return result;
 
+  after(drainMailQuietly);
   revalidateCustomerPaths(result.value.tenantSlug);
   return ok(
     {
@@ -78,6 +81,7 @@ export async function rescheduleCustomerAppointmentAction(
   const result = await rescheduleCustomerAppointment(supabase, user.id, parsed.data);
   if (!result.ok) return result;
 
+  after(drainMailQuietly);
   revalidateCustomerPaths(result.value.tenantSlug);
   return ok(
     {
