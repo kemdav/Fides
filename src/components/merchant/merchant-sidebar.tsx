@@ -19,6 +19,8 @@ import {
 import { merchantNameTypography } from "@/lib/brand-colors";
 import { demoWorkspaceSlug } from "./inquiries/inquiry-fixtures";
 import { useInquiries } from "./inquiries/inquiry-state";
+import { BranchSwitcher } from "./branches/branch-switcher";
+import { useBranchNav } from "./branches/use-branch-nav";
 import { MerchantSidebarLogout } from "./merchant-sidebar-logout";
 import { MerchantSidebarNotifications } from "./merchant-sidebar-notifications";
 
@@ -42,7 +44,7 @@ const manageItems: NavigationItem[] = [
   { label: "Overview", icon: "grid", suffix: "" },
   { label: "Appointments", icon: "calendar", suffix: "/appointments" },
   {
-    label: "Walk-ins",
+    label: "Walk-Ins",
     icon: "user-plus",
     suffix: "/walk-ins",
     access: "operations",
@@ -62,7 +64,7 @@ const manageItems: NavigationItem[] = [
     access: "operations",
   },
   {
-    label: "Staff & permissions",
+    label: "Staff & Permissions",
     icon: "shield",
     suffix: "/staff",
     access: "management",
@@ -97,12 +99,13 @@ export function MerchantSidebar({
   const pathname = usePathname();
   const workspace = basePath.slice(1);
   const inquiries = useInquiries(workspace);
+  const [branchNav, selectBranch] = useBranchNav(workspace);
   const unreadInquiries = inquiries.filter(({ status }) => status === "Unread").length;
   const pendingReviews = useReviews()?.reviews.filter(({ status }) => status === "pending").length ?? 0;
   const dashboardPath = `${basePath}/dashboard`;
   const accountPath = `${dashboardPath}/account`;
   const accountActive = pathname === accountPath;
-  const displayName = userName?.trim() || userEmail?.trim() || "My account";
+  const displayName = userName?.trim() || userEmail?.trim() || "My Account";
   const role = workspaceRoleFromLabel(userRole);
   const managesTeam = role === "owner" || role === "admin";
   const visibleItems = manageItems.filter(
@@ -154,7 +157,7 @@ export function MerchantSidebar({
     );
   };
 
-  const profileSubtitle = role === "owner" ? "Business owner" : role ? staffRoleLabels[role] : "My account";
+  const profileSubtitle = role === "owner" ? "Business owner" : role ? staffRoleLabels[role] : "My Account";
 
   return (
     <DashboardSidebar
@@ -180,6 +183,7 @@ export function MerchantSidebar({
       )}>
       {(close) => (
         <div className="flex flex-col gap-3 lg:gap-[clamp(4px,1vh,12px)]">
+          <BranchSwitcher state={branchNav} onSelected={selectBranch} />
           <p className="text-xs leading-[18px] tracking-[1.3px] text-glyph">
             WORKSPACE
           </p>
@@ -199,12 +203,12 @@ export function MerchantSidebar({
                 className={dashboardNavListClasses}
               >
                 {renderItem({
-                  label: "Website settings",
+                  label: "Website Settings",
                   icon: "settings",
                   suffix: "/settings/website",
                 }, close)}
                 {renderItem({
-                  label: "Booking settings",
+                  label: "Booking Settings",
                   icon: "book-settings",
                   suffix: "/settings/booking",
                 }, close)}
@@ -212,6 +216,16 @@ export function MerchantSidebar({
                   label: "Subscription",
                   icon: "card",
                   suffix: "/settings/subscription",
+                }, close)}
+                {branchNav.manage ? renderItem({
+                  label: "Branches",
+                  icon: "layers",
+                  suffix: "/settings/branches",
+                }, close) : null}
+                {renderItem({
+                  label: "Business Verification",
+                  icon: "shield-check",
+                  suffix: "/settings/verification",
                 }, close)}
               </nav>
             </>

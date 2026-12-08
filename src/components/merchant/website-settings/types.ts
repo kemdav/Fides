@@ -1,3 +1,6 @@
+import type { ReviewDisplay } from "@/lib/validations/review-display";
+import type { AboutPageContent, ContactPageContent } from "@/lib/validations/website-settings";
+
 export type ColorType = "main" | "secondary" | "accent";
 
 export interface PreviewServiceItem {
@@ -9,6 +12,8 @@ export interface PreviewServiceItem {
   imageUrl?: string | null;
   featured?: boolean;
 }
+
+export type WebsitePreviewPage = "home" | "about" | "contact";
 
 export interface WebsiteSettingsData {
   // Brand identity
@@ -25,12 +30,16 @@ export interface WebsiteSettingsData {
   supportingMessage: string;
   coverPhotoName: string;
   coverPhotoUrl?: string;
+  homepageAboutPhotoUrl?: string | null;
   showFeaturedServices: boolean;
+  reviewDisplay?: ReviewDisplay;
   showContactDetails: boolean;
 
   // Business info & contact
   businessCategory: string;
   about: string;
+  aboutPage?: AboutPageContent;
+  contactPage?: ContactPageContent;
   businessEmail: string;
   phoneNumber: string;
   instagram: string;
@@ -87,6 +96,7 @@ export function normalizeBrandInitials(raw: string): string {
 
 export type ActiveTab =
   | "branding"
-  | "business-info"
+  | "contact-page"
+  | "about-page"
   | "website-address"
   | "search-sharing";

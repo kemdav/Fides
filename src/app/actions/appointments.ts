@@ -181,6 +181,7 @@ export async function createAppointmentBookingAction({
   // staff enter these. "online" is for customers booking themselves, which the plan can limit
   source = "phone",
   notes,
+  branchId,
   tenantIdParam,
 }: {
   customerName: string;
@@ -196,6 +197,7 @@ export async function createAppointmentBookingAction({
   time?: string;
   source?: BookingSourceEnum;
   notes?: string;
+  branchId?: string;
   tenantIdParam?: string;
 }): Promise<
   ActionResult<{
@@ -527,6 +529,7 @@ export async function createAppointmentBookingAction({
       total_cents: servicePriceCents,
       notes: notes || null,
       created_by: user.id,
+      ...(branchId ? { branch_id: branchId } : {}),
     })
     .select("id, starts_at, status")
     .single();

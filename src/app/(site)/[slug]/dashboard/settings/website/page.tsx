@@ -1,8 +1,11 @@
+import { readReviewDisplay } from "@/lib/validations/review-display";
+import { getStorefrontInitials } from "@/lib/utils";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { WebsiteSettingsView } from "@/components/merchant/website-settings/website-settings-view";
+import { WebsiteSettingsEditor } from "@/components/merchant/website-settings/website-settings-editor";
 import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
+import { readAboutPageContent } from "@/lib/validations/website-settings";
 import { getStorefrontServices } from "@/lib/storefront";
 import type {
   PreviewServiceItem,
@@ -11,13 +14,6 @@ import type {
 
 interface MerchantWebsiteSettingsPageProps {
   params: Promise<{ slug: string }>;
-}
-
-function deriveInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "BV";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
 function formatRoleLabel(role: string | null | undefined): string {
@@ -45,7 +41,7 @@ export async function generateMetadata({
   return {
     title,
     description:
-      "Manage website branding, homepage content, business information, address, and SEO settings.",
+      "Manage website branding, homepage and About page content, business information, address, and SEO settings.",
   };
 }
 
@@ -114,7 +110,7 @@ export default async function MerchantWebsiteSettingsPage({
 
   const liveData: Partial<WebsiteSettingsData> = {
     businessName: displayName,
-    logoInitials: deriveInitials(displayName),
+    logoInitials: settings?.logo_initials || getStorefrontInitials(displayName),
     logoUrl: tenant.logo_url || "",
     typography: settings?.typography || "Ovo + Mulish",
     mainColor: tenant.brand_color || DEFAULT_BRAND_COLORS.mainColor,
@@ -123,12 +119,15 @@ export default async function MerchantWebsiteSettingsPage({
     headline:
       settings?.headline || settings?.tagline || "A little time for yourself.",
     supportingMessage: settings?.supporting_message || "",
-    coverPhotoName: settings?.cover_photo_name || "bella-vita-studio.jpg",
+    coverPhotoName: settings?.cover_photo_name || "",
     coverPhotoUrl: settings?.cover_photo_url || "",
+    homepageAboutPhotoUrl: settings?.homepage_about_photo_url ?? undefined,
     showFeaturedServices: settings?.show_featured_services ?? true,
+    reviewDisplay: readReviewDisplay(settings?.review_display),
     showContactDetails: settings?.show_contact_details ?? true,
     businessCategory: settings?.business_category || "Beauty & wellness",
     about: settings?.about || "",
+    aboutPage: readAboutPageContent(settings?.about_page),
     businessEmail: settings?.business_email || "",
     phoneNumber: settings?.phone_number || tenant.phone || "",
     instagram: settings?.instagram || "",
@@ -160,6 +159,7 @@ export default async function MerchantWebsiteSettingsPage({
     !Array.isArray(settings.draft_settings)
       ? {
           ...(settings.draft_settings as Partial<WebsiteSettingsData>),
+          aboutPage: readAboutPageContent(settings.draft_settings.aboutPage ?? liveData.aboutPage),
           subdomain: tenant.slug,
         }
       : null;
@@ -180,7 +180,7 @@ export default async function MerchantWebsiteSettingsPage({
     }));
 
   return (
-    <WebsiteSettingsView
+    <WebsiteSettingsEditor
       initialData={liveData}
       initialDraft={draftData}
       tenantSlug={tenant.slug}

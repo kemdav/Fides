@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { JSX } from "react";
-import { WebsitePreviewTab } from "@/components/merchant/website-settings/website-preview-tab";
+import { EmbeddedWebsitePreview, WebsitePreviewTab } from "@/components/merchant/website-settings/website-preview-tab";
 import { STOREFRONT_GOOGLE_FONTS_HREF } from "@/lib/brand-colors";
 
 export const metadata: Metadata = {
@@ -8,11 +8,16 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function WebsitePreviewPage(): JSX.Element {
+export default async function WebsitePreviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ embedded?: string | string[] }>;
+}): Promise<JSX.Element> {
+  const { embedded } = await searchParams;
   return (
     <>
       <link rel="stylesheet" href={STOREFRONT_GOOGLE_FONTS_HREF} />
-      <WebsitePreviewTab />
+      {embedded === "1" ? <EmbeddedWebsitePreview /> : <WebsitePreviewTab />}
     </>
   );
 }

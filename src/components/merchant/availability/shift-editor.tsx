@@ -76,7 +76,7 @@ function ShiftFields({ member, staff, onChangeStaff, onSave, onClose }: {
 
   return (
     <>
-    <AvailabilityDialog title="Edit recurring shift" description={`${member.name} · Weekly working hours`} onClose={requestClose}
+    <AvailabilityDialog title="Edit Recurring Shift" description={`${member.name} · Weekly working hours`} onClose={requestClose}
       onSubmit={save} footer={<DialogButtons onCancel={requestClose} submit="Save shift" />}>
       <FormError message={error} />
       <ShiftPatternFields staff={staff.map(({ id, name }) => ({ value: id, label: name }))} staffId={member.id} onStaffChange={onChangeStaff}

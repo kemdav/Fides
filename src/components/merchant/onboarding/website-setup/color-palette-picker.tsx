@@ -72,7 +72,7 @@ export function ColorPalettePicker({ data, onChange }: StepFields) {
 
   return (
     <section aria-label="Website color palette" className="space-y-4 border-t border-hairline pt-4">
-      <h2 className="text-base font-semibold leading-6 text-ink">Website color palette</h2>
+      <h2 className="text-base font-semibold leading-6 text-ink">Website Color Palette</h2>
       <p role="status" className={logoPalettes === null ? "text-xs text-muted" : "sr-only"}>
         {logoPalettes === null ? "No palette could be generated from this logo." : logoPalettes ? "Three palettes are ready to preview." : null}
       </p>

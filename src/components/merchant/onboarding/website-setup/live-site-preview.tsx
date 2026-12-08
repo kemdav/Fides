@@ -102,7 +102,7 @@ export function LiveSitePreview({ data, services = sampleServices, onExpand }: {
     <Surface className="flex flex-col gap-3 border border-hairline lg:max-h-[max(24rem,calc(100dvh-10.5rem))]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-base font-semibold leading-6 text-ink">
-          <Icon name="settings" className="size-4 text-glyph" /> Website preview
+          <Icon name="settings" className="size-4 text-glyph" /> Website Preview
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" aria-label="Preview device" className="flex rounded-lg border border-hairline bg-mist p-0.5">

@@ -12,12 +12,14 @@ export type AppointmentFilter = {
   statuses: string[] | null;
   from: string | null;
   before: string | null;
+  branchId?: string | null;
 };
 
 function listQuery(supabase: Supabase, filter: AppointmentFilter, head: boolean) {
   let query = supabase.from("appointment_list").select("*", { count: "exact", head }).eq("tenant_id", filter.tenantId);
   // their own bookings, and ones where they perform one of the services
   if (filter.staffId) query = query.or(`staff_id.eq.${filter.staffId},assigned_staff_ids.cs.{${filter.staffId}}`);
+  if (filter.branchId) query = query.eq("branch_id", filter.branchId);
   if (filter.statuses) query = query.in("status", filter.statuses);
   if (filter.from) query = query.gte("starts_at", filter.from);
   if (filter.before) query = query.lt("starts_at", filter.before);

@@ -402,7 +402,7 @@ export function NewAppointmentModal({
           <div className="flex items-start justify-between">
             <div>
               <h2 id="appt-modal-title" className="font-display text-[26px] leading-[34px] text-ink">
-                {bookingMode === "walk-in" ? "Add walk-in" : "New appointment"}
+                {bookingMode === "walk-in" ? "Add Walk-In" : "New Appointment"}
               </h2>
               <p className="text-xs text-muted mt-1">
                 Step {step} of 2: {step === 1 ? "Customer details" : "Service & schedule"}
@@ -596,7 +596,7 @@ export function NewAppointmentModal({
               <div className="space-y-4">
                 {/* Section header — visually distinct from field labels */}
                 <div className="border-b border-hairline pb-2">
-                  <h3 className="text-base font-bold text-ink">Service &amp; eligible staff</h3>
+                  <h3 className="text-base font-bold text-ink">Service &amp; Eligible Staff</h3>
                   <p className="text-xs text-muted mt-0.5">Select the service, assign a staff member, and pick a resource.</p>
                 </div>
 
@@ -659,7 +659,7 @@ export function NewAppointmentModal({
               {/* ── Section: Date & Time ───────────────────────────── */}
               <div className="space-y-4">
                 <div className="border-b border-hairline pb-2">
-                  <h3 className="text-base font-bold text-ink">Date &amp; time</h3>
+                  <h3 className="text-base font-bold text-ink">Date &amp; Time</h3>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

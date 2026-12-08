@@ -12,7 +12,7 @@ import { fieldOutlineClasses, TextField } from "@/components/admin/fields";
 import { Icon } from "@/components/admin/icon";
 import { StatusPill } from "@/components/admin/primitives";
 import { Modal } from "@/components/ui/modal";
-import type { AppRole } from "@/types/database.types";
+import type { AppRole } from "@/types/database.helpers";
 import { Listbox } from "../new-appointment-modal";
 import { ServiceCheckboxDropdown } from "./service-checkbox-dropdown";
 import { StaffAvailabilityDialog, StaffEmailChangeDialog } from "./staff-edit-dialogs";
@@ -110,7 +110,7 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
         }} className="flex max-h-[min(92dvh,calc(100dvh-2rem))] flex-col">
           <header className="flex shrink-0 items-start justify-between gap-3 px-4 py-4 sm:px-6">
             <div>
-              <h2 id="manage-staff-title" className="font-display text-[26px] leading-[34px] text-ink">Manage staff member</h2>
+              <h2 id="manage-staff-title" className="font-display text-[26px] leading-[34px] text-ink">Manage Staff Member</h2>
               <p className="mt-1 text-sm text-muted">{staff.fullName} · {staff.roleLabel}</p>
             </div>
             <button type="button" aria-label="Close" disabled={saving} onClick={requestClose}
@@ -124,7 +124,7 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
               <StatusPill tone={staff.active ? "success" : "neutral"}>{staff.active ? "Active" : "Inactive"}</StatusPill>
               <p className="text-sm text-body">{staff.upcomingCount} upcoming {staff.upcomingCount === 1 ? "appointment" : "appointments"}</p>
             </div>
-            <h3 className="text-base font-semibold">Profile and access</h3>
+            <h3 className="text-base font-semibold">Profile and Access</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField label="Full name" name="fullName" required maxLength={150} value={name} onChange={setName} />
               <TextField label="Title" name="title" maxLength={150} value={title} onChange={setTitle} />
@@ -197,7 +197,7 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
               <p className="text-xs text-muted">JPG, PNG, or WebP up to 750 KB.</p>
             </div>
             {isServiceStaff && <section className="space-y-4 border-t border-hairline pt-4" aria-labelledby="manage-staff-services-heading">
-              <h3 id="manage-staff-services-heading" className="text-base font-semibold">Services and commission</h3>
+              <h3 id="manage-staff-services-heading" className="text-base font-semibold">Services and Commission</h3>
               <div className="space-y-1.5">
                 {role === "staff" ? (
                   <ServiceCheckboxDropdown

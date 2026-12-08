@@ -3,16 +3,23 @@
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import * as React from "react";
-import { Icon } from "@/components/admin/icon";
+import { Icon, type IconName } from "@/components/admin/icon";
 import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 
 const itemTitles = { service: "Service", package: "Package", "add-on": "Add-on", category: "Category" };
+const iconColors = {
+  success: "text-success",
+  warning: "text-burnt",
+  danger: "text-danger",
+};
 const dialogButtonClass = "h-10! py-0!";
 
-function CatalogFeedbackDialog({ title, description, success = false, onClose, children }: {
+function CatalogFeedbackDialog({ title, description, icon, tone = "warning", success = false, onClose, children }: {
   onClose: () => void;
   title: string;
   description: React.ReactNode;
+  icon?: IconName;
+  tone?: keyof typeof iconColors;
   success?: boolean;
   children: React.ReactNode;
 }) {
@@ -30,6 +37,10 @@ function CatalogFeedbackDialog({ title, description, success = false, onClose, c
         {success ? (
           <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full border-[3px] border-current text-success">
             <Icon name="check" weight="bold" className="size-7" />
+          </div>
+        ) : icon ? (
+          <div className={`mx-auto mb-5 flex size-14 items-center justify-center rounded-full border-[3px] border-current ${iconColors[tone]}`}>
+            <Icon name={icon} weight="bold" className="size-7" />
           </div>
         ) : <WarningDialogIcon className="mx-auto mb-5 size-14" />}
         <h3 id={titleId} className="text-xl font-semibold text-ink">{title}</h3>
@@ -67,6 +78,8 @@ export function ArchiveModal({
   return (
     <CatalogFeedbackDialog onClose={onClose}
       title={`${isHide ? "Hide" : "Archive"} ${itemTitles[itemType]}?`}
+      icon="layers"
+      tone="warning"
       description={<><strong className="font-semibold text-ink">“{title}”</strong> will be hidden from your public booking menu. Existing appointments will remain untouched. You can restore it anytime from the Hidden services tab.</>}
     >
       <Button variant="secondary" size="form" className={dialogButtonClass} disabled={isLoading} onClick={onClose}>Cancel</Button>
@@ -107,6 +120,8 @@ export function DeleteModal({
   return (
     <CatalogFeedbackDialog onClose={onClose}
       title={`Delete ${itemTitles[itemType]}?`}
+      icon="trash"
+      tone="danger"
       description={itemType === "category"
         ? <>Mark <strong className="font-semibold text-ink">“{title}”</strong> for deletion? When you select Save changes, the category will be permanently deleted and its services will become uncategorized.</>
         : <>Are you sure you want to permanently delete <strong className="font-semibold text-ink">“{title}”</strong>? This action is permanent and cannot be undone.</>}
@@ -142,6 +157,8 @@ export function BlockedDeleteModal({
   return (
     <CatalogFeedbackDialog onClose={onClose}
       title="Cannot delete service"
+      icon="lock"
+      tone="danger"
       description={errorMessage || `“${title}” is linked to existing customer appointments. To protect your appointment records, booked services cannot be hard-deleted. You can archive it instead to hide it from your public booking menu.`}
     >
       <Button variant="secondary" size="form" className={dialogButtonClass} disabled={isLoading} onClick={onClose}>Cancel</Button>

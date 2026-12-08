@@ -1,2 +1,2 @@
 export { websiteVisibilitySchema } from "./schema";
-export { setWebsiteVisibility } from "./service";
+export { hasTenantAboutPhotos, isTenantWebsitePhoto, saveWebsiteAsset, setWebsiteVisibility } from "./service";

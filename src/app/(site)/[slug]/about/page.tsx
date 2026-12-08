@@ -56,6 +56,7 @@ export default async function AboutPage({ params }: AboutPageProps) {
     <>
       <StorefrontHeader
         businessName={businessName}
+        logoUrl={tenant.logo_url}
         navLinks={nav}
         activeHref={`/${slug}/about`}
         contactHref={`/${slug}/contact`}
@@ -66,6 +67,9 @@ export default async function AboutPage({ params }: AboutPageProps) {
         businessName={businessName}
         contactHref={`/${slug}/contact`}
         bookHref={storefrontBookingLoginPath(slug)}
+        content={tenant.about_page}
+        logoInitials={tenant.logo_initials ?? undefined}
+        logoUrl={tenant.logo_url}
         aboutText={tenant.about}
         address={tenant.address}
         phone={tenant.phone}
@@ -76,7 +80,6 @@ export default async function AboutPage({ params }: AboutPageProps) {
       />
       <StorefrontFooter
         businessName={businessName}
-        background="white"
         navLinks={nav}
         activeHref={`/${slug}/about`}
         contactHref={`/${slug}/contact`}

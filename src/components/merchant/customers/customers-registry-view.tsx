@@ -150,7 +150,7 @@ export function CustomersRegistryView({
     setShowAddModal(false);
     refreshRegistry();
     setStatusModal({
-      title: "Customer added",
+      title: "Customer Added",
       description: res.data?.inviteSent
         ? `${res.data.fullName} was added as a walk-in record and an account invite link was generated.`
         : `${res.data?.fullName ?? input.fullName} was added as a walk-in record. You can book an appointment or send an account invite later.`,
@@ -173,7 +173,7 @@ export function CustomersRegistryView({
     setEditingCustomer(null);
     refreshRegistry();
     setStatusModal({
-      title: "Customer changes saved",
+      title: "Customer Changes Saved",
       description: "Contact details and account preferences were saved.",
     });
     return { ok: true };
@@ -194,7 +194,7 @@ export function CustomersRegistryView({
       setResendingCustomer(null);
       refreshRegistry();
       setStatusModal({
-        title: "Invitation sent",
+        title: "Invitation Sent",
         description: "The invite link has been sent successfully.",
         inviteUrl: res.data?.inviteUrl ?? null,
         deliveryWarning: res.data?.deliveryWarning ?? null,
@@ -220,7 +220,7 @@ export function CustomersRegistryView({
       setCancelingCustomer(null);
       refreshRegistry();
       setStatusModal({
-        title: "Invitation canceled",
+        title: "Invitation Canceled",
         description: "The invite link has been canceled successfully.",
       });
     } finally {
@@ -247,7 +247,7 @@ export function CustomersRegistryView({
       setArchivingCustomer(null);
       refreshRegistry();
       setStatusModal({
-        title: archive ? "Customer archived" : "Customer restored",
+        title: archive ? "Customer Archived" : "Customer Restored",
         description: archive
           ? "The customer record is now hidden from the active registry. Visit history and notes remain preserved."
           : "The customer record is active in your registry again.",
@@ -307,7 +307,7 @@ export function CustomersRegistryView({
 
         <MetricGrid aria-label="Customer metrics">
           <MetricCard
-            label="Total customers"
+            label="Total Customers"
             value={stats.totalCustomers}
             caption="Registered and walk-in clients"
             icon="users"
@@ -315,14 +315,14 @@ export function CustomersRegistryView({
             featured
           />
           <MetricCard
-            label="New this month"
+            label="New This Month"
             value={stats.newThisMonth}
             caption="Across all booking sources"
             icon="calendar"
             progress={100}
           />
           <MetricCard
-            label="Returning customers"
+            label="Returning Customers"
             value={stats.returningPercentage}
             valueSuffix="%"
             caption="Customers with more than one visit"
@@ -330,7 +330,7 @@ export function CustomersRegistryView({
             progress={100}
           />
           <MetricCard
-            label="Invites pending"
+            label="Invites Pending"
             value={stats.invitesPending}
             caption="Walk-in registration invitations"
             icon="bell"
@@ -343,7 +343,7 @@ export function CustomersRegistryView({
           {/* Toolbar */}
           <div className="flex flex-col justify-between gap-3 border-b border-mist px-5 py-4 sm:flex-row sm:items-center sm:px-6">
             <h2 className="text-sm font-semibold text-ink">
-              Customer registry
+              Customer Registry
             </h2>
 
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -390,7 +390,7 @@ export function CustomersRegistryView({
               <tbody className="divide-y divide-mist text-xs">
                 {pageItems.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-2"><div className="sticky left-0 w-[calc(100vw-5rem)] max-w-full"><EmptyState compact title="No matches" description="No customers match your search or filter." /></div></td>
+                    <td colSpan={7} className="px-6 py-2"><div className="sticky left-0 w-[calc(100vw-5rem)] max-w-full"><EmptyState compact title="No Matches" description="No customers match your search or filter." /></div></td>
                   </tr>
                 ) : (
                   pageItems.map((item, idx) => {

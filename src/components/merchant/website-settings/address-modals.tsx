@@ -91,7 +91,7 @@ function ChangeAddressDialogContent({
             id="change-address-title"
             className="text-base font-semibold text-ink"
           >
-            Change your website address
+            Change Your Website Address
           </h3>
           <p className="mt-1 text-xs text-subtle leading-relaxed">
             Choose a new address to include with your other unpublished website changes.
@@ -153,5 +153,53 @@ function ChangeAddressDialogContent({
       </Modal>
     {confirmation}
     </>
+  );
+}
+interface AddressUpdatedModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  subdomain: string;
+}
+
+export function AddressUpdatedModal({
+  isOpen,
+  onClose,
+  subdomain,
+}: AddressUpdatedModalProps) {
+  if (!isOpen) return null;
+
+  return (
+    <Modal open onClose={onClose} labelledBy="address-updated-title" unstyled className="w-[calc(100%-1rem)] max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-hairline overflow-visible text-ink">
+        <div className="mb-4">
+          <h3
+            id="address-updated-title"
+            className="text-base font-semibold text-ink"
+          >
+            Website Address Updated
+          </h3>
+          <p className="mt-1 text-xs text-subtle leading-relaxed">
+            Your new website address is ready. Remember to update your shared links and QR codes.
+          </p>
+        </div>
+
+        <div className="mt-4 rounded-xl bg-mist/80 border border-hairline p-3.5 space-y-1.5">
+          <span className="inline-block text-xs font-semibold text-success-deep bg-success/80 px-2 py-0.5 rounded-full">
+            Address confirmed
+          </span>
+          <div className="font-mono text-xs font-semibold text-ink">
+            {subdomain}.fides.app
+          </div>
+        </div>
+
+        <div className="mt-6 flex items-center justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className={buttonClasses({ variant: "outline", size: "xs" })}
+          >
+            Close
+          </button>
+        </div>
+      </Modal>
   );
 }

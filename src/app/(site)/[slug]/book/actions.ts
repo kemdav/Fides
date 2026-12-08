@@ -93,6 +93,7 @@ export async function getAvailableSlots(
       fromDate: input.fromDate,
       toDate: input.toDate,
       allowTeamPreview: true,
+      branchId: input.branchId,
     });
 
     if (!context) {
@@ -180,6 +181,7 @@ export async function previewAppointmentConflict(
       slug: input.slug,
       startsAtIso: input.startsAt,
       allowTeamPreview: true,
+      branchId: input.branchId,
     });
 
     if (!context) {
@@ -287,6 +289,7 @@ export async function submitPublicBooking(
       slug: input.slug,
       startsAtIso: input.startsAt,
       allowTeamPreview: true,
+      branchId: input.branchId,
     });
     if (!resolved) {
       return fail("NOT_FOUND", "This booking portal is unavailable.");

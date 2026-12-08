@@ -27,7 +27,7 @@ export function ShareWebsiteModal({
             id="share-website-title"
             className="text-base font-semibold text-ink"
           >
-            Share your website
+            Share Your Website
           </h3>
           <p className="mt-1 text-xs text-subtle leading-relaxed">
             Use this website address in your social media bio, messages, and promotional materials.
@@ -333,7 +333,7 @@ export function DraftSavedModal({ isOpen, onClose }: DraftSavedModalProps) {
           id="draft-saved-title"
           className="text-base font-semibold text-ink"
         >
-          Draft saved
+          Draft Saved
         </h3>
         <p className="mt-1 text-xs text-subtle leading-relaxed">
           Your settings have been saved as a draft. Your published website remains unchanged.
@@ -375,7 +375,7 @@ export function DiscardModal({
   if (!isOpen) return null;
 
   return (
-    <DiscardChangesDialog title="Discard unpublished changes?"
+    <DiscardChangesDialog title="Discard Unpublished Changes?"
       description="This returns you to the saved settings. Your currently published website is unaffected."
       onKeepEditing={onClose} onDiscard={() => {
         onDiscard();
