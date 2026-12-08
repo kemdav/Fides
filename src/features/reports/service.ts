@@ -11,34 +11,37 @@ import {
   LEDGER_PAGE_SIZE,
   METHOD_LABELS,
   QUARTERS,
-  SOURCES,
+  buildReportSummary,
   quarterRange,
+  taxClassToDb,
+  trendMonths,
   type BookingSource,
   type DateRange,
   type LedgerPage,
   type LedgerQuery,
   type LedgerRow,
   type LedgerSetup,
-  type Outcome,
   type PaymentChannel,
   type ReportSummary,
   type SourceFilter,
+  type TaxClass,
 } from "./model";
-import { readLedgerRows, readLedgerSetup, readLedgerTotals, readStaffMembers, readSummary, type LedgerFilter } from "./queries";
+import {
+  readLedgerRows,
+  readLedgerSetup,
+  readLedgerTotals,
+  readStaffMembers,
+  readSummary,
+  writeTaxClassification,
+  type LedgerFilter,
+  type LedgerRowRecord,
+} from "./queries";
 
 // callers must have checked that the user may see this business's figures: owners and admins only
 
 const DB_SOURCE: Record<BookingSource, string> = { online: "online", walkIn: "walk_in", phone: "phone" };
-const OUTCOME_BY_STATUS: Record<string, Outcome> = { completed: "completed", cancelled: "cancelled", no_show: "noShow" };
 
-const noOutcomes = (): Record<Outcome, number> => ({ completed: 0, cancelled: 0, noShow: 0 });
-const sourceOf = (stored: string): BookingSource => (stored === "walk_in" ? "walkIn" : stored === "phone" ? "phone" : "online");
-
-/** the first day of each of the six months ending with the month of `end` */
-export function trendMonths(end: string): string[] {
-  const [year = 0, month = 1] = end.split("-").map(Number);
-  return Array.from({ length: 6 }, (_, index) => new Date(Date.UTC(year, month - 6 + index, 1)).toISOString().slice(0, 10));
-}
+export { trendMonths };
 
 export async function loadReportSummary(
   supabase: SupabaseClient,
@@ -58,64 +61,19 @@ export async function loadReportSummary(
     hasPlanFeature(tenantId, "reports_commissions"),
   ]);
 
-  const counts = noOutcomes();
-  const byStaff = new Map<string, Record<Outcome, number>>();
-  for (const row of document.outcomes) {
-    const outcome = OUTCOME_BY_STATUS[row.status];
-    if (!outcome) continue;
-    counts[outcome] += row.count;
-    const mine = byStaff.get(row.staff_id) ?? noOutcomes();
-    mine[outcome] += row.count;
-    byStaff.set(row.staff_id, mine);
-  }
-
-  const work = new Map(document.staff.map((row) => [row.staff_id, row]));
-  const staff = members
-    .filter((member) => member.active || byStaff.has(member.id) || work.has(member.id))
-    .map((member) => ({
-      id: member.id,
-      name: member.full_name,
-      rule: commissionsIncluded ? formatStaffCommission(member.commission_type, member.commission_value) : "",
-      counts: byStaff.get(member.id) ?? noOutcomes(),
-      quantity: work.get(member.id)?.services ?? 0,
-      revenue: work.get(member.id)?.revenue ?? 0,
-      // left out here, so the figures never reach a browser whose plan does not include them
-      commission: commissionsIncluded ? (work.get(member.id)?.commission ?? 0) : 0,
-    }));
-
-  const daily = new Map<string, ReportSummary["daily"][number]>();
-  const bySource = SOURCES.map(({ id }) => ({ source: id, count: 0, gross: 0 }));
-  for (const row of document.daily) {
-    const key = sourceOf(row.source);
-    const entry = daily.get(row.day) ?? { day: row.day, total: 0, split: { online: 0, walkIn: 0, phone: 0 } };
-    entry.total += row.count;
-    entry.split[key] += row.count;
-    daily.set(row.day, entry);
-    const total = bySource.find((item) => item.source === key);
-    if (total) {
-      total.count += row.count;
-      total.gross += row.gross;
-    }
-  }
-
-  const monthGross = new Map(document.months.map((row) => [row.month, row.gross]));
-
-  return {
+  return buildReportSummary({
     range: { start, end },
     source,
-    counts,
-    gross: bySource.reduce((sum, item) => sum + item.gross, 0),
-    commissions: staff.reduce((sum, member) => sum + member.commission, 0),
+    months,
+    document,
     commissionsIncluded,
-    daily: [...daily.values()].sort((a, b) => a.day.localeCompare(b.day)),
-    bySource,
-    staff,
-    trend: months.map((first) => ({
-      key: first,
-      label: new Date(first).toLocaleDateString("en-PH", { month: "short", timeZone: "UTC" }),
-      gross: monthGross.get(first.slice(0, 7)) ?? 0,
+    members: members.map((member) => ({
+      id: member.id,
+      fullName: member.full_name,
+      commissionRule: formatStaffCommission(member.commission_type, member.commission_value),
+      active: member.active,
     })),
-  };
+  });
 }
 
 function ledgerFilter(tenantId: string, query: LedgerQuery): LedgerFilter {
@@ -133,7 +91,7 @@ function ledgerFilter(tenantId: string, query: LedgerQuery): LedgerFilter {
 
 const isChannel = (value: string): value is PaymentChannel => value in METHOD_LABELS;
 
-function toRow(row: Awaited<ReturnType<typeof readLedgerRows>>[number]): LedgerRow {
+function toRow(row: LedgerRowRecord): LedgerRow {
   return {
     id: row.id,
     day: row.day,
@@ -189,6 +147,19 @@ export async function loadLedgerExport(supabase: SupabaseClient, tenantId: strin
   return { rows, total: records };
 }
 
-export async function loadLedgerSetup(supabase: SupabaseClient, tenantId: string): Promise<LedgerSetup> {
-  return { today: manilaDateKey(new Date()), ...(await readLedgerSetup(supabase, tenantId)) };
+export async function loadLedgerSetup(
+  supabase: SupabaseClient,
+  tenantId: string,
+  canSaveTaxClass = false
+): Promise<LedgerSetup> {
+  return { today: manilaDateKey(new Date()), canSaveTaxClass, ...(await readLedgerSetup(supabase, tenantId)) };
+}
+
+export async function saveTaxClassification(
+  supabase: SupabaseClient,
+  tenantId: string,
+  taxClass: TaxClass
+): Promise<TaxClass> {
+  await writeTaxClassification(supabase, tenantId, taxClassToDb(taxClass));
+  return taxClass;
 }

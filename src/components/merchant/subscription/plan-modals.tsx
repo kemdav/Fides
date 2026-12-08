@@ -83,7 +83,7 @@ export function ComparePlansModal({
     <ModalShell
       open={open}
       onClose={onClose}
-      title="Compare plans"
+      title="Compare Plans"
       subtitle={`Monthly pricing in PHP · Your plan: ${currentTier?.name ?? "Business"}`}
       maxWidthClass="max-w-[820px]"
       footer={
@@ -200,7 +200,7 @@ export function ChangePlanModal({
       <ModalShell
         open={open}
         onClose={onClose}
-        title="Review plan change"
+        title="Review Plan Change"
         subtitle={`Step 2 of 2 · ${currentTier.name} to ${selectedTier.name}`}
         maxWidthClass="max-w-[680px]"
         footer={
@@ -297,7 +297,7 @@ export function ChangePlanModal({
     <ModalShell
       open={open}
       onClose={onClose}
-      title="Change subscription plan"
+      title="Change Subscription Plan"
       subtitle="Step 1 of 2 · Choose a plan"
       maxWidthClass="max-w-[920px]"
       footer={
@@ -451,7 +451,7 @@ export function WhyCannotAddBranchModal({
     <ModalShell
       open={open}
       onClose={onClose}
-      title="Branch limit reached"
+      title="Branch Limit Reached"
       subtitle={`Your ${currentTierName} plan includes up to ${currentBranchLimit} ${currentBranchLimit === 1 ? "branch" : "branches"}.`}
       maxWidthClass="max-w-[520px]"
       footer={
@@ -531,7 +531,7 @@ export function CancelSubscriptionModal({
     <ModalShell
       open={open}
       onClose={onClose}
-      title="Cancel subscription?"
+      title="Cancel Subscription?"
       subtitle="Review what changes before you confirm."
       maxWidthClass="max-w-[660px]"
       footer={
@@ -627,7 +627,7 @@ export function ConvertTrialModal({
     <ModalShell
       open={open}
       onClose={onClose}
-      title="Convert trial to a paid plan"
+      title="Convert Trial to a Paid Plan"
       maxWidthClass="max-w-[600px]"
       footer={
         <button
@@ -696,7 +696,7 @@ export function ReactivateSubscriptionModal({
     <ModalShell
       open={open}
       onClose={onClose}
-      title="Reactivate subscription"
+      title="Reactivate Subscription"
       maxWidthClass="max-w-[580px]"
       footer={
         <>
@@ -759,7 +759,7 @@ export function ReactivationRequestedModal({
     <ModalShell
       open={open}
       onClose={onClose}
-      title="Reactivation requested"
+      title="Reactivation Requested"
       maxWidthClass="max-w-[580px]"
       footer={
         <button

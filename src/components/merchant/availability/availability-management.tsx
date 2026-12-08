@@ -25,7 +25,7 @@ function ResourceTable({ resources, services, managed, onEdit, onOpen }: {
   onEdit?: (resource: Resource) => void;
   onOpen?: (resource: Resource) => void;
 }) {
-  const empty = <EmptyState compact title="No shared resources yet" description="Rooms, chairs and equipment you add show up here." />;
+  const empty = <EmptyState compact title="No Shared Resources Yet" description="Rooms, chairs and equipment you add show up here." />;
   if (!resources.length && !managed) return empty;
   return (
     <StackTable className="w-full table-fixed text-left text-sm">
@@ -84,14 +84,14 @@ export function AvailabilityManagement({ resources, services, upcoming, onManage
     <div className="grid items-start gap-5 xl:grid-cols-2">
       <Surface className={surfaceClass}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline p-4 sm:px-6">
-          <h2 className="text-base font-semibold leading-6 text-ink">Shared resources</h2>
+          <h2 className="text-base font-semibold leading-6 text-ink">Shared Resources</h2>
           <Button variant="outline" onClick={onManageResources}>Manage resources</Button>
         </div>
         <ResourceTable resources={resources} services={services} onOpen={onOpenResource} />
       </Surface>
       <Surface className={surfaceClass}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline p-4 sm:px-6">
-          <h2 className="text-base font-semibold leading-6 text-ink">Upcoming closures</h2>
+          <h2 className="text-base font-semibold leading-6 text-ink">Upcoming Closures</h2>
           <Button variant="outline" onClick={onManageClosures}>Manage closures</Button>
         </div>
         {upcoming.length ? (
@@ -113,7 +113,7 @@ export function AvailabilityManagement({ resources, services, upcoming, onManage
               </li>
             ))}
           </ul>
-        ) : <EmptyState compact title="No upcoming closures" description="Business closures you add show up here." />}
+        ) : <EmptyState compact title="No Upcoming Closures" description="Business closures you add show up here." />}
       </Surface>
     </div>
   );
@@ -139,7 +139,7 @@ export function AvailabilityRecordDetails({ selection, services, onClose }: {
   ];
 
   return (
-    <AvailabilityDialog title={isResource ? "Resource details" : "Closure details"}
+    <AvailabilityDialog title={isResource ? "Resource Details" : "Closure Details"}
       description={isResource ? "View the shared resource and its service links." : "View the business closure in Manila time."}
       onClose={onClose} footer={<Button variant="secondary" onClick={onClose}>Close</Button>}>
       <dl className="grid gap-4 sm:grid-cols-2">
@@ -162,7 +162,7 @@ export function ResourceList({ resources, services, onClose, onAdd, onEdit }: {
   onEdit?: (resource: Resource) => void;
 }): React.JSX.Element {
   return (
-    <AvailabilityDialog wide title="Shared resource pools"
+    <AvailabilityDialog wide title="Shared Resource Pools"
       description="Manage which services use each resource and how many simultaneous bookings it supports." onClose={onClose}
       footer={<><Button variant="secondary" onClick={onClose}>Close</Button>{onAdd && <Button variant="brand" onClick={onAdd}>Add resource</Button>}</>}>
       <div className="rounded-xl border border-hairline"><ResourceTable resources={resources} services={services} managed onEdit={onEdit} /></div>
@@ -197,7 +197,7 @@ export function ClosureList({ blocks, leaves, onClose, onAdd, onEdit, onEditLeav
             </tr></thead>
             <tbody className="divide-y divide-hairline">
               {!rows.length && <tr><td colSpan={4}>
-                <EmptyState compact title="Nothing scheduled" description="Business closures and approved leave show up here." />
+                <EmptyState compact title="Nothing Scheduled" description="Business closures and approved leave show up here." />
               </td></tr>}
               {rows.map((row) => {
                 const { record } = row;

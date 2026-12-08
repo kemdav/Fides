@@ -29,7 +29,7 @@ function Metrics({ metrics }: { metrics: readonly Metric[] }): ReactElement {
 function StaffActivity({ summary }: { summary: Summary }): ReactElement {
   return (
     <div data-detail>
-      <ReportCard title="Staff activity summary" description="Appointment outcomes by assigned staff member">
+      <ReportCard title="Staff Activity Summary" description="Appointment outcomes by assigned staff member">
         <div className="mt-4">
           <ReportTable label="Staff activity summary" stack>
             <thead><tr>
@@ -67,13 +67,13 @@ export function OperationalReport({ summary }: { summary: Summary }): ReactEleme
         { label: "Active staff", value: staff.filter((member) => member.counts.completed > 0).length, caption: "Staff with completed appointments", icon: "clock" },
       ]} />
       <div className="grid min-w-0 gap-5 xl:grid-cols-[1.1fr_0.95fr_0.95fr]">
-        <ReportCard title="Appointments by source & day" description={`Completed appointments · ${rangeLabel(range)}`}>
+        <ReportCard title="Appointments by Source & Day" description={`Completed appointments · ${rangeLabel(range)}`}>
           <DailyAppointments days={daily} />
         </ReportCard>
-        <ReportCard title="Booking source split" description="Share of completed appointments and revenue">
+        <ReportCard title="Booking Source Split" description="Share of completed appointments and revenue">
           <SourceDonut totals={bySource} />
         </ReportCard>
-        <ReportCard title="Appointment outcome breakdown" description={`${total} appointments with a recorded outcome`}>
+        <ReportCard title="Appointment Outcome Breakdown" description={`${total} appointments with a recorded outcome`}>
           <div className="mt-4">
             <ReportTable label="Appointment outcome breakdown" compact>
               <thead><tr><th scope="col">Outcome</th><th scope="col" className={numeric}>Count</th><th scope="col" className={numeric}>Percentage</th></tr></thead>
@@ -99,7 +99,7 @@ function CommissionTable({ summary, sourceLabel }: { summary: Summary; sourceLab
   const shown = summary.commissionsIncluded;
   return (
     <div data-detail>
-      <ReportCard title={shown ? "Staff performance & commission" : "Staff performance"} description={sourceLabel}>
+      <ReportCard title={shown ? "Staff Performance & Commission" : "Staff Performance"} description={sourceLabel}>
         <div className="mt-4">
           <ReportTable label="Staff performance" stack>
             <thead><tr>
@@ -119,7 +119,7 @@ function CommissionTable({ summary, sourceLabel }: { summary: Summary; sourceLab
                   {shown && <td data-label="Earned commission" className={numeric}>{formatPeso(member.commission)}</td>}
                 </tr>
               ))}
-              {!summary.counts.completed && <tr><td colSpan={shown ? 5 : 3}><EmptyState compact title="No services yet" description="No services were completed in this period." /></td></tr>}
+              {!summary.counts.completed && <tr><td colSpan={shown ? 5 : 3}><EmptyState compact title="No Services Yet" description="No services were completed in this period." /></td></tr>}
             </tbody>
           </ReportTable>
         </div>
@@ -150,10 +150,10 @@ export function BusinessReport({ summary, sourceLabel }: { summary: Summary; sou
         },
       ]} />
       <div className="grid min-w-0 gap-5 xl:grid-cols-[1.7fr_1fr]">
-        <ReportCard title="Gross sales trend" description={`${sourceLabel} · Prior months shown in full`}>
+        <ReportCard title="Gross Sales Trend" description={`${sourceLabel} · Prior months shown in full`}>
           <SalesTrend points={trend} />
         </ReportCard>
-        <ReportCard title="Period benchmark" description={sourceLabel}>
+        <ReportCard title="Period Benchmark" description={sourceLabel}>
           <p className="mt-4 text-[32px] leading-9 font-semibold text-body tabular-nums">{money(gross)}</p>
           <p className="mt-2 text-sm text-muted">Gross sales · {rangeLabel(range)}</p>
           <div className="mt-4 rounded-lg bg-brand-tint p-4 text-sm font-semibold text-body">

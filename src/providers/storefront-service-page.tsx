@@ -690,6 +690,7 @@ export function StorefrontServicePage({
       packageIds: selectedPackagesList.map((item) => item.id),
       addonIds: selectedAddons.map((item) => item.id),
       staffId: effectiveStaffId,
+      branchId: bootstrap.branchId ?? undefined,
       fromDate,
       toDate,
     });
@@ -762,6 +763,7 @@ export function StorefrontServicePage({
       packageIds: selectedPackagesList.map((item) => item.id),
       addonIds: selectedAddons.map((item) => item.id),
       staffId: effectiveStaffId,
+      branchId: bootstrap.branchId ?? undefined,
       startsAt: selectedSlot.startsAt,
     });
 
@@ -832,6 +834,7 @@ export function StorefrontServicePage({
       packageIds: selectedPackagesList.map((item) => item.id),
       addonIds: selectedAddons.map((item) => item.id),
       staffId: effectiveStaffId,
+      branchId: bootstrap.branchId ?? undefined,
       startsAt: selectedSlot.startsAt,
     });
 

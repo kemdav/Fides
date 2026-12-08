@@ -109,6 +109,7 @@ export const getAvailableSlotsInputSchema = z
       "You can select up to 20 add-ons."
     ).default([]),
     staffId: staffSelectionSchema,
+    branchId: z.uuid("Choose a valid branch.").optional(),
     fromDate: dateKeySchema,
     toDate: dateKeySchema,
   })
@@ -163,6 +164,7 @@ export const previewAppointmentConflictInputSchema = z
       "You can select up to 20 add-ons."
     ).default([]),
     staffId: staffSelectionSchema,
+    branchId: z.uuid("Choose a valid branch.").optional(),
     startsAt: z.iso.datetime({
       offset: true,
       message: "Choose a valid ISO-8601 appointment time.",
@@ -206,6 +208,7 @@ export const createPublicBookingInputSchema = z
       "You can select up to 20 add-ons."
     ).default([]),
     staffId: staffSelectionSchema,
+    branchId: z.uuid("Choose a valid branch.").optional(),
     startsAt: z.iso.datetime({
       offset: true,
       message: "Choose a valid ISO-8601 appointment time.",
@@ -234,6 +237,7 @@ export type CreatePublicBookingInput = z.infer<typeof createPublicBookingInputSc
 export const createDashboardAppointmentInputSchema = z
   .object({
     tenantIdParam: z.uuid("Invalid business identifier.").optional(),
+    branchId: z.uuid("Invalid branch identifier.").optional(),
     customerName: z.string().trim().min(1, "Customer name is required.").max(120),
     customerId: z.uuid("Invalid customer identifier.").optional(),
     customerEmail: z

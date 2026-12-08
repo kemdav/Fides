@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BranchChooser } from "@/components/storefront/branch-chooser";
+import { loadPublicBranches } from "@/features/branches/service";
 import { canBookOnline } from "@/features/plans/limits";
 import { getBookingBootstrapData } from "@/lib/booking/queries";
 import { getStorefrontTenant } from "@/lib/storefront";
@@ -18,6 +20,7 @@ type BookingPageProps = {
     package?: string | string[];
     resume?: string | string[];
     checkout?: string | string[];
+    branch?: string | string[];
   }>;
 };
 
@@ -26,10 +29,27 @@ export default async function BookingPage({
   searchParams,
 }: BookingPageProps): Promise<React.JSX.Element> {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const tenant = await getStorefrontTenant(slug);
+  if (!tenant) notFound();
+
+  const branches = await loadPublicBranches(tenant.id);
+  const requested = typeof query.branch === "string" ? query.branch : undefined;
+  const chosen = branches.find((branch) => branch.id === requested);
+  if (branches.length > 1 && !chosen) {
+    return (
+      <BranchChooser
+        slug={slug}
+        service={typeof query.service === "string" ? query.service : undefined}
+        branches={branches}
+      />
+    );
+  }
+
   const bootstrap = await getBookingBootstrapData(
     slug,
     query.service,
-    query.package
+    query.package,
+    branches.length > 1 ? (chosen?.id ?? null) : null
   );
 
   if (!bootstrap) {
@@ -37,8 +57,7 @@ export default async function BookingPage({
   }
 
   // the business reached its plan's monthly bookings. the database refuses online ones too
-  const tenant = await getStorefrontTenant(slug);
-  const open = tenant ? await canBookOnline(tenant.id) : true;
+  const open = await canBookOnline(tenant.id);
 
   let viewer: BookingViewerInfo = { customer: null, hasMerchantSession: false };
   if (tenant) {

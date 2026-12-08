@@ -2694,9 +2694,211 @@ type AccountTables = {
   platform_admins: AccountTable<PlatformAdminRow>;
 };
 
+type WithBranchId<Table> = Table extends {
+  Row: infer Row;
+  Insert: infer Insert;
+  Update: infer Update;
+  Relationships: infer Relationships;
+}
+  ? {
+      Row: Row & { branch_id: string };
+      Insert: Insert & { branch_id?: string };
+      Update: Update & { branch_id?: string };
+      Relationships: Relationships;
+    }
+  : never;
+
+type BranchTables = {
+  branches: {
+    Row: {
+      id: string;
+      tenant_id: string;
+      name: string;
+      address: string | null;
+      phone: string | null;
+      email: string | null;
+      active: boolean;
+      is_default: boolean;
+      created_at: string;
+      updated_at: string;
+    };
+    Insert: {
+      id?: string;
+      tenant_id: string;
+      name: string;
+      address?: string | null;
+      phone?: string | null;
+      email?: string | null;
+      active?: boolean;
+      is_default?: boolean;
+      created_at?: string;
+      updated_at?: string;
+    };
+    Update: {
+      id?: string;
+      tenant_id?: string;
+      name?: string;
+      address?: string | null;
+      phone?: string | null;
+      email?: string | null;
+      active?: boolean;
+      is_default?: boolean;
+      created_at?: string;
+      updated_at?: string;
+    };
+    Relationships: [
+      {
+        foreignKeyName: "branches_tenant_id_fkey";
+        columns: ["tenant_id"];
+        isOneToOne: false;
+        referencedRelation: "tenants";
+        referencedColumns: ["id"];
+      },
+    ];
+  };
+  merchant_verification_documents: {
+    Row: {
+      id: string;
+      tenant_id: string;
+      document_type: string;
+      group_code: string;
+      file_name: string;
+      storage_path: string;
+      mime_type: string;
+      size_bytes: number;
+      status: string;
+      rejection_reason: string | null;
+      uploaded_by: string | null;
+      reviewed_by: string | null;
+      reviewed_at: string | null;
+      created_at: string;
+      updated_at: string;
+    };
+    Insert: {
+      id?: string;
+      tenant_id: string;
+      document_type: string;
+      group_code: string;
+      file_name: string;
+      storage_path: string;
+      mime_type: string;
+      size_bytes: number;
+      status?: string;
+      rejection_reason?: string | null;
+      uploaded_by?: string | null;
+      reviewed_by?: string | null;
+      reviewed_at?: string | null;
+      created_at?: string;
+      updated_at?: string;
+    };
+    Update: {
+      id?: string;
+      tenant_id?: string;
+      document_type?: string;
+      group_code?: string;
+      file_name?: string;
+      storage_path?: string;
+      mime_type?: string;
+      size_bytes?: number;
+      status?: string;
+      rejection_reason?: string | null;
+      uploaded_by?: string | null;
+      reviewed_by?: string | null;
+      reviewed_at?: string | null;
+      created_at?: string;
+      updated_at?: string;
+    };
+    Relationships: [
+      {
+        foreignKeyName: "merchant_verification_documents_tenant_id_fkey";
+        columns: ["tenant_id"];
+        isOneToOne: false;
+        referencedRelation: "tenants";
+        referencedColumns: ["id"];
+      },
+    ];
+  };
+  tenant_capabilities: {
+    Row: {
+      tenant_id: string;
+      capability: string;
+      enabled_by: string | null;
+      enabled_at: string;
+    };
+    Insert: {
+      tenant_id: string;
+      capability: string;
+      enabled_by?: string | null;
+      enabled_at?: string;
+    };
+    Update: {
+      tenant_id?: string;
+      capability?: string;
+      enabled_by?: string | null;
+      enabled_at?: string;
+    };
+    Relationships: [
+      {
+        foreignKeyName: "tenant_capabilities_tenant_id_fkey";
+        columns: ["tenant_id"];
+        isOneToOne: false;
+        referencedRelation: "tenants";
+        referencedColumns: ["id"];
+      },
+    ];
+  };
+  verification_document_types: {
+    Row: {
+      document_type: string;
+      group_code: string;
+      sort_order: number;
+    };
+    Insert: {
+      document_type: string;
+      group_code: string;
+      sort_order?: number;
+    };
+    Update: {
+      document_type?: string;
+      group_code?: string;
+      sort_order?: number;
+    };
+    Relationships: [];
+  };
+};
+
+type BranchViews = {
+  appointment_list: {
+    Row: DatabaseCore["public"]["Views"]["appointment_list"]["Row"] & {
+      branch_id: string | null;
+    };
+    Relationships: DatabaseCore["public"]["Views"]["appointment_list"]["Relationships"];
+  };
+};
+
+type BranchFunctions = {
+  tenant_branch_limit: {
+    Args: { p_tenant_id: string };
+    Returns: number | null;
+  };
+  tenant_add_on_branches: {
+    Args: { p_tenant_id: string };
+    Returns: number;
+  };
+};
+
+type BranchTableColumns = {
+  appointments: WithBranchId<DatabaseCore["public"]["Tables"]["appointments"]>;
+  business_hours: WithBranchId<DatabaseCore["public"]["Tables"]["business_hours"]>;
+  resources: WithBranchId<DatabaseCore["public"]["Tables"]["resources"]>;
+  staff_members: WithBranchId<DatabaseCore["public"]["Tables"]["staff_members"]>;
+};
+
 export type Database = Omit<DatabaseCore, "public"> & {
-  public: Omit<DatabaseCore["public"], "Tables" | "Enums"> & {
-    Tables: DatabaseCore["public"]["Tables"] & AccountTables;
+  public: Omit<DatabaseCore["public"], "Tables" | "Views" | "Functions" | "Enums"> & {
+    Tables: DatabaseCore["public"]["Tables"] & AccountTables & BranchTables & BranchTableColumns;
+    Views: DatabaseCore["public"]["Views"] & BranchViews;
+    Functions: DatabaseCore["public"]["Functions"] & BranchFunctions;
     Enums: DatabaseCore["public"]["Enums"] & {
       application_status: ApplicationStatus;
     };

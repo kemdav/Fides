@@ -38,7 +38,7 @@ export function StaffProfileActions({ tenantId, basePath, staff, lastOwnerProtec
           onClose={() => setEditing(false)}
           onSaved={() => {
             setEditing(false);
-            setSuccess({ title: "Staff changes saved", description: "The staff profile has been updated." });
+            setSuccess({ title: "Staff Changes Saved", description: "The staff profile has been updated." });
             router.refresh();
           }}
         />
@@ -49,7 +49,7 @@ export function StaffProfileActions({ tenantId, basePath, staff, lastOwnerProtec
           onChanged={(active) => {
             setConfirming(false);
             setSuccess({
-              title: active ? "Staff member activated" : "Staff member deactivated",
+              title: active ? "Staff Member Activated" : "Staff Member Deactivated",
               description: `${staff.fullName} is now marked as ${active ? "active" : "inactive"} in the roster.`,
             });
             router.refresh();

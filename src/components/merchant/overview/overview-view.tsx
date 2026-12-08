@@ -390,7 +390,7 @@ export function OverviewView({
         <PageContent>
           {/* Page Heading */}
           <PageHeading
-            title={`Welcome back, ${displayName.split(" ")[0] || "Maria"}`}
+            title={`Welcome Back, ${displayName.split(" ")[0] || "Maria"}`}
             description="Here's the latest update on your business. Let's make today a great one."
             actions={
               <div className="flex flex-wrap items-center gap-2">
@@ -430,10 +430,10 @@ export function OverviewView({
               featured
               label={
                 isServiceStaff
-                  ? "Commission this month"
+                  ? "Commission This Month"
                   : canViewBusinessMetrics
-                    ? "Total revenue"
-                    : "Today’s appointments"
+                    ? "Total Revenue"
+                    : "Today’s Appointments"
               }
               value={
                 isServiceStaff
@@ -466,7 +466,7 @@ export function OverviewView({
               }
             />
             <MetricCard
-              label="Total bookings"
+              label="Total Bookings"
               value={bookingCount}
               caption={`${todayCount} today · ${confirmedCount} confirmed · ${pendingCount} pending`}
               icon="clock"
@@ -483,10 +483,10 @@ export function OverviewView({
             <MetricCard
               label={
                 isServiceStaff
-                  ? "Total customers"
+                  ? "Total Customers"
                   : canViewBusinessMetrics
-                    ? "Active customers"
-                    : "Checked-in customers"
+                    ? "Active Customers"
+                    : "Checked-In Customers"
               }
               value={
                 isServiceStaff || canViewBusinessMetrics
@@ -516,8 +516,8 @@ export function OverviewView({
             <MetricCard
               label={
                 canViewBusinessMetrics
-                  ? "Average order value"
-                  : "Completed today"
+                  ? "Average Order Value"
+                  : "Completed Today"
               }
               value={
                 canViewBusinessMetrics
@@ -550,7 +550,7 @@ export function OverviewView({
                 <div className="flex items-center gap-2">
                   <Icon name="chart" className="size-5 text-glyph" />
                   <h3 className="text-sm font-semibold text-ink tracking-wide">
-                    Appointment statistics
+                    Appointment Statistics
                   </h3>
                 </div>
                 <div className="flex items-center gap-5 text-sm">
@@ -973,7 +973,7 @@ export function OverviewView({
                         </div>
                       ))
                     ) : (
-                      <EmptyState compact title="Nothing scheduled" description="No activity for this date." />
+                      <EmptyState compact title="Nothing Scheduled" description="No activity for this date." />
                     )}
                   </div>
                   <div className="border-t border-hairline pt-3 text-xs text-muted">
@@ -996,7 +996,7 @@ export function OverviewView({
                 <div className="flex items-center gap-2">
                   <Icon name="users" className="size-5 text-glyph" />
                   <h3 className="text-base font-semibold leading-6 text-ink">
-                    Today&apos;s appointments
+                    Today&apos;s Appointments
                   </h3>
                 </div>
                 <span className="inline-flex items-center rounded-md bg-mist px-2 py-1 text-xs font-semibold leading-[18px] text-ink">
@@ -1134,8 +1134,8 @@ export function OverviewView({
                   compact
                   title={
                     hasFilters
-                      ? "No appointments match your search"
-                      : "No appointments scheduled"
+                      ? "No Appointments Match Your Search"
+                      : "No Appointments Scheduled"
                   }
                   description={
                     hasFilters
@@ -1241,8 +1241,8 @@ export function OverviewView({
                           compact
                           title={
                             hasFilters
-                              ? "No appointments match your search"
-                              : "No appointments scheduled"
+                              ? "No Appointments Match Your Search"
+                              : "No Appointments Scheduled"
                           }
                           description={
                             hasFilters

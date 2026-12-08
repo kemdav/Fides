@@ -1,7 +1,7 @@
 import "server-only";
 import type { AdminClient } from "@/lib/supabase/admin";
 import { matchAny } from "@/lib/search";
-import type { AccountApplicationRow } from "@/types/database.types";
+import type { AccountApplicationRow } from "@/types/database.helpers";
 import type { ReviewTab } from "./model";
 
 // ids travel in the url, so they are sent in batches

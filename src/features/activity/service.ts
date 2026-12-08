@@ -5,10 +5,11 @@ import { manilaMidnight } from "@/lib/manila";
 import { readPaged } from "@/lib/paging";
 import { searchTerm } from "@/lib/search";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { AdminActivityRow } from "@/types/database.types";
+import type { AdminActivityRow } from "@/types/database.helpers";
 import {
   ACTIVITY_PAGE_SIZE,
   EXPORT_LIMIT,
+  parseActivityCategory,
   rangeBounds,
   weekActivity,
   type ActivityEvent,
@@ -24,7 +25,7 @@ function toEvent(row: AdminActivityRow): ActivityEvent {
     business: row.business_name,
     actor: row.actor,
     action: row.action,
-    category: row.category,
+    category: parseActivityCategory(row.category),
     at: row.created_at,
     before: row.before_value || "—",
     after: row.after_value || "—",

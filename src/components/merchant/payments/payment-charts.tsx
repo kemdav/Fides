@@ -280,7 +280,7 @@ export function MethodDonutChart({ breakdown }: MethodDonutChartProps) {
   return (
     <Surface className="flex h-full min-w-0 flex-col gap-6">
       <div>
-        <h2 className="text-base font-semibold leading-6 text-ink">Collections by method</h2>
+        <h2 className="text-base font-semibold leading-6 text-ink">Collections by Method</h2>
         <p className="text-sm text-muted">Breakdown across settlement channels</p>
       </div>
 

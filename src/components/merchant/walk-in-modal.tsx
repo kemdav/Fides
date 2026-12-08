@@ -249,8 +249,8 @@ export function WalkInModal({
           </div>
           <h3 className="mt-4 text-lg font-semibold text-ink">
             {isWaitlist
-              ? "Added to waiting list"
-              : "Walk-in appointment created"}
+              ? "Added to Waiting List"
+              : "Walk-In Appointment Created"}
           </h3>
           <p className="mt-2 text-xs leading-relaxed text-muted">
             {isWaitlist
@@ -398,7 +398,7 @@ export function WalkInModal({
               id="walk-in-title"
               className="font-display text-[28px] leading-9 text-body"
             >
-              Add walk-in
+              Add Walk-In
             </h2>
             <p className="mt-1 text-xs tracking-wide text-muted">
               Create an immediate appointment or add the customer to the waiting
