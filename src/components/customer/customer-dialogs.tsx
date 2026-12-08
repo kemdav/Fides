@@ -93,7 +93,7 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
               </DashboardModalBody>
               <DashboardModalFooter>
                 <Button variant="secondary" onClick={onClose}>Close</Button>
-                <Button variant="brand" onClick={() => window.print()}>Download / Print Receipt</Button>
+                <Button variant="brand" onClick={() => window.print()}>Download Receipt</Button>
               </DashboardModalFooter>
             </>
           )}

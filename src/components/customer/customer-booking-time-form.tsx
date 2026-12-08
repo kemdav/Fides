@@ -32,7 +32,11 @@ export function CustomerBookingTimeForm({ bookings, referenceDay, booking, initi
   const [addOns, setAddOns] = useState<PreviewAddOn[]>([]);
   const [preferredDay, setPreferredDay] = useState(bookingDays[0]?.day ?? "");
   const [startsAt, setStartsAt] = useState("");
-  const service = previewServices.find((item) => item.name === serviceName);
+  const service = previewServices.find((item) => item.name === serviceName)
+    ?? (initialService?.name === serviceName ? initialService : undefined);
+  const availableServices = initialService && !previewServices.some((item) => item.name === initialService.name)
+    ? [initialService, ...previewServices]
+    : previewServices;
   const services = booking?.services ?? (service ? [service] : []);
   const estimate = services.length ? getPreviewBookingEstimate(services, booking?.addOns ?? addOns) : null;
   const now = new Date();
@@ -85,7 +89,7 @@ export function CustomerBookingTimeForm({ bookings, referenceDay, booking, initi
               <div className="flex flex-col gap-2">
                 <label htmlFor={`${id}-service`} className="text-sm font-semibold">Service</label>
                 <SelectField id={`${id}-service`} value={serviceName} onChange={setServiceName} placeholder="Choose a service"
-                  options={previewServices.map((item) => ({ value: item.name, label: item.name, detail: formatPreviewPrice(item.price) }))} floating />
+                  options={availableServices.map((item) => ({ value: item.name, label: item.name, detail: formatPreviewPrice(item.price) }))} floating />
               </div>
               <fieldset className="min-w-0">
                 <legend className="mb-2 text-sm font-semibold">

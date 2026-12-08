@@ -10,12 +10,15 @@ import { EmptyState } from "@/components/ui/empty-state";
 import type { CustomerDashboardAppointment } from "@/features/customer-dashboard";
 import { CustomerVisitSummary } from "./customer-visit-summary";
 import { useTenant } from "@/providers/tenant-provider";
+import { CustomerAppointmentRow } from "./customer-appointment-row";
 import { CustomerBusinessCard } from "./customer-business-card";
 import { useCustomerDashboard } from "./customer-dashboard-shell";
+import { CustomerRowActions } from "./customer-row-actions";
 import { customerDashboardPath, tenantLoginPath } from "@/lib/tenant/login-path";
 import {
   formatPreviewDay, formatPreviewPrice, manilaTimeLabel,
 } from "./customer-preview-data";
+import type { PreviewBooking, PreviewService, PreviewVisit } from "./customer-preview-data";
 
 export function CustomerOverview(): JSX.Element {
   const { businessName, slug } = useTenant();
@@ -23,6 +26,8 @@ export function CustomerOverview(): JSX.Element {
   const firstName = dashboardData?.customerName.trim().split(/\s+/)[0]
     || customerName.trim().split(/\s+/)[0]
     || "there";
+  const upcoming = dashboardData?.upcomingAppointments.map(toPreviewBooking) ?? [];
+  const recentVisits = dashboardData?.recentVisits.map(toPreviewVisit) ?? [];
 
   return (
     <>
@@ -48,10 +53,10 @@ export function CustomerOverview(): JSX.Element {
           <OverviewSectionHeader id="customer-upcoming" title="Upcoming Appointments"
             description={<><Icon name="clock" className="size-4" />{manilaTimeLabel}</>}
             href={`/${slug}/customer/bookings`} linkLabel="View all bookings" />
-          {dashboardData?.upcomingAppointments.length ? (
+          {upcoming.length ? (
             <ul className="divide-y divide-hairline">
-              {dashboardData.upcomingAppointments.map((appointment) => (
-                <DashboardAppointmentRow key={appointment.id} appointment={appointment} />
+              {upcoming.map((booking) => (
+                <CustomerAppointmentRow key={booking.id} booking={booking} />
               ))}
             </ul>
           ) : dashboardData ? (
@@ -62,28 +67,35 @@ export function CustomerOverview(): JSX.Element {
         </Surface>
 
         <Surface aria-labelledby="customer-recent" className="min-w-0 rounded-xl border border-hairline p-0!">
-          <OverviewSectionHeader id="customer-recent" title="Recent Visits"
-            description="Your latest completed appointments."
+          <OverviewSectionHeader id="customer-recent" title="Recent Visits & Quick Rebook"
+            description="Revisit a service or pull up a receipt."
             href={`/${slug}/customer/receipts`} linkLabel="View visit history" />
-          {dashboardData?.recentVisits.length ? (
+          {recentVisits.length ? (
             <ul className="divide-y divide-hairline">
-              {dashboardData.recentVisits.slice(0, 2).map((visit) => (
-                <li key={visit.id} className="px-4 py-5 sm:px-6">
-                  <div className="flex min-w-0 items-start justify-between gap-4">
+              {recentVisits.slice(0, 2).map((visit) => (
+                <li key={visit.id} className="@container px-4 py-5 sm:px-6">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
                     <div className="min-w-0 space-y-2">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <h3 className="wrap-anywhere font-semibold text-ink">{visit.serviceNames.join(", ") || "Appointment"}</h3>
-                        <AppointmentStatusPill status="Completed" className="shrink-0 rounded-full!" />
+                      <div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 @min-[25rem]:flex-nowrap">
+                          <h3 className="min-w-0 wrap-anywhere font-semibold text-ink">{visit.service.name}</h3>
+                          <AppointmentStatusPill status="Completed" className="shrink-0 rounded-full!" />
+                        </div>
+                        <p className="mt-0.5 wrap-anywhere text-sm text-muted">With {visit.service.specialist}</p>
                       </div>
-                      <p className="wrap-anywhere text-sm text-muted">With {visit.specialist}</p>
-                      <time dateTime={visit.startsAt} className="flex items-start gap-1.5 text-sm font-semibold text-body">
-                        <Icon name="calendar" className="mt-0.5 size-4 text-glyph" />
-                        {formatPreviewDay(visit.startsAt)}
-                      </time>
+                      <div className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm text-body">
+                        <time dateTime={visit.startsAt} className="flex items-start gap-1.5 font-semibold">
+                          <Icon name="calendar" className="mt-0.5 size-4 text-glyph" />
+                          <span>{formatPreviewDay(visit.startsAt)}</span>
+                        </time>
+                        <span>{formatPreviewPrice(visit.service.price)}</span>
+                      </div>
                     </div>
-                    <span className="shrink-0 text-sm font-semibold text-ink tabular-nums">
-                      {formatPreviewPrice(visit.totalCents / 100)}
-                    </span>
+                    <CustomerRowActions
+                      primary={{ label: "Book Again", variant: "outline", onClick: () => openDialog({ kind: "book", service: visit.service }) }}
+                      menuLabel={`More actions for ${visit.service.name} visit`}
+                      items={[{ label: "View Receipt", onClick: () => openDialog({ kind: "receipt", visit }) }]}
+                    />
                   </div>
                 </li>
               ))}
@@ -101,31 +113,34 @@ export function CustomerOverview(): JSX.Element {
   );
 }
 
-function DashboardAppointmentRow({ appointment }: { appointment: CustomerDashboardAppointment }): JSX.Element {
-  const status = appointment.status === "confirmed" ? "Confirmed" : "Pending approval";
-  return (
-    <li className="px-4 py-5 sm:px-6">
-      <div className="flex min-w-0 items-start justify-between gap-4">
-        <div className="min-w-0 space-y-2">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="wrap-anywhere font-semibold text-ink">{appointment.serviceNames.join(", ") || "Appointment"}</h3>
-            <AppointmentStatusPill status={status} className="shrink-0 rounded-full!" />
-          </div>
-          <p className="wrap-anywhere text-sm text-muted">With {appointment.specialist}</p>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-body">
-            <time dateTime={appointment.startsAt} className="flex items-start gap-1.5 font-semibold">
-              <Icon name="calendar" className="mt-0.5 size-4 text-glyph" />
-              {formatPreviewDay(appointment.startsAt)}
-            </time>
-            <span>{appointment.durationMinutes} min</span>
-          </div>
-        </div>
-        <span className="shrink-0 text-sm font-semibold text-ink tabular-nums">
-          {formatPreviewPrice(appointment.totalCents / 100)}
-        </span>
-      </div>
-    </li>
-  );
+function toPreviewService(appointment: CustomerDashboardAppointment): PreviewService {
+  return {
+    name: appointment.serviceNames.join(", ") || "Appointment",
+    specialist: appointment.specialist,
+    duration: appointment.durationMinutes,
+    price: appointment.totalCents / 100,
+  };
+}
+
+function toPreviewBooking(appointment: CustomerDashboardAppointment): PreviewBooking {
+  return {
+    id: appointment.id,
+    services: [toPreviewService(appointment)],
+    specialist: appointment.specialist,
+    startsAt: appointment.startsAt,
+    status: appointment.status === "confirmed" ? "Confirmed" : "Pending approval",
+  };
+}
+
+function toPreviewVisit(appointment: CustomerDashboardAppointment): PreviewVisit {
+  return {
+    id: appointment.id,
+    service: toPreviewService(appointment),
+    startsAt: appointment.startsAt,
+    receiptNumber: `RC-${appointment.id.slice(0, 8).toUpperCase()}`,
+    reference: appointment.id,
+    method: "Card",
+  };
 }
 
 function OverviewSectionHeader({ id, title, description, href, linkLabel }: {
