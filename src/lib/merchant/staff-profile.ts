@@ -61,9 +61,9 @@ export async function getMonthlyStaffCommission(db: AdminClient, tenantId: strin
       const isSettled =
         apptStatus === "completed" ||
         (line.appointments.payment_status === "paid" &&
-          (apptStatus === "confirmed" ||
-            apptStatus === "checked_in" ||
-            apptStatus === "in_service"));
+          apptStatus !== "cancelled" &&
+          apptStatus !== "no_show" &&
+          apptStatus !== "rejected");
       if (!isSettled) continue;
       const staff = line.staff_id ? line.assignee : line.appointments.primary_staff;
       if (!staff || (staffId && staff.id !== staffId)) continue;

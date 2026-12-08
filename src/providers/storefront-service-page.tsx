@@ -881,6 +881,7 @@ export function StorefrontServicePage({
       packageIds: selectedPackagesList.map((item) => item.id),
       addonIds: selectedAddons.map((item) => item.id),
       staffId: effectiveStaffId,
+      branchId: bootstrap.branchId ?? undefined,
       startsAt: selectedSlot.startsAt,
       customerName: cleanName,
       customerEmail: cleanEmail,

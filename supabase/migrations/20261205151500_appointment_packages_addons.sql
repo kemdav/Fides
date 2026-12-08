@@ -179,7 +179,8 @@ SELECT
   m.full_name AS staff_name,
   s.first_service,
   s.service_names,
-  coalesce(s.staff_ids, '{}'::uuid[]) AS assigned_staff_ids
+  coalesce(s.staff_ids, '{}'::uuid[]) AS assigned_staff_ids,
+  a.branch_id
 FROM public.appointments a
 LEFT JOIN public.customers c
   ON c.tenant_id = a.tenant_id AND c.id = a.customer_id
@@ -226,8 +227,14 @@ SELECT
   'sales'::text AS book,
   a.id,
   a.tenant_id,
-  a.starts_at AS occurred_at,
-  (a.starts_at AT TIME ZONE 'Asia/Manila')::date AS day,
+  CASE
+    WHEN a.status = 'completed' THEN a.starts_at
+    ELSE coalesce(paid.last_paid_at, a.starts_at)
+  END AS occurred_at,
+  ((CASE
+    WHEN a.status = 'completed' THEN a.starts_at
+    ELSE coalesce(paid.last_paid_at, a.starts_at)
+  END) AT TIME ZONE 'Asia/Manila')::date AS day,
   coalesce(
     nullif(btrim(c.full_name), ''),
     nullif(btrim(substring(a.notes FROM '(?i)customer:\s*([^\n;]+)')), ''),
@@ -287,14 +294,15 @@ LEFT JOIN LATERAL (
     CASE
       WHEN count(DISTINCT CASE WHEN p.method IN ('gcash', 'maya', 'ewallet') THEN 'ewallet' ELSE p.method::text END) > 1 THEN 'split'
       ELSE min(CASE WHEN p.method IN ('gcash', 'maya', 'ewallet') THEN 'ewallet' ELSE p.method::text END)
-    END AS method
+    END AS method,
+    max(p.paid_at) AS last_paid_at
   FROM public.payments p
   WHERE p.tenant_id = a.tenant_id AND p.appointment_id = a.id AND p.status = 'paid'
 ) paid ON TRUE
 WHERE a.status = 'completed'
    OR (
      a.payment_status = 'paid'
-     AND a.status IN ('confirmed', 'checked_in', 'in_service')
+     AND a.status NOT IN ('cancelled', 'no_show', 'rejected')
    )
 UNION ALL
 SELECT
@@ -1702,34 +1710,61 @@ LANGUAGE sql
 STABLE
 SET search_path = ''
 AS $$
-  WITH scoped AS (
+  WITH base AS (
     SELECT
       a.id,
-      a.staff_id,
+      coalesce(a.staff_id, line_staff.staff_id) AS staff_id,
       a.source::text AS source,
       CASE
         WHEN a.status = 'completed'
           OR (
             a.payment_status = 'paid'
-            AND a.status IN ('confirmed', 'checked_in', 'in_service')
+            AND a.status NOT IN ('cancelled', 'no_show', 'rejected')
           )
           THEN 'completed'
         ELSE a.status::text
       END AS status,
       a.total_cents,
-      (a.starts_at AT TIME ZONE 'Asia/Manila')::date AS day
+      CASE
+        WHEN a.status = 'completed' THEN a.starts_at
+        WHEN a.payment_status = 'paid' AND a.status NOT IN ('cancelled', 'no_show', 'rejected')
+          THEN coalesce(paid.last_paid_at, a.starts_at)
+        ELSE a.starts_at
+      END AS effective_at
     FROM public.appointments a
+    LEFT JOIN LATERAL (
+      SELECT max(p.paid_at) AS last_paid_at
+      FROM public.payments p
+      WHERE p.tenant_id = a.tenant_id AND p.appointment_id = a.id AND p.status = 'paid'
+    ) paid ON TRUE
+    LEFT JOIN LATERAL (
+      SELECT aps.staff_id
+      FROM public.appointment_services aps
+      WHERE aps.tenant_id = a.tenant_id AND aps.appointment_id = a.id AND aps.staff_id IS NOT NULL
+      ORDER BY aps.id
+      LIMIT 1
+    ) line_staff ON TRUE
     WHERE a.tenant_id = p_tenant_id
       AND (
         a.status IN ('completed', 'cancelled', 'no_show')
         OR (
           a.payment_status = 'paid'
-          AND a.status IN ('confirmed', 'checked_in', 'in_service')
+          AND a.status NOT IN ('cancelled', 'no_show', 'rejected')
         )
       )
-      AND a.starts_at >= (least(p_from, coalesce(p_trend_from, p_from))::timestamp AT TIME ZONE 'Asia/Manila')
-      AND a.starts_at < ((p_to + 1)::timestamp AT TIME ZONE 'Asia/Manila')
       AND (p_source IS NULL OR a.source::text = p_source)
+  ),
+  scoped AS (
+    SELECT
+      id,
+      staff_id,
+      source,
+      status,
+      total_cents,
+      (effective_at AT TIME ZONE 'Asia/Manila')::date AS day
+    FROM base
+    WHERE effective_at >= (least(p_from, coalesce(p_trend_from, p_from))::timestamp AT TIME ZONE 'Asia/Manila')
+      AND effective_at < ((p_to + 1)::timestamp AT TIME ZONE 'Asia/Manila')
   ),
   period AS (SELECT * FROM scoped WHERE day >= p_from),
   work AS (
@@ -1799,20 +1834,42 @@ AS $$
       END
     )::bigint
   FROM public.appointments AS appointment
+  LEFT JOIN LATERAL (
+    SELECT max(p.paid_at) AS last_paid_at
+    FROM public.payments p
+    WHERE p.tenant_id = appointment.tenant_id AND p.appointment_id = appointment.id AND p.status = 'paid'
+  ) paid ON TRUE
+  LEFT JOIN LATERAL (
+    SELECT aps.staff_id
+    FROM public.appointment_services aps
+    WHERE aps.tenant_id = appointment.tenant_id AND aps.appointment_id = appointment.id AND aps.staff_id IS NOT NULL
+    ORDER BY aps.id
+    LIMIT 1
+  ) fallback_staff ON TRUE
   JOIN public.appointment_services AS line
     ON line.tenant_id = appointment.tenant_id AND line.appointment_id = appointment.id
   JOIN public.staff_members AS staff
-    ON staff.tenant_id = appointment.tenant_id AND staff.id = coalesce(line.staff_id, appointment.staff_id)
+    ON staff.tenant_id = appointment.tenant_id AND staff.id = coalesce(line.staff_id, appointment.staff_id, fallback_staff.staff_id)
   WHERE appointment.tenant_id = p_tenant_id
     AND (
       appointment.status = 'completed'
       OR (
         appointment.payment_status = 'paid'
-        AND appointment.status IN ('confirmed', 'checked_in', 'in_service')
+        AND appointment.status NOT IN ('cancelled', 'no_show', 'rejected')
       )
     )
-    AND appointment.starts_at >= p_period_start
-    AND appointment.starts_at < p_period_end
+    AND (
+      CASE
+        WHEN appointment.status = 'completed' THEN appointment.starts_at
+        ELSE coalesce(paid.last_paid_at, appointment.starts_at)
+      END
+    ) >= p_period_start
+    AND (
+      CASE
+        WHEN appointment.status = 'completed' THEN appointment.starts_at
+        ELSE coalesce(paid.last_paid_at, appointment.starts_at)
+      END
+    ) < p_period_end
     AND staff.commission_value > 0
     AND (p_staff_id IS NULL OR staff.id = p_staff_id)
   GROUP BY staff.id;
