@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { PageContent, PageHeading } from "@/components/admin/primitives";
+import { Icon } from "@/components/admin/icon";
+import { PageContent, PageHeading, Surface } from "@/components/admin/primitives";
 import { AccountPreviewPanels } from "@/components/merchant/account/account-preview-panels";
 import { AccountVerificationSummary } from "@/components/merchant/account/account-verification-summary";
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { loadVerificationPanel } from "@/features/business-verification/service";
+import { TutorialReplayButton } from "@/features/tutorial";
 import { staffRoleLabels } from "@/lib/merchant/staff-profile";
 import { createClient } from "@/lib/supabase/server";
 import { workspaceRole } from "@/lib/merchant/workspace-roles";
@@ -64,6 +66,20 @@ export default async function MerchantAccountPage({
             title="My Account"
             description="View the account signed in to this workspace."
           />
+          <Surface className="mb-6 flex flex-col gap-4 rounded-xl border border-hairline sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-full bg-burnt/10 text-burnt">
+                <Icon name="sparkles" className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-ink">Guided Tour</h2>
+                <p className="mt-1 text-sm leading-5 text-muted">
+                  Replay the walkthrough of your workspace whenever you need a refresher.
+                </p>
+              </div>
+            </div>
+            <TutorialReplayButton />
+          </Surface>
           <AccountPreviewPanels
             key={tenant.slug}
             name={name}

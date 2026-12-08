@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { buttonClasses, type ButtonVariant } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/admin/icon";
@@ -14,6 +15,7 @@ export function MobileMenu({
   homeHref,
   links,
   actions,
+  footerContent,
   onClose,
 }: {
   id: string;
@@ -21,6 +23,7 @@ export function MobileMenu({
   homeHref: string;
   links: MobileMenuLink[];
   actions: MobileMenuAction[];
+  footerContent?: ReactNode;
   onClose: () => void;
 }) {
   return (
@@ -54,6 +57,7 @@ export function MobileMenu({
       </nav>
 
       <div className="flex flex-col gap-3 px-4 pb-8 pt-6 sm:px-8">
+        {footerContent}
         {actions.map((action) => (
           <Link key={action.label} href={action.href} onClick={onClose} className={buttonClasses({ variant: action.variant, size: "cta", className: "w-full justify-center text-center" })}>
             {action.label}

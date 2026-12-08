@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { buttonClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { MobileMenu } from "@/components/landing/mobile-menu";
+import { TutorialReplayButton } from "@/features/tutorial";
 
 export type StorefrontNav = { label: string; href: string };
 
@@ -114,6 +115,7 @@ export function StorefrontHeader({
                 </Link>
               );
             })}
+            <TutorialReplayButton startLabel="How booking works" compact />
           </nav>
 
           <div className="flex items-center gap-3">
@@ -175,6 +177,7 @@ export function StorefrontHeader({
             { label: "Contact us", href: contactHref, variant: "brand-outline" },
             { label: "Book now", href: bookHref, variant: "brand" },
           ]}
+          footerContent={<TutorialReplayButton startLabel="How booking works" onReplay={() => setOpen(false)} />}
           onClose={() => setOpen(false)}
         />
       )}

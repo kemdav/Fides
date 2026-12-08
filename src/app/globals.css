@@ -641,3 +641,176 @@
     scrollbar-width: thin;
   }
 }
+
+[data-tutorial-dimmer] {
+  transition: clip-path 400ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-tutorial-overlay][data-step-ready="false"] [data-tutorial-dimmer] {
+  transition: none;
+}
+
+[data-tutorial-overlay][data-step-ready="false"] [data-tutorial-ring] {
+  visibility: hidden;
+  opacity: 0 !important;
+  transition: none !important;
+}
+
+[data-tutorial-ring] {
+  transition:
+    transform 400ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 400ms cubic-bezier(0.16, 1, 0.3, 1),
+    height 400ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-radius 400ms cubic-bezier(0.16, 1, 0.3, 1),
+    scale 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 150ms ease-out;
+}
+
+[data-tutorial-overlay][data-tutorial-scrolling="true"] :is([data-tutorial-dimmer], [data-tutorial-ring]) {
+  transition: none !important;
+}
+
+[data-tutorial-ring][data-tutorial-positioning="true"] {
+  transition:
+    transform 0ms,
+    width 0ms,
+    height 0ms,
+    border-radius 0ms !important;
+}
+
+[data-tutorial-card] {
+  transition:
+    transform 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    scale 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 150ms ease-out;
+}
+
+[data-tutorial-card][data-anchor-positioning="true"] {
+  transition: transform 0ms !important;
+}
+
+[data-tutorial-card][data-step-ready="false"] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-tutorial-card][data-tutorial-entering="true"] {
+  opacity: 0;
+  scale: 0.98;
+}
+
+[data-tutorial-card][data-anchor-scrolling="true"] {
+  transition:
+    height 240ms ease-out,
+    scale 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 150ms ease-out;
+}
+
+[data-tutorial-inner] {
+  transition: opacity 150ms ease-out;
+}
+
+[data-tutorial-card][data-transitioning="true"] [data-tutorial-inner] {
+  opacity: 0;
+}
+
+[data-tutorial-content][data-direction="forward"] {
+  animation: tutorial-step-forward 220ms ease-out both;
+}
+
+[data-tutorial-content][data-direction="backward"] {
+  animation: tutorial-step-backward 220ms ease-out both;
+}
+
+[data-tutorial-progress-segment] {
+  transition: background-color 320ms ease-out;
+}
+
+[data-tutorial-card] > span {
+  transition:
+    left 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    top 360ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tutorial-modal::backdrop {
+  background-color: transparent !important;
+  backdrop-filter: blur(0) !important;
+  transition: background-color 220ms ease, backdrop-filter 220ms ease !important;
+}
+
+.tutorial-modal--visible::backdrop {
+  background-color: color-mix(in srgb, var(--color-ink) 55%, transparent) !important;
+  backdrop-filter: blur(2px) !important;
+}
+
+.tutorial-modal [data-tutorial-modal-panel] {
+  opacity: 0;
+  transform: translateY(8px) scale(0.97);
+  transition:
+    opacity 220ms ease-out,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tutorial-modal--visible [data-tutorial-modal-panel] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.tutorial-modal--closing::backdrop {
+  background-color: transparent !important;
+  backdrop-filter: blur(0) !important;
+}
+
+.tutorial-modal--closing [data-tutorial-modal-panel] {
+  opacity: 0;
+  transform: translateY(4px) scale(0.98);
+}
+
+@keyframes tutorial-step-forward {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tutorial-step-backward {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 1023px) {
+  [data-tutorial-card] {
+    transition:
+      height 240ms ease-out,
+      scale 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 150ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-tutorial-dimmer],
+  [data-tutorial-ring],
+  [data-tutorial-card],
+  [data-tutorial-inner],
+  [data-tutorial-progress-segment],
+  [data-tutorial-card] > span,
+  .tutorial-modal::backdrop,
+  .tutorial-modal [data-tutorial-modal-panel] {
+    transition: none !important;
+  }
+
+  [data-tutorial-content][data-direction] {
+    animation: none;
+  }
+}

@@ -656,7 +656,7 @@ export function SubscriptionSettingsView({
           {/* Top 2-Column Workspace Cards — items-start so each card matches its Figma height */}
           <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
             {/* Left Card: Plan & Usage */}
-            <section className={cardClass}>
+            <section data-tutorial-target="subscription-plan" className={cardClass}>
               <h2 className="text-[17px] font-medium leading-[24px] text-ink">
                 {subscription.tierName}
                 {isCancelling ? " · Cancels at period end" : ""}

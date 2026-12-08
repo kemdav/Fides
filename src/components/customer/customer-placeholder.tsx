@@ -6,6 +6,7 @@ import { Icon } from "@/components/admin/icon";
 import type { IconName } from "@/components/admin/icon";
 import { PageHeading, Surface } from "@/components/admin/primitives";
 import { buttonClasses } from "@/components/ui/button";
+import { TutorialReplayButton } from "@/features/tutorial";
 import { useTenant } from "@/providers/tenant-provider";
 
 const sections = {
@@ -29,6 +30,24 @@ export function CustomerPlaceholder({ section }: { section: keyof typeof section
           <Icon name="arrow-left" className="size-4" /> Back to Overview
         </Link>
       </Surface>
+      {section === "account" && (
+        <Surface className="mt-4 max-w-2xl rounded-xl border border-hairline">
+          <div className="flex items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-burnt/10 text-burnt">
+              <Icon name="sparkles" className="size-5" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-ink">Guided Tour</h2>
+              <p className="mt-1 text-sm leading-5 text-muted">
+                Replay the booking walkthrough whenever you need a refresher.
+              </p>
+              <div className="mt-4">
+                <TutorialReplayButton />
+              </div>
+            </div>
+          </div>
+        </Surface>
+      )}
     </>
   );
 }

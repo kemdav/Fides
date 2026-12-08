@@ -156,6 +156,10 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 
 ### Fixed recently (for context)
 
+The browser records completion when the ending dialog closes. Skipping or closing the tour before then leaves the current route in place.
+
+The merchant tour groups sequential spotlights by screen, with one active content target per step, heading-safe tooltip placement, route changes only between screens, and optional target-click advancement for safe interactions. The tooltip and spotlight wait for the destination page and a visible target to settle before appearing; first-step and cross-route entrances position directly before fading in. Only active tour targets are marked, role-filtered steps match each role's dashboard access, and confirming completion returns merchants to the dashboard overview. The tour covers the overview, appointments, walk-ins, services, staff and availability, payments and reports, and role-appropriate configuration. First-time merchants see a role-aware welcome modal and a completion confirmation; storefront guests can open the booking guide from the header without an automatic prompt. Both tours keep progress in local storage per workspace. **Replay tutorial** is available from merchant and customer Account pages.
+
 Merchant and customer portal navigation, page and card headings, and dialog titles use Title Case.
 
 The tenant sign-in form tolerates attributes injected by browser extensions before hydration. Local booking requires the existing `20261129191450_plan_management.sql` migration for the booking-limit RPC.

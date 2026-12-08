@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SuspendedGate } from "@/components/merchant/suspended-gate";
+import { MerchantTutorial } from "@/features/tutorial";
 import {
   loadSuspendedViewerState,
   resolveSuspendedRouteAction,
@@ -13,7 +14,9 @@ import { createClient } from "@/lib/supabase/server";
 export default async function DashboardLayout({ children, params }: { children: ReactNode; params: Promise<{ slug: string }> }) {
   const [{ slug }, headerStore] = await Promise.all([params, headers()]);
   const tenant = await getTenantBySlug(slug);
-  if (tenant?.status !== "suspended") return children;
+  if (tenant?.status !== "suspended") {
+    return <MerchantTutorial workspace={slug}>{children}</MerchantTutorial>;
+  }
 
   const supabase = await createClient();
   const viewer = await loadSuspendedViewerState(supabase, tenant.id);

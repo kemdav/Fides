@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TutorialReplayButton } from "@/features/tutorial";
 
 type ChooserBranch = { id: string; name: string; address: string | null };
 
@@ -15,7 +16,7 @@ export function BranchChooser({ slug, service, branches }: { slug: string; servi
         <h1 className="font-display text-3xl text-ink">Choose a branch</h1>
         <p className="text-sm text-muted">Select where you would like to book. You will see that branch’s services, staff, hours and availability.</p>
       </div>
-      <ul className="flex flex-col gap-3">
+      <ul data-tutorial-target="storefront-branches" className="flex flex-col gap-3">
         {branches.map((branch) => (
           <li key={branch.id}>
             <Link
@@ -28,6 +29,7 @@ export function BranchChooser({ slug, service, branches }: { slug: string; servi
           </li>
         ))}
       </ul>
+      <TutorialReplayButton startLabel="How booking works" />
     </main>
   );
 }

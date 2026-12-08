@@ -28,6 +28,7 @@ describe("brand colours are kept and text stays readable", () => {
     it(name, () => {
       const style = tenantColorStyle(main, secondary, accent);
       assert.equal(style["--color-burnt"], accent, "the accent is never repainted");
+      assert.equal(style["--primary"], style["--color-burnt"], "the primary token follows the tenant accent");
       assert.equal(style["--color-on-burnt"], "var(--color-main)", "accent-filled controls inherit the main colour");
       reads(style["--accent-text"], "#ffffff", "accent text on white");
       reads(style["--accent-text"], style["--color-powder"], "accent text on the page");
