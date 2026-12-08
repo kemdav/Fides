@@ -1802,6 +1802,8 @@ type DatabaseCore = {
       tenant_settings: {
         Row: {
           about: string | null;
+          about_page: NonNullable<Json>;
+          contact_page: NonNullable<Json>;
           ai_concierge_enabled: boolean;
           allow_indexing: boolean;
           auto_confirm: boolean;
@@ -1826,12 +1828,14 @@ type DatabaseCore = {
           display_name: string | null;
           draft_settings: Json | null;
           headline: string;
+          homepage_about_photo_url: string | null;
           hours_mon_fri: string;
           hours_sat: string;
           hours_sun: string;
           instagram: string | null;
           is_published: boolean;
           locale: string;
+          logo_initials: string | null;
           max_advance_days: number;
           meta_description: string | null;
           page_title: string | null;
@@ -1840,6 +1844,7 @@ type DatabaseCore = {
           published_at: string;
           require_deposit: boolean;
           reschedule_window_hours: number;
+          review_display: NonNullable<Json>;
           show_contact_details: boolean;
           show_featured_services: boolean;
           show_opening_hours: boolean;
@@ -1861,6 +1866,8 @@ type DatabaseCore = {
         ComputedFields: never;
         Insert: {
           about?: string | null;
+          about_page?: NonNullable<Json>;
+          contact_page?: NonNullable<Json>;
           ai_concierge_enabled?: boolean;
           allow_indexing?: boolean;
           auto_confirm?: boolean;
@@ -1885,12 +1892,14 @@ type DatabaseCore = {
           display_name?: string | null;
           draft_settings?: Json | null;
           headline?: string;
+          homepage_about_photo_url?: string | null;
           hours_mon_fri?: string;
           hours_sat?: string;
           hours_sun?: string;
           instagram?: string | null;
           is_published?: boolean;
           locale?: string;
+          logo_initials?: string | null;
           max_advance_days?: number;
           meta_description?: string | null;
           page_title?: string | null;
@@ -1899,6 +1908,7 @@ type DatabaseCore = {
           published_at?: string;
           require_deposit?: boolean;
           reschedule_window_hours?: number;
+          review_display?: NonNullable<Json>;
           show_contact_details?: boolean;
           show_featured_services?: boolean;
           show_opening_hours?: boolean;
@@ -1919,6 +1929,8 @@ type DatabaseCore = {
         };
         Update: {
           about?: string | null;
+          about_page?: NonNullable<Json>;
+          contact_page?: NonNullable<Json>;
           ai_concierge_enabled?: boolean;
           allow_indexing?: boolean;
           auto_confirm?: boolean;
@@ -1943,12 +1955,14 @@ type DatabaseCore = {
           display_name?: string | null;
           draft_settings?: Json | null;
           headline?: string;
+          homepage_about_photo_url?: string | null;
           hours_mon_fri?: string;
           hours_sat?: string;
           hours_sun?: string;
           instagram?: string | null;
           is_published?: boolean;
           locale?: string;
+          logo_initials?: string | null;
           max_advance_days?: number;
           meta_description?: string | null;
           page_title?: string | null;
@@ -1957,6 +1971,7 @@ type DatabaseCore = {
           published_at?: string;
           require_deposit?: boolean;
           reschedule_window_hours?: number;
+          review_display?: NonNullable<Json>;
           show_contact_details?: boolean;
           show_featured_services?: boolean;
           show_opening_hours?: boolean;

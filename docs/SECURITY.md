@@ -23,7 +23,7 @@ How the layers fit together (entry, DTO, guard, service, queries, database) is i
 | Plan limits | `save_plan`, `set_plan_active`, `tenant_can_book_online`, `tenant_has_feature`, limit triggers | Server only. Staff seats and online booking are refused by the database itself. |
 | Appointment balances | `sync_appointment_balance` trigger | Derived from `payments`; clients cannot set them. |
 | Applicant private link | `features/application-updates`, `/application-update` | "Request changes" emails a one-time link (7 days, only its hash is stored). It can only replace the requested documents and the business details named in the request (the database refuses anything else). An expired link can email a new one to the address on the application. Server only, rate limited. |
-| Public business sites | `lib/storefront/visibility.ts` | Hidden unless the business is active and its website is not unpublished. New public pages must use `isSitePublic`. |
+| Public business sites | `lib/storefront/visibility.ts` | Public access requires an active business and an explicitly published website. Storefront content pages may permit draft preview after verifying ownership with the shared tenant guard. |
 | Admin portal | `src/lib/admin/access.ts`, `requireAdminPortal()` / `assertAdminAction()` | Supabase Auth session plus an active row in `platform_admins`, checked on every request. An admin who turned on two-step verification (`/admin/account`) is treated as signed out until the authenticator code is entered (assurance level `aal2` in `getAdmin`). `is_platform_admin()` reads the same table, so RLS agrees with the app. |
 | Rate limiting | `src/lib/rate-limit.ts` | See `docs/ENVIRONMENT.md` for Redis. |
 

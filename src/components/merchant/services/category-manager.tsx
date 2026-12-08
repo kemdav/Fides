@@ -12,7 +12,7 @@ import type { CategoryMutation } from "@/features/services/schema";
 import type { ServiceCategoryDTO } from "@/types/services";
 import { CatalogDialog, catalogDialogBodyClass, catalogDialogErrorClass, catalogDialogFooterClass } from "./catalog-dialog";
 import { DeleteModal } from "./confirmation-modals";
-import { useCategoryDrag } from "./use-category-drag";
+import { useReorderDrag } from "@/lib/use-reorder-drag";
 
 const viewportInset = 16;
 
@@ -124,7 +124,7 @@ export function CategoryManager({ tenantId, categories, onClose }: {
   }
 
   const { requestClose, requestDiscard, confirmation } = useDiscardChanges(dirty, dismiss, pending);
-  const { listRef, scrollRef, ...reorder } = useCategoryDrag((id, { targetId, before }) => moveCategory(id, targetId, before));
+  const { listRef, scrollRef, ...reorder } = useReorderDrag<HTMLOListElement>((id, { targetId, before }) => moveCategory(id, targetId, before));
 
   function change(input: CategoryMutation): void {
     setError(null);
@@ -237,7 +237,7 @@ export function CategoryManager({ tenantId, categories, onClose }: {
                   const target = { tenantId, id: category.id };
                   const drop = reorder.preview?.targetId === category.id ? reorder.preview : null;
                   return (
-                    <li key={category.id} data-category-id={category.id}
+                    <li key={category.id} data-reorder-id={category.id}
                       className={`relative px-2 py-2 sm:px-3 ${reorder.draggedId === category.id ? "bg-mist" : ""}`}>
                       {drop && <span aria-hidden className={`pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-burnt ${drop.before ? "top-0" : "bottom-0"}`} />}
                       <div className="flex items-center gap-1 sm:gap-2">
