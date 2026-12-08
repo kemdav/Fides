@@ -28,6 +28,7 @@ type CustomerDashboard = {
   unreadCount: number;
   createBooking: (draft: BookingDraft) => PreviewBooking;
   openDialog: (dialog: CustomerDialog) => void;
+  notify: (message: string) => void;
 };
 
 type BookingDraft = Omit<PreviewBooking, "id" | "status">;
@@ -75,7 +76,7 @@ export function CustomerDashboardShell({ referenceDay, children }: {
   }
 
   return (
-    <DashboardContext.Provider value={{ bookings: data.bookings, visits: data.visits, unreadCount, createBooking, openDialog: setDialog }}>
+    <DashboardContext.Provider value={{ bookings: data.bookings, visits: data.visits, unreadCount, createBooking, openDialog: setDialog, notify: (message) => setToast({ message }) }}>
       <CustomerReviewExperience referenceDay={referenceDay} businessName={tenant.businessName} suppressNudge={dialog !== null}>
         <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
           <CustomerSidebar onLogout={() => setDialog({ kind: "logout" })} />
