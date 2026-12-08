@@ -1,6 +1,7 @@
 "use server";
 
 import { deliverSoon } from "@/features/user-notifications/delivery";
+import { issueOneTimeQrPass } from "@/features/qr-passes/service";
 import { revalidatePath } from "next/cache";
 import {
   computeAvailableSlots,
@@ -385,6 +386,11 @@ export async function submitPublicBooking(
         ? created.status
         : resolveOnlineBookingStatus(resolved.context.rules.autoConfirm);
 
+    const qrPass =
+      resolvedStatus === "confirmed"
+        ? await issueOneTimeQrPass(resolved.tenantId, created.appointment_id, created.ends_at)
+        : null;
+
     deliverSoon();
     revalidatePath(`/${resolved.slug}/book`);
     revalidatePath(`/${resolved.slug}/dashboard`);
@@ -404,6 +410,8 @@ export async function submitPublicBooking(
         totalPriceCents: created.total_cents,
         timezone: created.timezone,
         autoConfirmed: resolved.context.rules.autoConfirm,
+        qrPassToken: qrPass?.token ?? null,
+        qrPassExpiresAt: qrPass?.expiresAt ?? null,
       },
     };
   } catch {

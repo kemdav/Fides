@@ -2,6 +2,11 @@ import "server-only";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { canManageBookings } from "@/lib/merchant/workspace-roles";
 import type { createClient } from "@/lib/supabase/server";
+import {
+  markAppointmentQrPassesUsed,
+  redeemCheckInPass,
+  resolveCheckInTarget,
+} from "@/features/qr-passes/service";
 import { loadCheckInMembership, loadCheckInStatus, markAppointmentCheckedIn } from "./queries";
 import type { CheckInSyncEntry, CheckInSyncResult } from "./schema";
 
@@ -23,15 +28,35 @@ export async function syncCheckIns(client: Client, entries: CheckInSyncEntry[]):
       continue;
     }
 
-    const updated = await markAppointmentCheckedIn(client, entry.tenantId, entry.appointmentId);
+    let resolved;
+    try {
+      resolved = await resolveCheckInTarget(client, entry.tenantId, entry.appointmentId);
+    } catch {
+      results.push({ ...entry, success: false, retry: true, error: "This check-in could not sync yet." });
+      continue;
+    }
+    if (!resolved.ok) {
+      results.push({ ...entry, success: false, retry: false, error: resolved.message });
+      continue;
+    }
+
+    const updated = await markAppointmentCheckedIn(client, entry.tenantId, resolved.appointmentId);
     if (!updated.error && updated.data) {
+      if (resolved.passId) {
+        await redeemCheckInPass(client, entry.tenantId, resolved.passId).catch(() => false);
+      } else {
+        await markAppointmentQrPassesUsed(client, entry.tenantId, resolved.appointmentId);
+      }
       results.push({ ...entry, success: true });
       continue;
     }
 
     // either replay path may already have updated the same appointment
-    const current = await loadCheckInStatus(client, entry.tenantId, entry.appointmentId);
+    const current = await loadCheckInStatus(client, entry.tenantId, resolved.appointmentId);
     if (current.data?.status === "checked_in") {
+      if (resolved.passId) {
+        await redeemCheckInPass(client, entry.tenantId, resolved.passId).catch(() => false);
+      }
       results.push({ ...entry, success: true });
     } else if (updated.error || current.error || current.data?.status === "confirmed") {
       results.push({ ...entry, success: false, retry: true, error: "This check-in could not sync yet." });

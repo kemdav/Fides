@@ -2,25 +2,27 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   getAvailableSlots,
   previewAppointmentConflict,
+  submitPublicBooking,
 } from "@/app/(site)/[slug]/book/actions";
 import { Icon } from "@/components/admin/icon";
 import {
   StorefrontFooter,
   StorefrontHeader,
 } from "@/components/storefront";
+import { BookingConfirmation } from "@/components/storefront/booking/booking-confirmation";
 import { ServicePhoto } from "@/components/storefront/service-photo";
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
 import { Button, CheckIcon } from "@/components/ui";
+import { inputClasses } from "@/components/ui/input";
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import {
   addDaysToDateKey,
   resolveEligibleStaffForServices,
 } from "@/lib/booking/availability";
 import { formatBookingPolicySummary } from "@/lib/booking/policies";
-import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
 import { getServicePhotoFallback } from "@/lib/service-photo-fallback";
 import type {
   AvailableDayDto,
@@ -29,11 +31,12 @@ import type {
   BookingBootstrapDto,
   BookingServiceDto,
   OpeningHoursWindowDto,
+  PublicBookingResultDto,
   TimeSlotDto,
 } from "@/lib/booking/dtos";
 import { useTenant } from "@/providers/tenant-provider";
 
-const BOOKING_STEPS = ["Service", "Staff", "Date & time", "Review"] as const;
+const BOOKING_STEPS = ["Service", "Staff", "Date & time", "Review & confirm"] as const;
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 function formatPrice(priceCents: number): string {
@@ -382,7 +385,6 @@ export function StorefrontServicePage({
 }: {
   bootstrap: BookingBootstrapDto;
 }): React.JSX.Element {
-  const router = useRouter();
   const { slug, services, addons, staff, rules, weeklyHours, todayDateKey } =
     bootstrap;
 
@@ -403,6 +405,13 @@ export function StorefrontServicePage({
   );
   const [isLoadingSlots, setIsLoadingSlots] = useState(false);
   const [isCheckingConflict, setIsCheckingConflict] = useState(false);
+  const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
+  const [customerName, setCustomerName] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [bookingNotes, setBookingNotes] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const [confirmation, setConfirmation] = useState<PublicBookingResultDto | null>(null);
   const [slotsError, setSlotsError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -628,13 +637,28 @@ export function StorefrontServicePage({
     setFurthestStep((current) => Math.max(current, index));
   }
 
-  async function continueToAccount() {
+  async function confirmBooking() {
     if (!selectedService || !selectedSlot) return;
 
-    setIsCheckingConflict(true);
+    const localErrors: Record<string, string[]> = {};
+    if (!customerName.trim()) localErrors.customerName = ["Full name is required."];
+    if (!customerEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())) {
+      localErrors.customerEmail = ["Enter a valid email address."];
+    }
+    if (customerPhone.trim().length < 7) {
+      localErrors.customerPhone = ["Enter a valid phone number."];
+    }
+    if (Object.keys(localErrors).length > 0) {
+      setFieldErrors(localErrors);
+      setError("Please fill in your contact details to confirm your booking.");
+      return;
+    }
+
+    setIsSubmittingBooking(true);
+    setFieldErrors({});
     setError(null);
 
-    const check = await previewAppointmentConflict({
+    const result = await submitPublicBooking({
       slug,
       serviceId: selectedService.id,
       extraServiceIds: extraServices.map((item) => item.id),
@@ -642,29 +666,29 @@ export function StorefrontServicePage({
       staffId: effectiveStaffId,
       branchId: bootstrap.branchId ?? undefined,
       startsAt: selectedSlot.startsAt,
+      customerName: customerName.trim(),
+      customerEmail: customerEmail.trim(),
+      customerPhone: customerPhone.trim(),
+      notes: bookingNotes.trim() || undefined,
     });
 
-    setIsCheckingConflict(false);
+    setIsSubmittingBooking(false);
 
-    if (!check.ok) {
-      setError(check.error.message);
+    if (!result.ok) {
+      setFieldErrors(result.error.fieldErrors ?? {});
+      setError(result.error.message);
+      if (result.error.code === "CONFLICT") {
+        setSelectedStartsAt("");
+      }
       return;
     }
 
-    if (check.data.hasConflict) {
-      setError(
-        check.data.message ??
-          "That time slot was just taken. Please pick another time."
-      );
-      setSelectedStartsAt("");
-      return;
-    }
-
-    router.push(storefrontBookingLoginPath(slug));
+    setConfirmation(result.data);
   }
 
   return (
     <StorefrontShell slug={slug}>
+      {isSubmittingBooking && <MascotLoadingDialog label="Confirming your booking…" />}
       <main className="flex-1 bg-powder">
         <div className="mx-auto w-full max-w-[1080px] px-5 py-8 sm:px-8 sm:py-12 lg:px-10">
           <Link
@@ -682,8 +706,8 @@ export function StorefrontServicePage({
               Book an appointment
             </h1>
             <p className="mt-2 max-w-2xl text-sm/6 text-muted">
-              Choose a service, a team member, and an available time. You can
-              review everything before continuing to your account.
+              Choose a service, a team member, and an available time. Review
+              your details to receive your confirmation and one-time check-in QR pass.
             </p>
           </div>
 
@@ -692,9 +716,10 @@ export function StorefrontServicePage({
             className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4"
           >
             {BOOKING_STEPS.map((label, index) => {
-              const isCurrent = index === step;
-              const isComplete = !isCurrent && index < furthestStep;
+              const isCurrent = !confirmation && index === step;
+              const isComplete = Boolean(confirmation) || (!isCurrent && index < furthestStep);
               const isReachable =
+                !confirmation &&
                 !isCurrent &&
                 index <= furthestStep &&
                 (index < 3 || hasDateAndTime);
@@ -703,7 +728,7 @@ export function StorefrontServicePage({
                   <button
                     type="button"
                     aria-current={isCurrent ? "step" : undefined}
-                    disabled={!isReachable || isCheckingConflict}
+                    disabled={!isReachable || isCheckingConflict || isSubmittingBooking}
                     onClick={() => goToStep(index)}
                     className={`flex w-full items-center gap-2 rounded-lg border px-3 py-3 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                       isCurrent
@@ -739,7 +764,19 @@ export function StorefrontServicePage({
             })}
           </ol>
 
-          <section className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8">
+          {confirmation ? (
+            <BookingConfirmation
+              slug={slug}
+              businessName={bootstrap.tenantName}
+              result={confirmation}
+              serviceNames={selectedServicesList.map((item) => item.name)}
+              addonNames={selectedAddons.map((item) => item.name)}
+              customerName={customerName.trim()}
+              customerEmail={customerEmail.trim()}
+              notes={bookingNotes}
+            />
+          ) : (
+            <section className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8">
             {step === 0 ? (
               <div>
                 <h2 className="text-xl font-semibold text-ink">
@@ -1044,7 +1081,7 @@ export function StorefrontServicePage({
                   Review your appointment
                 </h2>
                 <p className="mt-1 text-sm text-muted">
-                  Check your selections before continuing to account access.
+                  Check your selections and add your contact details to confirm your booking.
                 </p>
                 <dl className="mt-6 divide-y divide-line rounded-xl border border-line px-4">
                   <ReviewRow label="Services" onEdit={() => goToStep(0)}>
@@ -1112,11 +1149,100 @@ export function StorefrontServicePage({
                     </span>
                   </div>
                 ) : null}
-                <p className="mt-4 rounded-lg bg-selected px-4 py-3 text-sm/6 text-muted">
-                  Continue to the customer account screen to sign in and finish
-                  your booking.
-                </p>
-                <p className="mt-2.5 text-xs/5 text-muted">
+                <div className="mt-6 space-y-4 rounded-xl border border-line p-4 sm:p-5">
+                  <div>
+                    <h3 className="text-base font-semibold text-ink">Your contact details</h3>
+                    <p className="mt-0.5 text-xs leading-5 text-muted">
+                      We use these details to reserve your appointment and send your booking updates.
+                    </p>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="block space-y-1.5 text-sm font-semibold text-ink sm:col-span-2">
+                      <span>Full name *</span>
+                      <input
+                        type="text"
+                        autoComplete="name"
+                        maxLength={120}
+                        value={customerName}
+                        disabled={isSubmittingBooking}
+                        onChange={(event) => {
+                          setCustomerName(event.target.value);
+                          if (fieldErrors.customerName) {
+                            setFieldErrors((prev) => ({ ...prev, customerName: [] }));
+                          }
+                        }}
+                        placeholder="Juan Dela Cruz"
+                        className={inputClasses(Boolean(fieldErrors.customerName?.length))}
+                      />
+                      {fieldErrors.customerName?.[0] ? (
+                        <span role="alert" className="block text-xs font-medium text-danger">
+                          {fieldErrors.customerName[0]}
+                        </span>
+                      ) : null}
+                    </label>
+                    <label className="block space-y-1.5 text-sm font-semibold text-ink">
+                      <span>Email address *</span>
+                      <input
+                        type="email"
+                        autoComplete="email"
+                        maxLength={200}
+                        value={customerEmail}
+                        disabled={isSubmittingBooking}
+                        onChange={(event) => {
+                          setCustomerEmail(event.target.value);
+                          if (fieldErrors.customerEmail) {
+                            setFieldErrors((prev) => ({ ...prev, customerEmail: [] }));
+                          }
+                        }}
+                        placeholder="you@example.com"
+                        className={inputClasses(Boolean(fieldErrors.customerEmail?.length))}
+                      />
+                      {fieldErrors.customerEmail?.[0] ? (
+                        <span role="alert" className="block text-xs font-medium text-danger">
+                          {fieldErrors.customerEmail[0]}
+                        </span>
+                      ) : null}
+                    </label>
+                    <label className="block space-y-1.5 text-sm font-semibold text-ink">
+                      <span>Phone number *</span>
+                      <input
+                        type="tel"
+                        autoComplete="tel"
+                        maxLength={40}
+                        value={customerPhone}
+                        disabled={isSubmittingBooking}
+                        onChange={(event) => {
+                          setCustomerPhone(event.target.value);
+                          if (fieldErrors.customerPhone) {
+                            setFieldErrors((prev) => ({ ...prev, customerPhone: [] }));
+                          }
+                        }}
+                        placeholder="+63 917 000 0000"
+                        className={inputClasses(Boolean(fieldErrors.customerPhone?.length))}
+                      />
+                      {fieldErrors.customerPhone?.[0] ? (
+                        <span role="alert" className="block text-xs font-medium text-danger">
+                          {fieldErrors.customerPhone[0]}
+                        </span>
+                      ) : null}
+                    </label>
+                    <label className="block space-y-1.5 text-sm font-semibold text-ink sm:col-span-2">
+                      <span>
+                        Special requests <span className="text-xs font-normal text-muted">(optional)</span>
+                      </span>
+                      <textarea
+                        rows={3}
+                        maxLength={500}
+                        value={bookingNotes}
+                        disabled={isSubmittingBooking}
+                        onChange={(event) => setBookingNotes(event.target.value)}
+                        placeholder="Allergies, pressure preference, or arrival notes"
+                        className={inputClasses(Boolean(fieldErrors.notes?.length), true)}
+                      />
+                    </label>
+                  </div>
+                </div>
+                <p className="mt-3 text-xs/5 text-muted">
                   {formatBookingPolicySummary(rules)}
                 </p>
               </div>
@@ -1137,7 +1263,7 @@ export function StorefrontServicePage({
                 <Button
                   variant="brand-outline"
                   size="md"
-                  disabled={isCheckingConflict}
+                  disabled={isCheckingConflict || isSubmittingBooking}
                   onClick={() => goToStep(step - 1)}
                 >
                   Back
@@ -1167,15 +1293,16 @@ export function StorefrontServicePage({
                 <Button
                   variant="brand"
                   size="lg"
-                  onClick={() => void continueToAccount()}
-                  disabled={!selectedService || !hasDateAndTime || isCheckingConflict}
+                  onClick={() => void confirmBooking()}
+                  disabled={!selectedService || !hasDateAndTime || isCheckingConflict || isSubmittingBooking}
                 >
-                  {isCheckingConflict ? "Verifying slot…" : "Continue to account"}
+                  {isSubmittingBooking ? "Confirming…" : "Confirm booking"}
                   <Icon name="arrow-right" className="size-4" />
                 </Button>
               )}
             </div>
           </section>
+          )}
         </div>
       </main>
     </StorefrontShell>

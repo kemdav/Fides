@@ -84,6 +84,8 @@ export interface PublicBookingResultDto {
   totalPriceCents: number;
   timezone: string;
   autoConfirmed: boolean;
+  qrPassToken?: string | null;
+  qrPassExpiresAt?: string | null;
 }
 
 export interface CustomerAppointmentMutationResultDto {

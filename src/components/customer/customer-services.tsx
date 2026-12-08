@@ -5,6 +5,7 @@ import type { JSX } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/admin/icon";
 import { PageHeading, Surface } from "@/components/admin/primitives";
+import { AppointmentCheckInCode } from "@/components/merchant/appointments/appointment-check-in-code";
 import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
@@ -188,6 +189,22 @@ export function CustomerServices(): JSX.Element {
                     day={getManilaDateKey(confirmation.startsAt)} startsAt={confirmation.startsAt} />
                 </div>
               </div>
+              {confirmation.status === "Confirmed" ? (
+                <div className="mt-4 space-y-2">
+                  <AppointmentCheckInCode
+                    code={confirmation.id}
+                    oneTime
+                    downloadName={`${slug}-${confirmation.id.toLowerCase()}-qr.png`}
+                  />
+                  <p className="text-xs leading-5 text-muted">
+                    Present this one-time QR code at the front desk when you arrive.
+                  </p>
+                </div>
+              ) : (
+                <p role="status" className="mt-4 rounded-xl bg-warn-bg px-4 py-3 text-sm leading-6 text-warn-fg">
+                  Your booking is awaiting approval. Your one-time check-in QR code will appear once the business confirms it.
+                </p>
+              )}
             </DashboardModalBody>
             <DashboardModalFooter>
               <Button variant="secondary" size="form" className="w-full sm:w-auto sm:flex-1" onClick={() => {
