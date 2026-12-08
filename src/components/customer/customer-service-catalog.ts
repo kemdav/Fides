@@ -9,6 +9,7 @@ export type CatalogService = PreviewTreatment & {
   id: string;
   category: ServiceCategory;
   description: string;
+  imageSrc: string;
   addOns: readonly PreviewAddOn[];
 };
 
@@ -22,6 +23,7 @@ export const serviceCatalog: readonly CatalogService[] = [
     name: "Wellness Massage",
     category: "Massages",
     description: "A full-body massage with adjustable pressure to ease tension and help you unwind.",
+    imageSrc: "/images/storefront/Massage%20Service%20photograph.png",
     addOns: [aromatherapy, hotStone],
   },
   {
@@ -31,6 +33,7 @@ export const serviceCatalog: readonly CatalogService[] = [
     duration: 55,
     category: "Facials",
     description: "A gentle cleanse, exfoliation, and moisture-rich mask for dry or tired skin.",
+    imageSrc: "/images/storefront/Facial%20Service%20photograph.png",
     addOns: [eyeMask],
   },
   {
@@ -39,6 +42,7 @@ export const serviceCatalog: readonly CatalogService[] = [
     name: "Scalp and Hair Treatment",
     category: "Hair & Scalp",
     description: "A scalp cleanse and massage followed by deep conditioning for softer hair.",
+    imageSrc: "/images/storefront/Salon%20Service%20photograph.png",
     addOns: [scalpRelief],
   },
   {
@@ -46,6 +50,7 @@ export const serviceCatalog: readonly CatalogService[] = [
     name: "Renewal Package",
     category: "Packages",
     description: "A relaxing massage and an express hydrating facial in one visit.",
+    imageSrc: "/images/storefront/Massage%20Service%20photograph.png",
     duration: 90,
     price: 2350,
     addOns: [aromatherapy, eyeMask],

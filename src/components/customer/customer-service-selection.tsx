@@ -5,6 +5,7 @@ import type { JSX, ReactNode } from "react";
 import { Icon } from "@/components/admin/icon";
 import type { IconName } from "@/components/admin/icon";
 import { StatusPill, Surface } from "@/components/admin/primitives";
+import { ServicePhoto } from "@/components/storefront/service-photo";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -56,29 +57,36 @@ export function ServiceCatalog({ selectedServices, onToggle }: {
             const selected = selectedServices.some((service) => service.id === item.id);
             return (
               <li key={item.id} className={cn(
-                "flex min-w-0 flex-col gap-3 rounded-xl border p-4 transition-colors",
+                "flex min-w-0 flex-col overflow-hidden rounded-xl border transition-colors",
                 selected ? "border-burnt bg-brand-tint" : "border-hairline bg-white",
               )}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="grid size-9 place-items-center rounded-lg bg-burnt/10 text-burnt">
-                    <Icon name={categoryIcons[item.category]} className="size-5" />
-                  </span>
-                  <StatusPill className="rounded-full!">{item.category}</StatusPill>
-                  <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-muted">
-                    <Icon name="clock" className="size-4" /> {item.duration} min
-                  </span>
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-semibold text-ink">{item.name}</h3>
-                  <p className="mt-1 text-sm leading-5 text-muted">{item.description}</p>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
-                  <p className="font-semibold tabular-nums">{formatPreviewPrice(item.price)}</p>
-                  <Button size="sm" variant={selected ? "brand" : "outline"} aria-pressed={selected}
-                    aria-label={`${selected ? "Selected" : "Select"} ${item.name}`}
-                    onClick={() => onToggle(item)}>
-                    {selected ? <>Selected <Icon name="check" weight="bold" className="size-4" /></> : "Select"}
-                  </Button>
+                <ServicePhoto
+                  src={item.imageSrc}
+                  className="aspect-[2.4/1] w-full"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                />
+                <div className="flex flex-1 flex-col gap-3 p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="grid size-9 place-items-center rounded-lg bg-burnt/10 text-burnt">
+                      <Icon name={categoryIcons[item.category]} className="size-5" />
+                    </span>
+                    <StatusPill className="rounded-full!">{item.category}</StatusPill>
+                    <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-muted">
+                      <Icon name="clock" className="size-4" /> {item.duration} min
+                    </span>
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="font-semibold text-ink">{item.name}</h3>
+                    <p className="mt-1 text-sm leading-5 text-muted">{item.description}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
+                    <p className="font-semibold tabular-nums">{formatPreviewPrice(item.price)}</p>
+                    <Button size="sm" variant={selected ? "brand" : "outline"} aria-pressed={selected}
+                      aria-label={`${selected ? "Selected" : "Select"} ${item.name}`}
+                      onClick={() => onToggle(item)}>
+                      {selected ? <>Selected <Icon name="check" weight="bold" className="size-4" /></> : "Select"}
+                    </Button>
+                  </div>
                 </div>
               </li>
             );
