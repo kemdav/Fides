@@ -13,19 +13,36 @@ import { useTenant } from "@/providers/tenant-provider";
 import { BookingConfirmButton, BookingServiceCount, BookingSummaryDetails } from "./customer-booking-summary";
 import { useCustomerDashboard } from "./customer-dashboard-shell";
 import { formatPreviewPrice, getPreviewBookingEstimate, manilaTimeLabel } from "./customer-preview-data";
-import type { PreviewAddOn, PreviewBooking } from "./customer-preview-data";
-import { getCatalogSlots, getCompatibleAddOns, hasCatalogAvailability, studioBranch, studioSpecialists } from "./customer-service-catalog";
-import type { CatalogService, StudioSpecialist } from "./customer-service-catalog";
+import type { PreviewBooking } from "./customer-preview-data";
+import { defaultSpecialist, getCatalogSlots, getCompatibleAddOns, hasCatalogAvailability } from "./customer-service-catalog";
+import type { CatalogAddOn, CatalogService, StudioSpecialist } from "./customer-service-catalog";
 import { BookingOptions, BookingSchedule, ServiceCatalog } from "./customer-service-selection";
 
-export function CustomerServices(): JSX.Element {
+export interface CustomerServicesProps {
+  initialServices: readonly CatalogService[];
+  categories: readonly string[];
+  branches: readonly string[];
+  specialists: readonly StudioSpecialist[];
+}
+
+export function CustomerServices({
+  initialServices,
+  categories,
+  branches,
+  specialists,
+}: CustomerServicesProps): JSX.Element {
   const { businessName, slug } = useTenant();
   const { bookings, createBooking } = useCustomerDashboard();
   const modalTitle = useId();
+  const defaultBranch = branches[0] ?? "Main";
+  const initialSpecialist = specialists[0] ?? defaultSpecialist;
+  const availableBranches = branches.length > 0 ? branches : [defaultBranch];
+  const availableSpecialists = specialists.length > 0 ? specialists : [defaultSpecialist];
+
   const [services, setServices] = useState<CatalogService[]>([]);
-  const [addOns, setAddOns] = useState<PreviewAddOn[]>([]);
-  const [branch, setBranch] = useState(studioBranch);
-  const [specialist, setSpecialist] = useState<StudioSpecialist>(studioSpecialists[0]);
+  const [addOns, setAddOns] = useState<CatalogAddOn[]>([]);
+  const [branch, setBranch] = useState(defaultBranch);
+  const [specialist, setSpecialist] = useState<StudioSpecialist>(initialSpecialist);
   const [day, setDay] = useState("");
   const [requestedTime, setRequestedTime] = useState("");
   const [notes, setNotes] = useState("");
@@ -36,6 +53,7 @@ export function CustomerServices(): JSX.Element {
   const now = new Date();
   const today = getManilaDateKey(now);
   const hasServices = services.length > 0;
+  const compatibleAddOns = getCompatibleAddOns(services);
   const estimate = getPreviewBookingEstimate(services, addOns);
   const slots = hasServices ? getCatalogSlots(day || today, estimate.duration, bookings, now) : [];
   const startsAt = day && slots.some((slot) => slot.startsAt === requestedTime && slot.available) ? requestedTime : "";
@@ -46,7 +64,7 @@ export function CustomerServices(): JSX.Element {
   else if (!day) hint = "Choose an appointment date to continue.";
   else if (!startsAt) hint = "Choose an available time to continue.";
 
-  function updateSelection(nextServices: CatalogService[], nextAddOns: PreviewAddOn[]): void {
+  function updateSelection(nextServices: CatalogService[], nextAddOns: CatalogAddOn[]): void {
     setServices(nextServices);
     setAddOns(nextAddOns);
     setBookingError("");
@@ -64,13 +82,20 @@ export function CustomerServices(): JSX.Element {
   }
 
   function toggleService(item: CatalogService): void {
-    const next = services.includes(item) ? services.filter((service) => service !== item) : [...services, item];
+    const isSelected = services.some((service) => service.id === item.id);
+    const next = isSelected
+      ? services.filter((service) => service.id !== item.id)
+      : [...services, item];
     const compatible = getCompatibleAddOns(next);
-    updateSelection(next, addOns.filter((addOn) => compatible.includes(addOn)));
+    const compatibleIds = new Set(compatible.map((addOn) => addOn.id));
+    updateSelection(next, addOns.filter((addOn) => compatibleIds.has(addOn.id)));
   }
 
-  function changeAddOn(addOn: PreviewAddOn, checked: boolean): void {
-    updateSelection(services, checked ? [...addOns, addOn] : addOns.filter((item) => item !== addOn));
+  function changeAddOn(addOn: CatalogAddOn, checked: boolean): void {
+    const next = checked
+      ? (addOns.some((item) => item.id === addOn.id) ? addOns : [...addOns, addOn])
+      : addOns.filter((item) => item.id !== addOn.id);
+    updateSelection(services, next);
   }
 
   function selectDay(value: string): void {
@@ -83,8 +108,8 @@ export function CustomerServices(): JSX.Element {
   function resetDraft(): void {
     setServices([]);
     setAddOns([]);
-    setBranch(studioBranch);
-    setSpecialist(studioSpecialists[0]);
+    setBranch(defaultBranch);
+    setSpecialist(initialSpecialist);
     setDay("");
     setRequestedTime("");
     setNotes("");
@@ -126,17 +151,35 @@ export function CustomerServices(): JSX.Element {
         actions={<span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted"><Icon name="clock" className="size-4" />{manilaTimeLabel}</span>} />
       <div className="grid min-w-0 items-start gap-5 lg:grid-cols-12">
         <div className="grid min-w-0 gap-5 lg:col-span-8">
-          <ServiceCatalog selectedServices={services} onToggle={toggleService} />
+          <ServiceCatalog catalog={initialServices} categories={categories} selectedServices={services} onToggle={toggleService} />
           {hasServices && (
             <div className="grid min-w-0 gap-5 motion-safe:animate-[rise-in_250ms_ease-out_both]">
-              <BookingOptions compatibleAddOns={getCompatibleAddOns(services)} addOns={addOns} onToggleAddOn={changeAddOn}
-                branch={branch} onSelectBranch={setBranch} specialist={specialist} onSelectSpecialist={setSpecialist} />
-              <BookingSchedule day={day} today={today} startsAt={startsAt} slots={slots} notes={notes}
+              <BookingOptions
+                compatibleAddOns={compatibleAddOns}
+                addOns={addOns}
+                onToggleAddOn={changeAddOn}
+                branches={availableBranches}
+                branch={branch}
+                onSelectBranch={setBranch}
+                specialists={availableSpecialists}
+                specialist={specialist}
+                onSelectSpecialist={setSpecialist}
+              />
+              <BookingSchedule
+                step={compatibleAddOns.length > 0 ? 4 : 3}
+                day={day}
+                today={today}
+                startsAt={startsAt}
+                slots={slots}
+                notes={notes}
                 isDayAvailable={(date) => hasCatalogAvailability(date, estimate.duration, bookings, now)}
-                onDayChange={selectDay} onTimeChange={(value) => {
+                onDayChange={selectDay}
+                onTimeChange={(value) => {
                   setRequestedTime(value);
                   setBookingError("");
-                }} onNotesChange={setNotes} />
+                }}
+                onNotesChange={setNotes}
+              />
             </div>
           )}
         </div>
@@ -184,7 +227,7 @@ export function CustomerServices(): JSX.Element {
                 </header>
                 <div className="p-4">
                   <BookingSummaryDetails services={confirmation.services} addOns={confirmation.addOns ?? []}
-                    branch={confirmation.branch ?? studioBranch} specialist={confirmation.specialist}
+                    branch={confirmation.branch ?? defaultBranch} specialist={confirmation.specialist}
                     day={getManilaDateKey(confirmation.startsAt)} startsAt={confirmation.startsAt} />
                 </div>
               </div>
