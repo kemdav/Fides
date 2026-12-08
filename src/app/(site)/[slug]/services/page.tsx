@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { storefrontBookPath } from "@/lib/tenant/login-path";
-import { notFound } from "next/navigation";
 import {
   StorefrontHeader,
   StorefrontFooter,
@@ -21,6 +20,8 @@ export async function generateMetadata({
 }: ServicesPageProps): Promise<Metadata> {
   const { slug } = await params;
   const data = await getStorefrontServicesData(slug);
+  if (!data) return { robots: { index: false, follow: false } };
+
   const businessName =
     data?.tenant.displayName?.trim() || data?.tenant.name || "Storefront";
 
@@ -37,10 +38,10 @@ export async function generateMetadata({
 
 export default async function ServicesPage({ params }: ServicesPageProps) {
   const { slug } = await params;
-  const data = await getStorefrontServicesData(slug);
+  const data = await getStorefrontServicesData(slug, true);
 
   if (!data) {
-    notFound();
+    return null;
   }
 
   const { tenant, categories, services: dbServices } = data;

@@ -10,10 +10,15 @@ function client(): SupabaseClient {
   return admin as SupabaseClient;
 }
 
-export async function readOpenTenantId(slug: string): Promise<string | null> {
-  const { data, error } = await client().from("tenants").select("id").eq("slug", slug).eq("status", "active").maybeSingle<{ id: string }>();
+export type InquiryTarget = { id: string; status: string; isPublished: boolean };
+
+export async function readInquiryTarget(slug: string): Promise<InquiryTarget | null> {
+  const { data: tenant, error } = await client().from("tenants").select("id, status").eq("slug", slug).maybeSingle<{ id: string; status: string }>();
   if (error) throw error;
-  return data?.id ?? null;
+  if (!tenant) return null;
+  const settings = await client().from("tenant_settings").select("is_published").eq("tenant_id", tenant.id).maybeSingle<{ is_published: boolean | null }>();
+  if (settings.error) throw settings.error;
+  return { ...tenant, isPublished: settings.data?.is_published === true };
 }
 
 export async function insertInquiry(tenantId: string, { name, email, phone, topic, message }: InquiryInput): Promise<void> {

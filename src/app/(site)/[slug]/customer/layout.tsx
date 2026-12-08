@@ -18,10 +18,11 @@ export const metadata: Metadata = {
 export default async function CustomerLayout({ children, params }: {
   children: ReactNode;
   params: Promise<{ slug: string }>;
-}): Promise<JSX.Element> {
+}): Promise<JSX.Element | null> {
   const { slug } = await params;
   const tenant = await getTenantBySlug(slug);
-  if (!tenant || !isSitePublic(tenant.status, tenant.is_published)) notFound();
+  if (!tenant || tenant.status !== "active") notFound();
+  if (!isSitePublic(tenant.status, tenant.is_published)) return null;
 
   const { data: { user } } = await (await createClient()).auth.getUser();
   const portal = user ? await readCustomerPortal(tenant.slug, user.id) : null;

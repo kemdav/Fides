@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui";
 import { ServiceCard, type ServiceCardData } from "./service-card";
+import { useScrollAnimation } from "@/lib/hooks/use-scroll-animation";
 
 export interface FeaturedServicesProps {
   /** Section heading. */
@@ -16,8 +19,19 @@ export function FeaturedServices({
   services,
   viewAllHref,
 }: FeaturedServicesProps) {
+  const { ref, isVisible } = useScrollAnimation({ threshold: 0.1 });
+
   return (
-    <section id="services" className="bg-white">
+    <section 
+      ref={ref as React.RefObject<HTMLElement>}
+      id="services" 
+      className="bg-white"
+      style={{
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? "translateY(0)" : "translateY(30px)",
+        transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
+      }}
+    >
       <div className="mx-auto max-w-[1440px] px-5 py-10 sm:px-8 md:py-14 lg:px-[90px] lg:py-20">
         <h2 className="font-display text-3xl leading-[1.1] text-ink sm:text-[32px]">
           {heading}
@@ -32,7 +46,7 @@ export function FeaturedServices({
         <div className="mt-8 flex justify-center lg:mt-12">
           <Link
             href={viewAllHref}
-            className={buttonClasses({ variant: "brand", size: "lg" })}
+            className={buttonClasses({ variant: "brand-outline", size: "lg" }) + " transition-transform duration-300 hover:scale-105"}
           >
             View all services
           </Link>

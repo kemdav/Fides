@@ -5,7 +5,7 @@ import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { z } from "zod";
 import {
   getStorefrontServicesData,
-} from "@/lib/storefront/queries";
+} from "@/lib/storefront";
 
 /**
  * GET /api/storefront/[slug]/services

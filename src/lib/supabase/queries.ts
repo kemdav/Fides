@@ -1,5 +1,7 @@
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { readAboutPageContent } from "@/lib/validations/website-settings";
+import type { AboutPageContent } from "@/lib/validations/website-settings";
 import type { ServiceCardData } from "@/components/storefront/service-card";
 
 export type TenantData = {
@@ -9,6 +11,7 @@ export type TenantData = {
   status: string;
   is_published: boolean | null;
   logo_url: string | null;
+  logo_initials: string | null;
   brand_color: string | null;
   secondary_color: string | null;
   accent_color: string | null;
@@ -17,6 +20,7 @@ export type TenantData = {
   email: string | null;
   display_name: string | null;
   about: string | null;
+  about_page: AboutPageContent;
   headline: string | null;
   supporting_message: string | null;
   cover_photo_url: string | null;
@@ -47,7 +51,9 @@ export async function getTenantBySlug(slug: string): Promise<TenantData | null> 
       tenant_settings (
         is_published,
         display_name,
+        logo_initials,
         about,
+        about_page,
         headline,
         supporting_message,
         cover_photo_url,
@@ -88,6 +94,7 @@ export async function getTenantBySlug(slug: string): Promise<TenantData | null> 
     status: data.status,
     is_published: settings?.is_published ?? null,
     logo_url: data.logo_url ?? null,
+    logo_initials: settings?.logo_initials ?? null,
     brand_color: data.brand_color ?? null,
     secondary_color: data.secondary_color ?? null,
     accent_color: data.accent_color ?? null,
@@ -96,6 +103,7 @@ export async function getTenantBySlug(slug: string): Promise<TenantData | null> 
     email: settings?.business_email || null,
     display_name: settings?.display_name ?? null,
     about: settings?.about ?? null,
+    about_page: readAboutPageContent(settings?.about_page),
     headline: settings?.headline ?? null,
     supporting_message: settings?.supporting_message ?? null,
     cover_photo_url: settings?.cover_photo_url ?? null,
