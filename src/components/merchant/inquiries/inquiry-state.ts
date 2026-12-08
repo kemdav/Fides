@@ -1,71 +1,230 @@
-import { useMemo, useSyncExternalStore } from "react";
-import { z } from "zod";
-import { demoInquiries, demoWorkspaceSlug, inquiryStatuses } from "./inquiry-fixtures";
+"use client";
+
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import {
+  markInquiryReadAction,
+  saveInquiryNoteAction,
+  unreadInquiryCountAction,
+  updateInquiryStatusAction,
+} from "@/app/actions/inquiries";
 import type { Inquiry } from "./inquiry-fixtures";
 
-const storageKey = "fides:bella-vita:demo-inquiries";
-const emptySnapshot = "{}";
-const editsSchema = z.record(z.string(), z.object({
-  status: z.enum(inquiryStatuses).optional(),
-  note: z.string().optional(),
-}));
-type InquiryEdit = z.infer<typeof editsSchema>[string];
+type WorkspaceStore = {
+  tenantId: string | null;
+  hydrated: boolean;
+  items: readonly Inquiry[];
+  unreadHint: number | null;
+  error: string | null;
+};
 
-let snapshot: string | undefined;
+const EMPTY_ITEMS: readonly Inquiry[] = [];
+const stores = new Map<string, WorkspaceStore>();
+const inflightCount = new Set<string>();
 const listeners = new Set<() => void>();
+let version = 0;
 
-function getSnapshot(): string {
-  if (snapshot === undefined) {
-    try {
-      snapshot = window.sessionStorage.getItem(storageKey) ?? emptySnapshot;
-    } catch {
-      snapshot = emptySnapshot;
-    }
-  }
-  return snapshot;
+function emit(): void {
+  version += 1;
+  for (const listener of listeners) listener();
 }
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
-function parseEdits(raw: string): z.infer<typeof editsSchema> {
-  try {
-    const result = editsSchema.safeParse(JSON.parse(raw));
-    return result.success ? result.data : {};
-  } catch {
-    return {};
-  }
+function getVersion(): number {
+  return version;
 }
 
-export function useInquiries(workspace: string): readonly Inquiry[] {
-  const raw = useSyncExternalStore(subscribe, getSnapshot, () => emptySnapshot);
+function getBucket(workspace: string): WorkspaceStore {
+  return (
+    stores.get(workspace) ?? {
+      tenantId: null,
+      hydrated: false,
+      items: EMPTY_ITEMS,
+      unreadHint: null,
+      error: null,
+    }
+  );
+}
+
+function setBucket(workspace: string, next: WorkspaceStore): void {
+  stores.set(workspace, next);
+  emit();
+}
+
+function unreadPlaceholders(count: number): readonly Inquiry[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `unread-${index}`,
+    sender: "",
+    subject: "",
+    message: "",
+    receivedAt: "",
+    status: "Unread",
+    note: "",
+  }));
+}
+
+export function hydrateWorkspaceInquiries(workspace: string, tenantId: string, items: readonly Inquiry[]): void {
+  setBucket(workspace, {
+    tenantId,
+    hydrated: true,
+    items,
+    unreadHint: null,
+    error: null,
+  });
+}
+
+export function clearInquiryError(workspace: string): void {
+  const current = stores.get(workspace);
+  if (!current?.error) return;
+  setBucket(workspace, { ...current, error: null });
+}
+
+export function useInquiryError(workspace: string): string | null {
+  const snapshot = useSyncExternalStore(subscribe, getVersion, () => 0);
   return useMemo(() => {
-    if (workspace !== demoWorkspaceSlug) return [];
-    const edits = parseEdits(raw);
-    return demoInquiries.map((inquiry) => ({ ...inquiry, ...edits[inquiry.id] }));
-  }, [raw, workspace]);
+    void snapshot;
+    return stores.get(workspace)?.error ?? null;
+  }, [snapshot, workspace]);
 }
 
-export function updateInquiry(id: string, patch: InquiryEdit): void {
-  const edits = parseEdits(getSnapshot());
-  snapshot = JSON.stringify({ ...edits, [id]: { ...edits[id], ...patch } });
+export function useInquiries(workspace: string, initialItems?: readonly Inquiry[]): readonly Inquiry[] {
+  const snapshot = useSyncExternalStore(subscribe, getVersion, () => 0);
+
+  useEffect(() => {
+    if (!workspace || initialItems !== undefined) return;
+    const existing = stores.get(workspace);
+    if (existing?.hydrated || existing?.unreadHint !== null || inflightCount.has(workspace)) return;
+
+    inflightCount.add(workspace);
+    void unreadInquiryCountAction({ slug: workspace })
+      .then((result) => {
+        if (!result.ok) return;
+        const latest = getBucket(workspace);
+        if (latest.hydrated) return;
+        setBucket(workspace, { ...latest, unreadHint: result.value });
+      })
+      .catch(() => {
+        // leave badge hidden if network lookup fails
+      })
+      .finally(() => {
+        inflightCount.delete(workspace);
+      });
+  }, [workspace, initialItems]);
+
+  return useMemo(() => {
+    void snapshot;
+    if (!workspace) return EMPTY_ITEMS;
+    const bucket = stores.get(workspace);
+    if (bucket?.hydrated) return bucket.items;
+    if (initialItems !== undefined) return initialItems;
+    if (bucket?.unreadHint && bucket.unreadHint > 0) return unreadPlaceholders(bucket.unreadHint);
+    return EMPTY_ITEMS;
+  }, [snapshot, workspace, initialItems]);
+}
+
+function replaceItem(items: readonly Inquiry[], updated: Inquiry): readonly Inquiry[] {
+  return items.map((item) => (item.id === updated.id ? updated : item));
+}
+
+export async function markInquiryRead(workspace: string, tenantId: string, id: string): Promise<void> {
+  const bucket = getBucket(workspace);
+  const target = bucket.items.find((item) => item.id === id);
+  if (!target || target.status !== "Unread") return;
+
+  const previous = bucket.items;
+  setBucket(workspace, {
+    ...bucket,
+    error: null,
+    items: replaceItem(previous, { ...target, status: "Read" }),
+  });
+
   try {
-    window.sessionStorage.setItem(storageKey, snapshot);
+    const result = await markInquiryReadAction({ tenantId, inquiryId: id });
+    if (!result.ok) {
+      setBucket(workspace, { ...getBucket(workspace), items: previous, error: result.error });
+      return;
+    }
+    if (result.value) {
+      const latest = getBucket(workspace);
+      setBucket(workspace, { ...latest, items: replaceItem(latest.items, result.value), error: null });
+    }
   } catch {
-    // keep edits available across navigation when storage is unavailable
+    setBucket(workspace, {
+      ...getBucket(workspace),
+      items: previous,
+      error: "Could not mark this inquiry as read. Please try again.",
+    });
   }
-  for (const listener of listeners) listener();
 }
 
-export function toggleInquiryResolution({ id, status }: Pick<Inquiry, "id" | "status">): void {
-  updateInquiry(id, { status: status === "Resolved" ? "Read" : "Resolved" });
+export async function toggleInquiryResolution(
+  workspace: string,
+  tenantId: string,
+  inquiry: Pick<Inquiry, "id" | "status">
+): Promise<void> {
+  const bucket = getBucket(workspace);
+  const target = bucket.items.find((item) => item.id === inquiry.id);
+  if (!target) return;
+
+  const nextStatus = inquiry.status === "Resolved" ? "Read" : "Resolved";
+  const previous = bucket.items;
+  setBucket(workspace, {
+    ...bucket,
+    error: null,
+    items: replaceItem(previous, { ...target, status: nextStatus }),
+  });
+
+  try {
+    const result = await updateInquiryStatusAction({ tenantId, inquiryId: inquiry.id, status: nextStatus });
+    if (!result.ok) {
+      setBucket(workspace, { ...getBucket(workspace), items: previous, error: result.error });
+      return;
+    }
+    const latest = getBucket(workspace);
+    setBucket(workspace, { ...latest, items: replaceItem(latest.items, result.value), error: null });
+  } catch {
+    setBucket(workspace, {
+      ...getBucket(workspace),
+      items: previous,
+      error: "Could not update inquiry status. Please try again.",
+    });
+  }
 }
 
-export function markInquiryRead(id: string): void {
-  const inquiry = demoInquiries.find((item) => item.id === id);
-  if (!inquiry) return;
-  const status = parseEdits(getSnapshot())[id]?.status ?? inquiry.status;
-  if (status === "Unread") updateInquiry(id, { status: "Read" });
+export async function saveInquiryNote(
+  workspace: string,
+  tenantId: string,
+  id: string,
+  note: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const bucket = getBucket(workspace);
+  const target = bucket.items.find((item) => item.id === id);
+  if (!target) return { ok: false, error: "This inquiry is no longer available." };
+
+  const previous = bucket.items;
+  setBucket(workspace, {
+    ...bucket,
+    error: null,
+    items: replaceItem(previous, { ...target, note }),
+  });
+
+  try {
+    const result = await saveInquiryNoteAction({ tenantId, inquiryId: id, note });
+    if (!result.ok) {
+      setBucket(workspace, { ...getBucket(workspace), items: previous, error: result.error });
+      return { ok: false, error: result.error };
+    }
+    const latest = getBucket(workspace);
+    setBucket(workspace, { ...latest, items: replaceItem(latest.items, result.value), error: null });
+    return { ok: true };
+  } catch {
+    const message = "Could not save the internal note. Please try again.";
+    setBucket(workspace, { ...getBucket(workspace), items: previous, error: message });
+    return { ok: false, error: message };
+  }
 }

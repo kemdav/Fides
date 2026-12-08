@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import {
   cancelCustomerAppointment,
   rescheduleCustomerAppointment,
@@ -15,6 +16,7 @@ import {
 } from "@/lib/validations/booking";
 
 function revalidateCustomerPaths(slug: string | null) {
+  deliverSoon();
   if (!slug) return;
   revalidatePath(`/${slug}/customer/dashboard`);
   revalidatePath(`/${slug}/customer/bookings`);

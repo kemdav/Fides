@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/admin/icon";
 import { reviewsWorkspace } from "@/components/reviews/review-data";
 import { useReviews } from "@/components/reviews/reviews-context";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { DashboardSidebar, dashboardMobileBrandClasses, dashboardNavLinkClasses, dashboardNavListClasses } from "@/components/ui/dashboard-sidebar";
 import { DashboardSidebarFooter } from "@/components/ui/dashboard-sidebar-footer";
 import { UnreadCountBadge } from "@/components/ui/unread-count-badge";
@@ -18,12 +19,10 @@ import {
   type WorkspaceRole,
 } from "@/lib/merchant/workspace-roles";
 import { merchantNameTypography } from "@/lib/brand-colors";
-import { demoWorkspaceSlug } from "./inquiries/inquiry-fixtures";
 import { useInquiries } from "./inquiries/inquiry-state";
 import { BranchSwitcher } from "./branches/branch-switcher";
 import { useBranchNav } from "./branches/use-branch-nav";
 import { MerchantSidebarLogout } from "./merchant-sidebar-logout";
-import { MerchantSidebarNotifications } from "./merchant-sidebar-notifications";
 
 interface MerchantSidebarProps {
   businessName?: string;
@@ -56,7 +55,7 @@ const manageItems: NavigationItem[] = [
     suffix: "/customers",
     access: "operations",
   },
-  { label: "Inquiries", icon: "letter", suffix: "/inquiries", workspace: demoWorkspaceSlug },
+  { label: "Inquiries", icon: "letter", suffix: "/inquiries", access: "operations" },
   { label: "Reviews", icon: "verified", suffix: "/reviews", workspace: reviewsWorkspace, access: "management" },
   {
     label: "Services",
@@ -167,8 +166,7 @@ export function MerchantSidebar({
       mobileBrand={<p className={dashboardMobileBrandClasses}>{businessName}</p>}
       mobileHeaderExtra={
         <div className="ml-auto shrink-0">
-          <MerchantSidebarNotifications dashboardPath={dashboardPath} workspace={workspace}
-            canViewPayments={canManageBookings(role)} onNavigate={() => undefined} compact />
+          <NotificationBell compact />
         </div>
       }
       brand={<h1 className={cn(merchantNameTypography, "text-burnt")}>{businessName}</h1>}
@@ -178,8 +176,7 @@ export function MerchantSidebar({
           onNavigate={close}
           profile={{ href: accountPath, active: accountActive, name: displayName, subtitle: profileSubtitle }}
           notifications={mobile ? null : (
-            <MerchantSidebarNotifications dashboardPath={dashboardPath} workspace={workspace}
-              canViewPayments={canManageBookings(role)} onNavigate={close} />
+            <NotificationBell onNavigate={close} />
           )}
           logout={<MerchantSidebarLogout workspace={workspace} />}
         />

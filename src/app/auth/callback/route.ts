@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
   const errorParam = searchParams.get("error");
   const errorCode = searchParams.get("error_code");
   const errorDescription = searchParams.get("error_description");
+  // the description comes from the address bar, so it is only read, never shown
 
   if (errorParam || errorCode) {
     const isExpiredOtp =
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
 
     const message = isExpiredOtp
       ? AUTH_ERROR_MESSAGES.EXPIRED_RESET_LINK
-      : errorDescription || AUTH_ERROR_MESSAGES.DEFAULT_ERROR;
+      : AUTH_ERROR_MESSAGES.DEFAULT_ERROR;
 
     const failureUrl = new URL("/login", origin);
     failureUrl.searchParams.set("error", message);

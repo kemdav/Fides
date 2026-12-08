@@ -20,6 +20,7 @@ type Payload = {
   html?: string;
   text?: string;
   replyTo?: string;
+  headers?: Record<string, string>;
   attachments?: Attachment[];
 };
 
@@ -55,6 +56,11 @@ Deno.serve(async (request) => {
   const fromName = Deno.env.get("MAIL_FROM_NAME") ?? "Fides";
   const fromEmail = Deno.env.get("MAIL_FROM_EMAIL") ?? "onboarding@resend.dev";
 
+  // only the unsubscribe headers are passed on
+  const headers = Object.fromEntries(
+    Object.entries(payload.headers ?? {}).filter(([name, value]) => ["List-Unsubscribe", "List-Unsubscribe-Post"].includes(name) && typeof value === "string"),
+  );
+
   const resend = new Resend(apiKey);
   const { data, error } = await resend.emails.send({
     from: `${fromName} <${fromEmail}>`,
@@ -63,6 +69,7 @@ Deno.serve(async (request) => {
     html: payload.html,
     text: payload.text,
     replyTo: payload.replyTo,
+    headers,
     attachments: payload.attachments?.map((item) => ({
       filename: item.filename,
       content: item.contentBase64,

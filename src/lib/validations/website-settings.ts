@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { reviewDisplaySchema } from "./review-display";
-import { isWebsitePhone } from "@/lib/website-phone";
-import { RESERVED_SUBDOMAINS } from "@/lib/tenant/constants";
+import { reviewDisplaySchema } from "./review-display.ts";
+import { isWebsitePhone } from "../website-phone.ts";
+import { RESERVED_SUBDOMAINS } from "../tenant/constants.ts";
 
 export const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
 export const SUBDOMAIN_REGEX = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])?$/;
@@ -161,6 +161,10 @@ export function readContactPageContent(value: unknown): ContactPageContent {
     let days = contactWeekdays.filter((day) => new RegExp(`\\b${day}\\b`, "i").test(dayLabel));
     if (days.length === 0 && /weekday/i.test(dayLabel)) days = contactWeekdays.slice(0, 5);
     if (days.length === 0 && /weekend/i.test(dayLabel)) days = contactWeekdays.slice(5);
+    // "monday – friday" names only the ends of the range
+    if (days.length === 2 && /day\s*(?:[–-]|to)\s*[a-z]+day/i.test(dayLabel)) {
+      days = contactWeekdays.slice(contactWeekdays.findIndex((day) => day === days[0]), contactWeekdays.findIndex((day) => day === days[1]) + 1);
+    }
     if (days.length === 0) return [];
 
     const timeRange = schedule.hours.match(/^(\d{1,2}):(\d{2})\s*([ap]m)\s*[–-]\s*(\d{1,2}):(\d{2})\s*([ap]m)$/i);

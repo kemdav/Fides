@@ -1,4 +1,4 @@
-import { publicEnv } from "@/lib/env";
+import { publicEnv } from "./env.ts";
 
 /**
  * Platform-level branding and routing configuration.

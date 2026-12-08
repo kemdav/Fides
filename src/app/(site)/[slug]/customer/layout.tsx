@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { JSX, ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { CustomerDashboardShell } from "@/components/customer/customer-dashboard-shell";
+import { InboxProvider } from "@/components/notifications/inbox-provider";
 import { getManilaTodayKey } from "@/lib/date-utils";
 import { isSitePublic } from "@/lib/storefront/visibility";
 import { getTenantBySlug } from "@/lib/supabase/queries";
@@ -20,5 +21,9 @@ export default async function CustomerLayout({ children, params }: {
   if (!tenant || tenant.status !== "active") notFound();
   if (!isSitePublic(tenant.status, tenant.is_published)) return null;
 
-  return <CustomerDashboardShell key={tenant.slug} referenceDay={getManilaTodayKey()}>{children}</CustomerDashboardShell>;
+  return (
+    <InboxProvider key={tenant.slug} slug={tenant.slug} audience="customer">
+      <CustomerDashboardShell key={tenant.slug} referenceDay={getManilaTodayKey()}>{children}</CustomerDashboardShell>
+    </InboxProvider>
+  );
 }

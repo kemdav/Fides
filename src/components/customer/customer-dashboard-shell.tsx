@@ -2,23 +2,23 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { JSX, ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
 import { PageContent } from "@/components/admin/primitives";
+import { useInbox } from "@/components/notifications/inbox-provider";
 import { Button } from "@/components/ui/button";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerDialogs } from "./customer-dialogs";
 import { CustomerReviewExperience } from "./customer-review-experience";
 import { createPreviewData } from "./customer-preview-data";
-import type { PreviewAlert, PreviewBooking, PreviewService, PreviewVisit } from "./customer-preview-data";
+import type { PreviewBooking, PreviewService, PreviewVisit } from "./customer-preview-data";
 import { CustomerSidebar } from "./customer-sidebar";
 
-type BookingDetailsDialog = { kind: "booking"; booking: PreviewBooking; alert?: PreviewAlert };
+type BookingDetailsDialog = { kind: "booking"; booking: PreviewBooking };
 
 export type CustomerDialog =
   | BookingDetailsDialog
   | { kind: "reschedule" | "cancel"; booking: PreviewBooking; returnTo?: BookingDetailsDialog }
-  | { kind: "receipt"; visit: PreviewVisit; alert?: PreviewAlert }
+  | { kind: "receipt"; visit: PreviewVisit }
   | { kind: "book"; service?: PreviewService }
   | { kind: "logout" };
 
@@ -45,37 +45,17 @@ export function CustomerDashboardShell({ referenceDay, children }: {
   children: ReactNode;
 }): JSX.Element {
   const tenant = useTenant();
-  const router = useRouter();
   const [data, setData] = useState(() => createPreviewData(referenceDay));
   const nextBookingReference = useRef(1052);
   const [dialog, setDialog] = useState<CustomerDialog | null>(null);
   const [toast, setToast] = useState<{ message: string } | null>(null);
-  const unreadCount = data.alerts.filter((alert) => alert.unread).length;
-  const storefrontHref = `/${tenant.slug}`;
+  const { unread: unreadCount } = useInbox();
 
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(null), 4500);
     return () => window.clearTimeout(timer);
   }, [toast]);
-
-  function markRead(id?: string): void {
-    setData((current) => ({
-      ...current,
-      alerts: current.alerts.map((alert) => !id || alert.id === id ? { ...alert, unread: false } : alert),
-    }));
-  }
-
-  function openAlert(alert: PreviewAlert): void {
-    markRead(alert.id);
-    if (alert.kind === "booking") {
-      const booking = data.bookings.find((item) => item.id === alert.recordId);
-      if (booking) setDialog({ kind: "booking", booking, alert });
-    } else {
-      const visit = data.visits.find((item) => item.id === alert.recordId);
-      if (visit) setDialog({ kind: "receipt", visit, alert });
-    }
-  }
 
   function updateBooking(booking: PreviewBooking, message: string): void {
     setData((current) => ({
@@ -98,15 +78,12 @@ export function CustomerDashboardShell({ referenceDay, children }: {
     <DashboardContext.Provider value={{ bookings: data.bookings, visits: data.visits, unreadCount, createBooking, openDialog: setDialog }}>
       <CustomerReviewExperience referenceDay={referenceDay} businessName={tenant.businessName} suppressNudge={dialog !== null}>
         <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
-          <CustomerSidebar alerts={data.alerts} onMarkAll={() => markRead()} onAlert={openAlert} onLogout={() => setDialog({ kind: "logout" })} />
+          <CustomerSidebar onLogout={() => setDialog({ kind: "logout" })} />
           <PageContent id="customer-main" className="min-w-0 flex-1 lg:pt-6">
             {children}
           </PageContent>
           <CustomerDialogs dialog={dialog} referenceDay={referenceDay} bookings={data.bookings} onClose={() => setDialog(null)} onOpen={setDialog}
-            onBookingChange={updateBooking} onLogout={() => {
-              setDialog(null);
-              router.replace(storefrontHref);
-            }} />
+            onBookingChange={updateBooking} />
         </div>
         <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-end">
           {toast && (
