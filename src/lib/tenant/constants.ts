@@ -1,4 +1,4 @@
-import { siteConfig } from "@/lib/site";
+import { siteConfig } from "../site.ts";
 
 /**
  * Subdomains that are reserved for platform surfaces and must never be
