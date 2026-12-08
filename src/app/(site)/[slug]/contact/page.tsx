@@ -8,6 +8,7 @@ import {
 } from "@/components/storefront";
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
 import { getTenantBySlug } from "@/lib/supabase/queries";
+import { canViewStorefront, getStorefrontTenant } from "@/lib/storefront";
 import { isSitePublic } from "@/lib/storefront/visibility";
 
 interface ContactPageProps {
@@ -19,6 +20,10 @@ export async function generateMetadata({
 }: ContactPageProps): Promise<Metadata> {
   const { slug } = await params;
   const tenant = await getTenantBySlug(slug);
+  if (!tenant || !isSitePublic(tenant.status, tenant.is_published)) {
+    return { robots: { index: false, follow: false } };
+  }
+
   const businessName =
     tenant?.display_name?.trim() || tenant?.name || "Storefront";
 
@@ -35,13 +40,16 @@ export async function generateMetadata({
 
 export default async function ContactPage({ params }: ContactPageProps) {
   const { slug } = await params;
-  const tenant = await getTenantBySlug(slug);
+  const tenant = await getStorefrontTenant(slug);
 
-  if (!tenant || !isSitePublic(tenant.status, tenant.is_published)) {
+  if (!tenant || tenant.status !== "active") {
     notFound();
   }
+  if (!(await canViewStorefront(tenant.id, tenant.status, tenant.isPublished, true))) {
+    return null;
+  }
 
-  const businessName = tenant.display_name?.trim() || tenant.name;
+  const businessName = tenant.displayName?.trim() || tenant.name;
   const nav = getStorefrontNav(slug);
   const contactHref = `/${slug}/contact`;
 
@@ -62,7 +70,12 @@ export default async function ContactPage({ params }: ContactPageProps) {
         email={tenant.email}
         phone={tenant.phone}
         address={tenant.address}
+        hoursMonFri={tenant.hoursMonFri}
+        hoursSat={tenant.hoursSat}
+        hoursSun={tenant.hoursSun}
+        contactPage={tenant.contactPage}
         servicesHref={`/${slug}/services`}
+        bookingHref={storefrontBookingLoginPath(slug)}
       />
       <StorefrontFooter
         businessName={businessName}
@@ -70,7 +83,6 @@ export default async function ContactPage({ params }: ContactPageProps) {
         activeHref={contactHref}
         contactHref={contactHref}
         bookHref={storefrontBookingLoginPath(slug)}
-        background="white"
       />
     </>
   );

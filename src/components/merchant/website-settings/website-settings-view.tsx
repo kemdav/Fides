@@ -1,31 +1,38 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import * as React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { inputClasses } from "@/components/ui/input";
+import { isWebsitePhone, normalizeWebsitePhone, WEBSITE_PHONE_MAX_DIGITS, WEBSITE_PHONE_PREFIX } from "@/lib/website-phone";
 import type {
   WebsiteSettingsData,
   ActiveTab,
-  ColorType,
   PreviewServiceItem,
+  WebsitePreviewPage,
 } from "./types";
+import { deriveBrandInitials, resolveVisibilityTransition } from "./types";
 import { MerchantSidebar } from "../merchant-sidebar";
 import { Icon } from "@/components/admin/icon";
 import { SelectField } from "@/components/ui/select-field";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   PageContent,
   PageHeading,
   StatusPill,
   Surface,
 } from "@/components/admin/primitives";
-import { ColorPickerModal } from "./color-picker-modal";
+import { ColorPickerField } from "@/components/ui/color-picker-field";
+import { storefrontUrl, useStorefrontOrigin } from "@/lib/tenant/use-storefront-origin";
+import { WEBSITE_COLOR_PRESETS } from "./website-color-presets";
 import {
   suggestLogoPalettes,
   type LogoPaletteSuggestion,
 } from "./logo-palette";
 import { ConnectDomainModal, WaitingDnsModal } from "./dns-modals";
-import { ChangeAddressModal, AddressUpdatedModal } from "./address-modals";
+import { ChangeAddressModal } from "./address-modals";
 import {
   ShareWebsiteModal,
   PublishReviewModal,
@@ -33,7 +40,14 @@ import {
   DraftSavedModal,
   DiscardModal,
 } from "./status-modals";
-import { LivePreviewModal } from "./live-preview-modal";
+import { BrandInitialsModal } from "./brand-initials-modal";
+import { openWebsitePreview } from "./website-preview-session";
+import { CustomerReviewsSettings } from "./customer-reviews-settings";
+import { defaultReviewDisplay } from "@/lib/validations/review-display";
+import { WebsitePhotoUpload } from "./website-photo-upload";
+import { AboutPageFields } from "./about-page-fields";
+import { ContactLocationPicker } from "./contact-location-picker";
+import { StorefrontPreviewFrame } from "./storefront-preview-frame";
 import {
   saveWebsiteDraftAction,
   publishWebsiteSettingsAction,
@@ -41,47 +55,76 @@ import {
   uploadTenantMediaAction,
 } from "@/app/actions/website-settings";
 import {
-  ALLOWED_LOGO_MIME_TYPES,
-  ALLOWED_COVER_MIME_TYPES,
-  ALLOWED_MIME_TYPES,
-  MAX_FILE_SIZES,
+  aboutPhotoFields,
+  contactPageFields,
+  contactWeekdays,
+  COVER_PHOTO_REQUIRED,
+  validateWebsiteAsset,
 } from "@/lib/validations/website-settings";
-import { brandPalette, DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
+import type { AboutPageContent, AboutPhotoAssetType, ContactOpeningHour, ContactPageContent, ContactWeekday, WebsiteAssetType } from "@/lib/validations/website-settings";
+import {
+  DEFAULT_BRAND_COLORS,
+  getBrandBadgeStyle,
+  STOREFRONT_GOOGLE_FONTS_HREF,
+} from "@/lib/brand-colors";
 import { useTenantBranding } from "@/providers/tenant-branding";
 import { Switch } from "@/components/ui/switch";
 import { PhoneCollapse } from "@/components/ui/phone-collapse";
 
-const DEFAULT_COVER_IMAGE =
-  "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=600&q=80";
+function formatOpeningDayRange(days: readonly ContactWeekday[]): string {
+  const selectedDays = contactWeekdays.filter((day) => days.includes(day));
+  const ranges: string[] = [];
+  const firstDay = selectedDays[0];
+  if (!firstDay) return "";
+  let start: ContactWeekday = firstDay;
+  let previous: ContactWeekday = firstDay;
 
-const GOOGLE_FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Lora:wght@500;600;700&family=Montserrat:wght@400;500;600;700&family=Mulish:wght@400;500;600;700&family=Ovo&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap";
+  for (const day of selectedDays.slice(1)) {
+    const previousIndex = contactWeekdays.indexOf(previous);
+    if (contactWeekdays.indexOf(day) !== previousIndex + 1) {
+      ranges.push(start === previous ? start : `${start} – ${previous}`);
+      start = day;
+    }
+    previous = day;
+  }
+  ranges.push(start === previous ? start : `${start} – ${previous}`);
+  return ranges.join(", ");
+}
 
-const TYPOGRAPHY_FONT_MAP: Record<string, { display: string; body: string }> = {
-  "Ovo + Mulish": {
-    display: "'Ovo', Georgia, serif",
-    body: "'Mulish', system-ui, sans-serif",
-  },
-  "Playfair + Inter": {
-    display: "'Playfair Display', Georgia, serif",
-    body: "'Inter', system-ui, sans-serif",
-  },
-  "Cormorant + Plus Jakarta Sans": {
-    display: "'Cormorant Garamond', Georgia, serif",
-    body: "'Plus Jakarta Sans', system-ui, sans-serif",
-  },
-  "DM Serif + Montserrat": {
-    display: "'DM Serif Display', Georgia, serif",
-    body: "'Montserrat', system-ui, sans-serif",
-  },
-  "Lora + Source Sans 3": {
-    display: "'Lora', Georgia, serif",
-    body: "'Source Sans 3', system-ui, sans-serif",
-  },
-};
-
-function getTypographyFonts(typography: string) {
-  return TYPOGRAPHY_FONT_MAP[typography] ?? TYPOGRAPHY_FONT_MAP["Ovo + Mulish"];
+function getLegacyOpeningHours(
+  form: Pick<WebsiteSettingsData, "hoursMonFri" | "hoursSat" | "hoursSun">,
+): ContactOpeningHour[] {
+  const schedules: ContactOpeningHour[] = [];
+  contactWeekdays.forEach((day, index) => {
+    const hours = index < 5 ? form.hoursMonFri : index === 5 ? form.hoursSat : form.hoursSun;
+    const isClosed = hours.trim().toLowerCase() === "closed";
+    const match = hours.match(/^(\d{1,2}):(\d{2})\s*([ap]m)\s*[–-]\s*(\d{1,2}):(\d{2})\s*([ap]m)$/i);
+    const parseTime = (hour: string, minute: string, period: string): string => {
+      const parsedHour = Number(hour) % 12 + (period.toLowerCase() === "pm" ? 12 : 0);
+      return `${String(parsedHour).padStart(2, "0")}:${minute}`;
+    };
+    const openingHour: ContactOpeningHour = {
+      id: day.toLowerCase(),
+      days: [day],
+      opensAt: match ? parseTime(match[1], match[2], match[3]) : "09:00",
+      closesAt: match ? parseTime(match[4], match[5], match[6]) : "18:00",
+      isClosed,
+      ...(!isClosed && !match && hours.trim() ? { customHours: hours.trim() } : {}),
+    };
+    const previous = schedules[schedules.length - 1];
+    if (
+      previous &&
+      previous.opensAt === openingHour.opensAt &&
+      previous.closesAt === openingHour.closesAt &&
+      previous.isClosed === openingHour.isClosed &&
+      previous.customHours === openingHour.customHours
+    ) {
+      previous.days.push(day);
+    } else {
+      schedules.push(openingHour);
+    }
+  });
+  return schedules;
 }
 
 const TYPOGRAPHY_OPTIONS = [
@@ -95,34 +138,6 @@ const TYPOGRAPHY_OPTIONS = [
   { value: "Lora + Source Sans 3", label: "Lora + Source Sans 3" },
 ];
 
-const BUSINESS_CATEGORY_OPTIONS = [
-  { value: "Beauty & wellness", label: "Beauty & wellness" },
-  { value: "Healthcare", label: "Healthcare" },
-  { value: "Fitness", label: "Fitness" },
-  { value: "Professional services", label: "Professional services" },
-];
-
-const FALLBACK_PREVIEW_SERVICES: PreviewServiceItem[] = [
-  {
-    id: "fallback-1",
-    name: "Signature haircut",
-    durationMinutes: 45,
-    priceCents: 65000,
-  },
-  {
-    id: "fallback-2",
-    name: "Wellness massage",
-    durationMinutes: 60,
-    priceCents: 120000,
-  },
-  {
-    id: "fallback-3",
-    name: "Facial treatment",
-    durationMinutes: 50,
-    priceCents: 95000,
-  },
-];
-
 const INITIAL_SETTINGS: WebsiteSettingsData = {
   businessName: "Bella Vita Salon & Spa",
   logoInitials: "BV",
@@ -132,28 +147,37 @@ const INITIAL_SETTINGS: WebsiteSettingsData = {
   headline: "A little time for yourself.",
   supportingMessage:
     "Thoughtful care, experienced specialists, and effortless booking.",
-  coverPhotoName: "bella-vita-studio.jpg",
+  coverPhotoName: "",
   showFeaturedServices: true,
   showContactDetails: true,
 
   businessCategory: "Beauty & wellness",
   about: "Thoughtful hair, skin, and wellness care in a calm, welcoming space.",
-  businessEmail: "hello@bellavita.example",
-  phoneNumber: "+63 917 555 0148",
+  businessEmail: "hello@bellavita.ph.com",
+  phoneNumber: "+639876543212",
   instagram: "instagram.com/bellavita.example",
 
-  streetAddress: "24 Acacia Street, Lahug",
-  cityProvince: "Cebu City, Cebu",
-  postalCode: "6000",
+  streetAddress: "142 Leviste Street, Salcedo Village ggdre",
+  cityProvince: "Makati, Metro Manila fgfgf",
+  postalCode: "1227",
   hoursMonFri: "9:00 AM – 6:00 PM",
   hoursSat: "10:00 AM – 5:00 PM",
   hoursSun: "Closed",
   timeZone: "Asia/Manila (UTC+08:00)",
   showOpeningHours: true,
+  contactPage: {
+    heroHeading: "A little conversation.\nA little more care.",
+    heroDescription: "Have a question about our services or your visit? Tell us what's on your mind. We're here to help you find the care that feels right for you.",
+    detailsHeading: "Contact Information",
+    detailsDescription: "",
+    ctaHeading: "Ready for a little time for yourself?",
+    ctaDescription: "No need to send an enquiry to book. Explore our services, see prices and durations, and choose a time that works for you.",
+  },
 
   subdomain: "bellavita",
   customDomain: "www.bellavita.example",
   isDomainVerified: false,
+  isPublished: true,
 
   pageTitle: "Bella Vita Salon & Spa | Beauty & Wellness in Cebu",
   metaDescription:
@@ -183,6 +207,7 @@ interface WebsiteSettingsViewProps {
   tenantId?: string;
   basePath?: string;
   canEdit?: boolean;
+  isPublished?: boolean;
   previewServices?: PreviewServiceItem[];
   customDomainToken?: string;
   userName?: string;
@@ -197,6 +222,7 @@ export function WebsiteSettingsView({
   tenantId,
   basePath,
   canEdit = true,
+  isPublished = true,
   previewServices = [],
   customDomainToken,
   userName = "Maria Santos",
@@ -205,7 +231,6 @@ export function WebsiteSettingsView({
 }: WebsiteSettingsViewProps) {
   const router = useRouter();
   const branding = useTenantBranding();
-  const setDraftColors = branding?.setDraftColors;
 
   // Load Google Fonts for all 5 typography pairings once for live preview
   React.useEffect(() => {
@@ -214,7 +239,7 @@ export function WebsiteSettingsView({
     const link = document.createElement("link");
     link.id = linkId;
     link.rel = "stylesheet";
-    link.href = GOOGLE_FONTS_HREF;
+    link.href = STOREFRONT_GOOGLE_FONTS_HREF;
     document.head.appendChild(link);
   }, []);
 
@@ -222,25 +247,31 @@ export function WebsiteSettingsView({
   const [savedSettings, setSavedSettings] = React.useState<WebsiteSettingsData>(
     {
       ...INITIAL_SETTINGS,
+      isPublished,
       ...(tenantSlug ? { subdomain: tenantSlug } : {}),
       ...initialData,
+      phoneNumber: normalizeWebsitePhone(initialData?.phoneNumber ?? INITIAL_SETTINGS.phoneNumber),
     },
   );
 
   // Current draft state (hydrates from saved draft if present)
   const [form, setForm] = React.useState<WebsiteSettingsData>(() => ({
     ...INITIAL_SETTINGS,
+    isPublished,
     ...(tenantSlug ? { subdomain: tenantSlug } : {}),
     ...initialData,
     ...(initialDraft ?? {}),
-    ...(canEdit ? branding?.draftColors : null),
+    phoneNumber: normalizeWebsitePhone(initialDraft?.phoneNumber ?? initialData?.phoneNumber ?? INITIAL_SETTINGS.phoneNumber),
   }));
+  const contactOpeningHours: ContactOpeningHour[] =
+    form.contactPage?.openingHours ?? getLegacyOpeningHours(form);
 
-  const { mainColor, secondaryColor, accentColor } = form;
-  const changedColors = mainColor !== savedSettings.mainColor || secondaryColor !== savedSettings.secondaryColor || accentColor !== savedSettings.accentColor;
-  React.useLayoutEffect(() => {
-    if (canEdit) setDraftColors?.(changedColors ? { mainColor, secondaryColor, accentColor } : null);
-  }, [accentColor, canEdit, changedColors, mainColor, secondaryColor, setDraftColors]);
+  const phoneId = React.useId();
+  const phoneInvalid = !isWebsitePhone(form.phoneNumber);
+  const phoneDigits = form.phoneNumber.replace(/^\+63/, "").replace(/[^0-9]/g, "");
+  const origin = useStorefrontOrigin();
+  const websiteUrl = storefrontUrl(origin, form.subdomain);
+  const liveWebsiteUrl = storefrontUrl(origin, tenantSlug ?? savedSettings.subdomain);
   const [hasSavedDraft, setHasSavedDraft] = React.useState<boolean>(
     Boolean(initialDraft),
   );
@@ -256,38 +287,49 @@ export function WebsiteSettingsView({
   }, [form, savedSettings, hasSavedDraft]);
 
   // Modals state
-  const [activeColorPicker, setActiveColorPicker] =
-    React.useState<ColorType | null>(null);
   const [isConnectDomainOpen, setIsConnectDomainOpen] = React.useState(false);
   const [isWaitingDnsOpen, setIsWaitingDnsOpen] = React.useState(false);
   const [isChangeAddressOpen, setIsChangeAddressOpen] = React.useState(false);
-  const [isAddressUpdatedOpen, setIsAddressUpdatedOpen] = React.useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = React.useState(false);
   const [isPublishReviewOpen, setIsPublishReviewOpen] = React.useState(false);
   const [isPublishedOpen, setIsPublishedOpen] = React.useState(false);
   const [isDraftSavedOpen, setIsDraftSavedOpen] = React.useState(false);
   const [isDiscardOpen, setIsDiscardOpen] = React.useState(false);
-  const [isLivePreviewOpen, setIsLivePreviewOpen] = React.useState(false);
+  const [isInitialsModalOpen, setIsInitialsModalOpen] = React.useState(false);
+  const [previewError, setPreviewError] = React.useState(false);
   const [linkCopiedToast, setLinkCopiedToast] = React.useState(false);
+  const [copyLinkError, setCopyLinkError] = React.useState(false);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
   const [isUploadingLogo, setIsUploadingLogo] = React.useState(false);
+  const [localLogoPreviewUrl, setLocalLogoPreviewUrl] = React.useState<string | null>(null);
   const [logoSuggestion, setLogoSuggestion] = React.useState<{
     logoUrl: string;
     palettes: LogoPaletteSuggestion[] | null;
   } | null>(null);
   const [isUploadingCover, setIsUploadingCover] = React.useState(false);
+  const [isUploadingHomepageAbout, setIsUploadingHomepageAbout] = React.useState(false);
+  const [isUploadingContactHero, setIsUploadingContactHero] = React.useState(false);
   const [isUploadingSocial, setIsUploadingSocial] = React.useState(false);
+  const [uploadingAboutPhoto, setUploadingAboutPhoto] = React.useState<AboutPhotoAssetType | null>(null);
+  const isUploadingMedia = isUploadingLogo || isUploadingCover || isUploadingHomepageAbout || isUploadingContactHero || isUploadingSocial || uploadingAboutPhoto !== null;
   const [isSavingDraft, setIsSavingDraft] = React.useState(false);
   const [saveDraftError, setSaveDraftError] = React.useState<string | null>(
     null,
   );
   const [isPublishing, setIsPublishing] = React.useState(false);
+  const [lastPublishedState, setLastPublishedState] = React.useState<boolean>(isPublished);
   const [publishError, setPublishError] = React.useState<string | null>(null);
 
   const pendingLogoUpload = React.useRef<File | null>(null);
   const logoInputRef = React.useRef<HTMLInputElement | null>(null);
-  const coverInputRef = React.useRef<HTMLInputElement | null>(null);
   const socialInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  React.useEffect(() => {
+    if (!localLogoPreviewUrl) return;
+    return () => {
+      URL.revokeObjectURL(localLogoPreviewUrl);
+    };
+  }, [localLogoPreviewUrl]);
 
   const handleChange = <K extends keyof WebsiteSettingsData>(
     key: K,
@@ -297,49 +339,83 @@ export function WebsiteSettingsView({
     setForm((prev) => ({ ...prev, [key]: val }));
   };
 
-  const handleFileUpload = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-    assetType: "logo" | "cover" | "social",
-  ) => {
+  const updateAboutPage = (patch: Partial<AboutPageContent>) => {
     if (!canEdit) return;
-    const file = event.target.files?.[0];
-    if (!file) return;
+    setForm((previous) => ({ ...previous, aboutPage: { ...previous.aboutPage, ...patch } }));
+  };
 
-    const allowed =
-      assetType === "logo"
-        ? ALLOWED_LOGO_MIME_TYPES
-        : assetType === "cover"
-          ? ALLOWED_COVER_MIME_TYPES
-          : ALLOWED_MIME_TYPES;
+  const updateContactPage = (patch: Partial<ContactPageContent>) => {
+    if (!canEdit) return;
+    setForm((previous) => ({ ...previous, contactPage: { ...previous.contactPage, ...patch } }));
+  };
 
-    if (!allowed.has(file.type)) {
-      const allowedText =
-        assetType === "cover"
-          ? "PNG, JPEG, or WEBP"
-          : "PNG, JPEG, WEBP, or SVG";
-      setUploadError(
-        `Unsupported file format (${file.type}). Please upload a ${allowedText}.`,
-      );
-      event.target.value = "";
+  const updateContactOpeningHour = (index: number, patch: Partial<ContactOpeningHour>) => {
+    const openingHour = contactOpeningHours[index];
+    if (!canEdit || !openingHour) return;
+    updateContactPage({
+      openingHours: contactOpeningHours.map((current, currentIndex) =>
+        currentIndex === index ? { ...current, ...patch } : current,
+      ),
+    });
+  };
+
+  const addContactOpeningHour = () => {
+    const day = contactWeekdays.find((candidate) =>
+      !contactOpeningHours.some((openingHour) => openingHour.days.includes(candidate)),
+    );
+    if (day) {
+      updateContactPage({
+        openingHours: [
+          ...contactOpeningHours,
+          { id: crypto.randomUUID(), days: [day], opensAt: "09:00", closesAt: "18:00", isClosed: false },
+        ],
+      });
       return;
     }
+    const scheduleToSplit = [...contactOpeningHours].reverse().find((schedule) => schedule.days.length > 1);
+    const splitDay = scheduleToSplit?.days[scheduleToSplit.days.length - 1];
+    if (!scheduleToSplit || !splitDay) return;
+    updateContactPage({
+      openingHours: [
+        ...contactOpeningHours.map((schedule) =>
+          schedule.id === scheduleToSplit.id
+            ? { ...schedule, days: schedule.days.filter((scheduleDay) => scheduleDay !== splitDay) }
+            : schedule,
+        ),
+        { ...scheduleToSplit, id: crypto.randomUUID(), days: [splitDay] },
+      ],
+    });
+  };
 
-    const maxBytes = MAX_FILE_SIZES[assetType];
-    if (file.size > maxBytes) {
-      const maxMb = Math.round(maxBytes / (1024 * 1024));
-      setUploadError(
-        `File is too large. Maximum allowed size for ${assetType} is ${maxMb} MB.`,
-      );
-      event.target.value = "";
+  const handleRemoveLogo = () => {
+    if (!canEdit || isUploadingLogo) return;
+    pendingLogoUpload.current = null;
+    setLocalLogoPreviewUrl(null);
+    handleChange("logoUrl", "");
+    setLogoSuggestion(null);
+  };
+
+  const handleFileUpload = async (
+    file: File,
+    assetType: WebsiteAssetType,
+  ) => {
+    if (!canEdit || isUploadingMedia || isSavingDraft || isPublishing) return;
+    const issue = validateWebsiteAsset(file, assetType);
+    if (issue) {
+      setUploadError(issue);
       return;
     }
 
     if (assetType === "logo") {
       if (isUploadingLogo) return;
       pendingLogoUpload.current = file;
+      setLocalLogoPreviewUrl(URL.createObjectURL(file));
       setIsUploadingLogo(true);
     } else if (assetType === "cover") setIsUploadingCover(true);
-    else setIsUploadingSocial(true);
+    else if (assetType === "homepage-about") setIsUploadingHomepageAbout(true);
+    else if (assetType === "contact-hero") setIsUploadingContactHero(true);
+    else if (assetType === "social") setIsUploadingSocial(true);
+    else setUploadingAboutPhoto(assetType);
     setUploadError(null);
 
     try {
@@ -351,22 +427,31 @@ export function WebsiteSettingsView({
       if (assetType === "logo" && pendingLogoUpload.current !== file) return;
       if (res.success && res.data) {
         if (assetType === "logo") {
+          handleChange("logoUrl", res.data.url);
+          setLocalLogoPreviewUrl(null);
           const palettes = await suggestLogoPalettes(file);
           if (pendingLogoUpload.current !== file) return;
-          handleChange("logoUrl", res.data.url);
           setLogoSuggestion({ logoUrl: res.data.url, palettes });
         } else if (assetType === "cover") {
           handleChange("coverPhotoName", res.data.filename);
           handleChange("coverPhotoUrl", res.data.url);
-        } else {
+        } else if (assetType === "homepage-about") {
+          handleChange("homepageAboutPhotoUrl", res.data.url);
+        } else if (assetType === "contact-hero") {
+          updateContactPage({ heroPhotoUrl: res.data.url });
+        } else if (assetType === "social") {
           handleChange("socialImageName", res.data.filename);
           handleChange("socialImageUrl", res.data.url);
+        } else {
+          updateAboutPage({ [aboutPhotoFields[assetType].url]: res.data.url });
         }
       } else if (!res.success) {
+        if (assetType === "logo") setLocalLogoPreviewUrl(null);
         setUploadError(res.error || "Upload failed");
       }
     } catch (err: unknown) {
       if (assetType === "logo" && pendingLogoUpload.current !== file) return;
+      if (assetType === "logo") setLocalLogoPreviewUrl(null);
       setUploadError(
         err instanceof Error ? err.message : "Failed to upload file",
       );
@@ -375,40 +460,37 @@ export function WebsiteSettingsView({
         pendingLogoUpload.current = null;
         setIsUploadingLogo(false);
       } else if (assetType === "cover") setIsUploadingCover(false);
-      else setIsUploadingSocial(false);
-      event.target.value = "";
+      else if (assetType === "homepage-about") setIsUploadingHomepageAbout(false);
+      else if (assetType === "contact-hero") setIsUploadingContactHero(false);
+      else if (assetType === "social") setIsUploadingSocial(false);
+      else setUploadingAboutPhoto(null);
     }
   };
 
-  const handleApplyColor = (type: ColorType, hex: string) => {
-    if (type === "main") handleChange("mainColor", hex);
-    if (type === "secondary") handleChange("secondaryColor", hex);
-    if (type === "accent") handleChange("accentColor", hex);
+  const handleMediaInput = (event: React.ChangeEvent<HTMLInputElement>, assetType: WebsiteAssetType) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (file) void handleFileUpload(file, assetType);
   };
 
   const handleConfirmAddress = (newSubdomain: string) => {
     setForm((prev) => ({ ...prev, subdomain: newSubdomain }));
-    setSavedSettings((prev) => ({ ...prev, subdomain: newSubdomain }));
     setIsChangeAddressOpen(false);
-    setIsAddressUpdatedOpen(true);
   };
 
-  const handleCloseAddressUpdated = () => {
-    setIsAddressUpdatedOpen(false);
-    if (tenantSlug && form.subdomain !== tenantSlug) {
-      router.replace(`/${form.subdomain}/dashboard/settings/website`);
+  const handleCopyLink = async () => {
+    setCopyLinkError(false);
+    try {
+      await navigator.clipboard.writeText(storefrontUrl(window.location.origin, form.subdomain));
+      setLinkCopiedToast(true);
+      setTimeout(() => setLinkCopiedToast(false), 2200);
+    } catch {
+      setCopyLinkError(true);
     }
   };
 
-  const handleCopyLink = () => {
-    const url = `https://${form.subdomain}.fides.app`;
-    void navigator.clipboard?.writeText(url);
-    setLinkCopiedToast(true);
-    setTimeout(() => setLinkCopiedToast(false), 2200);
-  };
-
   const handleSaveDraft = async () => {
-    if (!canEdit) return;
+    if (!canEdit || isUploadingMedia) return;
     setIsSavingDraft(true);
     setSaveDraftError(null);
     try {
@@ -428,8 +510,13 @@ export function WebsiteSettingsView({
     }
   };
 
-  const handlePublish = async () => {
+  const handleVisibilityChange = () => {
     if (!canEdit) return;
+    handleChange("isPublished", !form.isPublished);
+  };
+
+  const handlePublish = async () => {
+    if (!canEdit || isUploadingMedia) return;
     setIsPublishing(true);
     setPublishError(null);
     try {
@@ -438,11 +525,18 @@ export function WebsiteSettingsView({
         setPublishError(res.error || "Failed to publish settings.");
         return;
       }
-      setSavedSettings(form);
+      const publishedSubdomain = res.data?.subdomain ?? form.subdomain;
+      setSavedSettings({ ...form, subdomain: publishedSubdomain });
+      setLastPublishedState(form.isPublished);
       branding?.notifyPublished();
       setHasSavedDraft(false);
       setIsPublishReviewOpen(false);
-      setIsPublishedOpen(true);
+      if (tenantSlug && publishedSubdomain !== tenantSlug) {
+        router.replace(`/${publishedSubdomain}/dashboard/settings/website`);
+      } else {
+        setIsPublishedOpen(true);
+        router.refresh();
+      }
     } catch (err: unknown) {
       setPublishError(
         err instanceof Error ? err.message : "Failed to publish settings.",
@@ -454,14 +548,12 @@ export function WebsiteSettingsView({
 
   const handleClosePublished = () => {
     setIsPublishedOpen(false);
-    if (tenantSlug && form.subdomain !== tenantSlug) {
-      router.replace(`/${form.subdomain}/dashboard/settings/website`);
-    }
   };
 
   const handleDiscard = async () => {
-    if (!canEdit) return;
+    if (!canEdit || isUploadingMedia) return;
     pendingLogoUpload.current = null;
+    setLocalLogoPreviewUrl(null);
     setLogoSuggestion(null);
     setForm(savedSettings);
     setHasSavedDraft(false);
@@ -469,28 +561,122 @@ export function WebsiteSettingsView({
     setIsDiscardOpen(false);
   };
 
+  const activeLogoUrl = localLogoPreviewUrl || form.logoUrl || "";
+  const previewForm = React.useMemo(
+    () => (localLogoPreviewUrl ? { ...form, logoUrl: localLogoPreviewUrl } : form),
+    [form, localLogoPreviewUrl],
+  );
+  const brandBadgeStyle = React.useMemo(
+    () => getBrandBadgeStyle(savedSettings.mainColor, savedSettings.accentColor, form.typography),
+    [savedSettings.accentColor, savedSettings.mainColor, form.typography],
+  );
+  const displayInitials =
+    form.logoInitials.trim() || deriveBrandInitials(form.businessName);
+
   const currentLogoSuggestion =
     logoSuggestion?.logoUrl === form.logoUrl ? logoSuggestion : null;
   const suggestedPalettes = currentLogoSuggestion?.palettes;
 
-  const displayedPreviewServices =
-    previewServices.length > 0 ? previewServices : FALLBACK_PREVIEW_SERVICES;
-
-  const resolvedCoverImage = form.coverPhotoUrl || DEFAULT_COVER_IMAGE;
+  const resolvedCoverImage = form.coverPhotoUrl?.trim();
+  const coverPhotoMissing = form.isPublished && !resolvedCoverImage;
   const resolvedSocialImage = form.socialImageUrl || resolvedCoverImage;
   const isMobilePreview = previewDevice === "mobile";
-  const previewFonts = getTypographyFonts(form.typography);
-  const previewColors = brandPalette(form.mainColor, form.secondaryColor, form.accentColor);
+
+  const isLive = savedSettings.isPublished;
+  const visibilityTransition = resolveVisibilityTransition(isLive, form.isPublished);
 
   const tabs: { id: ActiveTab; label: string }[] = [
-    { id: "branding", label: "Branding & homepage" },
-    { id: "business-info", label: "Business information" },
-    { id: "website-address", label: "Website address" },
-    { id: "search-sharing", label: "Search & sharing" },
+    { id: "branding", label: "Branding & Landing Page" },
+    { id: "about-page", label: "About Us" },
+    { id: "contact-page", label: "Contact Us" },
+    { id: "website-address", label: "Website Address" },
+    { id: "search-sharing", label: "Search & Sharing" },
   ];
 
+  const showAboutPreview = activeTab === "about-page";
+  const previewPage: WebsitePreviewPage = showAboutPreview
+    ? "about"
+    : activeTab === "contact-page"
+      ? "contact"
+      : "home";
+  const websitePreview = (page: WebsitePreviewPage = "home") => (
+    <Surface className="flex flex-col gap-4 xl:sticky xl:top-4 xl:max-h-full">
+      {/* Preview header */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pb-1">
+        <div className="flex items-center gap-2">
+          <Icon name="settings" className="size-4 text-glyph" />
+          <h2 className={sectionTitle}>
+            {page === "about" ? "About page preview" : page === "contact" ? "Contact page preview" : "Website preview"}
+          </h2>
+        </div>
+        <div className="flex items-center gap-2">
+          {/* Device switcher */}
+          <div className="flex items-center border border-hairline rounded-lg p-0.5 bg-mist text-muted">
+            {(["desktop", "mobile"] as const).map((device) => (
+              <button
+                key={device}
+                type="button"
+                onClick={() => setPreviewDevice(device)}
+                className={`p-1 rounded transition-colors ${previewDevice === device ? "bg-powder text-burnt" : "hover:text-ink"}`}
+                aria-pressed={previewDevice === device}
+                aria-label={`${device} view`}
+              >
+                {device === "desktop" ? (
+                  <Icon name="monitor" className="size-3.5" />
+                ) : (
+                  <Icon name="smartphone" className="size-3.5" />
+                )}
+              </button>
+            ))}
+          </div>
+          <span className="inline-flex items-center rounded-md bg-warn-bg px-2 py-1 text-xs font-semibold leading-[18px] text-warn-fg whitespace-nowrap">
+            Draft preview
+          </span>
+        </div>
+      </div>
+
+      {/* Browser URL bar */}
+      <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-mist border border-hairline text-xs font-mono text-body">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <Icon name="globe" className="size-3.5 text-glyph shrink-0" />
+          <span className="truncate">
+            {page === "home" ? websiteUrl : `${websiteUrl}/${page}`}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug, page))}
+          className="text-glyph hover:text-ink shrink-0 transition-colors"
+          aria-label="Open in full preview"
+        >
+          <Icon name="external-link" className="size-3.5" />
+        </button>
+      </div>
+
+      {/* 1:1 live storefront preview frame */}
+      <StorefrontPreviewFrame
+        key={page}
+        data={previewForm}
+        slug={tenantSlug}
+        services={previewServices}
+        device={previewDevice}
+        page={page}
+        fitContent
+        displayHeight={page === "home" ? (isMobilePreview ? 520 : 460) : (isMobilePreview ? 740 : 680)}
+        className={isMobilePreview ? "mx-auto max-w-[290px] shadow-md" : undefined}
+      />
+
+      <p className="text-xs text-muted flex shrink-0 items-center gap-1.5 pt-1">
+        <Icon name="check" className="w-3.5 h-3.5 shrink-0 text-glyph" />
+        <span>
+          Only you can see these updates until you publish.
+        </span>
+      </p>
+    </Surface>
+  );
+
   return (
-    <div className="flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-powder text-ink lg:flex-row">
       {/* Toast notifications */}
       {linkCopiedToast && (
         <div className="fixed top-4 right-4 left-4 sm:left-auto z-50 bg-ink text-white px-4 py-2.5 rounded-[10px] shadow-xl flex items-center gap-2 text-xs font-medium max-w-md">
@@ -539,21 +725,29 @@ export function WebsiteSettingsView({
       />
 
       {/* Main content */}
-      <div className="flex-1 flex min-w-0 flex-col overflow-x-hidden lg:h-dvh lg:overflow-y-auto">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <PageContent>
           {/* Page Heading */}
           <PageHeading
-            title="Website Settings"
-            description="Set your logo, colors and homepage content. Preview your changes before publishing."
+            title="Website settings"
+            description="Set your logo, colors and storefront content. Preview your changes before publishing."
             actions={
               <div className="flex flex-wrap items-center gap-2">
-                <StatusPill tone="success" className="gap-1.5">
-                  <span className="size-1.5 rounded-full bg-success" />
-                  Website is live
-                </StatusPill>
-                <Button variant="secondary" size="form"
+                {isLive && tenantSlug ? (
+                  <Link
+                    href={liveWebsiteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonClasses({ variant: "brand-outline", size: "form" })}
+                  >
+                    View live site
+                  </Link>
+                ) : null}
+                <Button
+                  variant="secondary"
+                  size="form"
                   className="gap-2"
-                  onClick={() => setIsLivePreviewOpen(true)}
+                  onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug, previewPage))}
                 >
                   <Icon name="eye" className="w-3.5 h-3.5" />
                   Preview website
@@ -561,6 +755,89 @@ export function WebsiteSettingsView({
               </div>
             }
           />
+
+          {previewError && (
+            <p role="alert" className="text-sm text-danger-dark">
+              Couldn&apos;t open the preview tab. Allow pop-ups for this site and try again.
+            </p>
+          )}
+
+          {/* Website Visibility Status & Toggle */}
+          <Surface className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className={sectionTitle}>Public website visibility</h2>
+                <span role="status" className="inline-flex flex-wrap items-center gap-2">
+                  <StatusPill tone={isLive ? "success" : "neutral"} className="gap-1.5">
+                    <span
+                      aria-hidden
+                      className={`size-1.5 rounded-full ${isLive ? "bg-success" : "bg-glyph"}`}
+                    />
+                    {isLive ? "Website is live" : "Website is offline"}
+                  </StatusPill>
+                  {visibilityTransition === "going-offline" && (
+                    <StatusPill tone="warning">
+                      Pending: Going offline
+                    </StatusPill>
+                  )}
+                  {visibilityTransition === "going-online" && (
+                    <StatusPill tone="info">
+                      Pending: Going live
+                    </StatusPill>
+                  )}
+                </span>
+              </div>
+              <p className={sectionSubtitle}>
+                {visibilityTransition === "going-offline" ? (
+                  <>
+                    Your storefront at{" "}
+                    <span className="wrap-anywhere font-mono font-medium text-ink">
+                      {liveWebsiteUrl}
+                    </span>{" "}
+                    stays live until you click Publish changes. Publishing will
+                    take it offline and pause customer visits and bookings.
+                  </>
+                ) : visibilityTransition === "going-online" ? (
+                  <>
+                    Your storefront is currently offline. Click Publish changes
+                    to make{" "}
+                    <span className="wrap-anywhere font-mono font-medium text-ink">
+                      {websiteUrl}
+                    </span>{" "}
+                    live to customers.
+                  </>
+                ) : isLive ? (
+                  <>
+                    Customers can visit{" "}
+                    <span className="wrap-anywhere font-mono font-medium text-ink">
+                      {liveWebsiteUrl}
+                    </span>
+                    , browse services, and book appointments online.
+                  </>
+                ) : (
+                  "Your storefront is hidden from visitors. Turn public access on and publish changes when you’re ready to accept online bookings."
+                )}
+              </p>
+            </div>
+
+            {canEdit && tenantId ? (
+              <div className="flex min-h-11 shrink-0 items-center justify-between gap-4 rounded-lg border border-hairline bg-mist px-3.5 py-2 sm:justify-end">
+                <label
+                  htmlFor="website-visibility-switch"
+                  className="cursor-pointer select-none text-xs font-semibold text-ink"
+                >
+                  Public access
+                </label>
+                <Switch
+                  id="website-visibility-switch"
+                  label="Public website visibility"
+                  checked={form.isPublished}
+                  disabled={isPublishing || isSavingDraft}
+                  onChange={handleVisibilityChange}
+                />
+              </div>
+            ) : null}
+          </Surface>
 
           {/* Staff View-Only Banner */}
           {!canEdit && (
@@ -612,100 +889,117 @@ export function WebsiteSettingsView({
                     </p>
                   </div>
 
-                  {/* Logo, Display Name, Typography */}
-                  <div className="flex flex-col sm:flex-row gap-5 items-start">
-                    {/* Business logo */}
-                    <div className="shrink-0">
-                      <span className="block text-xs font-semibold text-ink mb-1.5">
-                        Business logo
-                      </span>
-                      <input
-                        ref={logoInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                        className="hidden"
-                        disabled={!canEdit || isUploadingLogo}
-                        onChange={(e) => handleFileUpload(e, "logo")}
-                      />
-                      <div className="w-16 h-16 rounded-xl bg-powder border border-hairline flex items-center justify-center font-display text-2xl font-bold text-burnt shadow-sm overflow-hidden relative">
-                        {form.logoUrl ? (
-                          <Image
-                            src={form.logoUrl}
-                            alt="Logo"
-                            fill
-                            unoptimized
-                            className="object-cover"
-                          />
-                        ) : (
-                          form.logoInitials
+                  {/* Business logo */}
+                  <div className="rounded-xl border border-hairline bg-mist/40 p-4">
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      className="hidden"
+                      disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
+                      onChange={(e) => handleMediaInput(e, "logo")}
+                    />
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <div
+                          style={activeLogoUrl ? undefined : brandBadgeStyle}
+                          className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-black/10 font-display text-2xl font-bold tracking-tight shadow-sm"
+                        >
+                          {activeLogoUrl ? (
+                            <Image
+                              src={activeLogoUrl}
+                              alt={`${form.businessName || "Business"} logo`}
+                              fill
+                              unoptimized
+                              className="bg-white object-contain p-1"
+                            />
+                          ) : (
+                            displayInitials
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <span className="block text-xs font-semibold text-ink">
+                            Business logo
+                          </span>
+                          <p className="mt-0.5 text-xs text-muted">
+                            {isUploadingLogo
+                              ? "Uploading logo…"
+                              : activeLogoUrl
+                                ? `Uploaded logo active · Fallback initials: ${displayInitials}`
+                                : `Using initials badge (${displayInitials})`}
+                          </p>
+                          <p className="mt-0.5 text-xs text-subtle">
+                            PNG, JPG, SVG, or WebP · max 2 MB
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="xs"
+                          disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
+                          onClick={() => logoInputRef.current?.click()}
+                        >
+                          <Icon name="upload" className="size-3.5" />
+                          {isUploadingLogo ? "Uploading…" : "Upload logo"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          disabled={!canEdit}
+                          onClick={() => setIsInitialsModalOpen(true)}
+                        >
+                          <Icon name="sparkles" className="size-3.5" />
+                          Initials
+                        </Button>
+                        {activeLogoUrl && canEdit && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            disabled={isUploadingLogo}
+                            onClick={handleRemoveLogo}
+                            aria-label="Remove uploaded logo"
+                          >
+                            <Icon name="trash" className="size-3.5 text-danger" />
+                            Remove
+                          </Button>
                         )}
                       </div>
-                      <span className="block text-xs text-subtle mt-1 whitespace-nowrap">
-                        PNG or SVG · 2 MB
-                      </span>
-                      <div className="flex items-center gap-2 mt-2">
-                        <button
-                          type="button"
-                          disabled={!canEdit || isUploadingLogo}
-                          onClick={() => logoInputRef.current?.click()}
-                          className="text-xs font-semibold text-burnt hover:text-burnt-dark underline whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                        >
-                          {isUploadingLogo
-                            ? "Uploading…"
-                            : form.logoUrl
-                              ? "Replace logo"
-                              : "Upload logo"}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!canEdit}
-                          onClick={() => {
-                            const val =
-                              prompt(
-                                "Logo initials (1-3 letters):",
-                                form.logoInitials,
-                              ) || form.logoInitials;
-                            handleChange(
-                              "logoInitials",
-                              val.toUpperCase().slice(0, 3),
-                            );
-                          }}
-                          className="text-xs text-muted hover:text-ink underline whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                        >
-                          Initials
-                        </button>
-                      </div>
+                    </div>
+                  </div>
+
+                  {/* Display name & Typography */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="min-w-0">
+                      <label className="block text-xs font-semibold text-ink mb-1.5">
+                        Business display name
+                      </label>
+                      <input
+                        type="text"
+                        disabled={!canEdit}
+                        value={form.businessName}
+                        onChange={(e) =>
+                          handleChange("businessName", e.target.value)
+                        }
+                        className={fieldInput}
+                      />
                     </div>
 
-                    {/* Display name & Typography */}
-                    <div className="flex-1 min-w-0 w-full grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="min-w-0">
-                        <label className="block text-xs font-semibold text-ink mb-1.5">
-                          Business display name
-                        </label>
-                        <input
-                          type="text"
-                          disabled={!canEdit}
-                          value={form.businessName}
-                          onChange={(e) =>
-                            handleChange("businessName", e.target.value)
-                          }
-                          className={fieldInput}
-                        />
-                      </div>
-
-                      <div className="min-w-0">
-                        <label className="block text-xs font-semibold text-ink mb-1.5">
-                          Website typography
-                        </label>
-                        <SelectField
-                          ariaLabel="Website typography"
-                          value={form.typography}
-                          options={TYPOGRAPHY_OPTIONS}
-                          disabled={!canEdit}
-                          onChange={(val) => handleChange("typography", val)}
-                        />
-                      </div>
+                    <div className="min-w-0">
+                      <label className="block text-xs font-semibold text-ink mb-1.5">
+                        Website typography
+                      </label>
+                      <SelectField
+                        ariaLabel="Website typography"
+                        value={form.typography}
+                        options={TYPOGRAPHY_OPTIONS}
+                        disabled={!canEdit}
+                        onChange={(val) => handleChange("typography", val)}
+                      />
                     </div>
                   </div>
 
@@ -781,61 +1075,21 @@ export function WebsiteSettingsView({
                       </fieldset>
                     )}
                     <div className="grid grid-cols-[repeat(auto-fit,minmax(145px,1fr))] gap-3">
-                      {(["main", "secondary", "accent"] as ColorType[]).map(
-                        (type) => {
-                          const labels = {
-                            main: "Main",
-                            secondary: "Secondary",
-                            accent: "Accent",
-                          };
-                          const descs = {
-                            main: "Backgrounds",
-                            secondary: "Sections & cards",
-                            accent: "Buttons & links",
-                          };
-                          const percents = {
-                            main: "60%",
-                            secondary: "30%",
-                            accent: "10%",
-                          };
-                          const color =
-                            type === "main"
-                              ? form.mainColor
-                              : type === "secondary"
-                                ? form.secondaryColor
-                                : form.accentColor;
-                          return (
-                            <button
-                              key={type}
-                              type="button"
-                              disabled={!canEdit}
-                              onClick={() => setActiveColorPicker(type)}
-                              className="p-3 rounded-[10px] border border-hairline bg-white hover:border-outline transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60 disabled:cursor-not-allowed"
-                            >
-                              <div className="flex items-center justify-between text-xs mb-1.5">
-                                <span className="font-semibold text-ink">
-                                  {labels[type]}
-                                </span>
-                                <span className="text-xs text-subtle">
-                                  {percents[type]}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2 p-1 rounded-lg bg-mist border border-hairline">
-                                <span
-                                  className="w-5 h-5 rounded border border-black/10 shrink-0"
-                                  style={{ backgroundColor: color }}
-                                />
-                                <span className="font-mono text-xs uppercase font-medium text-body truncate">
-                                  {color}
-                                </span>
-                              </div>
-                              <span className="block text-xs text-subtle mt-1.5">
-                                {descs[type]}
-                              </span>
-                            </button>
-                          );
-                        },
-                      )}
+                      {([
+                        { type: "main", field: "mainColor", label: "Primary", description: "Backgrounds" },
+                        { type: "secondary", field: "secondaryColor", label: "Secondary", description: "Sections & cards" },
+                        { type: "accent", field: "accentColor", label: "Accent", description: "Buttons & links" },
+                      ] as const).map(({ type, field, label, description }) => (
+                        <ColorPickerField
+                          key={type}
+                          label={label}
+                          description={description}
+                          value={form[field]}
+                          onChange={(color) => handleChange(field, color)}
+                          presets={WEBSITE_COLOR_PRESETS[type].presets}
+                          disabled={!canEdit}
+                        />
+                      ))}
                     </div>
                     <div className="w-full h-1.5 rounded-full overflow-hidden flex my-3 border border-black/5">
                       <div
@@ -904,51 +1158,36 @@ export function WebsiteSettingsView({
                     />
                   </div>
 
-                  <div className="pt-1 grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-                    {/* Cover photo */}
-                    <div className="md:col-span-5 flex items-center gap-3 min-w-0">
-                      <input
-                        ref={coverInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="hidden"
-                        disabled={!canEdit}
-                        onChange={(e) => handleFileUpload(e, "cover")}
+                  <div className="pt-1 grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+                    <div className="min-w-0 md:col-span-6">
+                      <WebsitePhotoUpload
+                        id="homepage-cover-photo"
+                        label="Cover photo (required)"
+                        url={resolvedCoverImage}
+                        hint="PNG, JPEG, or WebP. Recommended size: 1600 ? 900."
+                        disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
+                        uploading={isUploadingCover}
+                        onSelect={(file) => { void handleFileUpload(file, "cover"); }}
+                        stretch
                       />
-                      <div className="w-14 h-14 rounded-xl overflow-hidden bg-mist border border-hairline shrink-0 relative">
-                        <Image
-                          src={resolvedCoverImage}
-                          alt="Cover"
-                          fill
-                          unoptimized
-                          className="object-cover"
-                        />
-                      </div>
-                      <div className="text-xs min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="font-semibold text-ink">
-                            Cover photo
-                          </span>
-                          <button
-                            type="button"
-                            disabled={!canEdit || isUploadingCover}
-                            onClick={() => coverInputRef.current?.click()}
-                            className="text-burnt hover:underline font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                          >
-                            {isUploadingCover ? "Uploading…" : "Change"}
-                          </button>
-                        </div>
-                        <span className="text-muted block truncate">
-                          {form.coverPhotoName}
-                        </span>
-                        <span className="text-subtle text-xs block">
-                          Recommended: 1600 × 900
-                        </span>
-                      </div>
+                    </div>
+
+                    <div className="min-w-0 md:col-span-6">
+                      <WebsitePhotoUpload
+                        id="homepage-about-photo"
+                        label="About section photo"
+                        url={form.homepageAboutPhotoUrl ?? undefined}
+                        hint="PNG, JPEG, or WebP up to 3 MB. Uses the cover photo when empty."
+                        disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
+                        uploading={isUploadingHomepageAbout}
+                        onSelect={(file) => { void handleFileUpload(file, "homepage-about"); }}
+                        onRemove={() => handleChange("homepageAboutPhotoUrl", null)}
+                        fixedPreviewHeight
+                      />
                     </div>
 
                     {/* Toggles */}
-                    <div className="md:col-span-7 space-y-3 min-w-0">
+                    <div className="md:col-span-12 space-y-3 min-w-0">
                       {[
                         {
                           key: "showFeaturedServices" as const,
@@ -984,282 +1223,123 @@ export function WebsiteSettingsView({
                     </div>
                   </div>
                 </Surface>
+                <CustomerReviewsSettings
+                  display={form.reviewDisplay ?? defaultReviewDisplay}
+                  disabled={!canEdit}
+                  onChange={(display) => handleChange("reviewDisplay", display)}
+                />
               </div>
 
               {/* Right: Website Preview */}
-              <div className="xl:col-span-5 xl:sticky xl:top-6 min-w-0 space-y-4">
-                <PhoneCollapse title="Website Preview"><Surface className="space-y-4">
-                  {/* Preview header */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-                    <div className="flex items-center gap-2">
-                      <Icon name="settings" className="size-4 text-glyph" />
-                      <h2 className={sectionTitle}>Website Preview</h2>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {/* Device switcher */}
-                      <div className="flex items-center border border-hairline rounded-lg p-0.5 bg-mist text-muted">
-                        {(["desktop", "mobile"] as const).map((device) => (
-                          <button
-                            key={device}
-                            type="button"
-                            onClick={() => setPreviewDevice(device)}
-                            className={`p-1 rounded transition-colors ${previewDevice === device ? "bg-powder text-burnt" : "hover:text-ink"}`}
-                            aria-label={`${device} view`}
-                          >
-                            {device === "desktop" ? (
-                              <Icon name="monitor" className="size-3.5" />
-                            ) : (
-                              <Icon name="smartphone" className="size-3.5" />
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                      <span className="inline-flex items-center rounded-md bg-warn-bg px-2 py-1 text-xs font-semibold leading-[18px] text-warn-fg whitespace-nowrap">
-                        Draft preview
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Browser URL bar */}
-                  <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-mist border border-hairline text-xs font-mono text-body">
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <Icon name="globe" className="size-3.5 text-glyph shrink-0" />
-                      <span className="truncate">
-                        {form.subdomain}.fides.app
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsLivePreviewOpen(true)}
-                      className="text-glyph hover:text-ink shrink-0 transition-colors"
-                      aria-label="Open in full preview"
-                    >
-                      <Icon name="external-link" className="size-3.5" />
-                    </button>
-                  </div>
-
-                  {/* Scaled preview frame */}
-                  <div
-                    className={`rounded-xl border border-black/5 overflow-hidden transition-all duration-200 ${
-                      isMobilePreview
-                        ? "max-w-[290px] mx-auto shadow-md"
-                        : "w-full"
-                    }`}
-                    style={{
-                      backgroundColor: previewColors.main,
-                      fontFamily: previewFonts.body,
-                    }}
-                  >
-                    <div className="px-4 py-3 flex items-center justify-between gap-2 border-b border-black/5 bg-white/40">
-                      <span
-                        className="text-sm font-semibold text-ink truncate min-w-0"
-                        style={{ fontFamily: previewFonts.display }}
-                      >
-                        {form.businessName || "Bella Vita"}
-                      </span>
-                      <div className="flex items-center gap-2.5 text-[10px] shrink-0">
-                        {!isMobilePreview && (
-                          <>
-                            <span className="hidden sm:inline text-body">
-                              Home
-                            </span>
-                            <span className="hidden sm:inline text-body">
-                              Services
-                            </span>
-                            <span className="hidden sm:inline text-body">
-                              Contact
-                            </span>
-                          </>
-                        )}
-                        <span
-                          className="px-2.5 py-1 rounded-md text-[10px] font-bold shadow-sm whitespace-nowrap"
-                          style={{ backgroundColor: previewColors.accent, color: previewColors.onAccent }}
-                        >
-                          Book now
-                        </span>
-                      </div>
-                    </div>
-
-                    <div
-                      className={`p-4 grid gap-3 items-center ${
-                        isMobilePreview
-                          ? "grid-cols-1"
-                          : "grid-cols-1 sm:grid-cols-12"
-                      }`}
-                    >
-                      <div
-                        className={`${
-                          isMobilePreview ? "" : "sm:col-span-7"
-                        } space-y-1.5 min-w-0`}
-                      >
-                        <span
-                          className="text-[9px] uppercase tracking-wider font-bold block truncate"
-                          style={{ color: previewColors.accentText }}
-                        >
-                          {form.businessCategory.toUpperCase()}
-                        </span>
-                        <h3
-                          className="text-base font-medium text-ink leading-snug break-words"
-                          style={{ fontFamily: previewFonts.display }}
-                        >
-                          {form.headline}
-                        </h3>
-                        <p className="text-[10px] text-body leading-relaxed line-clamp-2">
-                          {form.supportingMessage}
-                        </p>
-                        <div className="pt-1">
-                          <span
-                            className="inline-block px-3 py-1 rounded-md text-[10px] font-semibold shadow-sm"
-                            style={{ backgroundColor: previewColors.accent, color: previewColors.onAccent }}
-                          >
-                            Book an appointment
-                          </span>
-                        </div>
-                      </div>
-                      <div
-                        className={`${
-                          isMobilePreview
-                            ? "h-32"
-                            : "sm:col-span-5 h-28 sm:h-24"
-                        } w-full rounded-lg overflow-hidden bg-mist relative`}
-                      >
-                        <Image
-                          src={resolvedCoverImage}
-                          alt="Specialist"
-                          fill
-                          unoptimized
-                          className="object-cover"
-                        />
-                      </div>
-                    </div>
-
-                    {form.showFeaturedServices && (
-                      <div
-                        className="p-3.5 space-y-2"
-                        style={{ backgroundColor: previewColors.secondary }}
-                      >
-                        <span
-                          className="text-[11px] font-semibold block"
-                          style={{ fontFamily: previewFonts.display, color: previewColors.onSecondary }}
-                        >
-                          Find your moment of care
-                        </span>
-                        <div
-                          className={`grid gap-1.5 text-[9px] ${
-                            isMobilePreview
-                              ? "grid-cols-1"
-                              : "grid-cols-1 sm:grid-cols-3"
-                          }`}
-                        >
-                          {displayedPreviewServices.slice(0, 3).map((svc) => {
-                            const formattedPrice = `₱${Math.round(
-                              svc.priceCents / 100,
-                            ).toLocaleString("en-PH")}`;
-                            return (
-                              <div
-                                key={svc.id}
-                                className="bg-white/90 p-2 rounded border border-black/5 min-w-0"
-                              >
-                                <span className="font-semibold text-ink block truncate">
-                                  {svc.name}
-                                </span>
-                                <span className="text-muted block text-[8px] truncate">
-                                  {svc.durationMinutes} min · {formattedPrice}
-                                </span>
-                                <span
-                                  className="text-[8px] font-medium mt-1 block"
-                                  style={{ color: previewColors.accentText }}
-                                >
-                                  View service
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="px-4 py-2 border-t border-black/5 flex flex-wrap items-center justify-between gap-2 text-[9px] text-muted">
-                      <span className="truncate">{form.businessName}</span>
-                      <span className="shrink-0">Powered by Fides</span>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-muted flex items-center gap-1.5 pt-1">
-                    <Icon name="check" className="w-3.5 h-3.5 shrink-0 text-glyph" />
-                    <span>
-                      Only you can see these updates until you publish.
-                    </span>
-                  </p>
-                </Surface></PhoneCollapse>
+              <div className="min-w-0 xl:relative xl:col-span-5 xl:self-stretch">
+                <PhoneCollapse title="Website preview" className="xl:absolute xl:inset-0 xl:[&>div]:h-full">
+                  {websitePreview(previewPage)}
+                </PhoneCollapse>
               </div>
             </div>
           )}
 
           {/* ======================================================================
-              TAB 2: BUSINESS INFORMATION
+              TAB 2: CONTACT US
              ====================================================================== */}
-          {activeTab === "business-info" && (
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-              {/* Left: Public Profile & Contact */}
-              <div className="min-w-0 space-y-5">
+          {activeTab === "contact-page" && (
+            <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+              <div className="min-w-0 space-y-5 xl:col-span-7">
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Public Profile</h2>
+                    <h2 className={sectionTitle}>Contact page hero</h2>
                     <p className={sectionSubtitle}>
-                      These details appear on your About &amp; contact page.
+                      Customize the headline, introduction, and photo shown at the top of your Contact Us page.
                     </p>
                   </div>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-ink mb-1.5">
-                        Business name
-                      </label>
-                      <input
-                        type="text"
-                        disabled={!canEdit}
-                        value={form.businessName}
-                        onChange={(e) =>
-                          handleChange("businessName", e.target.value)
-                        }
-                        className={fieldInput}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-ink mb-1.5">
-                        Business category
-                      </label>
-                      <SelectField
-                        ariaLabel="Business category"
-                        value={form.businessCategory}
-                        options={BUSINESS_CATEGORY_OPTIONS}
-                        disabled={!canEdit}
-                        onChange={(val) =>
-                          handleChange("businessCategory", val)
-                        }
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-ink mb-1.5">
-                        About your business
-                      </label>
-                      <textarea
-                        rows={3}
-                        disabled={!canEdit}
-                        value={form.about}
-                        onChange={(e) => handleChange("about", e.target.value)}
-                        className={fieldTextarea}
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-ink mb-1.5">
+                      Headline
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={200}
+                      disabled={!canEdit}
+                      value={form.contactPage?.heroHeading ?? "A little conversation.\nA little more care."}
+                      onChange={(event) => updateContactPage({ heroHeading: event.currentTarget.value })}
+                      className={fieldTextarea}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-ink mb-1.5">
+                      Description
+                    </label>
+                    <textarea
+                      rows={3}
+                      maxLength={1000}
+                      disabled={!canEdit}
+                      value={form.contactPage?.heroDescription ?? "Have a question about our services or your visit? Tell us what's on your mind. We're here to help you find the care that feels right for you."}
+                      onChange={(event) => updateContactPage({ heroDescription: event.currentTarget.value })}
+                      className={fieldTextarea}
+                    />
+                  </div>
+                  <WebsitePhotoUpload
+                    id="contact-page-hero-photo"
+                    label="Hero photo"
+                    url={form.contactPage?.heroPhotoUrl}
+                    hint="PNG, JPEG, or WebP up to 3 MB. The default photo is used when no custom photo is uploaded."
+                    disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
+                    uploading={isUploadingContactHero}
+                    onSelect={(file) => { void handleFileUpload(file, "contact-hero"); }}
+                    onRemove={() => updateContactPage({ heroPhotoUrl: undefined, heroPhotoAlt: undefined })}
+                  />
+                  <div>
+                    <label htmlFor="contact-page-hero-photo-alt" className="block text-xs font-semibold text-ink mb-1.5">
+                      Photo description for screen readers
+                    </label>
+                    <input
+                      id="contact-page-hero-photo-alt"
+                      type="text"
+                      maxLength={200}
+                      disabled={!canEdit}
+                      value={form.contactPage?.heroPhotoAlt ?? ""}
+                      onChange={(event) => updateContactPage({ heroPhotoAlt: event.currentTarget.value })}
+                      className={fieldInput}
+                    />
                   </div>
                 </Surface>
 
                 <Surface className="space-y-5">
                   <div>
-                    <h2 className={sectionTitle}>Customer Contact</h2>
+                    <h2 className={sectionTitle}>Contact information</h2>
                     <p className={sectionSubtitle}>
-                      Use contact details your customers can access.
+                      Customize the information and hours shown to customers on your Contact Us page.
                     </p>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="contact-details-heading" className="mb-1.5 block text-xs font-semibold text-ink">
+                        Section heading
+                      </label>
+                      <input
+                        id="contact-details-heading"
+                        type="text"
+                        maxLength={contactPageFields.detailsHeading.maxLength}
+                        disabled={!canEdit}
+                        value={form.contactPage?.detailsHeading ?? "Contact Information"}
+                        onChange={(event) => updateContactPage({ detailsHeading: event.currentTarget.value })}
+                        className={fieldInput}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="contact-details-description" className="mb-1.5 block text-xs font-semibold text-ink">
+                        Section description (optional)
+                      </label>
+                      <input
+                        id="contact-details-description"
+                        type="text"
+                        maxLength={contactPageFields.detailsDescription.maxLength}
+                        disabled={!canEdit}
+                        value={form.contactPage?.detailsDescription ?? ""}
+                        onChange={(event) => updateContactPage({ detailsDescription: event.currentTarget.value })}
+                        className={fieldInput}
+                      />
+                    </div>
                   </div>
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1278,18 +1358,44 @@ export function WebsiteSettingsView({
                         />
                       </div>
                       <div className="min-w-0">
-                        <label className="block text-xs font-semibold text-ink mb-1.5">
+                        <label htmlFor={phoneId} className="mb-1.5 block text-xs font-semibold text-ink">
                           Phone number
                         </label>
-                        <input
-                          type="text"
-                          disabled={!canEdit}
-                          value={form.phoneNumber}
-                          onChange={(e) =>
-                            handleChange("phoneNumber", e.target.value)
-                          }
-                          className={fieldInput}
-                        />
+                        <div className="relative">
+                          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center border-r border-hairline pr-2 text-sm font-semibold text-muted">
+                            {WEBSITE_PHONE_PREFIX}
+                          </span>
+                          <input
+                            id={phoneId}
+                            type="tel"
+                            inputMode="numeric"
+                            autoComplete="tel-national"
+                            pattern="[0-9]*"
+                            maxLength={WEBSITE_PHONE_MAX_DIGITS}
+                            aria-describedby={phoneInvalid ? `${phoneId}-error` : undefined}
+                            aria-invalid={phoneInvalid}
+                            disabled={!canEdit}
+                            value={phoneDigits}
+                            onChange={(event) => {
+                              const raw = event.currentTarget.value.trimStart();
+                              if (raw.startsWith("+") && !raw.startsWith(WEBSITE_PHONE_PREFIX)) return;
+                              const digits = raw.replace(/^\+63/, "").replace(/[^0-9]/g, "").slice(0, WEBSITE_PHONE_MAX_DIGITS);
+                              handleChange("phoneNumber", digits ? WEBSITE_PHONE_PREFIX + digits : "");
+                            }}
+                            onPaste={(event) => {
+                              const pasted = normalizeWebsitePhone(event.clipboardData.getData("text"));
+                              if (!pasted.startsWith(WEBSITE_PHONE_PREFIX) || !isWebsitePhone(pasted)) return;
+                              event.preventDefault();
+                              handleChange("phoneNumber", pasted);
+                            }}
+                            className={`${inputClasses(phoneInvalid)} pl-14`}
+                          />
+                        </div>
+                        {phoneInvalid && (
+                          <p id={`${phoneId}-error`} className="mt-1 text-xs text-danger-dark">
+                            Enter up to 10 digits after +63.
+                          </p>
+                        )}
                       </div>
                     </div>
                     <div>
@@ -1308,10 +1414,7 @@ export function WebsiteSettingsView({
                     </div>
                   </div>
                 </Surface>
-              </div>
 
-              {/* Right: Location & Opening Hours */}
-              <div className="min-w-0 space-y-5">
                 <Surface className="space-y-5">
                   <div>
                     <h2 className={sectionTitle}>Location</h2>
@@ -1364,6 +1467,16 @@ export function WebsiteSettingsView({
                         />
                       </div>
                     </div>
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold text-ink">Pin the business location</p>
+                      <ContactLocationPicker
+                        latitude={form.contactPage?.locationLatitude}
+                        longitude={form.contactPage?.locationLongitude}
+                        disabled={!canEdit || isSavingDraft || isPublishing}
+                        onChange={({ latitude, longitude }) => updateContactPage({ locationLatitude: latitude, locationLongitude: longitude })}
+                        onClear={() => updateContactPage({ locationLatitude: undefined, locationLongitude: undefined })}
+                      />
+                    </div>
                   </div>
                 </Surface>
 
@@ -1371,52 +1484,236 @@ export function WebsiteSettingsView({
                   <div>
                     <h2 className={sectionTitle}>Opening Hours</h2>
                     <p className={sectionSubtitle}>
-                      These are display hours. Appointment availability follows
-                      Booking settings.
+                      Select the days each schedule applies to, then set the
+                      opening and closing times. Appointment availability
+                      follows Booking settings.
                     </p>
                   </div>
-                  <div className="divide-y divide-hairline text-sm">
-                    {[
-                      { label: "Monday – Friday", value: form.hoursMonFri },
-                      { label: "Saturday", value: form.hoursSat },
-                      { label: "Sunday", value: form.hoursSun },
-                    ].map(({ label, value }) => (
-                      <div
-                        key={label}
-                        className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0"
-                      >
-                        <span className="font-semibold text-ink">{label}</span>
-                        <span className="text-muted">{value}</span>
-                      </div>
-                    ))}
+
+                  <div className="space-y-2">
+                    {contactOpeningHours.map((openingHour, index) => {
+                      const dayLabel = formatOpeningDayRange(openingHour.days) || "No days selected";
+                      return (
+                        <div
+                          key={openingHour.id}
+                          className="overflow-hidden rounded-xl border border-hairline bg-white shadow-card-sm"
+                        >
+                          {/* ── Header: day toggles + range label + delete ── */}
+                          <div className="flex items-center gap-2 border-b border-hairline bg-mist/50 px-3 py-2.5">
+                            <div
+                              className="flex flex-1 flex-wrap gap-1"
+                              role="group"
+                              aria-label={`Days for schedule ${index + 1}`}
+                            >
+                              {contactWeekdays.map((day) => {
+                                const isSelected = openingHour.days.includes(day);
+                                // a day claimed by another row: visually dim but still clickable
+                                // — toggling it on here will move it to this row via the data layer
+                                const isElsewhere = !isSelected && contactOpeningHours.some(
+                                  (other, otherIndex) => otherIndex !== index && other.days.includes(day),
+                                );
+                                return (
+                                  <button
+                                    key={day}
+                                    type="button"
+                                    disabled={!canEdit}
+                                    aria-pressed={isSelected}
+                                    aria-label={day}
+                                    title={isElsewhere ? `Move ${day} to this schedule` : day}
+                                    onClick={() => {
+                                      if (isSelected) {
+                                        // deselect — keep at least one day
+                                        const next = openingHour.days.filter((d) => d !== day);
+                                        if (next.length > 0) updateContactOpeningHour(index, { days: next });
+                                      } else {
+                                        // select — remove from any other row first
+                                        const cleaned = contactOpeningHours.map((other, otherIndex) =>
+                                          otherIndex !== index
+                                            ? { ...other, days: other.days.filter((d) => d !== day) }
+                                            : other,
+                                        ).filter((other, otherIndex) =>
+                                          otherIndex === index || other.days.length > 0,
+                                        );
+                                        const next = [...openingHour.days, day].sort(
+                                          (a, b) => contactWeekdays.indexOf(a) - contactWeekdays.indexOf(b),
+                                        );
+                                        updateContactPage({
+                                          openingHours: cleaned.map((other, otherIndex) =>
+                                            otherIndex === index ? { ...other, days: next } : other,
+                                          ),
+                                        });
+                                      }
+                                    }}
+                                    className={[
+                                      "inline-flex h-7 w-8 items-center justify-center rounded-md text-xs font-semibold transition-colors",
+                                      "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus",
+                                      "disabled:cursor-not-allowed disabled:opacity-40",
+                                      isSelected
+                                        ? "bg-burnt text-on-burnt shadow-sm"
+                                        : isElsewhere
+                                          ? "bg-mist text-glyph hover:bg-sky/50 hover:text-ink"
+                                          : "bg-powder text-muted hover:bg-sky/60 hover:text-ink",
+                                    ].join(" ")}
+                                  >
+                                    {day.slice(0, 2)}
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            {/* Formatted range summary */}
+                            <span className="hidden shrink-0 max-w-[140px] truncate text-xs font-medium text-ink sm:block">
+                              {dayLabel}
+                            </span>
+
+                            {/* Delete */}
+                            <button
+                              type="button"
+                              disabled={!canEdit}
+                              aria-label={`Delete ${dayLabel} schedule`}
+                              title="Delete schedule"
+                              onClick={() => updateContactPage({
+                                openingHours: contactOpeningHours.filter((_, i) => i !== index),
+                              })}
+                              className="ml-1 flex size-7 shrink-0 items-center justify-center rounded-lg text-danger-dark transition-colors hover:bg-danger-bg disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              <Icon name="trash" className="size-3.5" />
+                            </button>
+                          </div>
+
+                          {/* ── Body: time inputs or closed state ── */}
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-3 py-3">
+                            {openingHour.isClosed ? (
+                              <span className="flex-1 rounded-lg border border-hairline bg-mist px-3 py-2 text-sm font-medium text-muted">
+                                Closed all day
+                              </span>
+                            ) : (
+                              <div className="flex flex-1 flex-wrap items-end gap-2">
+                                <div className="flex min-w-[120px] flex-1 flex-col gap-1">
+                                  <label
+                                    htmlFor={`contact-hours-${openingHour.id}-opens`}
+                                    className="text-xs font-semibold text-ink"
+                                  >
+                                    Opens
+                                  </label>
+                                  <input
+                                    id={`contact-hours-${openingHour.id}-opens`}
+                                    type="time"
+                                    disabled={!canEdit}
+                                    value={openingHour.opensAt}
+                                    onChange={(e) => updateContactOpeningHour(index, { opensAt: e.currentTarget.value })}
+                                    className={fieldInput}
+                                  />
+                                </div>
+                                <span aria-hidden="true" className="mb-2.5 shrink-0 text-sm text-glyph">–</span>
+                                <div className="flex min-w-[120px] flex-1 flex-col gap-1">
+                                  <label
+                                    htmlFor={`contact-hours-${openingHour.id}-closes`}
+                                    className="text-xs font-semibold text-ink"
+                                  >
+                                    Closes
+                                  </label>
+                                  <input
+                                    id={`contact-hours-${openingHour.id}-closes`}
+                                    type="time"
+                                    disabled={!canEdit}
+                                    value={openingHour.closesAt}
+                                    onChange={(e) => updateContactOpeningHour(index, { closesAt: e.currentTarget.value })}
+                                    className={fieldInput}
+                                  />
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Closed checkbox — right-aligned, vertically centred with inputs */}
+                            <div className="flex shrink-0 self-end pb-0.5">
+                              <Checkbox
+                                checked={openingHour.isClosed}
+                                disabled={!canEdit}
+                                label="Closed"
+                                onChange={(isClosed) => updateContactOpeningHour(index, { isClosed })}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {/* Add schedule */}
+                    <button
+                      type="button"
+                      disabled={!canEdit || contactOpeningHours.length >= contactPageFields.openingHours.maxCount}
+                      onClick={addContactOpeningHour}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-burnt/40 bg-brand-tint/40 py-3 text-sm font-semibold text-burnt transition-colors hover:border-burnt/70 hover:bg-brand-tint disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Icon name="clock" className="size-4" />
+                      Add hours schedule
+                    </button>
                   </div>
-                  <div className="border-t border-hairline pt-3 space-y-3">
-                    <p className="text-xs text-muted">
-                      Time zone · {form.timeZone}
-                    </p>
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <span className="text-xs font-semibold text-ink block">
-                          Show opening hours
-                        </span>
-                        <span className="text-xs text-muted block">
-                          Display your weekly hours on the contact page.
-                        </span>
-                      </div>
-                      <Switch
-                        checked={form.showOpeningHours}
-                        disabled={!canEdit}
-                        label="Show opening hours"
-                        onChange={() =>
-                          handleChange(
-                            "showOpeningHours",
-                            !form.showOpeningHours,
-                          )
-                        }
-                      />
-                    </div>
+
+                  <div className="border-t border-hairline pt-3">
+                    <p className="text-xs text-muted">Time zone · {form.timeZone}</p>
                   </div>
                 </Surface>
+
+                <Surface className="space-y-5">
+                  <div>
+                    <h2 className={sectionTitle}>Closing call to action</h2>
+                    <p className={sectionSubtitle}>
+                      Customize the heading and message at the bottom of your Contact Us page.
+                    </p>
+                  </div>
+                  <div>
+                    <label htmlFor="contact-cta-heading" className="mb-1.5 block text-xs font-semibold text-ink">
+                      Heading
+                    </label>
+                    <textarea
+                      id="contact-cta-heading"
+                      rows={contactPageFields.ctaHeading.rows}
+                      maxLength={contactPageFields.ctaHeading.maxLength}
+                      disabled={!canEdit}
+                      value={form.contactPage?.ctaHeading ?? "Ready for a little time for yourself?"}
+                      onChange={(event) => updateContactPage({ ctaHeading: event.currentTarget.value })}
+                      className={fieldTextarea}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="contact-cta-description" className="mb-1.5 block text-xs font-semibold text-ink">
+                      Description
+                    </label>
+                    <textarea
+                      id="contact-cta-description"
+                      rows={contactPageFields.ctaDescription.rows}
+                      maxLength={contactPageFields.ctaDescription.maxLength}
+                      disabled={!canEdit}
+                      value={form.contactPage?.ctaDescription ?? "No need to send an enquiry to book. Explore our services, see prices and durations, and choose a time that works for you."}
+                      onChange={(event) => updateContactPage({ ctaDescription: event.currentTarget.value })}
+                      className={fieldTextarea}
+                    />
+                  </div>
+                </Surface>
+              </div>
+              <div className="order-first min-w-0 xl:relative xl:order-none xl:col-span-5 xl:self-stretch">
+                <div className="xl:absolute xl:inset-0">{websitePreview("contact")}</div>
+              </div>
+            </div>
+          )}
+
+          {showAboutPreview && (
+            <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+              <div className="min-w-0 xl:col-span-7">
+                <AboutPageFields
+                  data={form}
+                  canEdit={canEdit}
+                  onDescriptionChange={(value) => handleChange("about", value)}
+                  onContentChange={updateAboutPage}
+                  uploadDisabled={isUploadingMedia || isSavingDraft || isPublishing}
+                  uploadingPhoto={uploadingAboutPhoto}
+                  onPhotoUpload={handleFileUpload}
+                />
+              </div>
+              <div className="order-first min-w-0 xl:relative xl:order-none xl:col-span-5 xl:self-stretch">
+                <div className="xl:absolute xl:inset-0">{websitePreview("about")}</div>
               </div>
             </div>
           )}
@@ -1436,10 +1733,13 @@ export function WebsiteSettingsView({
                         directly.
                       </p>
                     </div>
-                    <span className="inline-flex items-center rounded-md bg-wash px-2 py-1 text-xs font-semibold leading-[18px] text-success whitespace-nowrap shrink-0">
-                      <span className="w-1.5 h-1.5 rounded-full bg-success mr-1.5" />
-                      Live · Secure HTTPS
-                    </span>
+                    <StatusPill tone={isLive ? "success" : "neutral"} className="gap-1.5 shrink-0">
+                      <span
+                        aria-hidden
+                        className={`size-1.5 rounded-full ${isLive ? "bg-success" : "bg-glyph"}`}
+                      />
+                      {isLive ? "Live · Secure HTTPS" : "Offline · Secure HTTPS"}
+                    </StatusPill>
                   </div>
 
                   <div className="rounded-lg border border-hairline bg-mist p-4 space-y-3">
@@ -1447,18 +1747,21 @@ export function WebsiteSettingsView({
                       Fides website address
                     </span>
                     <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-hairline rounded-lg px-3 py-2 font-mono text-sm text-ink">
-                      <span className="truncate min-w-0">
-                        {form.subdomain}.fides.app
+                      <span className="min-w-0 wrap-anywhere">
+                        {websiteUrl}
                       </span>
                       <button
                         type="button"
-                        onClick={handleCopyLink}
+                        onClick={() => void handleCopyLink()}
                         className="inline-flex items-center gap-1 shrink-0 text-xs text-muted hover:text-ink font-sans transition-colors"
                       >
                         <Icon name="copy" className="w-3.5 h-3.5" />
                         <span>Copy link</span>
                       </button>
                     </div>
+                    {copyLinkError && (
+                      <p role="alert" className="text-xs text-danger-dark">Couldn&apos;t copy the link. You can select and copy the address above.</p>
+                    )}
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <Button variant="brand" size="xs"
                         disabled={!canEdit}
@@ -1545,7 +1848,7 @@ export function WebsiteSettingsView({
                       {form.businessName}
                     </span>
                     <span className="font-mono text-xs text-muted block break-all">
-                      {form.subdomain}.fides.app
+                      {websiteUrl}
                     </span>
                     <span className="text-xs text-subtle block pt-1">
                       Services · Online booking · About &amp; contact
@@ -1682,23 +1985,21 @@ export function WebsiteSettingsView({
                       accept="image/png,image/jpeg,image/webp,image/svg+xml"
                       className="hidden"
                       disabled={!canEdit}
-                      onChange={(e) => handleFileUpload(e, "social")}
+                      onChange={(e) => handleMediaInput(e, "social")}
                     />
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg border border-hairline bg-mist">
-                        <Image
-                          src={resolvedSocialImage}
-                          alt="Social preview thumbnail"
-                          fill
-                          unoptimized
-                          className="object-cover"
-                        />
+                        {resolvedSocialImage ? (
+                          <Image src={resolvedSocialImage} alt="Social preview thumbnail" fill unoptimized className="object-cover" />
+                        ) : (
+                          <Icon name="gallery" className="absolute inset-0 m-auto size-6 text-glyph" />
+                        )}
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-ink truncate">
                           {form.socialImageUrl
                             ? form.socialImageName || "Custom social image"
-                            : "Using your homepage cover photo"}
+                            : resolvedCoverImage ? "Using your homepage cover photo" : "No social image uploaded"}
                         </p>
                         <p className="text-xs text-muted mt-0.5">
                           Recommended social image size: 1200 × 630
@@ -1720,7 +2021,7 @@ export function WebsiteSettingsView({
                       )}
                       <Button variant="secondary" size="xs"
                         type="button"
-                        disabled={!canEdit || isUploadingSocial}
+                        disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
                         onClick={() => socialInputRef.current?.click()}
                       >
                         {isUploadingSocial ? "Uploading…" : "Change image"}
@@ -1738,7 +2039,7 @@ export function WebsiteSettingsView({
                     {form.businessName}
                   </div>
                   <div className="text-xs text-subtle font-mono break-all">
-                    https://{form.subdomain}.fides.app
+                    {websiteUrl}
                   </div>
                   <h4 className="text-sm font-semibold text-info break-words">
                     {form.pageTitle}
@@ -1750,13 +2051,11 @@ export function WebsiteSettingsView({
 
                 <Surface className="overflow-hidden !p-0">
                   <div className="h-36 sm:h-40 bg-mist overflow-hidden relative">
-                    <Image
-                      src={resolvedSocialImage}
-                      alt="Social banner"
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
+                    {resolvedSocialImage ? (
+                      <Image src={resolvedSocialImage} alt="Social banner" fill unoptimized className="object-cover" />
+                    ) : (
+                      <Icon name="gallery" className="absolute inset-0 m-auto size-6 text-glyph" />
+                    )}
                   </div>
                   <div className="p-4 space-y-1 bg-mist">
                     <span className="font-mono text-xs uppercase font-bold text-subtle block break-all">
@@ -1779,37 +2078,47 @@ export function WebsiteSettingsView({
           )}
         </PageContent>
 
-        {/* Sticky bottom action bar */}
         {canEdit && (
-          <div className="sticky bottom-0 z-30 mt-auto bg-white/95 backdrop-blur-md border-t border-hairline px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+          <div className="sticky bottom-0 z-30 mt-auto flex shrink-0 flex-col gap-3 border-t border-hairline bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:py-4 lg:px-8">
             <div className="min-w-0">
               <span className="text-sm font-semibold text-ink block">
                 Draft ·{" "}
-                {hasChanges ? "Unpublished changes" : "All changes published"}
+                {hasChanges ? "Unpublished changes" : "No unpublished changes"}
               </span>
               <span className="text-xs text-muted hidden sm:block">
-                Your current website stays live while you edit.
+                {visibilityTransition === "going-offline"
+                  ? "Your current website stays live until you publish taking it offline."
+                  : visibilityTransition === "going-online"
+                    ? "Publishing will make your website live to customers."
+                    : isLive
+                      ? "Your current website stays live while you edit."
+                      : "You can preview your website while it’s offline."}
               </span>
             </div>
+
+            {coverPhotoMissing && <p className="text-xs text-muted">{COVER_PHOTO_REQUIRED}</p>}
 
             <div className="grid grid-cols-[minmax(0,1fr)_max-content_minmax(0,1fr)] gap-2 sm:shrink-0 sm:gap-3 max-sm:[&>button]:px-2 max-sm:[&>button]:leading-4 max-sm:[&>button]:whitespace-normal">
               <Button variant="secondary" size="form"
                 type="button"
-                disabled={!hasChanges}
+                disabled={!hasChanges || isUploadingMedia}
                 onClick={() => setIsDiscardOpen(true)}
               >
                 Discard changes
               </Button>
               <Button variant="secondary" size="form"
                 type="button"
-                disabled={isSavingDraft}
+                disabled={isSavingDraft || isUploadingMedia}
                 onClick={handleSaveDraft}
               >
                 {isSavingDraft ? "Saving…" : "Save draft"}
               </Button>
-              <Button variant="brand" size="form"
+              <Button
+                variant="brand"
+                size="form"
                 type="button"
-                disabled={isPublishing}
+                className={hasChanges ? "ring-2 ring-burnt/30 ring-offset-1" : undefined}
+                disabled={!hasChanges || coverPhotoMissing || isPublishing || isSavingDraft || isUploadingMedia}
                 onClick={() => setIsPublishReviewOpen(true)}
               >
                 {isPublishing ? "Publishing…" : "Publish changes"}
@@ -1820,21 +2129,6 @@ export function WebsiteSettingsView({
       </div>
 
       {/* Modals */}
-      <ColorPickerModal
-        type={activeColorPicker}
-        currentColor={
-          activeColorPicker === "main"
-            ? form.mainColor
-            : activeColorPicker === "secondary"
-              ? form.secondaryColor
-              : activeColorPicker === "accent"
-                ? form.accentColor
-                : "#FFFFFF"
-        }
-        isOpen={canEdit && activeColorPicker !== null}
-        onClose={() => setActiveColorPicker(null)}
-        onApply={handleApplyColor}
-      />
       <ConnectDomainModal
         isOpen={canEdit && isConnectDomainOpen}
         onClose={() => setIsConnectDomainOpen(false)}
@@ -1858,28 +2152,26 @@ export function WebsiteSettingsView({
         tenantId={tenantId}
         onConfirm={handleConfirmAddress}
       />
-      <AddressUpdatedModal
-        isOpen={isAddressUpdatedOpen}
-        onClose={handleCloseAddressUpdated}
-        subdomain={form.subdomain}
-      />
       <ShareWebsiteModal
         isOpen={isShareModalOpen}
         onClose={() => setIsShareModalOpen(false)}
-        url={`https://${form.subdomain}.fides.app`}
+        url={websiteUrl}
       />
       <PublishReviewModal
         isOpen={canEdit && isPublishReviewOpen}
         onClose={() => setIsPublishReviewOpen(false)}
         onPublish={handlePublish}
-        siteAddress={`${form.subdomain}.fides.app`}
+        siteAddress={websiteUrl}
+        visibilityTransition={visibilityTransition}
+        targetPublished={form.isPublished}
         isPublishing={isPublishing}
         errorMessage={publishError}
       />
       <PublishedModal
         isOpen={isPublishedOpen}
         onClose={handleClosePublished}
-        siteAddress={`${form.subdomain}.fides.app`}
+        siteAddress={websiteUrl}
+        isPublished={lastPublishedState}
       />
       <DraftSavedModal
         isOpen={isDraftSavedOpen}
@@ -1890,11 +2182,16 @@ export function WebsiteSettingsView({
         onClose={() => setIsDiscardOpen(false)}
         onDiscard={handleDiscard}
       />
-      <LivePreviewModal
-        isOpen={isLivePreviewOpen}
-        onClose={() => setIsLivePreviewOpen(false)}
-        data={form}
-        services={previewServices}
+      <BrandInitialsModal
+        isOpen={canEdit && isInitialsModalOpen}
+        onClose={() => setIsInitialsModalOpen(false)}
+        currentInitials={form.logoInitials}
+        businessName={form.businessName}
+        mainColor={savedSettings.mainColor}
+        accentColor={savedSettings.accentColor}
+        typography={form.typography}
+        hasUploadedLogo={Boolean(activeLogoUrl)}
+        onSave={(initials) => handleChange("logoInitials", initials)}
       />
     </div>
   );
