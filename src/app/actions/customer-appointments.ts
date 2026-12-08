@@ -9,6 +9,7 @@ import {
   getCustomerRescheduleSlotsInputSchema,
   submitCustomerReviewInputSchema,
 } from "@/features/customer-appointments/schema";
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import {
   cancelCustomerAppointment,
   getCustomerRescheduleSlots,
@@ -20,6 +21,7 @@ import { fail, fieldErrorsFrom, ok, type ActionResult } from "@/lib/result";
 import { createClient } from "@/lib/supabase/server";
 
 function revalidateCustomerPaths(slug: string | null): void {
+  deliverSoon();
   if (!slug) return;
   revalidatePath(`/${slug}/customer/appointments`);
   revalidatePath(`/${slug}/customer/dashboard`);

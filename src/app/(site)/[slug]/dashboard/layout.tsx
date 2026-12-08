@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { InboxProvider } from "@/components/notifications/inbox-provider";
 import { SuspendedGate } from "@/components/merchant/suspended-gate";
 import {
   loadSuspendedViewerState,
@@ -13,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 export default async function DashboardLayout({ children, params }: { children: ReactNode; params: Promise<{ slug: string }> }) {
   const [{ slug }, headerStore] = await Promise.all([params, headers()]);
   const tenant = await getTenantBySlug(slug);
-  if (tenant?.status !== "suspended") return children;
+  if (tenant?.status !== "suspended") return <InboxProvider key={slug} slug={slug} audience="team">{children}</InboxProvider>;
 
   const supabase = await createClient();
   const viewer = await loadSuspendedViewerState(supabase, tenant.id);
@@ -26,8 +27,10 @@ export default async function DashboardLayout({ children, params }: { children: 
   }
 
   return (
-    <SuspendedGate slug={slug} businessName={tenant.name} isOwner={viewer.isOwner} billingRestricted={viewer.billingRestricted}>
-      {children}
-    </SuspendedGate>
+    <InboxProvider key={slug} slug={slug} audience="team">
+      <SuspendedGate slug={slug} businessName={tenant.name} isOwner={viewer.isOwner} billingRestricted={viewer.billingRestricted}>
+        {children}
+      </SuspendedGate>
+    </InboxProvider>
   );
 }

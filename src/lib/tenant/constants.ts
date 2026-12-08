@@ -1,4 +1,4 @@
-import { siteConfig } from "@/lib/site";
+import { siteConfig } from "../site.ts";
 
 /**
  * Subdomains that are reserved for platform surfaces and must never be
@@ -27,6 +27,7 @@ export const RESERVED_SUBDOMAINS: ReadonlySet<string> = new Set([
   "docs",
   "portal",
   "status",
+  "unsubscribe",
 ]);
 
 /** Root domain tenant subdomains are served from, e.g. `fides.app`. */

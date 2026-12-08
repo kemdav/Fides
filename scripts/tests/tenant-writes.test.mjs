@@ -111,7 +111,7 @@ test("category moves save the active order and reject unavailable targets", asyn
 
   const order = { p_tenant_id: tenantId, p_category_ids: [third, second, first] };
   assert.equal((await anonymous.rpc("reorder_service_categories", order)).error?.code, "42501");
-  assert.equal((await owner.rpc("reorder_service_categories", { ...order, p_category_ids: [third, second, archived] })).error?.code, "40001");
+  assert.equal((await owner.rpc("reorder_service_categories", { ...order, p_category_ids: [third, second, archived] })).error?.code, "PT409");
   assert.equal((await owner.rpc("reorder_service_categories", { ...order, p_category_ids: [third, third, first] })).error?.code, "22023");
   assert.deepEqual(await activeOrder(), [first, second, third]);
   await must(owner.rpc("reorder_service_categories", order));

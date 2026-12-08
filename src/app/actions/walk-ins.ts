@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import { createClient } from "@/lib/supabase/server";
 import {
   getDateKeyInTimezone,
@@ -16,6 +17,12 @@ import {
   loadActiveBookingCatalog,
 } from "@/lib/booking/queries";
 import { createWalkInAppointmentInputSchema } from "@/lib/validations/booking";
+import { assignableSlotsInput, convertEntryInput, waitlistInput, waitlistStatusInput, workspaceInput } from "@/features/walk-ins/schema";
+import { dbErrorMessage, type DbError } from "@/lib/db-errors";
+import { safely } from "@/lib/safe-action";
+import { likeLiteral } from "@/lib/search";
+import { firstIssue } from "@/lib/validations/fields";
+import type { z } from "zod";
 import {
   buildManilaIso,
   buildTenantIso,
@@ -37,6 +44,7 @@ export type WalkInActionResult<T = unknown> =
 const MANILA_OFFSET = "+08:00";
 
 function revalidateWalkInPaths() {
+  deliverSoon();
   revalidatePath("/dashboard/walk-ins");
   revalidatePath("/[slug]/dashboard/walk-ins", "page");
   revalidatePath("/[slug]/dashboard/appointments", "page");
@@ -48,11 +56,11 @@ function revalidateWalkInPaths() {
   revalidatePath("/dashboard/appointments");
 }
 
-function parseRpcError(message?: string): {
+function parseRpcError(failure?: DbError | null): {
   error: string;
   code: "SLOT_UNAVAILABLE" | "UNKNOWN";
 } {
-  if (!message) return { error: "Unexpected database error.", code: "UNKNOWN" };
+  const message = failure?.message ?? "";
   if (message.includes("SLOT_UNAVAILABLE")) {
     return {
       error:
@@ -66,7 +74,19 @@ function parseRpcError(message?: string): {
       code: "UNKNOWN",
     };
   }
-  return { error: message, code: "UNKNOWN" };
+  return { error: dbErrorMessage("walk-ins.rpc", failure, "The booking could not be saved. Please try again."), code: "UNKNOWN" };
+}
+
+/** checks the input, then runs the work so that nothing unexpected reaches the screen as a crash */
+async function checked<S extends z.ZodType, T>(
+  scope: string,
+  schema: S,
+  input: unknown,
+  work: (data: z.output<S>) => Promise<WalkInActionResult<T>>
+): Promise<WalkInActionResult<T>> {
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error), code: "VALIDATION" };
+  return safely<WalkInActionResult<T>>(scope, { success: false, error: "Something went wrong. Please try again.", code: "UNKNOWN" }, () => work(parsed.data));
 }
 
 async function resolveOrCreateCustomer(
@@ -87,7 +107,7 @@ async function resolveOrCreateCustomer(
       .select("id")
       .eq("tenant_id", tenantId)
       .eq("phone", cleanPhone)
-      .ilike("full_name", cleanName)
+      .ilike("full_name", likeLiteral(cleanName))
       .limit(1)
       .maybeSingle();
 
@@ -97,7 +117,7 @@ async function resolveOrCreateCustomer(
       .from("customers")
       .select("id")
       .eq("tenant_id", tenantId)
-      .ilike("full_name", cleanName)
+      .ilike("full_name", likeLiteral(cleanName))
       .limit(1)
       .maybeSingle();
 
@@ -144,11 +164,13 @@ async function resolveOrCreateCustomer(
 export async function getWalkInWorkspaceAction(
   tenantIdParam?: string
 ): Promise<WalkInActionResult<WalkInWorkspaceData>> {
-  const data = await getWalkInWorkspaceData(tenantIdParam);
-  if (!data) {
-    return { success: false, error: "Unable to resolve merchant workspace.", code: "AUTH" };
-  }
-  return { success: true, message: "Loaded.", data };
+  return checked("walk-ins.workspace", workspaceInput, tenantIdParam, async (tenantId) => {
+    const data = await getWalkInWorkspaceData(tenantId);
+    if (!data) {
+      return { success: false, error: "Unable to resolve merchant workspace.", code: "AUTH" };
+    }
+    return { success: true, message: "Loaded.", data };
+  });
 }
 
 /**
@@ -161,6 +183,10 @@ export async function getAssignableSlotsAction(input: {
   durationMinutes: number;
   serviceBufferMinutes?: number;
 }): Promise<WalkInActionResult<AssignableSlotOption[]>> {
+  return checked("walk-ins.slots", assignableSlotsInput, input, loadAssignableSlots);
+}
+
+async function loadAssignableSlots(input: z.output<typeof assignableSlotsInput>): Promise<WalkInActionResult<AssignableSlotOption[]>> {
   const supabase = await createClient();
   const tenantId = await resolveMerchantTenantId(supabase, input.tenantId);
   if (!tenantId) {
@@ -187,7 +213,7 @@ export async function getAssignableSlotsAction(input: {
     .gt("ends_at", paddedStartIso);
 
   if (error) {
-    return { success: false, error: error.message, code: "UNKNOWN" };
+    return { success: false, error: dbErrorMessage("walk-ins.slots", error, "Times could not be loaded."), code: "UNKNOWN" };
   }
 
   const busyIntervals = (appts ?? [])
@@ -260,15 +286,8 @@ export async function createSafeWalkInAppointmentAction(rawInput: {
     return { success: false, error: "Authentication required.", code: "AUTH" };
   }
 
-  const cleanName = input.customerName.trim();
-  const cleanPhone = input.customerPhone.trim();
-  if (!cleanName || !cleanPhone) {
-    return {
-      success: false,
-      error: "Customer name and contact number are required.",
-      code: "VALIDATION",
-    };
-  }
+  const cleanName = input.customerName;
+  const cleanPhone = input.customerPhone;
 
   void buildManilaIso;
   void getManilaDateString;
@@ -434,7 +453,7 @@ export async function createSafeWalkInAppointmentAction(rawInput: {
   );
 
   if (rpcError || !rpcRows?.[0]) {
-    const parsed = parseRpcError(rpcError?.message);
+    const parsed = parseRpcError(rpcError);
     return { success: false, error: parsed.error, code: parsed.code };
   }
 
@@ -466,21 +485,18 @@ export async function addToWaitlistAction(input: {
   staffId?: string | null; // null or "any" => Any available
   notes?: string;
 }): Promise<WalkInActionResult<{ id: string; customerName: string }>> {
+  return checked("walk-ins.waitlist", waitlistInput, input, joinWaitlist);
+}
+
+async function joinWaitlist(input: z.output<typeof waitlistInput>): Promise<WalkInActionResult<{ id: string; customerName: string }>> {
   const supabase = await createClient();
   const tenantId = await resolveMerchantTenantId(supabase, input.tenantId);
   if (!tenantId) {
     return { success: false, error: "Authentication required.", code: "AUTH" };
   }
 
-  const cleanName = input.customerName.trim();
-  const cleanPhone = input.customerPhone.trim();
-  if (!cleanName || !cleanPhone) {
-    return {
-      success: false,
-      error: "Customer name and contact number are required to join the waiting list.",
-      code: "VALIDATION",
-    };
-  }
+  const cleanName = input.customerName;
+  const cleanPhone = input.customerPhone;
 
   const customerId = await resolveOrCreateCustomer(
     supabase,
@@ -511,7 +527,7 @@ export async function addToWaitlistAction(input: {
   if (error || !inserted) {
     return {
       success: false,
-      error: `Failed to add to waiting list: ${error?.message ?? "Unknown error"}`,
+      error: dbErrorMessage("walk-ins.waitlist", error, "The customer could not be added to the waiting list."),
       code: "UNKNOWN",
     };
   }
@@ -533,6 +549,10 @@ export async function updateWaitlistStatusAction(input: {
   entryId: string;
   status: Extract<WaitlistStatus, "notified" | "cancelled" | "expired">;
 }): Promise<WalkInActionResult> {
+  return checked("walk-ins.status", waitlistStatusInput, input, setWaitlistStatus);
+}
+
+async function setWaitlistStatus(input: z.output<typeof waitlistStatusInput>): Promise<WalkInActionResult> {
   const supabase = await createClient();
   const tenantId = await resolveMerchantTenantId(supabase, input.tenantId);
   if (!tenantId) {
@@ -549,7 +569,7 @@ export async function updateWaitlistStatusAction(input: {
     .eq("id", input.entryId);
 
   if (error) {
-    return { success: false, error: error.message, code: "UNKNOWN" };
+    return { success: false, error: dbErrorMessage("walk-ins.status", error, "The waiting list could not be updated."), code: "UNKNOWN" };
   }
 
   revalidateWalkInPaths();
@@ -577,6 +597,10 @@ export async function convertWaitlistEntryAction(input: {
   notes?: string;
   notifyCustomer?: boolean;
 }): Promise<WalkInActionResult<{ appointmentId: string; waitlistEntryId: string }>> {
+  return checked("walk-ins.convert", convertEntryInput, input, convertEntry);
+}
+
+async function convertEntry(input: z.output<typeof convertEntryInput>): Promise<WalkInActionResult<{ appointmentId: string; waitlistEntryId: string }>> {
   const supabase = await createClient();
   const tenantId = await resolveMerchantTenantId(supabase, input.tenantId);
   if (!tenantId) {
@@ -590,7 +614,7 @@ export async function convertWaitlistEntryAction(input: {
     args: Record<string, unknown>
   ) => Promise<{
     data: Array<{ appointment_id: string; waitlist_entry_id: string }> | null;
-    error: { message: string } | null;
+    error: DbError | null;
   }>;
 
   const { data: rows, error } = await rpc("convert_waitlist_entry_to_appointment", {
@@ -605,7 +629,7 @@ export async function convertWaitlistEntryAction(input: {
   });
 
   if (error || !rows?.[0]) {
-    const parsed = parseRpcError(error?.message);
+    const parsed = parseRpcError(error);
     return { success: false, error: parsed.error, code: parsed.code };
   }
 

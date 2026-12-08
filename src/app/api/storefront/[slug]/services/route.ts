@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { logError } from "@/lib/log";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { z } from "zod";
 import {
@@ -71,7 +72,8 @@ export async function GET(
         },
       }
     );
-  } catch {
+  } catch (error) {
+    logError("api.storefront-services", error);
     return NextResponse.json({ error: "Could not load storefront services." }, { status: 500 });
   }
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { createClient } from "@/lib/supabase/server";
 import { resolveTenantAccess } from "@/lib/merchant/access";
@@ -25,6 +26,11 @@ import {
   loadActiveBookingCatalog,
 } from "@/lib/booking/queries";
 import { createDashboardAppointmentInputSchema } from "@/lib/validations/booking";
+import { statusUpdateInput } from "@/features/appointments/mutation-schema";
+import { dbErrorMessage } from "@/lib/db-errors";
+import { safely } from "@/lib/safe-action";
+import { likeLiteral } from "@/lib/search";
+import { firstIssue } from "@/lib/validations/fields";
 import { z } from "zod";
 import type { Database } from "@/types/database.types";
 
@@ -35,20 +41,8 @@ export type ActionResult<T = unknown> =
   | { success: true; message: string; data?: T }
   | { success: false; error: string };
 
-function mapUiStatusToDb(status: string): AppointmentStatusEnum {
-  const s = status.trim().toLowerCase();
-  if (s === "confirmed") return "confirmed";
-  if (s === "check in" || s === "checked in" || s === "checked_in") return "checked_in";
-  if (s === "pending approval" || s === "pending" || s === "pending_approval") return "pending_approval";
-  if (s === "in service" || s === "in_service") return "in_service";
-  if (s === "completed") return "completed";
-  if (s === "cancelled" || s === "canceled") return "cancelled";
-  if (s === "rejected") return "rejected";
-  if (s === "no show" || s === "no_show") return "no_show";
-  return "confirmed";
-}
-
 async function revalidateTenantDashboard(tenantSlug?: string) {
+  deliverSoon();
   if (tenantSlug) {
     revalidatePath(`/${tenantSlug}/dashboard`, "layout");
     revalidatePath(`/${tenantSlug}/dashboard/appointments`, "page");
@@ -108,7 +102,7 @@ export async function rescheduleAppointmentAction(input: {
     p_tenant_id: tenantId, p_appointment_id: appointmentId, p_date: date,
     p_time: time, p_expected_start: expectedStart,
   });
-  if (error) return { success: false, error: error.code === "P0001" ? error.message : "The appointment could not be rescheduled." };
+  if (error) return { success: false, error: dbErrorMessage("appointments.reschedule", error, "The appointment could not be rescheduled.") };
   const { data: tenant } = await supabase.from("tenants").select("slug").eq("id", tenantId).maybeSingle();
   await revalidateTenantDashboard(tenant?.slug);
   return { success: true, message: "Appointment rescheduled." };
@@ -117,19 +111,24 @@ export async function rescheduleAppointmentAction(input: {
 /**
  * Action: Updates an appointment's status in Supabase (QA #3).
  */
-export async function updateAppointmentStatusAction({
-  appointmentId,
-  newStatus,
-  reason,
-  tenantIdParam,
-  expectedStatus,
-}: {
+export async function updateAppointmentStatusAction(input: {
   appointmentId: string;
   newStatus: string;
   reason?: string;
   tenantIdParam?: string;
   expectedStatus?: AppointmentStatusEnum;
 }): Promise<ActionResult> {
+  const parsed = statusUpdateInput.safeParse(input);
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
+  return safely<ActionResult>("appointments.status", { success: false, error: "The appointment could not be updated. Please try again." }, () =>
+    updateStatus(parsed.data, input.newStatus)
+  );
+}
+
+async function updateStatus(
+  { appointmentId, newStatus: dbStatus, reason, tenantIdParam, expectedStatus }: z.output<typeof statusUpdateInput>,
+  label: string
+): Promise<ActionResult> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -149,7 +148,6 @@ export async function updateAppointmentStatusAction({
   if (!canManageBookings(membership?.role)) return { success: false, error: "You do not have permission to manage bookings in this workspace." };
   const { data: tenant } = await supabase.from("tenants").select("slug").eq("id", targetTenantId).maybeSingle();
 
-  const dbStatus = mapUiStatusToDb(newStatus);
   const updatePayload: Database["public"]["Tables"]["appointments"]["Update"] = {
     status: dbStatus,
     ...(dbStatus === "cancelled"
@@ -167,13 +165,13 @@ export async function updateAppointmentStatusAction({
   const { data: updated, error } = await query.select("id").maybeSingle();
 
   if (error) {
-    return { success: false, error: "The appointment could not be updated. Please try again." };
+    return { success: false, error: dbErrorMessage("appointments.status", error, "The appointment could not be updated. Please try again.") };
   }
   if (!updated) return { success: false, error: expectedStatus ? "This appointment changed. Reopen its details and try again." : "Appointment not found." };
 
   await revalidateTenantDashboard(tenant?.slug);
 
-  return { success: true, message: `Appointment status updated to ${newStatus}.` };
+  return { success: true, message: `Appointment status updated to ${label}.` };
 }
 
 /**
@@ -277,9 +275,10 @@ export async function createAppointmentBookingAction(rawInput: {
       .select("id")
       .single();
 
-    if (!custErr && newCustomer) {
-      customerId = newCustomer.id;
+    if (custErr || !newCustomer) {
+      return { success: false, error: dbErrorMessage("appointments.customer", custErr, "The customer could not be saved. Search for an existing record instead.") };
     }
+    customerId = newCustomer.id;
   }
 
   // 3. Resolve authoritative catalog selection (services, packages, add-ons)
@@ -419,7 +418,7 @@ export async function createAppointmentBookingAction(rawInput: {
         .select("id, full_name")
         .eq("tenant_id", tenantId)
         .eq("active", true)
-        .ilike("full_name", `%${cleanStaffName}%`)
+        .ilike("full_name", `%${likeLiteral(cleanStaffName)}%`)
         .limit(1)
         .maybeSingle();
       matchedStaff = sm;
@@ -508,7 +507,11 @@ export async function createAppointmentBookingAction(rawInput: {
   if (apptErr || !apptRow) {
     return {
       success: false,
-      error: "Failed to create appointment. Please check your selection and try again.",
+      error: dbErrorMessage(
+        "appointments.create",
+        apptErr,
+        "Failed to create appointment. Please check your selection and try again."
+      ),
     };
   }
 
@@ -531,7 +534,11 @@ export async function createAppointmentBookingAction(rawInput: {
         .eq("tenant_id", tenantId);
       return {
         success: false,
-        error: "Failed to save appointment line items. Please try again.",
+        error: dbErrorMessage(
+          "appointments.service-line",
+          lineErr,
+          "Failed to save appointment line items. Please try again."
+        ),
       };
     }
   }
@@ -548,135 +555,6 @@ export async function createAppointmentBookingAction(rawInput: {
       customerName: cleanCustomerName,
       serviceName: resolvedServiceName,
       staffName: resolvedStaffName || cleanStaffName || "Specialist",
-    },
-  };
-}
-
-/**
- * Action: Adds a customer or walk-in to the tenant waitlist (public.waitlist_entries).
- */
-export async function addToWaitlistAction({
-  customerName,
-  customerPhone,
-  serviceName,
-  staffName,
-  notes,
-  tenantIdParam,
-}: {
-  customerName: string;
-  customerPhone?: string;
-  serviceName?: string;
-  staffName?: string;
-  notes?: string;
-  tenantIdParam?: string;
-}): Promise<ActionResult<{ id: string; joined_at: string; status: string }>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  let tenantId = tenantIdParam;
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("tenant_id, role")
-    .eq("id", user.id)
-    .single();
-
-  if (!tenantId) {
-    tenantId = profile?.tenant_id ?? undefined;
-  }
-
-  if (!tenantId) {
-    return { success: false, error: "No active tenant found." };
-  }
-
-  // Verify membership permissions
-  const { data: membership } = await supabase
-    .from("tenant_memberships")
-    .select("role")
-    .eq("tenant_id", tenantId)
-    .eq("profile_id", user.id)
-    .maybeSingle();
-
-  const isAllowed = canManageBookings(membership?.role);
-
-  if (!isAllowed) {
-    return { success: false, error: "Access Denied: Insufficient permissions for this business." };
-  }
-
-  const { data: tenant } = await supabase
-    .from("tenants")
-    .select("slug, status")
-    .eq("id", tenantId)
-    .single();
-  if (tenant?.status === "suspended" || tenant?.status === "archived") {
-    return { success: false, error: SUSPENDED_MESSAGE };
-  }
-  const tenantSlug: string | undefined = tenant?.slug;
-
-  const cleanCustomerName = customerName?.trim();
-  if (!cleanCustomerName) {
-    return { success: false, error: "Customer name is required." };
-  }
-
-  // Resolve service if provided
-  let serviceId: string | null = null;
-  if (serviceName?.trim()) {
-    const { data: matchedService } = await supabase
-      .from("services")
-      .select("id")
-      .eq("tenant_id", tenantId)
-      .ilike("name", `%${serviceName.trim()}%`)
-      .limit(1)
-      .maybeSingle();
-    serviceId = matchedService?.id ?? null;
-  }
-
-  // Resolve staff if provided
-  let staffId: string | null = null;
-  if (staffName?.trim() && staffName !== "Any available") {
-    const { data: matchedStaff } = await supabase
-      .from("staff_members")
-      .select("id")
-      .eq("tenant_id", tenantId)
-      .ilike("full_name", `%${staffName.trim()}%`)
-      .limit(1)
-      .maybeSingle();
-    staffId = matchedStaff?.id ?? null;
-  }
-
-  const { data: entry, error: entryErr } = await supabase
-    .from("waitlist_entries")
-    .insert({
-      tenant_id: tenantId,
-      guest_name: cleanCustomerName,
-      guest_phone: customerPhone?.trim() || null,
-      service_id: serviceId,
-      staff_id: staffId,
-      notes: notes?.trim() || null,
-      status: "waiting",
-    })
-    .select("id, joined_at, status")
-    .single();
-
-  if (entryErr || !entry) {
-    return { success: false, error: `Failed to add to waitlist: ${entryErr?.message}` };
-  }
-
-  await revalidateTenantDashboard(tenantSlug);
-
-  return {
-    success: true,
-    message: `${cleanCustomerName} added to waitlist.`,
-    data: {
-      id: entry.id,
-      joined_at: entry.joined_at,
-      status: entry.status,
     },
   };
 }
