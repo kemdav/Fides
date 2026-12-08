@@ -460,11 +460,13 @@ export async function getBookingAvailabilityContext(params: {
   fromDate: string;
   toDate: string;
   branchId?: string;
+  excludeAppointmentId?: string;
 }): Promise<AvailabilityContext | null> {
   const meta = await resolveActiveTenantMeta(params.slug);
   if (!meta) return null;
   return loadAvailabilityContextForMeta(meta, params.fromDate, params.toDate, {
     branchId: params.branchId,
+    excludeAppointmentId: params.excludeAppointmentId,
   });
 }
 
