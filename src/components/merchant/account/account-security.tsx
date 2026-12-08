@@ -6,10 +6,9 @@ import { Button } from "@/components/ui/button";
 import { useAccountPreviewDialog } from "./account-preview-dialog";
 import { ChangePasswordDialog } from "./change-password-dialog";
 
-export function AccountSecurity({ slug, authenticatorEnabled, onNotify }: {
+export function AccountSecurity({ slug, authenticatorEnabled }: {
   slug: string;
   authenticatorEnabled: boolean | null;
-  onNotify: (message: string) => void;
 }): JSX.Element {
   const trigger = useRef<HTMLButtonElement>(null);
   const { dialog, open, close } = useAccountPreviewDialog<"password">(trigger);
@@ -31,10 +30,7 @@ export function AccountSecurity({ slug, authenticatorEnabled, onNotify }: {
           </StatusPill>
         </li>
       </ul>
-      {dialog === "password" && <ChangePasswordDialog slug={slug} onClose={close} onConfirm={() => {
-        close();
-        onNotify("Password updated");
-      }} />}
+      {dialog === "password" && <ChangePasswordDialog slug={slug} onClose={close} />}
     </Surface>
   );
 }

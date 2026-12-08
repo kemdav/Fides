@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
 import { FILE_LIMITS } from "@/lib/registration/options";
-import { registrationPasswordRules } from "@/lib/registration/schema";
+import { staffPasswordSchema } from "@/lib/merchant/staff-password";
 import { isWorkspaceSlug } from "@/lib/tenant/login-path";
 
 export const timezoneOptions = [
@@ -34,10 +34,7 @@ export const photoSchema = z.file().min(1).max(FILE_LIMITS.logoBytes).mime([...F
 
 export const passwordChangeSchema = z.object({
   currentPassword: z.string().min(1, "Enter your current password.").max(1024),
-  newPassword: z.string().max(1024).refine(
-    (value) => registrationPasswordRules.every((rule) => rule.passes(value)),
-    "Your new password must meet the requirements below.",
-  ),
+  newPassword: z.string().max(1024).pipe(staffPasswordSchema),
   confirmPassword: z.string().min(1, "Confirm your new password.").max(1024),
 }).refine(({ currentPassword, newPassword }) => currentPassword !== newPassword, {
   path: ["newPassword"],

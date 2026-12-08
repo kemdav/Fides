@@ -1,9 +1,12 @@
 import { useId, useState, useTransition, type FormEvent, type JSX } from "react";
 import { changeAccountPasswordAction } from "@/app/actions/merchant-account";
+import { PasswordRequirements } from "@/components/auth/password-requirements";
+import { SuccessFeedbackModal } from "@/components/merchant/services/confirmation-modals";
 import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { passwordChangeSchema } from "@/features/merchant-account/schema";
+import { staffPasswordSchema } from "@/lib/merchant/staff-password";
 import { fieldErrorsFrom } from "@/lib/result";
 import type { FieldErrors } from "@/lib/result";
 import { AccountPreviewDialog } from "./account-preview-dialog";
@@ -14,15 +17,18 @@ const passwordFields = [
   { name: "confirmPassword", label: "Confirm new password", autoComplete: "new-password" },
 ] as const;
 
-export function ChangePasswordDialog({ slug, onClose, onConfirm }: {
+export function ChangePasswordDialog({ slug, onClose }: {
   slug: string;
   onClose: () => void;
-  onConfirm: () => void;
 }): JSX.Element {
   const id = useId();
   const [errors, setErrors] = useState<Partial<FieldErrors>>({});
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  const [newPassword, setNewPassword] = useState("");
+  const [done, setDone] = useState(false);
+  // the checklist guides while typing and disappears once every rule passes
+  const showRequirements = newPassword.length > 0 && !staffPasswordSchema.safeParse(newPassword).success;
 
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -42,7 +48,7 @@ export function ChangePasswordDialog({ slug, onClose, onConfirm }: {
     startTransition(async () => {
       try {
         const saved = await changeAccountPasswordAction(slug, result.data);
-        if (saved.ok) onConfirm();
+        if (saved.ok) setDone(true);
         else {
           setErrors(saved.fieldErrors ?? {});
           setError(saved.error);
@@ -51,6 +57,13 @@ export function ChangePasswordDialog({ slug, onClose, onConfirm }: {
         setError("Could not change your password. Try again.");
       }
     });
+  }
+
+  if (done) {
+    return (
+      <SuccessFeedbackModal isOpen onClose={onClose} title="Password Updated"
+        description="Your password has been changed. Use it the next time you sign in." />
+    );
   }
 
   return (
@@ -64,7 +77,7 @@ export function ChangePasswordDialog({ slug, onClose, onConfirm }: {
       {passwordFields.map(({ name, label, autoComplete }) => {
         const inputId = `${id}-${name}`;
         const fieldError = errors[name];
-        const hintId = name === "newPassword" ? `${inputId}-hint` : "";
+        const hintId = name === "newPassword" && showRequirements ? `${inputId}-hint` : "";
         const describedBy = [hintId, fieldError ? `${inputId}-error` : ""].filter(Boolean).join(" ");
         return (
           <div key={name} className="space-y-2">
@@ -79,10 +92,13 @@ export function ChangePasswordDialog({ slug, onClose, onConfirm }: {
               aria-invalid={Boolean(fieldError)}
               aria-describedby={describedBy || undefined}
               inputClassName={inputClasses(Boolean(fieldError))}
-              onChange={() => setErrors((current) => ({ ...current, [name]: undefined }))}
+              onChange={(event) => {
+                if (name === "newPassword") setNewPassword(event.currentTarget.value);
+                setErrors((current) => ({ ...current, [name]: undefined }));
+              }}
             />
             {fieldError && <p id={`${inputId}-error`} role="alert" className="text-sm text-danger-dark">{fieldError}</p>}
-            {hintId && <p id={hintId} className="text-xs text-muted">Use at least 8 characters, including an uppercase letter, a number, and a special character.</p>}
+            {hintId && <PasswordRequirements id={hintId} password={newPassword} />}
           </div>
         );
       })}

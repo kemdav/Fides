@@ -3,7 +3,8 @@ import { loadVerificationPanel } from "@/features/business-verification/service"
 import type { GroupView } from "@/features/business-verification/model";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { staffRoleLabels } from "@/lib/merchant/staff-profile";
-import { workspaceRole } from "@/lib/merchant/workspace-roles";
+import type { WorkspaceRole } from "@/lib/merchant/workspace-roles";
+import { workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { fail, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import type { EditableProfile, PasswordChange } from "./schema";
@@ -11,7 +12,7 @@ import { profileMetadataSchema } from "./schema";
 import * as queries from "./queries";
 import type { AccountClient } from "./queries";
 
-type Context = { userId: string; role: NonNullable<ReturnType<typeof workspaceRole>>; workspace: { id: string; name: string; slug: string } };
+type Context = { userId: string; role: WorkspaceRole; workspace: { id: string; name: string; slug: string } };
 type AccountContext = ActionResult<Context>;
 export type AccountView = EditableProfile & {
   slug: string;
@@ -29,7 +30,7 @@ export async function requireAccount(client: AccountClient, slug: string): Promi
   const workspace = await queries.findWorkspace(client, slug);
   if (!workspace) return fail("NOT_FOUND", "Workspace unavailable.");
   const access = await resolveTenantAccess(client, workspace.id);
-  const role = workspaceRole(access?.role);
+  const role = workspaceRoleFromLabel(access?.role);
   if (access?.userId !== user.id || !role) return fail("FORBIDDEN", "Workspace unavailable.");
   return ok({ userId: user.id, role, workspace });
 }

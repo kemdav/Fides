@@ -1,3 +1,5 @@
+"use client";
+
 import { useRef, useState, useTransition, type JSX } from "react";
 import { signOutAccountDevicesAction } from "@/app/actions/merchant-account";
 import { Icon } from "@/components/admin/icon";
