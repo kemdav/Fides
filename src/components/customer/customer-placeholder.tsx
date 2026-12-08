@@ -9,8 +9,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { useTenant } from "@/providers/tenant-provider";
 
 const sections = {
-  bookings: { title: "My Bookings", icon: "calendar", description: "Your full booking history is coming soon. View and manage upcoming appointments in Overview." },
-  receipts: { title: "Receipts", icon: "document", description: "Your full receipt history is coming soon. Open receipts for recent visits in Overview." },
+  receipts: { title: "Receipts", icon: "document", description: "Online receipts are coming soon. Ask the business for a copy of a past receipt." },
   account: { title: "My Account", icon: "user", description: "Profile details and supporting documents will be managed here." },
 } satisfies Record<string, { title: string; icon: IconName; description: string }>;
 

@@ -1,6 +1,7 @@
 // sends the email copies of notifications. it reads other people's addresses, so it uses the service role
 import "server-only";
 import { after } from "next/server";
+import { createManageLink } from "@/features/customer-appointments/queries";
 import { publicEnv } from "@/lib/env";
 import { logError } from "@/lib/log";
 import { isMailConfigured } from "@/lib/mail/mailer";
@@ -31,7 +32,10 @@ async function send(admin: AdminClient, row: Delivery, to: string): Promise<void
     return;
   }
   const colors = { brand: details.brandColor, secondary: details.secondaryColor, accent: details.accentColor };
-  await sendAppointmentEmail({ ...common, ...copy, colors, typography: details.typography });
+  // only a booking that is still on can be moved or cancelled
+  const open = details.status === "pending_approval" || details.status === "confirmed";
+  const managePath = open ? `/${row.business_slug}/booking/${await createManageLink(admin, details.id)}` : null;
+  await sendAppointmentEmail({ ...common, ...copy, colors, typography: details.typography, managePath });
 }
 
 /** sends what is due. a failure waits and tries again, then is given up on */

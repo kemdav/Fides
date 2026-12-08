@@ -24,7 +24,7 @@ type Payload = z.infer<typeof payload>;
 
 export type NotificationRow = { id: string; type: string; payload: unknown; read_at: string | null; created_at: string };
 
-export type NotificationTarget = { kind: "booking" | "inquiry"; id: string };
+export type NotificationTarget = { kind: "booking" | "own-booking" | "inquiry"; id: string };
 
 export type InboxItem = {
   id: string;
@@ -79,8 +79,8 @@ function formatWhen({ startsAt, timezone }: Payload): string {
 }
 
 function targetOf(audience: Audience, data: Payload): NotificationTarget | null {
-  // customers read the notice itself: their booking screens do not load live records yet
-  if (audience === "customer") return null;
+  // a customer is taken to their own bookings, never to a team screen
+  if (audience === "customer") return data.appointmentId ? { kind: "own-booking", id: data.appointmentId } : null;
   if (data.inquiryId) return { kind: "inquiry", id: data.inquiryId };
   return data.appointmentId ? { kind: "booking", id: data.appointmentId } : null;
 }

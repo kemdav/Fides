@@ -1,20 +1,7 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import type { JSX } from "react";
-import { CustomerAppointmentsView } from "@/components/customer/appointments/customer-appointments-view";
-import { getManilaTodayKey } from "@/lib/date-utils";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "My Bookings",
-  robots: { index: false, follow: false },
-};
-
-export default async function CustomerAppointmentsPage({ params, searchParams }: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<{ state?: string | string[] }>;
-}): Promise<JSX.Element> {
-  const [{ slug }, { state }] = await Promise.all([params, searchParams]);
-  if (slug !== "bella-vita") notFound();
-
-  return <CustomerAppointmentsView today={getManilaTodayKey()} initialError={state === "error"} />;
+/** the old address of My Bookings */
+export default async function CustomerAppointmentsPage({ params }: { params: Promise<{ slug: string }> }): Promise<never> {
+  const { slug } = await params;
+  redirect(`/${encodeURIComponent(slug)}/customer/bookings`);
 }

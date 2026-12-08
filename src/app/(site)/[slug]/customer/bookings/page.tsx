@@ -1,10 +1,9 @@
-import type { JSX } from "react";
-import { redirect } from "next/navigation";
-import { CustomerPlaceholder } from "@/components/customer/customer-placeholder";
+import type { Metadata } from "next";
+import { CustomerAppointmentsView } from "@/components/customer/appointments/customer-appointments-view";
 
-export default async function CustomerBookingsPage({ params }: { params: Promise<{ slug: string }> }): Promise<JSX.Element> {
-  const { slug } = await params;
-  if (slug === "bella-vita") redirect(`/${slug}/customer/appointments`);
+export const metadata: Metadata = {
+  title: "My Bookings",
+  robots: { index: false, follow: false },
+};
 
-  return <CustomerPlaceholder section="bookings" />;
-}
+export default CustomerAppointmentsView;

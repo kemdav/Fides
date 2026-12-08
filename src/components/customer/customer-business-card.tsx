@@ -4,7 +4,6 @@ import { Icon } from "@/components/admin/icon";
 import { Surface } from "@/components/admin/primitives";
 import { buttonClasses } from "@/components/ui/button";
 import { useTenant } from "@/providers/tenant-provider";
-import { manilaTimeLabel } from "./customer-preview-data";
 import { CustomerTenantLogo } from "./customer-tenant-logo";
 
 const contactLinkClasses = "inline-flex items-center rounded-sm underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph max-sm:min-h-10";
@@ -28,7 +27,7 @@ export function CustomerBusinessCard(): JSX.Element {
         <div className="mt-2 flex flex-wrap gap-x-8 gap-y-3">
           {tenant.show_opening_hours !== false && (
             <div className="min-w-0 text-sm text-body">
-              <h3 className="font-semibold text-ink">Hours <span className="text-xs font-normal text-muted">· {manilaTimeLabel}</span></h3>
+              <h3 className="font-semibold text-ink">Hours</h3>
               {hours.length ? (
                 <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                   {hours.map(({ label, value }) => (

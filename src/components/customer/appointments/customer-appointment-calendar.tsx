@@ -5,27 +5,34 @@ import type { JSX, KeyboardEvent } from "react";
 import { Icon } from "@/components/admin/icon";
 import { Surface } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
-import { getManilaDateKey, MANILA_TIMEZONE } from "@/lib/date-utils";
+import { BOOKING_STATUS, bookingDayKey } from "@/features/customer-appointments/model";
+import type { BookingStatus, CustomerBooking } from "@/features/customer-appointments/model";
 import { cn } from "@/lib/utils";
-import { dateFromKey, longDayFormat, shiftDay } from "./customer-preview-data";
-import type { AppointmentStatus, PreviewBooking } from "./customer-preview-data";
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const monthLabel = new Intl.DateTimeFormat("en-PH", { timeZone: MANILA_TIMEZONE, month: "long", year: "numeric" });
-const dotTones: Record<AppointmentStatus, string> = {
-  Confirmed: "bg-success",
-  "Pending approval": "bg-burnt",
-  Completed: "bg-glyph",
-  "No-show": "bg-outline",
-  Cancelled: "bg-danger",
-  Declined: "bg-danger-dark",
+// grid days are plain dates, so they are handled in utc and never shift
+const dateFromKey = (day: string): Date => new Date(`${day}T12:00:00Z`);
+const shiftDay = (day: string, offset: number): string => new Date(dateFromKey(day).getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+const monthLabel = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
+export const longDayFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" });
+export const dayHeading = (day: string): string => longDayFormat.format(dateFromKey(day));
+const dotTones: Record<BookingStatus, string> = {
+  confirmed: "bg-success",
+  pending_approval: "bg-burnt",
+  checked_in: "bg-glyph",
+  in_service: "bg-glyph",
+  completed: "bg-glyph",
+  no_show: "bg-outline",
+  expired: "bg-outline",
+  cancelled: "bg-danger",
+  rejected: "bg-danger-dark",
 };
 const arrowDays: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
 export function CustomerAppointmentCalendar({ selectedDay, today, bookings, onSelect }: {
   selectedDay: string;
   today: string;
-  bookings: readonly PreviewBooking[];
+  bookings: readonly CustomerBooking[];
   onSelect: (day: string) => void;
 }): JSX.Element {
   const titleId = useId();
@@ -37,17 +44,18 @@ export function CustomerAppointmentCalendar({ selectedDay, today, bookings, onSe
   nextDate.setUTCMonth(nextDate.getUTCMonth() + 1);
   const nextMonth = nextDate.toISOString().slice(0, 7);
   const days = new Date(nextDate.getTime() - 86_400_000).getUTCDate();
-  const byDay = new Map<string, Set<AppointmentStatus>>();
+  const dayOf = (booking: CustomerBooking): string => bookingDayKey(booking.startsAt, booking.timezone);
+  const byDay = new Map<string, Set<BookingStatus>>();
   for (const booking of bookings) {
-    const date = getManilaDateKey(booking.startsAt);
-    const statuses = byDay.get(date) ?? new Set<AppointmentStatus>();
+    const date = dayOf(booking);
+    const statuses = byDay.get(date) ?? new Set<BookingStatus>();
     statuses.add(booking.status);
     byDay.set(date, statuses);
   }
 
   function selectMonth(targetMonth: string): void {
-    const booking = bookings.find(({ startsAt }) => getManilaDateKey(startsAt).startsWith(targetMonth));
-    onSelect(booking ? getManilaDateKey(booking.startsAt) : `${targetMonth}-01`);
+    const booking = bookings.find((item) => dayOf(item).startsWith(targetMonth));
+    onSelect(booking ? dayOf(booking) : `${targetMonth}-01`);
   }
 
   function handleDayKey(event: KeyboardEvent<HTMLButtonElement>, day: string): void {
@@ -82,7 +90,7 @@ export function CustomerAppointmentCalendar({ selectedDay, today, bookings, onSe
 
           return (
             <Button key={day} variant="ghost" size="xs" data-day={day} aria-current={day === today ? "date" : undefined}
-              aria-label={[longDayFormat.format(dateFromKey(day)), ...statuses].join(", ")}
+              aria-label={[dayHeading(day), ...statuses.map((status) => BOOKING_STATUS[status].label)].join(", ")}
               aria-pressed={selected} tabIndex={selected ? 0 : -1} onKeyDown={(event) => handleDayKey(event, day)} onClick={() => onSelect(day)}
               className={cn("h-11 flex-col gap-0.5 rounded-lg p-0 text-xs", selected && "bg-burnt/10! text-burnt! ring-1 ring-burnt/40 ring-inset hover:bg-burnt/15!", day === today && "underline underline-offset-2")}>
               {number}

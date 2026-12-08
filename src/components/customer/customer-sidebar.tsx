@@ -11,7 +11,6 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { merchantNameTypography } from "@/lib/brand-colors";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
-import { previewCustomer } from "./customer-preview-data";
 
 const navigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/dashboard", label: "Overview", icon: "grid" },
@@ -20,7 +19,8 @@ const navigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/receipts", label: "Receipts", icon: "document" },
 ];
 
-export function CustomerSidebar({ onLogout }: {
+export function CustomerSidebar({ name, onLogout }: {
+  name: string;
   onLogout: () => void;
 }): JSX.Element {
   const tenant = useTenant();
@@ -36,7 +36,7 @@ export function CustomerSidebar({ onLogout }: {
       mobileHeaderExtra={<div className="ml-auto shrink-0"><NotificationBell compact /></div>}
       footer={(closeMenu, mobile) => (
         <DashboardSidebarFooter
-          profile={{ href: accountHref, active: pathname === accountHref, name: previewCustomer.name, subtitle: previewCustomer.role }}
+          profile={{ href: accountHref, active: pathname === accountHref, name, subtitle: "Customer" }}
           onNavigate={closeMenu}
           notifications={mobile ? null : <NotificationBell onNavigate={closeMenu} />}
           logout={<DashboardSidebarLogoutButton onClick={() => {
@@ -49,7 +49,7 @@ export function CustomerSidebar({ onLogout }: {
         <nav aria-label="Customer navigation" className={mobile ? dashboardNavListClasses : "flex flex-col gap-1 py-1"}>
           {navigation.map((item) => {
             const href = `${basePath}${item.href}`;
-            const active = pathname === href || (item.href === "/bookings" && pathname === `${basePath}/appointments`);
+            const active = pathname === href;
             return (
               <Link key={href} href={href} aria-current={active ? "page" : undefined} onClick={close}
                 className={cn(

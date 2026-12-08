@@ -31,12 +31,15 @@ const unsubscribeHeaders = (unsubscribe: Unsubscribe): MailMessage["headers"] =>
 const unsubscribeLine = (unsubscribe: Unsubscribe): { label: string; url: string } | undefined =>
   unsubscribe ? { label: "Stop emails like this one", url: unsubscribe.page } : undefined;
 
-const closingFor = (guest: boolean, businessName: string): string =>
-  guest ? `You got this because you booked with ${businessName}. To change your booking, contact them directly.` : SETTINGS_NOTE;
+const closingFor = (guest: boolean, businessName: string, canManage = false): string => {
+  if (!guest) return SETTINGS_NOTE;
+  const why = `You got this because you booked with ${businessName}.`;
+  return canManage ? `${why} The button opens your booking, where you can move or cancel it. Keep this email private.` : why;
+};
 
-const actionFor = (guest: boolean, businessName: string, path: string): { label: string; url: string } => ({
-  label: guest ? `Visit ${businessName}` : "Open Fides",
-  url: siteLink(path),
+const actionFor = (guest: boolean, businessName: string, path: string, managePath: string | null = null): { label: string; url: string } => ({
+  label: managePath ? "Manage booking" : guest ? `Visit ${businessName}` : "Open Fides",
+  url: siteLink(managePath ?? path),
 });
 
 /** the email copy of a notification */
@@ -62,6 +65,8 @@ export type AppointmentEmail = Pick<AppointmentMessage, "name" | "label" | "head
   to: string;
   businessName: string;
   path: string;
+  /** the private page where this booking can be moved or cancelled, while that still makes sense */
+  managePath: string | null;
   guest: boolean;
   unsubscribe: Unsubscribe;
 };
@@ -83,8 +88,8 @@ export async function sendAppointmentEmail(input: AppointmentEmail): Promise<Mai
       body: input.body,
       rows: input.rows,
       checkInCode: input.checkInCode,
-      action: actionFor(input.guest, input.businessName, input.path),
-      closing: closingFor(input.guest, input.businessName),
+      action: actionFor(input.guest, input.businessName, input.path, input.managePath),
+      closing: closingFor(input.guest, input.businessName, Boolean(input.managePath)),
       unsubscribe: unsubscribeLine(input.unsubscribe),
     }),
   });
