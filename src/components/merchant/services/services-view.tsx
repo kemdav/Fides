@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { SaveServiceInput } from "@/features/services/schema";
 import { ServicePhoto } from "@/components/storefront/service-photo";
+import { getServicePhotoFallback } from "@/lib/service-photo-fallback";
 import { Button } from "@/components/ui/button";
 import * as React from "react";
 import { useSyncOnChange } from "@/lib/use-sync-on-change";
@@ -1379,6 +1380,10 @@ export function ServicesView({
                                 <div className="flex min-w-0 items-center gap-3">
                                   <ServicePhoto
                                     src={service.imageUrl}
+                                    fallbackSrc={getServicePhotoFallback(
+                                      basePath?.replace(/^\/+/, "") ?? "",
+                                      service.name
+                                    )}
                                     sizes="40px"
                                     className="size-10 shrink-0 rounded-lg border border-hairline"
                                   />
