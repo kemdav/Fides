@@ -2,18 +2,18 @@
 
 import type { JSX } from "react";
 import { Icon } from "@/components/admin/icon";
-import { StatusPill } from "@/components/admin/primitives";
+import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
 import { useCustomerDashboard } from "./customer-dashboard-shell";
-import { BOOKING_STATUS, bookedMinutes, bookingDate, bookingTime, bookingTitle } from "@/features/customer-appointments/model";
-import type { CustomerBooking } from "@/features/customer-appointments/model";
-import { formatPeso } from "@/lib/payments";
+import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
+import { formatPreviewPrice, formatPreviewServices, getPreviewBookingEstimate } from "./customer-preview-data";
+import type { PreviewBooking } from "./customer-preview-data";
 import { CustomerRowActions } from "./customer-row-actions";
 
-export function CustomerAppointmentRow({ booking }: { booking: CustomerBooking }): JSX.Element {
+export function CustomerAppointmentRow({ booking }: { booking: PreviewBooking }): JSX.Element {
   const { openDialog } = useCustomerDashboard();
-  const confirmed = booking.status === "confirmed";
-  const status = BOOKING_STATUS[booking.status];
-  const services = bookingTitle(booking);
+  const confirmed = booking.status === "Confirmed";
+  const estimate = getPreviewBookingEstimate(booking.services, booking.addOns);
+  const services = formatPreviewServices(booking.services);
 
   return (
     <li className="@container px-4 py-5 sm:px-6">
@@ -22,21 +22,21 @@ export function CustomerAppointmentRow({ booking }: { booking: CustomerBooking }
           <div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 @min-[25rem]:flex-nowrap">
               <h3 className="min-w-0 wrap-anywhere font-semibold text-ink">{services}</h3>
-              <StatusPill tone={status.tone} className="shrink-0 rounded-full!">{status.label}</StatusPill>
+              <AppointmentStatusPill status={booking.status} className="shrink-0 rounded-full!" />
             </div>
             <p className="mt-0.5 wrap-anywhere text-sm text-muted">
-              {booking.staffName ? `With ${booking.staffName}` : "Staff to be assigned"}
+              {booking.specialist === "Any available specialist" ? booking.specialist : `With ${booking.specialist}`}
             </p>
           </div>
           <div className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm text-body">
             <time dateTime={booking.startsAt} className="flex items-start gap-1.5 font-semibold">
               <Icon name="calendar" className="mt-0.5 size-4 text-glyph" />
-              <span>{bookingDate(booking.startsAt, booking.timezone)} · {bookingTime(booking.startsAt, booking.timezone)}</span>
+              <CustomerResponsiveDateTimeText value={booking.startsAt} includeTime />
             </time>
             <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
-              <span>{bookedMinutes(booking.startsAt, booking.endsAt)} min</span>
+              <span>{estimate.duration} min</span>
               <span className="border-l border-line pl-2 font-semibold text-ink tabular-nums">
-                {formatPeso(booking.totalCents)}
+                {formatPreviewPrice(estimate.price)}
               </span>
             </span>
           </div>
@@ -50,10 +50,8 @@ export function CustomerAppointmentRow({ booking }: { booking: CustomerBooking }
           }}
           menuLabel={`More actions for ${services}`}
           items={[
-            ...(booking.canReschedule ? [{ label: "Reschedule", onClick: () => openDialog({ kind: "reschedule", booking }) }] : []),
-            ...(booking.canCancel
-              ? [{ label: "Cancel", tone: "danger" as const, dividerBefore: booking.canReschedule, onClick: () => openDialog({ kind: "cancel", booking }) }]
-              : []),
+            { label: "Reschedule", onClick: () => openDialog({ kind: "reschedule", booking }) },
+            { label: "Cancel", tone: "danger", dividerBefore: true, onClick: () => openDialog({ kind: "cancel", booking }) },
           ]}
         />
       </div>

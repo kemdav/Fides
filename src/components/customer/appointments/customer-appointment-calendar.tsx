@@ -5,32 +5,27 @@ import type { JSX, KeyboardEvent } from "react";
 import { Icon } from "@/components/admin/icon";
 import { Surface } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
-import { BOOKING_STATUS, bookingDayKey, bookingLongDay } from "@/features/customer-appointments/model";
-import type { BookingStatus, CustomerBooking } from "@/features/customer-appointments/model";
-import { addDaysToDateKey } from "@/lib/booking/availability";
+import { getManilaDateKey, MANILA_TIMEZONE } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
+import { dateFromKey, longDayFormat, shiftDay } from "./customer-preview-data";
+import type { AppointmentStatus, PreviewBooking } from "./customer-preview-data";
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-// calendar days are plain dates, so they are always read as utc noon
-const monthLabel = new Intl.DateTimeFormat("en-PH", { timeZone: "UTC", month: "long", year: "numeric" });
-const dateFromKey = (day: string): Date => new Date(`${day}T12:00:00Z`);
-const dotTones: Record<BookingStatus, string> = {
-  confirmed: "bg-success",
-  checked_in: "bg-success",
-  in_service: "bg-success",
-  pending_approval: "bg-burnt",
-  completed: "bg-glyph",
-  no_show: "bg-outline",
-  expired: "bg-outline",
-  cancelled: "bg-danger",
-  rejected: "bg-danger-dark",
+const monthLabel = new Intl.DateTimeFormat("en-PH", { timeZone: MANILA_TIMEZONE, month: "long", year: "numeric" });
+const dotTones: Record<AppointmentStatus, string> = {
+  Confirmed: "bg-success",
+  "Pending approval": "bg-burnt",
+  Completed: "bg-glyph",
+  "No-show": "bg-outline",
+  Cancelled: "bg-danger",
+  Declined: "bg-danger-dark",
 };
 const arrowDays: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
 export function CustomerAppointmentCalendar({ selectedDay, today, bookings, onSelect }: {
   selectedDay: string;
   today: string;
-  bookings: readonly CustomerBooking[];
+  bookings: readonly PreviewBooking[];
   onSelect: (day: string) => void;
 }): JSX.Element {
   const titleId = useId();
@@ -42,25 +37,24 @@ export function CustomerAppointmentCalendar({ selectedDay, today, bookings, onSe
   nextDate.setUTCMonth(nextDate.getUTCMonth() + 1);
   const nextMonth = nextDate.toISOString().slice(0, 7);
   const days = new Date(nextDate.getTime() - 86_400_000).getUTCDate();
-  const keyOf = (booking: CustomerBooking): string => bookingDayKey(booking.startsAt, booking.timezone);
-  const byDay = new Map<string, Set<BookingStatus>>();
+  const byDay = new Map<string, Set<AppointmentStatus>>();
   for (const booking of bookings) {
-    const date = keyOf(booking);
-    const statuses = byDay.get(date) ?? new Set<BookingStatus>();
+    const date = getManilaDateKey(booking.startsAt);
+    const statuses = byDay.get(date) ?? new Set<AppointmentStatus>();
     statuses.add(booking.status);
     byDay.set(date, statuses);
   }
 
   function selectMonth(targetMonth: string): void {
-    const booking = bookings.find((item) => keyOf(item).startsWith(targetMonth));
-    onSelect(booking ? keyOf(booking) : `${targetMonth}-01`);
+    const booking = bookings.find(({ startsAt }) => getManilaDateKey(startsAt).startsWith(targetMonth));
+    onSelect(booking ? getManilaDateKey(booking.startsAt) : `${targetMonth}-01`);
   }
 
   function handleDayKey(event: KeyboardEvent<HTMLButtonElement>, day: string): void {
     const offset = arrowDays[event.key];
     if (offset === undefined) return;
     event.preventDefault();
-    const target = addDaysToDateKey(day, offset);
+    const target = shiftDay(day, offset);
     if (!target.startsWith(month)) return;
     onSelect(target);
     gridRef.current?.querySelector<HTMLButtonElement>(`[data-day="${target}"]`)?.focus();
@@ -72,7 +66,7 @@ export function CustomerAppointmentCalendar({ selectedDay, today, bookings, onSe
         <h2 id={titleId} aria-live="polite" className="font-display text-xl text-ink">{monthLabel.format(firstDate)}</h2>
         <div className="flex gap-1">
           <Button variant="ghost" size="xs" className="w-11 p-0 sm:w-9" aria-label="Previous month"
-            onClick={() => selectMonth(addDaysToDateKey(firstDay, -1).slice(0, 7))}><Icon name="chevron-left" className="size-4" /></Button>
+            onClick={() => selectMonth(shiftDay(firstDay, -1).slice(0, 7))}><Icon name="chevron-left" className="size-4" /></Button>
           <Button variant="ghost" size="xs" className="w-11 p-0 sm:w-9" aria-label="Next month"
             onClick={() => selectMonth(nextMonth)}><Icon name="chevron-right" className="size-4" /></Button>
         </div>
@@ -88,7 +82,7 @@ export function CustomerAppointmentCalendar({ selectedDay, today, bookings, onSe
 
           return (
             <Button key={day} variant="ghost" size="xs" data-day={day} aria-current={day === today ? "date" : undefined}
-              aria-label={[bookingLongDay(`${day}T12:00:00Z`, "UTC"), ...statuses.map((status) => BOOKING_STATUS[status].label)].join(", ")}
+              aria-label={[longDayFormat.format(dateFromKey(day)), ...statuses].join(", ")}
               aria-pressed={selected} tabIndex={selected ? 0 : -1} onKeyDown={(event) => handleDayKey(event, day)} onClick={() => onSelect(day)}
               className={cn("h-11 flex-col gap-0.5 rounded-lg p-0 text-xs", selected && "bg-burnt/10! text-burnt! ring-1 ring-burnt/40 ring-inset hover:bg-burnt/15!", day === today && "underline underline-offset-2")}>
               {number}

@@ -41,7 +41,8 @@ export async function workspaceLogin(
     return { status: "error", message: "Could not sign in to this workspace. Try again.", email: parsed.data.email };
   }
   if (destination === "customer") {
-    redirect(returnToCustomerDashboard ? customerDashboard : `/${parsed.data.slug}/book`);
+    // a customer always lands in their own dashboard after signing in
+    redirect(customerDashboard);
   }
   redirect(workspaceDashboardRedirect(returnTo, parsed.data.slug));
 }
