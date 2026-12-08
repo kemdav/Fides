@@ -63,6 +63,11 @@ export async function submitPublicBookingData(
     );
   }
 
+  // every booking emails this address, so one visitor cannot flood it
+  if (await limitByClient("public-booking-email", { limit: 5, windowMs: 60 * MINUTES }, input.customerEmail.toLowerCase())) {
+    return fail("RATE_LIMITED", "Too many bookings for this email address. Please try again later.");
+  }
+
   try {
     const resolved = await getBookingConflictContextWithMeta({
       slug: input.slug,

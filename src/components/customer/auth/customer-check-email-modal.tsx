@@ -68,8 +68,6 @@ export function CustomerPasswordResetSentModal(
     />
   );
 }
-<<<<<<< HEAD
-=======
 
 /** customer account / email verification confirmation */
 export function CustomerVerificationSentModal(
@@ -84,4 +82,3 @@ export function CustomerVerificationSentModal(
     />
   );
 }
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577

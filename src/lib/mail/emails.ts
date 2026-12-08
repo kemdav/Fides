@@ -708,7 +708,6 @@ export async function sendPlanPriceEmail(input: {
   });
 }
 
-<<<<<<< HEAD
 export async function sendAppointmentEventEmail(input: {
   to: string;
   recipientName: string | null;
@@ -756,7 +755,8 @@ export async function sendAppointmentEventEmail(input: {
   });
 
   await sendMail({ to: input.to, ...message });
-=======
+}
+
 export type AppointmentMessage = {
   name: string | null;
   merchant: string;
@@ -796,5 +796,4 @@ export function appointmentMessage(input: AppointmentMessage) {
     closing: input.closing,
     unsubscribe: input.unsubscribe,
   });
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
 }

@@ -8,39 +8,18 @@ import { StatusPill, Surface } from "@/components/admin/primitives";
 import { RowActionMenu } from "@/components/admin/row-action-menu";
 import type { RowActionMenuItem } from "@/components/admin/row-action-menu";
 import { Button, buttonClasses } from "@/components/ui/button";
-<<<<<<< HEAD
-=======
 import {
   BOOKING_STATUS, bookedMinutes, bookingDayNumber, bookingLongDay, bookingMonth, bookingPayment, bookingTimes,
   bookingTitle, calendarFileHref, extrasCents,
 } from "@/features/customer-appointments/model";
 import type { CustomerBooking } from "@/features/customer-appointments/model";
 import { formatPeso } from "@/lib/payments";
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
 import { cn } from "@/lib/utils";
-import { CustomerResponsiveDateTimeText } from "../customer-responsive-date-time";
 import { CustomerReviewAction } from "../customer-review-experience";
 import type { CustomerDialog } from "./customer-dialogs";
 import { toReviewVisit } from "./customer-review-visit";
 
-<<<<<<< HEAD
-function calendarEventHref(booking: PreviewBooking, businessName: string): string {
-  const stamp = (date: Date): string => date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-  const escape = (value: string): string => value.replaceAll("\\", "\\\\").replaceAll(",", "\\,").replaceAll(";", "\\;").replace(/\r?\n/g, "\\n");
-  const content = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Fides//Customer Appointments//EN", "BEGIN:VEVENT",
-    `UID:${booking.reference.toLowerCase()}@bella-vita.fides`, `DTSTAMP:${stamp(new Date(booking.updates.at(-1)?.at ?? booking.startsAt))}`,
-    `DTSTART:${stamp(new Date(booking.startsAt))}`, `DTEND:${stamp(bookingEnd(booking))}`,
-    `SUMMARY:${escape(previewServices[booking.serviceId].name)}`, `LOCATION:${escape(`${previewBranch.name}, ${previewBranch.address}`)}`,
-    `DESCRIPTION:${escape(businessName)}\\nPreview booking ${booking.reference}`, "END:VEVENT", "END:VCALENDAR", "",
-  ].join("\r\n");
-  return `data:text/calendar;charset=utf-8,${encodeURIComponent(content)}`;
-}
-
-function bookingActions(booking: PreviewBooking, businessName: string, open: (dialog: CustomerDialog) => void): {
-=======
 function bookingActions(booking: CustomerBooking, businessName: string, open: (dialog: CustomerDialog) => void): {
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
   primary: { label: string; onClick: () => void; icon?: IconName };
   secondary: RowActionMenuItem[];
 } {
@@ -103,16 +82,10 @@ export function CustomerAppointmentRow({ booking, businessName, onOpen }: {
   return (
     <Surface className="@container min-w-0 border border-hairline">
       <div className="flex items-start gap-3 sm:gap-4">
-<<<<<<< HEAD
-        <time dateTime={booking.startsAt} aria-label={longDayFormat.format(starts)}
-          className="flex w-20 shrink-0 items-center justify-center rounded-lg border border-burnt/15 bg-burnt/5 px-1.5 py-2 text-center text-xs font-semibold leading-4 text-burnt sm:w-32">
-          <CustomerResponsiveDateTimeText value={booking.startsAt} />
-=======
         <time dateTime={booking.startsAt} aria-label={bookingLongDay(booking.startsAt, booking.timezone)}
           className="flex w-[4.5rem] shrink-0 flex-col items-center rounded-lg border border-burnt/15 bg-burnt/5 px-1.5 py-2 text-burnt sm:w-20">
           <span className="font-display text-2xl leading-none">{bookingDayNumber(booking.startsAt, booking.timezone)}</span>
           <span className="mt-1 text-xs font-semibold">{bookingMonth(booking.startsAt, booking.timezone)}</span>
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
         </time>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">

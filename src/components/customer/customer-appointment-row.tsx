@@ -4,15 +4,9 @@ import type { JSX } from "react";
 import { Icon } from "@/components/admin/icon";
 import { StatusPill } from "@/components/admin/primitives";
 import { useCustomerDashboard } from "./customer-dashboard-shell";
-<<<<<<< HEAD
-import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
-import { formatPreviewPrice, formatPreviewServices, getPreviewBookingEstimate } from "./customer-preview-data";
-import type { PreviewBooking } from "./customer-preview-data";
-=======
 import { BOOKING_STATUS, bookedMinutes, bookingDate, bookingTime, bookingTitle } from "@/features/customer-appointments/model";
 import type { CustomerBooking } from "@/features/customer-appointments/model";
 import { formatPeso } from "@/lib/payments";
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
 import { CustomerRowActions } from "./customer-row-actions";
 
 export function CustomerAppointmentRow({ booking }: { booking: CustomerBooking }): JSX.Element {
@@ -37,11 +31,7 @@ export function CustomerAppointmentRow({ booking }: { booking: CustomerBooking }
           <div className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm text-body">
             <time dateTime={booking.startsAt} className="flex items-start gap-1.5 font-semibold">
               <Icon name="calendar" className="mt-0.5 size-4 text-glyph" />
-<<<<<<< HEAD
-              <CustomerResponsiveDateTimeText value={booking.startsAt} includeTime />
-=======
               <span>{bookingDate(booking.startsAt, booking.timezone)} · {bookingTime(booking.startsAt, booking.timezone)}</span>
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
             </time>
             <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
               <span>{bookedMinutes(booking.startsAt, booking.endsAt)} min</span>

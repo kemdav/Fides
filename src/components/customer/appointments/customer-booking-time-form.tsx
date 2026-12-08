@@ -8,21 +8,11 @@ import { DashboardModalBody, DashboardModalFooter } from "@/components/ui/dashbo
 import { DatePicker } from "@/components/ui/date-picker";
 import { inputClasses } from "@/components/ui/input";
 import { SelectField } from "@/components/ui/select-field";
-<<<<<<< HEAD
-import { formatTimeManila } from "@/lib/date-utils";
-import { CustomerResponsiveDateTimeText } from "../customer-responsive-date-time";
-import {
-  availableBookingTimes, bookingEstimate, formatPreviewPrice, manilaTimeLabel,
-  previewAddOns, previewPackages, previewServices, shiftDay,
-} from "./customer-preview-data";
-import type { AddOnId, BookingSelection, PreviewBooking } from "./customer-preview-data";
-=======
 import { bookedMinutes, bookingSchedule, timezoneLabel } from "@/features/customer-appointments/model";
 import type { CustomerBooking, PortalCatalog } from "@/features/customer-appointments/model";
 import { formatPeso } from "@/lib/payments";
 import { useNewBooking } from "../use-new-booking";
 import { useReschedule } from "../use-open-times";
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
 
 type FormProps = {
   slug: string;
@@ -59,17 +49,6 @@ function RescheduleFields({ slug, booking, onClose, onDone }: FormProps & { book
   return (
     <>
       <DashboardModalBody>
-<<<<<<< HEAD
-        <form id={id} className="space-y-4" onSubmit={save}>
-          {reschedule ? (
-            <dl className="rounded-lg bg-mist px-4 py-3 text-sm">
-              <dt className="font-semibold text-muted">Current schedule</dt>
-              <dd className="mt-1 font-semibold text-ink">
-                <time dateTime={reschedule.startsAt}>
-                  <CustomerResponsiveDateTimeText value={reschedule.startsAt} includeTime />
-                </time>
-              </dd>
-=======
         <form id={id} className="space-y-4" onSubmit={submit}>
           <dl className="rounded-lg bg-mist px-4 py-3 text-sm">
             <dt className="font-semibold text-muted">Current schedule</dt>
@@ -96,7 +75,6 @@ function RescheduleFields({ slug, booking, onClose, onDone }: FormProps & { book
             <dl className="flex flex-wrap items-center justify-between gap-2">
               <div><dt className="text-xs text-muted">Duration</dt><dd className="font-semibold">{bookedMinutes(booking.startsAt, booking.endsAt)} min</dd></div>
               <div className="text-right"><dt className="text-xs text-muted">Unchanged total</dt><dd className="font-semibold">{formatPeso(booking.totalCents)}</dd></div>
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
             </dl>
             <p className="text-body">Your booking keeps its current status, and any payment stays on it.</p>
           </div>
@@ -160,16 +138,9 @@ function NewBookingFields({ slug, catalog, businessName, serviceId, onClose, onD
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="min-w-0 space-y-1.5">
-<<<<<<< HEAD
-              <label htmlFor={`${id}-date`} className="text-sm font-semibold">{reschedule ? "New date" : "Appointment date"}</label>
-              <DatePicker id={`${id}-date`} min={today} max={shiftDay(today, 30)} value={day} disabled={!selection}
-                dateFormat="long" mobileDateFormat="short"
-                onChange={(value) => { setDay(value); resetTime(); }} />
-=======
               <label htmlFor={`${id}-date`} className="text-sm font-semibold">Appointment date</label>
               <DatePicker id={`${id}-date`} min={draft.today} max={draft.lastDay} value={draft.day} disabled={!selected || draft.loading}
                 isDateDisabled={(day) => !draft.isDayAvailable(day)} placeholder={draft.loading ? "Loading…" : "Choose a date"} onChange={draft.setDay} />
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
             </div>
             <div className="min-w-0 space-y-1.5">
               <label htmlFor={`${id}-time`} className="text-sm font-semibold">Appointment time</label>

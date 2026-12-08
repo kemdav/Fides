@@ -3,12 +3,6 @@ import { bookingDate, bookingReference, bookingTime, extrasCents, paidCents, pay
 import type { CustomerBooking } from "@/features/customer-appointments/model";
 import { formatPeso } from "@/lib/payments";
 import { useTenant } from "@/providers/tenant-provider";
-<<<<<<< HEAD
-import { formatPreviewPrice, manilaTimeLabel } from "./customer-preview-data";
-import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
-import type { PreviewVisit } from "./customer-preview-data";
-=======
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
 
 export function CustomerReceiptDetails({ booking }: { booking: CustomerBooking }): JSX.Element {
   const { businessName, address, phone, email, show_contact_details } = useTenant();
@@ -37,25 +31,8 @@ export function CustomerReceiptDetails({ booking }: { booking: CustomerBooking }
         </div>
         <div>
           <dt className="text-xs text-muted">Date / time</dt>
-<<<<<<< HEAD
-          <dd className="mt-1 font-semibold">
-            <time dateTime={visit.startsAt}><CustomerResponsiveDateTimeText value={visit.startsAt} includeTime /></time>
-          </dd>
-          <dd className="text-xs text-muted">{manilaTimeLabel}</dd>
-        </div>
-      </dl>
-      <dl className="divide-y divide-hairline rounded-xl border border-hairline px-4">
-        <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
-          <dt className="text-muted">Reference number</dt>
-          <dd className="wrap-anywhere font-mono font-semibold">{visit.reference}</dd>
-        </div>
-        <div className="flex justify-between gap-4 py-2.5">
-          <dt className="text-muted">Payment method</dt>
-          <dd className="font-semibold">{visit.method}</dd>
-=======
           <dd className="mt-1 font-semibold"><time dateTime={booking.startsAt}>{bookingDate(booking.startsAt, booking.timezone)} · {bookingTime(booking.startsAt, booking.timezone)}</time></dd>
           <dd className="text-xs text-muted">{timezoneLabel(booking.timezone)}</dd>
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
         </div>
       </dl>
       {booking.payments.map((payment) => (

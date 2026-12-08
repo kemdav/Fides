@@ -8,22 +8,6 @@ import { DashboardModalBody, DashboardModalFooter } from "@/components/ui/dashbo
 import { DatePicker } from "@/components/ui/date-picker";
 import { inputClasses } from "@/components/ui/input";
 import { SelectField } from "@/components/ui/select-field";
-<<<<<<< HEAD
-import { formatTimeManila, getManilaDateKey } from "@/lib/date-utils";
-import { useTenant } from "@/providers/tenant-provider";
-import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
-import {
-  formatPreviewAppointment, formatPreviewPrice, formatPreviewServices, getPreviewBookingDays, getPreviewBookingEstimate, isPreviewTimeAvailable,
-  manilaTimeLabel, previewAddOns, previewServices, previewTimeOptions,
-} from "./customer-preview-data";
-import type { PreviewAddOn, PreviewBooking } from "./customer-preview-data";
-import { getCatalogSlots } from "./customer-service-catalog";
-
-export function CustomerBookingTimeForm({ bookings, referenceDay, booking, dismissLabel, onDismiss, onSave }: {
-  bookings: readonly PreviewBooking[];
-  referenceDay: string;
-  booking?: PreviewBooking;
-=======
 import { bookingDate, bookingTime, bookingTitle, timezoneLabel } from "@/features/customer-appointments/model";
 import type { CustomerBooking, PortalCatalog } from "@/features/customer-appointments/model";
 import { formatPeso } from "@/lib/payments";
@@ -35,7 +19,6 @@ type FormProps = {
   catalog: PortalCatalog | null;
   booking?: CustomerBooking;
   initialServiceIds?: readonly string[];
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
   dismissLabel: "Back" | "Close";
   onDismiss: () => void;
   onDone: (message: string) => void;
@@ -58,16 +41,8 @@ function RescheduleFields({ slug, booking, dismissLabel, onDismiss, onDone }: Pi
   booking: CustomerBooking;
 }): JSX.Element {
   const id = useId();
-<<<<<<< HEAD
-  const tenant = useTenant();
-  const bookingDays = booking ? [] : getPreviewBookingDays(referenceDay, bookings, tenant);
-  const [serviceName, setServiceName] = useState<string>("");
-  const [addOns, setAddOns] = useState<PreviewAddOn[]>([]);
-  const [preferredDay, setPreferredDay] = useState(bookingDays[0]?.day ?? "");
-=======
   const { open, error, saving, save } = useReschedule(slug, booking, onDone);
   const [day, setDay] = useState("");
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
   const [startsAt, setStartsAt] = useState("");
   const times = open?.days.find((item) => item.date === day)?.times ?? [];
   const canSave = times.some((time) => time.startsAt === startsAt) && !saving;
@@ -125,25 +100,6 @@ function NewBookingFields({ slug, catalog, initialServiceIds, dismissLabel, onDi
   return (
     <>
       <DashboardModalBody>
-<<<<<<< HEAD
-        <form id={id} className="space-y-4" onSubmit={(event) => { event.preventDefault(); save(); }}>
-          {booking ? (
-            <dl className="rounded-lg bg-mist px-4 py-3">
-              <dt className="text-xs text-muted">Current schedule</dt>
-              <dd className="mt-1 text-sm font-semibold">
-                <time dateTime={booking.startsAt}>
-                  <CustomerResponsiveDateTimeText value={booking.startsAt} includeTime />
-                </time>
-              </dd>
-              <dd className="mt-0.5 text-sm text-muted">{formatPreviewServices(booking.services)}</dd>
-            </dl>
-          ) : (
-            <>
-              <div className="flex flex-col gap-2">
-                <label htmlFor={`${id}-service`} className="text-sm font-semibold">Service</label>
-                <SelectField id={`${id}-service`} value={serviceName} onChange={setServiceName} placeholder="Choose a service"
-                  options={previewServices.map((item) => ({ value: item.name, label: item.name, detail: formatPreviewPrice(item.price) }))} floating />
-=======
         <form id={id} className="space-y-4" onSubmit={(event) => { event.preventDefault(); submit(); }}>
           {catalog.branches.length > 1 && (
             <div className="flex flex-col gap-2">
@@ -174,27 +130,11 @@ function NewBookingFields({ slug, catalog, initialServiceIds, dismissLabel, onDi
                       </span>
                     } />
                 ))}
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
               </div>
             </fieldset>
           )}
           <div className="space-y-2">
-<<<<<<< HEAD
-            <div className={booking ? undefined : "grid grid-cols-1 gap-4 sm:grid-cols-2"}>
-              {!booking && (
-                <div className="flex min-w-0 flex-col gap-2">
-                  <label htmlFor={`${id}-date`} className="text-sm font-semibold">Preferred Date</label>
-                  <DatePicker id={`${id}-date`} value={preferredDay} onChange={changeDate} ariaLabel="Choose preferred date"
-                    dateFormat="long" mobileDateFormat="short"
-                    min={bookingDays[0]?.day} max={bookingDays.at(-1)?.day}
-                    isDateDisabled={(day) => !bookingDays.some((option) => option.day === day)}
-                    disabled={bookingDays.length === 0} placeholder={bookingDays.length ? "Choose a date" : "No sample dates available"}
-                  />
-                </div>
-              )}
-=======
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
               <div className="flex min-w-0 flex-col gap-2">
                 <label htmlFor={`${id}-date`} className="text-sm font-semibold">Preferred Date</label>
                 <DatePicker id={`${id}-date`} value={draft.day} onChange={draft.setDay} ariaLabel="Choose preferred date"

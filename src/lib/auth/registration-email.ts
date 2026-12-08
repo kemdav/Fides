@@ -3,7 +3,6 @@ import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto"
 import { z } from "zod";
 import { getServerEnv } from "@/lib/env";
 import { sendRegistrationCodeEmail } from "@/lib/mail/emails";
-import type { RegistrationEmailBrand } from "@/lib/mail/emails";
 import { isMailConfigured } from "@/lib/mail/mailer";
 import { REGISTRATION_CODE_LENGTH } from "@/lib/registration/options";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -16,12 +15,6 @@ const PROOF_LIFETIME_MS = 24 * SEND_WINDOW_MS;
 const schema = z.string().trim().toLowerCase().email().max(254);
 
 export class RegistrationEmailError extends Error {}
-
-type RegistrationPurpose = "business" | "customer";
-
-function codeParts(purpose: RegistrationPurpose, id: string, email: string, code: string): string[] {
-  return purpose === "customer" ? [purpose, id, email, code] : [id, email, code];
-}
 
 function normalizeEmail(raw: unknown) {
   const result = schema.safeParse(raw);
@@ -42,15 +35,10 @@ function equalHash(a: string, b: string) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-<<<<<<< HEAD
-export async function sendRegistrationCode(rawEmail: unknown, brand?: RegistrationEmailBrand) {
-  const purpose: RegistrationPurpose = brand ? "customer" : "business";
-=======
 type CodeMail = { to: string; code: string; minutesValid: number };
 
 /** `deliver` lets another sign-up word the email its own way */
 export async function sendRegistrationCode(rawEmail: unknown, deliver: (mail: CodeMail) => Promise<unknown> = sendRegistrationCodeEmail) {
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
   const email = normalizeEmail(rawEmail);
   if (!isMailConfigured()) throw new RegistrationEmailError("Email delivery is temporarily unavailable.");
 
@@ -71,7 +59,7 @@ export async function sendRegistrationCode(rawEmail: unknown, deliver: (mail: Co
   const code = String(randomInt(10 ** REGISTRATION_CODE_LENGTH)).padStart(REGISTRATION_CODE_LENGTH, "0");
   const sentAt = new Date(now).toISOString();
   const row = {
-    id, email, code_hash: digest("code", codeParts(purpose, id, email, code)),
+    id, email, code_hash: digest("code", [id, email, code]),
     attempts: 0, sent_at: sentAt, used_at: null,
     expires_at: new Date(now + CODE_MINUTES * 60_000).toISOString(),
     window_started_at: inWindow ? current.window_started_at : sentAt,
@@ -84,18 +72,14 @@ export async function sendRegistrationCode(rawEmail: unknown, deliver: (mail: Co
   if (!data) throw new RegistrationEmailError("A code was just requested. Please wait before trying again.");
 
   try {
-<<<<<<< HEAD
-    await sendRegistrationCodeEmail({ to: email, code, minutesValid: CODE_MINUTES, brand });
-=======
     await deliver({ to: email, code, minutesValid: CODE_MINUTES });
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
   } catch {
     throw new RegistrationEmailError("We couldn’t send the code. Please try again in a moment.");
   }
   return { retryAt: now + COOLDOWN_SECONDS * 1000 };
 }
 
-export async function verifyRegistrationCode(rawEmail: unknown, rawCode: unknown, purpose: RegistrationPurpose = "business") {
+export async function verifyRegistrationCode(rawEmail: unknown, rawCode: unknown) {
   const email = normalizeEmail(rawEmail);
   if (typeof rawCode !== "string" || rawCode.length !== REGISTRATION_CODE_LENGTH || /\D/.test(rawCode)) {
     throw new RegistrationEmailError("Enter the six-digit code from your email.");
@@ -110,7 +94,7 @@ export async function verifyRegistrationCode(rawEmail: unknown, rawCode: unknown
   const limitMessage = "Too many incorrect attempts. Request a new code.";
   if (row.attempts >= MAX_ATTEMPTS) throw new RegistrationEmailError(limitMessage);
 
-  const matches = equalHash(row.code_hash, digest("code", codeParts(purpose, row.id, email, rawCode)));
+  const matches = equalHash(row.code_hash, digest("code", [row.id, email, rawCode]));
   const timestamp = now.toISOString();
   const { data, error } = await codes
     .update(matches ? { used_at: timestamp } : { attempts: row.attempts + 1 })
@@ -123,8 +107,7 @@ export async function verifyRegistrationCode(rawEmail: unknown, rawCode: unknown
   }
 
   const expiry = String(now.getTime() + PROOF_LIFETIME_MS);
-  const parts = purpose === "customer" ? [purpose, email, expiry] : [email, expiry];
-  return { proof: `${expiry}.${digest("proof", parts)}` };
+  return { proof: `${expiry}.${digest("proof", [email, expiry])}` };
 }
 
 export function hasRegistrationEmailProof(email: string, proof: unknown) {

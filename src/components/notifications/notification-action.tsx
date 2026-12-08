@@ -14,22 +14,18 @@ export function NotificationAction({ item, className, children, onDone, onOpenBo
   onDone?: () => void;
   onOpenBooking?: (id: string) => void;
 }): JSX.Element {
-  const { slug, audience, state, markRead, openInquiry } = useInbox();
+  const { slug, state, markRead, openInquiry } = useInbox();
   const choose = (): void => {
     markRead(item.id);
     onDone?.();
   };
 
-<<<<<<< HEAD
-  if (audience === "team" && item.target?.kind === "booking") {
-=======
   if (item.target?.kind === "own-booking") {
     const href = dashboardDetailHref(`/${slug}/customer`, "booking", item.target.id);
     return <Link href={href} prefetch={false} onClick={choose} className={className}>{children}</Link>;
   }
 
   if (item.target?.kind === "booking") {
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
     const dashboardPath = `/${slug}/dashboard`;
     // service staff see their schedule, the booking dialog is for the desk
     const canOpen = state.status === "ready" && state.canOpenBookings;

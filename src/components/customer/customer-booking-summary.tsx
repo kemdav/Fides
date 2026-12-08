@@ -2,17 +2,10 @@ import type { JSX } from "react";
 import { Icon } from "@/components/admin/icon";
 import { StatusPill } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
-<<<<<<< HEAD
-import { formatTimeManila } from "@/lib/date-utils";
-import { formatPreviewPrice, getPreviewBookingEstimate, getPreviewEndTime, manilaTimeLabel } from "./customer-preview-data";
-import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
-import type { PreviewAddOn, PreviewTreatment } from "./customer-preview-data";
-=======
 import { bookingDay, bookingTime, timezoneLabel } from "@/features/customer-appointments/model";
 import { formatPeso } from "@/lib/payments";
 
 export type SummaryItem = { id: string; name: string; durationMinutes: number; priceCents: number };
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
 
 export function BookingServiceCount({ count }: { count: number }): JSX.Element {
   return (
@@ -71,13 +64,7 @@ export function BookingSummaryDetails({ services, addOns, branch, specialist, da
         <div className="grid grid-cols-[auto_1fr] gap-3">
           <dt className="text-muted">Schedule</dt>
           <dd className="min-w-0 text-right font-semibold">
-<<<<<<< HEAD
-            {day
-              ? <time dateTime={day}><CustomerResponsiveDateTimeText value={`${day}T12:00:00+08:00`} /></time>
-              : "Choose a date"}
-=======
             {day ? <time dateTime={day}>{bookingDay(`${day}T12:00:00Z`, "UTC")}</time> : "Choose a date"}
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
             {startsAt && (
               <span className="block">
                 <time dateTime={startsAt}>{bookingTime(startsAt, timezone)}</time>

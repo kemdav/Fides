@@ -15,17 +15,10 @@ describe("notification wording", () => {
     assert.equal(item.unread, true);
   });
 
-<<<<<<< HEAD
-  it("speaks to the customer and exposes the booking for the customer workspace", () => {
-    const item = toInboxItem(row("booking_cancelled", booking, "2026-12-06T02:00:00Z"), "customer");
-    assert.equal(item.description, "Your appointment on Dec 10, 10:30 AM was cancelled.");
-    assert.deepEqual(item.target, { kind: "booking", id: "a1" });
-=======
   it("speaks to the customer and links to their own booking", () => {
     const item = toInboxItem(row("booking_cancelled", booking, "2026-12-06T02:00:00Z"), "customer");
     assert.equal(item.description, "Your appointment on Dec 10, 10:30 AM was cancelled.");
     assert.deepEqual(item.target, { kind: "own-booking", id: "a1" });
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
     assert.equal(item.unread, false);
   });
 

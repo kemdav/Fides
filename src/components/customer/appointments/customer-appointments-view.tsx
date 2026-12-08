@@ -16,11 +16,7 @@ import type { BookingGroup, BookingStatus, CustomerBooking } from "@/features/cu
 import { addDaysToDateKey } from "@/lib/booking/availability";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
-<<<<<<< HEAD
-import { CustomerBookAppointmentButton } from "../customer-book-appointment-button";
-=======
 import { useCustomerDashboard } from "../customer-dashboard-shell";
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
 import { CustomerAppointmentCalendar } from "./customer-appointment-calendar";
 import { CustomerAppointmentRow } from "./customer-appointment-row";
 import { CustomerDialogs } from "./customer-dialogs";
@@ -121,49 +117,13 @@ export function CustomerAppointmentsView(): JSX.Element {
     window.requestAnimationFrame(() => resultsRef.current?.focus({ preventScroll: true }));
   }
 
-<<<<<<< HEAD
-  function saveBooking(slot: BookingSelection & { startsAt: string }, original?: PreviewBooking): void {
-    const at = new Date().toISOString();
-    if (original) {
-      const pending = previewServices[original.serviceId].rescheduleRequiresApproval;
-      const message = pending ? "Reschedule requested · Pending approval" : "Appointment rescheduled";
-      const booking: PreviewBooking = {
-        ...original, startsAt: slot.startsAt, status: pending ? "Pending approval" : "Confirmed",
-        updates: [...original.updates, { at, message }],
-      };
-      setBookings((current) => current.map((item) => item.reference === booking.reference ? booking : item));
-      showBookingIn(appointmentGroups[0], slot.startsAt, message);
-      return;
-    }
-
-    setBookings((current) => {
-      const sequence = Math.max(...current.map(({ reference }) => Number(reference.slice(3)))) + 1;
-      return [...current, {
-        ...slot, reference: `AP-${sequence}`, status: "Pending approval", deposit: 0, discount: 0, paid: 0,
-        updates: [{ at, message: "Appointment requested" }],
-      }];
-    });
-    showBookingIn(appointmentGroups[0], slot.startsAt, "Appointment requested · Pending approval");
-  }
-
-  function cancelBooking(booking: PreviewBooking, terms: Pick<Cancellation, "fee" | "refund">): void {
-    const message = booking.status === "Pending approval" ? "Appointment request cancelled" : "Appointment cancelled";
-    const cancelled: PreviewBooking = {
-      ...booking, status: "Cancelled", cancellation: { ...terms, reason: "Cancelled by you" },
-      updates: [...booking.updates, { at: new Date().toISOString(), message }],
-    };
-    setBookings((current) => current.map((item) => item.reference === booking.reference ? cancelled : item));
-    showBookingIn(appointmentGroups[2], booking.startsAt, terms.refund > 0 ? `${message} · Refund pending` : message);
-  }
-=======
   const book = (): void => setDialog({ kind: "book" });
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
 
   return (
     <>
       <div className="flex min-w-0 flex-col gap-5">
         <PageHeading title="My Bookings" description="Manage your bookings, check-in passes, and receipts."
-          actions={<CustomerBookAppointmentButton />} />
+          actions={<Button variant="brand" size="form" aria-haspopup="dialog" onClick={book}><Icon name="calendar" className="size-5" />Book appointment</Button>} />
 
         <Surface className="min-w-0 border border-hairline p-0!">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 pt-2 sm:px-5">
@@ -232,7 +192,7 @@ export function CustomerAppointmentsView(): JSX.Element {
                       description={filtersActive ? "Try changing your search or clearing the filters." : "Book an appointment to plan your next visit."} />
                     <div className="flex flex-wrap justify-center gap-2">
                       {filtersActive && <Button variant="outline" onClick={clearFilters}>Clear filters</Button>}
-                      <CustomerBookAppointmentButton />
+                      <Button variant="brand" aria-haspopup="dialog" onClick={book}>Book appointment</Button>
                     </div>
                   </Surface>
                 )}

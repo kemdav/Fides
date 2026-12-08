@@ -10,16 +10,6 @@ import { ReviewStars } from "@/components/reviews/review-presentation";
 import { useReviews } from "@/components/reviews/reviews-context";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
-<<<<<<< HEAD
-import { CustomerResponsiveDateTimeText } from "../customer-responsive-date-time";
-import { CustomerReviewAction } from "../customer-review-experience";
-import { CustomerBookingTimeForm } from "./customer-booking-time-form";
-import {
-  bookingEstimate, bookingPayment, cancellationTerms, formatPreviewPrice,
-  manilaTimeLabel, previewAddOns, previewBranch, previewPackages, previewServices, statusTones,
-} from "./customer-preview-data";
-import type { BookingSelection, Cancellation, PreviewBooking } from "./customer-preview-data";
-=======
 import {
   BOOKING_STATUS, bookedMinutes, bookingGroupOf, bookingHistory, bookingLongDay, bookingPayment, bookingReference,
   bookingSchedule, bookingTime, bookingTitle, extrasCents, paidCents, paymentMethod, timezoneLabel,
@@ -28,7 +18,6 @@ import type { CustomerBooking, PortalCatalog } from "@/features/customer-appoint
 import { formatPeso } from "@/lib/payments";
 import { CustomerReviewAction } from "../customer-review-experience";
 import { CustomerBookingTimeForm } from "./customer-booking-time-form";
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
 import { toReviewVisit } from "./customer-review-visit";
 
 export type CustomerDialog =
@@ -116,23 +105,11 @@ function BookingDetails({ booking, catalog, slug, onOpen, onClose }: {
   const extras = extrasCents(booking);
   const rules = catalog?.branches[0]?.bootstrap.rules;
   const fields = [
-<<<<<<< HEAD
-    { label: "Service", value: previewServices[booking.serviceId].name },
-    { label: "Package", value: packageItem?.name ?? "None" },
-    { label: "Add-ons", value: booking.addOnIds.map((id) => previewAddOns[id].name).join(", ") || "None" },
-    { label: "Staff", value: booking.staff ?? "Staff to be assigned" },
-    { label: "Schedule", value: <time dateTime={booking.startsAt}>
-      <CustomerResponsiveDateTimeText value={booking.startsAt} includeTime /> · {duration} min
-      <span className="block text-xs font-normal text-muted">{manilaTimeLabel}</span>
-    </time> },
-    { label: "Branch", value: <>{previewBranch.name}<span className="block text-xs font-normal text-muted">{previewBranch.address}</span></> },
-=======
     { label: "Service", value: bookingTitle(booking) },
     { label: "Add-ons", value: extras > 0 ? formatPeso(extras) : "None" },
     { label: "Staff", value: booking.staffName ?? "Staff to be assigned" },
     { label: "Schedule", value: <time dateTime={booking.startsAt}>{bookingSchedule(booking)} · {bookedMinutes(booking.startsAt, booking.endsAt)} min<span className="block text-xs font-normal text-muted">{timezoneLabel(booking.timezone)}</span></time> },
     { label: "Branch", value: <>{booking.branchName ?? "Main location"}{booking.address && <span className="block text-xs font-normal text-muted">{booking.address}</span>}</> },
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
     { label: "Booking reference", value: booking.reference },
     ...(booking.notes ? [{ label: "Special requests", value: booking.notes }] : []),
   ];
@@ -195,13 +172,7 @@ function BookingDetails({ booking, catalog, slug, onOpen, onClose }: {
             {bookingHistory(booking).map(({ at, message }) => (
               <li key={`${at}-${message}`} className="relative before:absolute before:top-2 before:-left-[1.28rem] before:size-2 before:rounded-full before:bg-burnt">
                 <p className="font-semibold text-body">{message}</p>
-<<<<<<< HEAD
-                <time className="text-xs text-muted" dateTime={at}>
-                  <CustomerResponsiveDateTimeText value={at} includeTime />
-                </time>
-=======
                 <time className="text-xs text-muted" dateTime={at}>{bookingLongDay(at, booking.timezone)} · {bookingTime(at, booking.timezone)}</time>
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
               </li>
             ))}
           </ol>
@@ -239,15 +210,9 @@ function BookingReceipt({ booking, businessName, onClose }: { booking: CustomerB
     <>
       <DashboardModalBody>
         <div className="space-y-1 text-sm text-muted">
-<<<<<<< HEAD
-          <h3 className="font-semibold text-ink">{businessName} · {booking.receipt?.number}</h3>
-          <p>{previewBranch.address}</p>
-          <p><time dateTime={booking.startsAt}><CustomerResponsiveDateTimeText value={booking.startsAt} includeTime /></time> · {manilaTimeLabel}</p>
-=======
           <h3 className="font-semibold text-ink">{businessName}</h3>
           {booking.address && <p>{booking.address}</p>}
           <p>{bookingSchedule(booking)} · {timezoneLabel(booking.timezone)}</p>
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
         </div>
         <PaymentBreakdown booking={booking} />
         <ul className="space-y-2 border-t border-hairline pt-3 text-sm">
@@ -287,15 +252,8 @@ function CancelBooking({ slug, booking, onClose, onDone }: {
     <>
       <DashboardModalBody>
         <div className="rounded-lg bg-mist px-4 py-3 text-sm">
-<<<<<<< HEAD
-          <p className="font-semibold text-ink">
-            <time dateTime={booking.startsAt}><CustomerResponsiveDateTimeText value={booking.startsAt} includeTime /></time>
-          </p>
-          <p className="mt-0.5 text-muted">{previewBranch.name} · {manilaTimeLabel}</p>
-=======
           <p className="font-semibold text-ink">{bookingSchedule(booking)}</p>
           <p className="mt-0.5 text-muted">{booking.branchName ? `${booking.branchName} · ` : ""}{timezoneLabel(booking.timezone)}</p>
->>>>>>> 90a1471a68a2d58190b3ee2c89b93a939372a577
         </div>
         <p className="text-sm leading-6 text-body">
           {paid > 0 ? `Contact the business about the ${formatPeso(paid)} you paid.` : "There is no payment to refund."}
