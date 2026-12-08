@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
 import { FILE_LIMITS } from "@/lib/registration/options";
 import { staffPasswordSchema } from "@/lib/merchant/staff-password";
+import { normalizeWebsitePhone } from "@/lib/website-phone";
 import { isWorkspaceSlug } from "@/lib/tenant/login-path";
 
 export const timezoneOptions = [
@@ -13,10 +14,9 @@ export const timezoneOptions = [
 ] as const;
 
 const timezone = z.enum(timezoneOptions.map(({ value }) => value));
-const phone = z.string().trim().max(32).refine((value) => {
-  const digits = value.replace(/\D/g, "").length;
-  return !value || (/^\+?[\d ()-]+$/.test(value) && digits >= 7 && digits <= 15);
-}, "Enter a phone number with 7 to 15 digits.");
+// optional, kept as +63 and ten digits like the website settings and customer sign-up phone fields
+const phone = z.string().trim().max(40).transform(normalizeWebsitePhone)
+  .refine((value) => !value || /^\+63[0-9]{10}$/.test(value), "Enter 10 digits after +63.");
 
 export const workspaceSchema = z.string().max(100).refine(isWorkspaceSlug);
 export const profileSchema = z.object({
@@ -43,6 +43,12 @@ export const passwordChangeSchema = z.object({
   path: ["confirmPassword"],
   message: "Passwords do not match.",
 });
+
+export const confirmAuthenticatorSchema = z.object({
+  factorId: z.string().min(1).max(100),
+  code: z.string().trim().regex(/^[0-9]{6}$/, "Enter the 6 digits shown in your app."),
+});
+export const disableAuthenticatorSchema = z.object({ currentPassword: z.string().min(1, "Enter your current password.").max(1024) });
 
 export type EditableProfile = z.infer<typeof profileSchema>;
 export type PasswordChange = z.infer<typeof passwordChangeSchema>;

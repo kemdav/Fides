@@ -1,5 +1,8 @@
 import "server-only";
+import { createClient as createDetachedClient } from "@supabase/supabase-js";
 import type { User } from "@supabase/supabase-js";
+import { publicEnv } from "@/lib/env";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
 import type { EditableProfile, PasswordChange } from "./schema";
 
@@ -57,7 +60,50 @@ export async function signOutOtherSessions(client: AccountClient): Promise<boole
   return !error;
 }
 
-export async function getAuthenticatorStatus(client: AccountClient): Promise<boolean | null> {
+type TotpFactor = { id: string; verified: boolean };
+export type TotpEnrollment = { factorId: string; uri: string; secret: string };
+
+export async function listTotpFactors(client: AccountClient): Promise<TotpFactor[] | null> {
   const { data, error } = await client.auth.mfa.listFactors();
-  return error ? null : data.totp.some((factor) => factor.status === "verified");
+  if (error) return null;
+  return data.all.filter((factor) => factor.factor_type === "totp").map(({ id, status }) => ({ id, verified: status === "verified" }));
+}
+
+export async function getAuthenticatorStatus(client: AccountClient): Promise<boolean | null> {
+  const factors = await listTotpFactors(client);
+  return factors && factors.some(({ verified }) => verified);
+}
+
+export async function removeUnverifiedFactor(client: AccountClient, factorId: string): Promise<void> {
+  await client.auth.mfa.unenroll({ factorId });
+}
+
+export async function enrollTotp(client: AccountClient, friendlyName: string): Promise<TotpEnrollment | null> {
+  const { data, error } = await client.auth.mfa.enroll({ factorType: "totp", issuer: "Fides", friendlyName });
+  return error ? null : { factorId: data.id, uri: data.totp.uri, secret: data.totp.secret };
+}
+
+export async function verifyTotp(client: AccountClient, factorId: string, code: string): Promise<boolean> {
+  const { error } = await client.auth.mfa.challengeAndVerify({ factorId, code });
+  return !error;
+}
+
+/** checks the password on a throwaway client so the real session is left alone */
+export async function passwordIsRight(email: string, password: string): Promise<boolean> {
+  const detached = createDetachedClient(publicEnv.supabaseUrl, publicEnv.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error } = await detached.auth.signInWithPassword({ email, password });
+  return !error;
+}
+
+/** removed on the server: a session without the second step cannot remove its own verified factor */
+export async function deleteAllTotpFactors(userId: string): Promise<boolean> {
+  const admin = createAdminClient();
+  const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
+  if (error) return false;
+  for (const factor of data.factors) {
+    if (factor.factor_type !== "totp") continue;
+    const removed = await admin.auth.admin.mfa.deleteFactor({ userId, id: factor.id });
+    if (removed.error) return false;
+  }
+  return true;
 }

@@ -1,5 +1,6 @@
 import "server-only";
 import { loadVerificationPanel } from "@/features/business-verification/service";
+import { toDataURL } from "qrcode";
 import type { GroupView } from "@/features/business-verification/model";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { staffRoleLabels } from "@/lib/merchant/staff-profile";
@@ -8,6 +9,7 @@ import { workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { fail, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import type { EditableProfile, PasswordChange } from "./schema";
+import type { TotpEnrollment } from "./queries";
 import { profileMetadataSchema } from "./schema";
 import * as queries from "./queries";
 import type { AccountClient } from "./queries";
@@ -99,4 +101,35 @@ export async function changePassword(client: AccountClient, input: PasswordChang
 
 export async function endOtherSessions(client: AccountClient): Promise<ActionResult<null>> {
   return (await queries.signOutOtherSessions(client)) ? ok(null) : fail("INTERNAL", "Could not sign out other devices. Try again.");
+}
+
+export type AuthenticatorSetup = Pick<TotpEnrollment, "factorId" | "uri" | "secret"> & { qrCode: string };
+
+export async function startAuthenticatorSetup(client: AccountClient, userId: string): Promise<ActionResult<AuthenticatorSetup>> {
+  const user = await queries.getAccountUser(client);
+  const factors = await queries.listTotpFactors(client);
+  if (user?.id !== userId || !factors) return fail("INTERNAL", "Could not start the setup. Try again.");
+  if (factors.some(({ verified }) => verified)) return fail("CONFLICT", "An authenticator app is already set up.");
+  // an abandoned earlier setup would block a new one
+  for (const factor of factors) await queries.removeUnverifiedFactor(client, factor.id);
+  const enrollment = await queries.enrollTotp(client, user.email || "Fides account");
+  if (!enrollment) return fail("INTERNAL", "Authenticator setup is unavailable right now. Try again later.");
+  return ok({ ...enrollment, qrCode: await toDataURL(enrollment.uri, { margin: 1, width: 320 }) });
+}
+
+export async function confirmAuthenticator(client: AccountClient, factorId: string, code: string): Promise<ActionResult<null>> {
+  const factors = await queries.listTotpFactors(client);
+  if (!factors?.some(({ id, verified }) => id === factorId && !verified)) return fail("INVALID_STATE", "This setup expired. Start again.");
+  return (await queries.verifyTotp(client, factorId, code))
+    ? ok(null)
+    : fail("VALIDATION", "That code is not right. Check the app and try again.", { code: "That code is not right. Check the app and try again." });
+}
+
+export async function disableAuthenticator(client: AccountClient, userId: string, currentPassword: string): Promise<ActionResult<null>> {
+  const user = await queries.getAccountUser(client);
+  if (user?.id !== userId || !user.email) return fail("UNAUTHENTICATED", "Sign in to manage your account.");
+  if (!(await queries.passwordIsRight(user.email, currentPassword))) {
+    return fail("VALIDATION", "Your current password is incorrect.", { currentPassword: "Your current password is incorrect." });
+  }
+  return (await queries.deleteAllTotpFactors(userId)) ? ok(null) : fail("INTERNAL", "Could not turn off the authenticator app. Try again.");
 }

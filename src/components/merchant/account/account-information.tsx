@@ -13,12 +13,10 @@ import { FILE_LIMITS } from "@/lib/registration/options";
 import { fieldErrorsFrom } from "@/lib/result";
 import type { FieldErrors } from "@/lib/result";
 import { getInitials } from "@/lib/utils";
+import { isWebsitePhone, normalizeWebsitePhone, WEBSITE_PHONE_MAX_DIGITS, WEBSITE_PHONE_PREFIX } from "@/lib/website-phone";
 import { AccountPreviewDialog, useAccountPreviewDialog } from "./account-preview-dialog";
 
-const profileFields = [
-  { name: "name", label: "Full name", type: "text", autoComplete: "name", maxLength: 120 },
-  { name: "phone", label: "Phone number", type: "tel", autoComplete: "tel", maxLength: 32 },
-] as const;
+const profileFields = ["name", "phone"] as const;
 
 export function AccountInformation({ account, onNotify }: {
   account: AccountView;
@@ -116,6 +114,7 @@ function EditProfileDialog({ profile, onClose, onSave }: {
 }): JSX.Element {
   const id = useId();
   const [timezone, setTimezone] = useState(profile.timezone);
+  const [phoneDigits, setPhoneDigits] = useState(profile.phone.slice(WEBSITE_PHONE_PREFIX.length));
   const [errors, setErrors] = useState<Partial<FieldErrors>>({});
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -124,13 +123,17 @@ function EditProfileDialog({ profile, onClose, onSave }: {
     event.preventDefault();
     if (pending) return;
     const form = event.currentTarget;
-    const result = profileSchema.safeParse({ ...Object.fromEntries(new FormData(form)), timezone });
+    const result = profileSchema.safeParse({
+      name: new FormData(form).get("name"),
+      phone: phoneDigits ? WEBSITE_PHONE_PREFIX + phoneDigits : "",
+      timezone,
+    });
     setError("");
     if (!result.success) {
       const fields = fieldErrorsFrom(result.error.issues);
       setErrors(fields);
-      const first = profileFields.find(({ name }) => fields[name]);
-      const input = first && form.elements.namedItem(first.name);
+      const first = profileFields.find((name) => fields[name]);
+      const input = first && form.elements.namedItem(first);
       if (input instanceof HTMLInputElement) input.focus();
       return;
     }
@@ -157,11 +160,24 @@ function EditProfileDialog({ profile, onClose, onSave }: {
         <Button variant="brand" type="submit" disabled={pending} formNoValidate>{pending ? "Saving…" : "Save profile"}</Button>
       </>}>
       {error && <p role="alert" className="text-sm text-danger-dark">{error}</p>}
-      {profileFields.map(({ name, ...field }) => (
-        <AuthField key={name} id={`${id}-${name}`} name={name} {...field} defaultValue={profile[name]}
-          required={name === "name"} disabled={pending} error={errors[name]}
-          onChange={() => setErrors((current) => ({ ...current, [name]: undefined }))} />
-      ))}
+      <AuthField id={`${id}-name`} name="name" label="Full name" type="text" autoComplete="name" maxLength={120}
+        defaultValue={profile.name} required disabled={pending} error={errors.name}
+        onChange={() => setErrors((current) => ({ ...current, name: undefined }))} />
+      <AuthField id={`${id}-phone`} name="phone" type="tel" label="Phone number (optional)" required={false}
+        prefixText={WEBSITE_PHONE_PREFIX} className="pl-14" placeholder="9171234567"
+        autoComplete="tel-national" inputMode="numeric" pattern="[0-9]*" maxLength={WEBSITE_PHONE_MAX_DIGITS}
+        value={phoneDigits} disabled={pending} error={errors.phone}
+        onChange={(event) => {
+          setPhoneDigits(event.currentTarget.value.replace(/\D/g, "").slice(0, WEBSITE_PHONE_MAX_DIGITS));
+          setErrors((current) => ({ ...current, phone: undefined }));
+        }}
+        onPaste={(event) => {
+          const pasted = normalizeWebsitePhone(event.clipboardData.getData("text"));
+          if (!pasted.startsWith(WEBSITE_PHONE_PREFIX) || !isWebsitePhone(pasted)) return;
+          event.preventDefault();
+          setPhoneDigits(pasted.slice(WEBSITE_PHONE_PREFIX.length));
+          setErrors((current) => ({ ...current, phone: undefined }));
+        }} />
       <div className="space-y-1.5">
         <p id={`${id}-timezone`} className="text-sm font-semibold">Timezone</p>
         <SelectField options={timezoneOptions} value={timezone} onChange={setTimezone} labelledBy={`${id}-timezone`} disabled={pending} floating />

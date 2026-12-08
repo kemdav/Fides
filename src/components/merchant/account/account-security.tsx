@@ -1,17 +1,37 @@
 "use client";
 
-import { useRef, type JSX } from "react";
+import { useRef, useState, useTransition, type JSX } from "react";
+import { startAuthenticatorAction } from "@/app/actions/merchant-account";
 import { StatusPill, Surface } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
 import { useAccountPreviewDialog } from "./account-preview-dialog";
+import type { AuthenticatorSetup } from "@/features/merchant-account/service";
+import { AuthenticatorSetupDialog, DisableAuthenticatorDialog } from "./authenticator-dialogs";
 import { ChangePasswordDialog } from "./change-password-dialog";
 
-export function AccountSecurity({ slug, authenticatorEnabled }: {
+export function AccountSecurity({ slug, authenticatorEnabled, onNotify }: {
   slug: string;
   authenticatorEnabled: boolean | null;
+  onNotify: (message: string) => void;
 }): JSX.Element {
   const trigger = useRef<HTMLButtonElement>(null);
-  const { dialog, open, close } = useAccountPreviewDialog<"password">(trigger);
+  const { dialog, open, close } = useAccountPreviewDialog<"password" | "disable-authenticator">(trigger);
+  const [setup, setSetup] = useState<AuthenticatorSetup | null>(null);
+  const [setupError, setSetupError] = useState("");
+  const [starting, startTransition] = useTransition();
+
+  function startSetup(): void {
+    setSetupError("");
+    startTransition(async () => {
+      try {
+        const result = await startAuthenticatorAction(slug);
+        if (result.ok) setSetup(result.value);
+        else setSetupError(result.error);
+      } catch {
+        setSetupError("Could not start the setup. Try again.");
+      }
+    });
+  }
 
   return (
     <Surface className="w-full min-w-0 border border-hairline">
@@ -23,13 +43,35 @@ export function AccountSecurity({ slug, authenticatorEnabled }: {
             Change Password
           </Button>
         </li>
-        <li className="flex flex-wrap items-center justify-between gap-3 pt-4">
-          <h3 className="text-sm font-semibold">Authenticator App</h3>
-          <StatusPill tone={authenticatorEnabled ? "success" : "neutral"}>
-            {authenticatorEnabled === null ? "Status unavailable" : authenticatorEnabled ? "Enrolled" : "Not enrolled"}
-          </StatusPill>
+        <li className="pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold">Authenticator App</h3>
+            <div className="flex flex-wrap items-center gap-3">
+              {authenticatorEnabled !== false && (
+                <StatusPill tone={authenticatorEnabled ? "success" : "neutral"}>
+                  {authenticatorEnabled ? "Enrolled" : "Status unavailable"}
+                </StatusPill>
+              )}
+              {authenticatorEnabled === false && (
+                <Button variant="brand-outline" size="xs" disabled={starting} onClick={startSetup}>
+                  {starting ? "Starting…" : "Set up"}
+                </Button>
+              )}
+              {authenticatorEnabled && (
+                <Button variant="brand-outline" size="xs" aria-haspopup="dialog" onClick={(event) => open("disable-authenticator", event.currentTarget)}>
+                  Turn off
+                </Button>
+              )}
+            </div>
+          </div>
+          {setupError && <p role="alert" className="mt-2 text-sm text-danger-dark">{setupError}</p>}
         </li>
       </ul>
+      {setup && <AuthenticatorSetupDialog slug={slug} setup={setup} onClose={() => setSetup(null)} />}
+      {dialog === "disable-authenticator" && <DisableAuthenticatorDialog slug={slug} onClose={close} onDisabled={() => {
+        close();
+        onNotify("Authenticator app turned off");
+      }} />}
       {dialog === "password" && <ChangePasswordDialog slug={slug} onClose={close} />}
     </Surface>
   );

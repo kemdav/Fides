@@ -31,7 +31,7 @@ export function AccountPanels({ verificationSummary, account }: {
         {verificationSummary}
       </div>
       <div className="grid min-w-0 gap-6 lg:col-span-5 lg:row-span-2 lg:grid-rows-subgrid">
-        <AccountSecurity slug={account.slug} authenticatorEnabled={account.authenticatorEnabled} />
+        <AccountSecurity slug={account.slug} authenticatorEnabled={account.authenticatorEnabled} onNotify={notify} />
         <AccountSessions slug={account.slug} onNotify={notify} />
       </div>
       <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-end">
