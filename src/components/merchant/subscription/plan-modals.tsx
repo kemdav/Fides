@@ -64,7 +64,7 @@ export function ComparePlansModal({
         t.features.customerRegistry ? "Included" : "Not included",
     },
     {
-      label: "Custom domain & QR",
+      label: "Custom domain",
       render: (t) => (t.features.customDomainQr ? "Included" : "Not included"),
     },
     {
@@ -337,7 +337,7 @@ export function ChangePlanModal({
               tier.features.bookingWebsite && "Booking website",
               tier.features.appointmentManagement && "Appointment management",
               tier.features.customerRegistry && "Customer registry",
-              tier.features.customDomainQr && "Custom domain & QR",
+              tier.features.customDomainQr && "Custom domain",
               tier.features.reportsCommissions && "Reports & commissions",
               tier.features.multipleBranches && "Multiple branches",
             ].filter(Boolean) as string[];

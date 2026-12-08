@@ -106,6 +106,19 @@ export function sendRenewalReminderEmail(target: BillingMailTarget, input: { inv
   });
 }
 
+export function sendTrialEndingEmail(target: BillingMailTarget, input: { plan: string; endsAt: string }) {
+  return send(target, {
+    subject: `The free trial for ${target.businessName} ends ${when(input.endsAt)}`,
+    heading: "Your free trial is ending",
+    preheader: `Choose to continue before ${when(input.endsAt)}.`,
+    body: [
+      `The free trial of the ${input.plan} plan for ${target.businessName} ends on ${when(input.endsAt)}.`,
+      "To keep going, convert your trial to a paid plan. If you do not, the trial expires and the account is restricted a week later.",
+    ],
+    step: "Sign in, open Settings and Subscription, and choose Convert trial to paid.",
+  });
+}
+
 export function sendAccountRestrictedEmail(target: BillingMailTarget) {
   return send(target, {
     subject: `${target.businessName} is restricted`,

@@ -471,3 +471,23 @@ test("renewal reminders go out once per chosen day, to the copy address too, and
   await job();
   assert.equal((await copiesOf(quiet.tenantId, "renewal_reminder")).length, 0);
 });
+
+test("a trial nobody chose to continue is reminded once per day mark, and not when it was chosen or switched off", async () => {
+  const ending = { status: "trialing", trial_ends_at: ahead(2), trial_conversion_scheduled: false };
+  const mine = await business();
+  await setSub(mine.tenantId, ending);
+  await job();
+  await job();
+  const sent = await copiesOf(mine.tenantId, "trial_ending");
+  assert.deepEqual(sent.map((row) => row.recipient), [mine.owner.email]);
+  assert.ok(sent[0].dedupe_key.endsWith(":3"));
+
+  const staying = await business();
+  await setSub(staying.tenantId, { ...ending, trial_conversion_scheduled: true });
+  const quiet = await business();
+  await setSub(quiet.tenantId, { ...ending, renewal_reminders_enabled: false });
+  const early = await business();
+  await setSub(early.tenantId, { ...ending, trial_ends_at: ahead(20) });
+  await job();
+  for (const other of [staying, quiet, early]) assert.equal((await copiesOf(other.tenantId, "trial_ending")).length, 0);
+});
