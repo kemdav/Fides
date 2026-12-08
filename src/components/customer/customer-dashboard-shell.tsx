@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
 import { PageContent } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
+import { StaffSuccessDialog } from "@/components/merchant/staff/staff-confirmation-dialog";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerDialogs } from "./customer-dialogs";
 import { CustomerReviewExperience } from "./customer-review-experience";
@@ -58,6 +59,7 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
   const nextBookingReference = useRef(1052);
   const [dialog, setDialog] = useState<CustomerDialog | null>(null);
   const [toast, setToast] = useState<{ message: string } | null>(null);
+  const [bookingSuccess, setBookingSuccess] = useState<{ title: string; description: string } | null>(null);
   const unreadCount = data.alerts.filter((alert) => alert.unread).length;
   const storefrontHref = `/${tenant.slug}`;
 
@@ -102,13 +104,44 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
     return booking;
   }
 
-  function handleCustomerBookingCreated(booking: PublicBookingResultDto): void {
+  function handleCustomerBookingCreated(booking: PublicBookingResultDto, serviceNames: string[]): void {
+    const serviceName = serviceNames.join(", ") || "appointment";
+    const pending = booking.status === "pending_approval";
+    const description = pending
+      ? `Your ${serviceName} appointment was booked successfully and is pending confirmation.`
+      : `Your ${serviceName} appointment has been confirmed.`;
+    const customerBooking: PreviewBooking = {
+      id: booking.appointmentId,
+      services: [{
+        name: serviceName,
+        duration: booking.totalDurationMinutes,
+        price: booking.totalPriceCents / 100,
+      }],
+      specialist: booking.assignedStaffName,
+      startsAt: booking.startsAt,
+      status: pending ? "Pending approval" : "Confirmed",
+    };
+    const alert: PreviewAlert = {
+      id: `booking-${booking.appointmentId}`,
+      title: pending ? "Booking Successful" : "Booking Confirmed",
+      description,
+      timestamp: new Date().toISOString(),
+      icon: "check-circle",
+      unread: true,
+      kind: "booking",
+      recordId: booking.appointmentId,
+    };
+
     setDialog(null);
-    setToast({
-      message: booking.status === "confirmed"
-        ? "Appointment confirmed."
-        : "Appointment request sent for approval.",
+    setBookingSuccess({
+      title: pending ? "Booking Successful" : "Appointment Confirmed",
+      description,
     });
+    setData((current) => ({
+      ...current,
+      bookings: [customerBooking, ...current.bookings],
+      alerts: [alert, ...current.alerts],
+    }));
     router.refresh();
   }
 
@@ -135,6 +168,9 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
               setDialog(null);
               router.replace(storefrontHref);
             }} />
+          {bookingSuccess && (
+            <StaffSuccessDialog {...bookingSuccess} onClose={() => setBookingSuccess(null)} />
+          )}
         </div>
         <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-end">
           {toast && (

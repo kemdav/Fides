@@ -38,7 +38,7 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
   onClose: () => void;
   onOpen: (dialog: CustomerDialog) => void;
   onBookingChange: (booking: PreviewBooking, message: string) => void;
-  onBookingCreated: (booking: PublicBookingResultDto) => void;
+  onBookingCreated: (booking: PublicBookingResultDto, serviceNames: string[]) => void;
   onLogout: () => void;
 }): JSX.Element {
   const id = useId();

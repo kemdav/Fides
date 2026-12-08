@@ -54,7 +54,7 @@ export function CustomerOverview(): JSX.Element {
             description={<><Icon name="clock" className="size-4" />{manilaTimeLabel}</>}
             href={`/${slug}/customer/bookings`} linkLabel="View all bookings" />
           {upcoming.length ? (
-            <ul className="divide-y divide-hairline">
+            <ul className="max-h-96 divide-y divide-hairline overflow-y-auto overscroll-contain">
               {upcoming.map((booking) => (
                 <CustomerAppointmentRow key={booking.id} booking={booking} />
               ))}
