@@ -24,7 +24,7 @@ export function WebsiteSetupPrompt({ tenantId, userId, basePath }: { tenantId: s
         const result = await getWebsiteSetupStateAction({ tenantId });
         if (!cancelled && result.ok) {
           setState({
-            published: result.value.published,
+            published: result.value.published || Boolean(result.value.setupCompletedAt),
             dismissed: Boolean(result.value.dismissedAt),
             step: result.value.step,
           });

@@ -84,10 +84,22 @@ export type WebsiteSetupState = {
   verification: WebsiteVerificationState;
   completion: WebsiteSetupCompletion;
   publishedAt: string | null;
+  setupCompletedAt: string | null;
   step: WebsiteSetupStep;
   confirmedSubdomain: string;
   searchReviewed: boolean;
   dismissedAt: string | null;
+};
+
+export type ApplicationSetupPrefill = {
+  email: string | null;
+  phone: string | null;
+  businessType: string | null;
+  streetAddress: string | null;
+  city: string | null;
+  province: string | null;
+  zipCode: string | null;
+  logoUrl: string | null;
 };
 
 export type WebsiteSetupPreviewService = {
@@ -153,6 +165,72 @@ export function setupMediaExtension(mimeType: string): string | null {
       return "svg";
     default:
       return null;
+  }
+}
+
+export function mapBusinessTypeToSetupCategory(businessType: string | null | undefined): string {
+  const normalized = (businessType ?? "").trim().toLowerCase();
+  if (!normalized) return "Beauty & wellness";
+  if (/(salon|spa|barber|beauty|aesthetic|massage|tattoo|dermatolog|laser|nail|hair)/.test(normalized)) {
+    return "Beauty & wellness";
+  }
+  if (/(dental|medical|diagnostic|clinic|therapy|consultation|health)/.test(normalized)) {
+    return "Healthcare";
+  }
+  if (/(fitness|training|gym|yoga|pilates)/.test(normalized)) {
+    return "Fitness";
+  }
+  if (
+    /(consult|corporate|digital|bpo|\bit\b|agency|travel|tour|logistics|courier|transport|manpower|staffing|cleaning|security|catering|event|repair|maintenance|hvac|construction|engineering)/.test(
+      normalized
+    )
+  ) {
+    return "Professional services";
+  }
+  return "Other";
+}
+
+export function deriveDefaultHeadline(businessName: string, businessType?: string | null): string {
+  const name = businessName.trim();
+  switch (mapBusinessTypeToSetupCategory(businessType)) {
+    case "Beauty & wellness":
+      return "A little time for yourself.";
+    case "Healthcare":
+      return "Trusted care, easy to book online.";
+    case "Fitness":
+      return "Book your next session in seconds.";
+    case "Professional services":
+      return name ? `Book your appointment with ${name}.` : "Book your appointment online.";
+    default:
+      return name ? `Book your next visit with ${name}.` : "Book your next visit online.";
+  }
+}
+
+export function formatCityProvince(city?: string | null, province?: string | null): string {
+  const parts = [city?.trim() ?? "", province?.trim() ?? ""].filter(Boolean);
+  if (parts.length === 2 && parts[0].toLowerCase() === parts[1].toLowerCase()) return parts[0];
+  return parts.join(", ");
+}
+
+export function isTenantSetupAssetUrl(
+  url: string,
+  supabaseUrl: string,
+  tenantId: string,
+  assetType: WebsiteSetupAssetType | "social"
+): boolean {
+  try {
+    const parsed = new URL(url);
+    const storageRoot = new URL(supabaseUrl);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    if (parsed.origin !== storageRoot.origin) return false;
+    const prefix = `/storage/v1/object/public/tenant-assets/${tenantId}/${assetType}/`;
+    if (!parsed.pathname.startsWith(prefix)) return false;
+    const filename = parsed.pathname.slice(prefix.length);
+    if (!filename || filename.includes("/") || filename.includes("..")) return false;
+    const allowed = assetType === "logo" ? /^[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp|svg)$/i : /^[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp)$/i;
+    return allowed.test(filename);
+  } catch {
+    return false;
   }
 }
 

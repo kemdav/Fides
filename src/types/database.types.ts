@@ -1699,6 +1699,8 @@ type DatabaseCore = {
           require_deposit: boolean;
           reschedule_window_hours: number;
           review_display: NonNullable<Json>;
+          setup_completed_at: string | null;
+          setup_dismissed_at: string | null;
           show_contact_details: boolean;
           show_featured_services: boolean;
           show_opening_hours: boolean;
@@ -1763,6 +1765,8 @@ type DatabaseCore = {
           require_deposit?: boolean;
           reschedule_window_hours?: number;
           review_display?: NonNullable<Json>;
+          setup_completed_at?: string | null;
+          setup_dismissed_at?: string | null;
           show_contact_details?: boolean;
           show_featured_services?: boolean;
           show_opening_hours?: boolean;
@@ -1826,6 +1830,8 @@ type DatabaseCore = {
           require_deposit?: boolean;
           reschedule_window_hours?: number;
           review_display?: NonNullable<Json>;
+          setup_completed_at?: string | null;
+          setup_dismissed_at?: string | null;
           show_contact_details?: boolean;
           show_featured_services?: boolean;
           show_opening_hours?: boolean;

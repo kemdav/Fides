@@ -23,6 +23,7 @@ import { resolveTenantAccess } from "@/lib/merchant/access";
 import { fail, ok } from "@/lib/result";
 import type { ActionResult as WebsiteVisibilityResult } from "@/lib/result";
 import { hasTenantAboutPhotos, isTenantWebsitePhoto, saveWebsiteAsset, setWebsiteVisibility, websiteVisibilitySchema } from "@/features/website-settings";
+import { stripSetupMeta } from "@/features/website-setup/model";
 import { hasPlanFeature } from "@/features/plans/limits";
 
 const CUSTOM_DOMAIN_NOT_IN_PLAN = "A custom domain is not part of your plan. Change plan under Subscription to use one.";
@@ -266,14 +267,19 @@ export async function getWebsiteSettingsAction(
   };
 
   const draftSettings = settings?.draft_settings;
-  const draftData =
+  const cleanDraft = stripSetupMeta(draftSettings);
+  const draftRecord =
     draftSettings &&
     typeof draftSettings === "object" &&
     !Array.isArray(draftSettings)
+      ? draftSettings
+      : null;
+  const draftData =
+    cleanDraft && draftRecord
       ? {
-          ...(draftSettings as Partial<WebsiteSettingsData>),
-          aboutPage: readAboutPageContent(draftSettings.aboutPage ?? liveData.aboutPage),
-          contactPage: readContactPageContent(draftSettings.contactPage ?? liveData.contactPage),
+          ...(cleanDraft as Partial<WebsiteSettingsData>),
+          aboutPage: readAboutPageContent(draftRecord.aboutPage ?? liveData.aboutPage),
+          contactPage: readContactPageContent(draftRecord.contactPage ?? liveData.contactPage),
           subdomain: liveData.subdomain || "bellavita",
         }
       : null;
@@ -337,10 +343,25 @@ export async function saveWebsiteDraftAction(
 
   const supabase = await createClient();
 
+  // preserve wizard resume metadata when saving from advanced website settings
+  const { data: currentDraftRow } = await supabase
+    .from("tenant_settings")
+    .select("draft_settings")
+    .eq("tenant_id", auth.tenantId)
+    .maybeSingle();
+  const currentDraft = currentDraftRow?.draft_settings;
+  const preservedSetup =
+    currentDraft &&
+    typeof currentDraft === "object" &&
+    !Array.isArray(currentDraft) &&
+    currentDraft._setup !== undefined
+      ? { _setup: currentDraft._setup }
+      : {};
+
   const { error } = await supabase.from("tenant_settings").upsert(
     {
       tenant_id: auth.tenantId,
-      draft_settings: { ...parsed.data, subdomain: auth.tenantSlug },
+      draft_settings: { ...parsed.data, subdomain: auth.tenantSlug, ...preservedSetup },
     },
     { onConflict: "tenant_id" }
   );
@@ -399,23 +420,20 @@ export async function publishWebsiteSettingsAction(
       .eq("tenant_id", auth.tenantId)
       .single();
 
-    if (!settingsRow?.draft_settings) {
+    const cleanDraft = stripSetupMeta(settingsRow?.draft_settings);
+    if (!cleanDraft) {
       return {
         success: false,
         error: "No unpublished changes found to publish.",
       };
     }
-    const draft = settingsRow.draft_settings;
-    toPublish =
-      typeof draft === "object" && !Array.isArray(draft)
-        ? {
-            ...draft,
-            subdomain: auth.tenantSlug,
-            ...(typeof draft.phoneNumber === "string"
-              ? { phoneNumber: normalizeWebsitePhone(draft.phoneNumber) }
-              : {}),
-          }
-        : draft;
+    toPublish = {
+      ...cleanDraft,
+      subdomain: auth.tenantSlug,
+      ...(typeof cleanDraft.phoneNumber === "string"
+        ? { phoneNumber: normalizeWebsitePhone(cleanDraft.phoneNumber) }
+        : {}),
+    };
   }
 
   const parsed = websiteSettingsSchema.safeParse(toPublish);
@@ -536,7 +554,12 @@ export async function publishWebsiteSettingsAction(
         social_image_url: valid.socialImageUrl || null,
         social_image_name: valid.socialImageName || null,
         is_published: valid.isPublished,
-        ...(valid.isPublished ? { published_at: new Date().toISOString() } : {}),
+        ...(valid.isPublished
+          ? (() => {
+              const publishedAt = new Date().toISOString();
+              return { published_at: publishedAt, setup_completed_at: publishedAt, setup_dismissed_at: null };
+            })()
+          : {}),
         draft_settings: null,
       },
       { onConflict: "tenant_id" }

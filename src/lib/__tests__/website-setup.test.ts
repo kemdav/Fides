@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   computeSetupCompletion,
+  deriveDefaultHeadline,
   deriveInitials,
   deriveVerificationState,
   extractSetupMeta,
+  formatCityProvince,
   isSetupPhone,
+  isTenantSetupAssetUrl,
+  mapBusinessTypeToSetupCategory,
   mergeSetupDraft,
   normalizeIanaTimezone,
   normalizeSetupPhone,
@@ -15,6 +19,7 @@ import {
 import {
   checkSubdomainInput,
   dismissSetupInput,
+  markSetupCompleteInput,
   publishSetupInput,
   saveSetupDraftInput,
   setupTenantInput,
@@ -104,6 +109,59 @@ describe("website setup model helpers", () => {
     assert.equal(missingCoverAndService.hasServices, false);
     assert.equal(missingCoverAndService.requiredComplete, false);
   });
+
+  it("maps registration business types to setup categories, headlines, and city/province labels", () => {
+    assert.equal(mapBusinessTypeToSetupCategory("Salon & Spa"), "Beauty & wellness");
+    assert.equal(mapBusinessTypeToSetupCategory("Dental Clinic"), "Healthcare");
+    assert.equal(mapBusinessTypeToSetupCategory("Fitness & Training Studio"), "Fitness");
+    assert.equal(mapBusinessTypeToSetupCategory("IT, BPO & Digital Services"), "Professional services");
+    assert.equal(mapBusinessTypeToSetupCategory("Other Service Provider"), "Other");
+    assert.equal(deriveDefaultHeadline("Smile Clinic", "Dental Clinic"), "Trusted care, easy to book online.");
+    assert.equal(deriveDefaultHeadline("Acme Advisory", "Professional & Corporate Consulting"), "Book your appointment with Acme Advisory.");
+    assert.equal(formatCityProvince("Cebu City", "Cebu"), "Cebu City, Cebu");
+    assert.equal(formatCityProvince("Makati", "Makati"), "Makati");
+  });
+
+  it("validates tenant-scoped storage asset URLs and rejects cross-tenant or unsafe URLs", () => {
+    const supabaseUrl = "https://example.supabase.co";
+    assert.equal(
+      isTenantSetupAssetUrl(
+        `${supabaseUrl}/storage/v1/object/public/tenant-assets/${TENANT_ID}/cover/abc-123.jpg`,
+        supabaseUrl,
+        TENANT_ID,
+        "cover"
+      ),
+      true
+    );
+    assert.equal(
+      isTenantSetupAssetUrl(
+        `${supabaseUrl}/storage/v1/object/public/tenant-assets/${TENANT_ID}/logo/mark.svg`,
+        supabaseUrl,
+        TENANT_ID,
+        "logo"
+      ),
+      true
+    );
+    assert.equal(
+      isTenantSetupAssetUrl(
+        `${supabaseUrl}/storage/v1/object/public/tenant-assets/other-tenant/cover/abc-123.jpg`,
+        supabaseUrl,
+        TENANT_ID,
+        "cover"
+      ),
+      false
+    );
+    assert.equal(
+      isTenantSetupAssetUrl(
+        `${supabaseUrl}/storage/v1/object/public/tenant-assets/${TENANT_ID}/cover/mark.svg`,
+        supabaseUrl,
+        TENANT_ID,
+        "cover"
+      ),
+      false
+    );
+    assert.equal(isTenantSetupAssetUrl("javascript:alert(1)", supabaseUrl, TENANT_ID, "logo"), false);
+  });
 });
 
 describe("website setup input schemas", () => {
@@ -147,6 +205,7 @@ describe("website setup input schemas", () => {
   it("validates state, subdomain, draft, publish and dismiss payloads", () => {
     assert.equal(setupTenantInput.safeParse({ tenantId: TENANT_ID }).success, true);
     assert.equal(dismissSetupInput.safeParse({ tenantId: TENANT_ID }).success, true);
+    assert.equal(markSetupCompleteInput.safeParse({ tenantId: TENANT_ID }).success, true);
     assert.equal(checkSubdomainInput.safeParse({ tenantId: TENANT_ID, subdomain: "My-Salon" }).success, true);
     assert.equal(
       saveSetupDraftInput.safeParse({
@@ -198,6 +257,27 @@ describe("website setup input schemas", () => {
     );
     assert.equal(
       dismissSetupInput.safeParse({ tenantId: TENANT_ID, extra: true }).success,
+      false
+    );
+    assert.equal(
+      publishSetupInput.safeParse({
+        tenantId: TENANT_ID,
+        data: { ...validPublishData, customDomain: "not a domain" },
+      }).success,
+      false
+    );
+    assert.equal(
+      publishSetupInput.safeParse({
+        tenantId: TENANT_ID,
+        data: { ...validPublishData, coverPhotoUrl: "javascript:alert(1)" },
+      }).success,
+      false
+    );
+    assert.equal(
+      publishSetupInput.safeParse({
+        tenantId: TENANT_ID,
+        data: { ...validPublishData, logoUrl: "data:image/png;base64,AAAA" },
+      }).success,
       false
     );
   });

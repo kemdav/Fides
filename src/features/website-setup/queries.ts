@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAdminClient } from "@/lib/supabase/admin";
 import type { Database, Json } from "@/types/database.types";
-import type { WebsiteSetupPreviewService } from "./model";
+import type { ApplicationSetupPrefill, WebsiteSetupPreviewService } from "./model";
 
 type TypedClient = SupabaseClient<Database>;
 export type TenantRow = Pick<
@@ -16,13 +16,43 @@ export type TenantSetupSnapshot = {
   settings: TenantSettingsRow | null;
   serviceCount: number;
   services: WebsiteSetupPreviewService[];
+  application: ApplicationSetupPrefill | null;
 };
+
+async function readApprovedApplicationPrefill(tenantId: string): Promise<ApplicationSetupPrefill | null> {
+  const admin = getAdminClient();
+  if (!admin) return null;
+
+  const { data: app, error: appError } = await admin
+    .from("account_applications")
+    .select("id, email, phone")
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  if (appError || !app) return null;
+
+  const { data: business } = await admin
+    .from("application_businesses")
+    .select("business_type, street_address, city, province, zip_code, logo_url")
+    .eq("application_id", app.id)
+    .maybeSingle();
+
+  return {
+    email: app.email || null,
+    phone: app.phone || null,
+    businessType: business?.business_type || null,
+    streetAddress: business?.street_address || null,
+    city: business?.city || null,
+    province: business?.province || null,
+    zipCode: business?.zip_code || null,
+    logoUrl: business?.logo_url || null,
+  };
+}
 
 export async function readTenantSetupSnapshot(
   supabase: TypedClient,
   tenantId: string
 ): Promise<TenantSetupSnapshot | null> {
-  const [tenantRes, settingsRes, countRes, previewRes] = await Promise.all([
+  const [tenantRes, settingsRes, countRes, previewRes, application] = await Promise.all([
     supabase
       .from("tenants")
       .select("id, name, slug, status, logo_url, brand_color, secondary_color, accent_color, address, phone, timezone")
@@ -45,6 +75,7 @@ export async function readTenantSetupSnapshot(
       .eq("active", true)
       .order("created_at", { ascending: true })
       .limit(3),
+    readApprovedApplicationPrefill(tenantId),
   ]);
 
   if (tenantRes.error) throw new Error(`website-setup.tenant: ${tenantRes.error.code ?? "failed"}`);
@@ -63,6 +94,7 @@ export async function readTenantSetupSnapshot(
       durationMinutes: svc.duration_minutes,
       priceCents: svc.price_cents,
     })),
+    application,
   };
 }
 
@@ -117,6 +149,34 @@ export async function upsertSetupDraft(
       { onConflict: "tenant_id" }
     );
   if (error) throw new Error(`website-setup.draft: ${error.code ?? "failed"}`);
+}
+
+export async function setSetupDismissedAt(
+  supabase: TypedClient,
+  tenantId: string,
+  dismissedAt: string
+): Promise<void> {
+  const { error } = await supabase
+    .from("tenant_settings")
+    .upsert(
+      { tenant_id: tenantId, setup_dismissed_at: dismissedAt },
+      { onConflict: "tenant_id" }
+    );
+  if (error) throw new Error(`website-setup.dismiss: ${error.code ?? "failed"}`);
+}
+
+export async function setSetupCompletedAt(
+  supabase: TypedClient,
+  tenantId: string,
+  completedAt: string
+): Promise<void> {
+  const { error } = await supabase
+    .from("tenant_settings")
+    .upsert(
+      { tenant_id: tenantId, setup_completed_at: completedAt },
+      { onConflict: "tenant_id" }
+    );
+  if (error) throw new Error(`website-setup.complete: ${error.code ?? "failed"}`);
 }
 
 export async function commitPublishedWebsite(

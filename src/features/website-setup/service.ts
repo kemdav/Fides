@@ -1,5 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { hasPlanFeature } from "@/features/plans/limits";
+import { publicEnv } from "@/lib/env";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { fail, ok, type ActionResult } from "@/lib/result";
 import type { createClient } from "@/lib/supabase/server";
@@ -11,9 +13,13 @@ import {
 } from "@/lib/validations/website-settings";
 import {
   computeSetupCompletion,
+  deriveDefaultHeadline,
   deriveInitials,
   deriveVerificationState,
   extractSetupMeta,
+  formatCityProvince,
+  isTenantSetupAssetUrl,
+  mapBusinessTypeToSetupCategory,
   mergeSetupDraft,
   normalizeIanaTimezone,
   normalizeSetupPhone,
@@ -30,11 +36,18 @@ import {
   commitPublishedWebsite,
   isSubdomainTaken,
   readTenantSetupSnapshot,
+  setSetupCompletedAt,
+  setSetupDismissedAt,
   uploadSetupMediaFile,
   upsertSetupDraft,
   type TenantSetupSnapshot,
 } from "./queries";
 import type { PublishSetupPayload, SaveSetupDraftPayload } from "./schema";
+
+const CUSTOM_DOMAIN_NOT_IN_PLAN =
+  "A custom domain is not part of your plan. Change plan under Subscription to use one.";
+const BARE_HEADLINE_DEFAULT = "A little time for yourself.";
+const BARE_CATEGORY_DEFAULT = "Beauty & wellness";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -56,30 +69,45 @@ export async function resolveOwnerSetupAccess(
 }
 
 function buildLiveFields(snapshot: TenantSetupSnapshot): Partial<WebsiteSetupFields> {
-  const { tenant, settings } = snapshot;
+  const { tenant, settings, application } = snapshot;
   const displayName = settings?.display_name?.trim() || tenant.name;
+  const isUnpublishedBare = !settings || (settings.is_published !== true && !settings.setup_completed_at);
+  const applicationCategory = application?.businessType
+    ? mapBusinessTypeToSetupCategory(application.businessType)
+    : null;
+  const businessCategory =
+    applicationCategory && isUnpublishedBare && (!settings?.business_category || settings.business_category === BARE_CATEGORY_DEFAULT)
+      ? applicationCategory
+      : settings?.business_category || applicationCategory || BARE_CATEGORY_DEFAULT;
+  const rawHeadline = settings?.headline?.trim() || settings?.tagline?.trim() || "";
+  const headline =
+    isUnpublishedBare && (!rawHeadline || rawHeadline === BARE_HEADLINE_DEFAULT) && application?.businessType
+      ? deriveDefaultHeadline(displayName, application.businessType)
+      : rawHeadline || deriveDefaultHeadline(displayName, application?.businessType);
+  const coverPhotoUrl = settings?.cover_photo_url || "";
+
   return {
     businessName: displayName,
     logoInitials: settings?.logo_initials || deriveInitials(displayName),
-    logoUrl: tenant.logo_url ?? "",
+    logoUrl: tenant.logo_url || application?.logoUrl || "",
     typography: settings?.typography || "Ovo + Mulish",
     mainColor: tenant.brand_color || "#FFFFEB",
     secondaryColor: tenant.secondary_color || "#ADD8E6",
     accentColor: tenant.accent_color || "#C35000",
-    headline: settings?.headline || settings?.tagline || "",
+    headline,
     supportingMessage: settings?.supporting_message || "",
-    coverPhotoName: settings?.cover_photo_name || "",
-    coverPhotoUrl: settings?.cover_photo_url || "",
+    coverPhotoName: coverPhotoUrl ? (settings?.cover_photo_name || "") : "",
+    coverPhotoUrl,
     showFeaturedServices: settings?.show_featured_services ?? true,
     showContactDetails: settings?.show_contact_details ?? true,
-    businessCategory: settings?.business_category || "Beauty & wellness",
+    businessCategory,
     about: settings?.about || "",
-    businessEmail: settings?.business_email || "",
-    phoneNumber: normalizeSetupPhone(settings?.phone_number || tenant.phone || ""),
+    businessEmail: settings?.business_email || application?.email || "",
+    phoneNumber: normalizeSetupPhone(settings?.phone_number || tenant.phone || application?.phone || ""),
     instagram: settings?.instagram || "",
-    streetAddress: settings?.street_address || tenant.address || "",
-    cityProvince: settings?.city_province || "",
-    postalCode: settings?.postal_code || "",
+    streetAddress: settings?.street_address || tenant.address || application?.streetAddress || "",
+    cityProvince: settings?.city_province || formatCityProvince(application?.city, application?.province),
+    postalCode: settings?.postal_code || application?.zipCode || "",
     hoursMonFri: settings?.hours_mon_fri || "9:00 AM – 6:00 PM",
     hoursSat: settings?.hours_sat || "10:00 AM – 5:00 PM",
     hoursSun: settings?.hours_sun || "Closed",
@@ -113,6 +141,9 @@ function buildStateFromSnapshot(snapshot: TenantSetupSnapshot): {
     : liveFields;
 
   const published = settings?.is_published === true;
+  const dismissedAt = settings?.setup_dismissed_at ?? meta.dismissedAt;
+  const setupCompletedAt = settings?.setup_completed_at ?? (published ? (settings?.published_at ?? null) : null);
+  const resolvedMeta: WebsiteSetupMeta = { ...meta, dismissedAt };
   const completion = computeSetupCompletion({
     logoUrl: mergedFields.logoUrl,
     logoInitials: mergedFields.logoInitials,
@@ -141,13 +172,14 @@ function buildStateFromSnapshot(snapshot: TenantSetupSnapshot): {
     verification: deriveVerificationState(tenant.status),
     completion,
     publishedAt: published ? (settings?.published_at ?? null) : null,
-    step: meta.step,
-    confirmedSubdomain: meta.confirmedSubdomain || tenant.slug,
-    searchReviewed: meta.searchReviewed,
-    dismissedAt: meta.dismissedAt,
+    setupCompletedAt,
+    step: resolvedMeta.step,
+    confirmedSubdomain: resolvedMeta.confirmedSubdomain || tenant.slug,
+    searchReviewed: resolvedMeta.searchReviewed,
+    dismissedAt,
   };
 
-  return { liveFields, mergedFields, meta, state };
+  return { liveFields, mergedFields, meta: resolvedMeta, state };
 }
 
 export async function getWebsiteSetupState(
@@ -288,6 +320,34 @@ export async function publishWebsiteSetup(
   }
 
   const valid = input.data;
+  if (
+    valid.coverPhotoUrl !== (snapshot.settings?.cover_photo_url ?? "") &&
+    !isTenantSetupAssetUrl(valid.coverPhotoUrl, publicEnv.supabaseUrl, access.tenantId, "cover")
+  ) {
+    return fail("VALIDATION", "Upload the homepage cover photo from this website setup wizard.");
+  }
+  if (
+    valid.logoUrl &&
+    valid.logoUrl !== (snapshot.tenant.logo_url ?? "") &&
+    valid.logoUrl !== (snapshot.application?.logoUrl ?? "") &&
+    !isTenantSetupAssetUrl(valid.logoUrl, publicEnv.supabaseUrl, access.tenantId, "logo")
+  ) {
+    return fail("VALIDATION", "Upload the business logo from this website setup wizard.");
+  }
+  if (
+    valid.socialImageUrl &&
+    valid.socialImageUrl !== (snapshot.settings?.social_image_url ?? "") &&
+    !isTenantSetupAssetUrl(valid.socialImageUrl, publicEnv.supabaseUrl, access.tenantId, "social") &&
+    !isTenantSetupAssetUrl(valid.socialImageUrl, publicEnv.supabaseUrl, access.tenantId, "cover") &&
+    !isTenantSetupAssetUrl(valid.socialImageUrl, publicEnv.supabaseUrl, access.tenantId, "logo")
+  ) {
+    return fail("VALIDATION", "Upload the social sharing image from this website's settings.");
+  }
+  if (valid.customDomain && snapshot.settings?.custom_domain !== valid.customDomain) {
+    if (!(await hasPlanFeature(access.tenantId, "custom_domain_qr"))) {
+      return fail("FORBIDDEN", CUSTOM_DOMAIN_NOT_IN_PLAN);
+    }
+  }
   if (valid.subdomain !== snapshot.tenant.slug) {
     const taken = await isSubdomainTaken(access.supabase, access.tenantId, valid.subdomain);
     if (taken) {
@@ -347,6 +407,8 @@ export async function publishWebsiteSetup(
       social_image_name: valid.socialImageName || null,
       is_published: true,
       published_at: publishedAt,
+      setup_completed_at: publishedAt,
+      setup_dismissed_at: null,
       draft_settings: null,
     }
   );
@@ -364,15 +426,24 @@ export async function dismissWebsiteSetup(
   const snapshot = await readTenantSetupSnapshot(access.supabase, access.tenantId);
   if (!snapshot) return fail("NOT_FOUND", "Business workspace not found.");
 
-  const existingFields = stripSetupMeta(snapshot.settings?.draft_settings) ?? {};
-  const previousMeta = extractSetupMeta(snapshot.settings?.draft_settings, snapshot.tenant.slug);
   const dismissedAt = new Date().toISOString();
-
-  await upsertSetupDraft(
-    access.supabase,
-    access.tenantId,
-    mergeSetupDraft(existingFields, { ...previousMeta, dismissedAt })
-  );
+  await setSetupDismissedAt(access.supabase, access.tenantId, dismissedAt);
 
   return ok({ slug: snapshot.tenant.slug, dismissedAt });
+}
+
+export async function markWebsiteSetupComplete(
+  supabase: ServerSupabase,
+  tenantId: string
+): Promise<ActionResult<{ slug: string; setupCompletedAt: string }>> {
+  const access = await resolveOwnerSetupAccess(supabase, tenantId);
+  if (!access) return fail("FORBIDDEN", "Only the business owner can mark website setup complete.");
+
+  const snapshot = await readTenantSetupSnapshot(access.supabase, access.tenantId);
+  if (!snapshot) return fail("NOT_FOUND", "Business workspace not found.");
+
+  const setupCompletedAt = new Date().toISOString();
+  await setSetupCompletedAt(access.supabase, access.tenantId, setupCompletedAt);
+
+  return ok({ slug: snapshot.tenant.slug, setupCompletedAt });
 }

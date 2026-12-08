@@ -6,6 +6,7 @@ import type { WebsiteSetupState } from "@/features/website-setup/model";
 import {
   checkSubdomainInput,
   dismissSetupInput,
+  markSetupCompleteInput,
   publishSetupInput,
   saveSetupDraftInput,
   setupTenantInput,
@@ -15,6 +16,7 @@ import {
   checkSubdomainAvailability,
   dismissWebsiteSetup,
   getWebsiteSetupState,
+  markWebsiteSetupComplete,
   publishWebsiteSetup,
   saveWebsiteSetupDraft,
   uploadWebsiteSetupMedia,
@@ -127,5 +129,16 @@ export async function dismissWebsiteSetupAction(
     if (!result.ok) return result;
     revalidateSetupPaths(result.value.slug);
     return { ok: true, value: { dismissedAt: result.value.dismissedAt } };
+  });
+}
+
+export async function markWebsiteSetupCompleteAction(
+  input: unknown
+): Promise<ActionResult<{ setupCompletedAt: string }>> {
+  return runSetupAction("complete", markSetupCompleteInput, input, async ({ tenantId }) => {
+    const result = await markWebsiteSetupComplete(await createClient(), tenantId);
+    if (!result.ok) return result;
+    revalidateSetupPaths(result.value.slug);
+    return { ok: true, value: { setupCompletedAt: result.value.setupCompletedAt } };
   });
 }

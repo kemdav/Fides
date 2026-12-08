@@ -8,7 +8,7 @@ import type { Database } from "@/types/database.types";
 
 /**
  * Returns whether the first-time website setup prompt should stay hidden:
- * true when published or explicitly dismissed, false when still incomplete, null on read error.
+ * true when published, marked complete, or explicitly dismissed; false when still incomplete; null on read error.
  */
 export async function getWebsitePublished(
   supabase: SupabaseClient<Database>,
@@ -16,12 +16,12 @@ export async function getWebsitePublished(
 ): Promise<boolean | null> {
   const { data, error } = await supabase
     .from("tenant_settings")
-    .select("is_published, draft_settings")
+    .select("is_published, setup_completed_at, setup_dismissed_at, draft_settings")
     .eq("tenant_id", tenantId)
     .maybeSingle();
 
   if (error) return null;
-  if (data?.is_published === true) return true;
+  if (data?.is_published === true || data?.setup_completed_at || data?.setup_dismissed_at) return true;
   const meta = extractSetupMeta(data?.draft_settings);
   if (meta.dismissedAt) return true;
   return false;

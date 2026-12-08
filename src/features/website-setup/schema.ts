@@ -7,6 +7,16 @@ import {
 } from "./model.ts";
 
 const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
+const CUSTOM_DOMAIN_REGEX = /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+const optionalHttpUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine(
+    (value) => value === "" || z.url({ protocol: /^https?$/ }).safeParse(value).success,
+    "Please provide a valid image URL."
+  );
 
 // mirrors src/lib/tenant/constants.ts so schema stays runnable under node --test without @/ aliases
 const RESERVED_SUBDOMAINS: ReadonlySet<string> = new Set([
@@ -106,7 +116,7 @@ export const saveSetupDraftInput = z.strictObject({
 const setupPublishDataSchema = z
   .object({
     businessName: z.string().trim().min(1, "Business name is required").max(100),
-    logoUrl: z.string().trim().max(2048).optional().default(""),
+    logoUrl: optionalHttpUrlSchema.optional().default(""),
     logoInitials: z.string().trim().max(4).default(""),
     typography: z.string().trim().min(1, "Choose a typography pairing.").max(50).default("Ovo + Mulish"),
     mainColor: z.string().regex(HEX_COLOR_REGEX, "Invalid main color hex code"),
@@ -115,7 +125,7 @@ const setupPublishDataSchema = z
     headline: z.string().trim().min(1, "Headline is required").max(200),
     supportingMessage: z.string().max(500).default(""),
     coverPhotoName: z.string().max(100).default(""),
-    coverPhotoUrl: z.string().trim().max(2048).default(""),
+    coverPhotoUrl: optionalHttpUrlSchema.default(""),
     showFeaturedServices: z.boolean().default(true),
     showContactDetails: z.boolean().default(true),
     businessCategory: z.string().trim().min(1).max(50).default("Beauty & wellness"),
@@ -135,14 +145,23 @@ const setupPublishDataSchema = z
     timeZone: z.string().max(80).default("Asia/Manila (UTC+08:00)"),
     showOpeningHours: z.boolean().default(true),
     subdomain: setupSubdomainSchema,
-    customDomain: z.string().trim().max(100).default(""),
+    customDomain: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .max(100, "Domain name is too long")
+      .refine(
+        (value) => value === "" || CUSTOM_DOMAIN_REGEX.test(value),
+        "Please enter a valid domain name (e.g. www.yourbusiness.com)"
+      )
+      .default(""),
     isDomainVerified: z.boolean().default(false),
     pageTitle: z.string().max(100).default(""),
     metaDescription: z.string().max(300).default(""),
     allowIndexing: z.boolean().default(true),
     socialTitle: z.string().max(100).default(""),
     socialDescription: z.string().max(300).default(""),
-    socialImageUrl: z.string().max(2048).optional().default(""),
+    socialImageUrl: optionalHttpUrlSchema.optional().default(""),
     socialImageName: z.string().max(100).optional().default(""),
   })
   .superRefine((settings, ctx) => {
@@ -162,6 +181,10 @@ export const publishSetupInput = z.strictObject({
 export const uploadSetupAssetTypeSchema = z.enum(["logo", "cover"]);
 
 export const dismissSetupInput = z.strictObject({
+  tenantId: z.guid(),
+});
+
+export const markSetupCompleteInput = z.strictObject({
   tenantId: z.guid(),
 });
 

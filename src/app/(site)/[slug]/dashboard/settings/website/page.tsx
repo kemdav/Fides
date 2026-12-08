@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { WebsiteSettingsEditor } from "@/components/merchant/website-settings/website-settings-editor";
+import { stripSetupMeta } from "@/features/website-setup/model";
 import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
 import { readAboutPageContent } from "@/lib/validations/website-settings";
 import { getStorefrontServices } from "@/lib/storefront";
@@ -153,13 +154,18 @@ export default async function MerchantWebsiteSettingsPage({
     socialImageName: settings?.social_image_name || "",
   };
 
-  const draftData =
+  const cleanDraft = stripSetupMeta(settings?.draft_settings);
+  const draftRecord =
     settings?.draft_settings &&
     typeof settings.draft_settings === "object" &&
     !Array.isArray(settings.draft_settings)
+      ? settings.draft_settings
+      : null;
+  const draftData =
+    cleanDraft && draftRecord
       ? {
-          ...(settings.draft_settings as Partial<WebsiteSettingsData>),
-          aboutPage: readAboutPageContent(settings.draft_settings.aboutPage ?? liveData.aboutPage),
+          ...(cleanDraft as Partial<WebsiteSettingsData>),
+          aboutPage: readAboutPageContent(draftRecord.aboutPage ?? liveData.aboutPage),
           subdomain: tenant.slug,
         }
       : null;
