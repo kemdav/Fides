@@ -41,6 +41,7 @@
   --color-on-burnt: #fff;
   --color-main: #fff;
   --color-sky: #add8e6;
+  --color-brand-secondary: var(--color-sky);
   /* default gradient stops for customer auth */
   --color-auth-sky: #d6e9f0;
   --color-auth-cream: #fffff0;
@@ -55,6 +56,22 @@
   --color-mint: #13f467;
   --color-info: #3730a3;
 
+}
+
+.contact-location-marker-icon {
+  border: 0;
+  background: transparent;
+}
+
+.contact-location-pin {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border: 3px solid white;
+  border-radius: 50% 50% 50% 0;
+  background: var(--color-burnt);
+  box-shadow: 0 2px 6px rgb(9 16 29 / 0.35);
+  transform: rotate(-45deg);
 }
 
 @theme {

@@ -1,21 +1,28 @@
 "use server";
 
+import { readReviewDisplay } from "@/lib/validations/review-display";
+import { getStorefrontInitials } from "@/lib/utils";
 import dns from "node:dns/promises";
 import { revalidatePath } from "next/cache";
+import { normalizeWebsitePhone } from "@/lib/website-phone";
 import { createClient } from "@/lib/supabase/server";
 import { SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import {
   websiteSettingsSchema,
+  COVER_PHOTO_REQUIRED,
+  readAboutPageContent,
+  readContactPageContent,
   websiteSettingsDraftSchema,
   subdomainSchema,
   customDomainSchema,
   assetTypeSchema,
-  ALLOWED_MIME_TYPES,
-  ALLOWED_LOGO_MIME_TYPES,
-  ALLOWED_COVER_MIME_TYPES,
-  MAX_FILE_SIZES,
+  validateWebsiteAsset,
 } from "@/lib/validations/website-settings";
 import type { WebsiteSettingsData } from "@/components/merchant/website-settings/types";
+import { resolveTenantAccess } from "@/lib/merchant/access";
+import { fail, ok } from "@/lib/result";
+import type { ActionResult as WebsiteVisibilityResult } from "@/lib/result";
+import { hasTenantAboutPhotos, isTenantWebsitePhoto, saveWebsiteAsset, setWebsiteVisibility, websiteVisibilitySchema } from "@/features/website-settings";
 import { hasPlanFeature } from "@/features/plans/limits";
 
 const CUSTOM_DOMAIN_NOT_IN_PLAN = "A custom domain is not part of your plan. Change plan under Subscription to use one.";
@@ -35,16 +42,6 @@ type TenantMemberAuth =
       isDemo: false;
     }
   | { success: false; error: string; statusCode: number; isDemo?: boolean };
-
-function deriveInitials(name: string): string {
-  const parts = name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (parts.length === 0) return "BV";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-}
 
 function normalizeIanaTimezone(raw: string | null | undefined): string {
   const candidate = (raw ?? "").trim().split(/\s+/)[0] || "Asia/Manila";
@@ -224,9 +221,10 @@ export async function getWebsiteSettingsAction(
 
   const liveData: Partial<WebsiteSettingsData> = {
     businessName: displayName,
-    logoInitials: deriveInitials(displayName),
+    logoInitials: settings?.logo_initials || getStorefrontInitials(displayName),
     subdomain: tenant?.slug || "bellavita",
     logoUrl: tenant?.logo_url || "",
+    isPublished: settings?.is_published === true,
     typography: settings?.typography || "Ovo + Mulish",
     mainColor: tenant?.brand_color || "#FFFFEB",
     secondaryColor: tenant?.secondary_color || "#ADD8E6",
@@ -234,12 +232,16 @@ export async function getWebsiteSettingsAction(
     headline:
       settings?.headline || settings?.tagline || "A little time for yourself.",
     supportingMessage: settings?.supporting_message || "",
-    coverPhotoName: settings?.cover_photo_name || "bella-vita-studio.jpg",
+    coverPhotoName: settings?.cover_photo_name || "",
     coverPhotoUrl: settings?.cover_photo_url || "",
+    homepageAboutPhotoUrl: settings?.homepage_about_photo_url ?? undefined,
     showFeaturedServices: settings?.show_featured_services ?? true,
+    reviewDisplay: readReviewDisplay(settings?.review_display),
     showContactDetails: settings?.show_contact_details ?? true,
     businessCategory: settings?.business_category || "Beauty & wellness",
     about: settings?.about || "",
+    aboutPage: readAboutPageContent(settings?.about_page),
+    contactPage: readContactPageContent(settings?.contact_page),
     businessEmail: settings?.business_email || "",
     phoneNumber: settings?.phone_number || tenant?.phone || "",
     instagram: settings?.instagram || "",
@@ -263,8 +265,18 @@ export async function getWebsiteSettingsAction(
     socialImageName: settings?.social_image_name || "",
   };
 
+  const draftSettings = settings?.draft_settings;
   const draftData =
-    (settings?.draft_settings as Partial<WebsiteSettingsData>) || null;
+    draftSettings &&
+    typeof draftSettings === "object" &&
+    !Array.isArray(draftSettings)
+      ? {
+          ...(draftSettings as Partial<WebsiteSettingsData>),
+          aboutPage: readAboutPageContent(draftSettings.aboutPage ?? liveData.aboutPage),
+          contactPage: readContactPageContent(draftSettings.contactPage ?? liveData.contactPage),
+          subdomain: liveData.subdomain || "bellavita",
+        }
+      : null;
 
   return {
     success: true,
@@ -306,13 +318,29 @@ export async function saveWebsiteDraftAction(
     }
     return { success: false, error: auth.error };
   }
+  if (!auth.tenantSlug) {
+    return {
+      success: false,
+      error: "Could not identify the current website address. Try again.",
+    };
+  }
+
+  if (!isTenantWebsitePhoto(parsed.data.homepageAboutPhotoUrl, auth.tenantId, "homepage-about")) {
+    return { success: false, error: "Upload the homepage About photo from this website's settings." };
+  }
+  if (!hasTenantAboutPhotos(parsed.data.aboutPage, auth.tenantId)) {
+    return { success: false, error: "Upload About page photos from this website's settings." };
+  }
+  if (!isTenantWebsitePhoto(parsed.data.contactPage.heroPhotoUrl, auth.tenantId, "contact-hero")) {
+    return { success: false, error: "Upload the Contact page hero photo from this website's settings." };
+  }
 
   const supabase = await createClient();
 
   const { error } = await supabase.from("tenant_settings").upsert(
     {
       tenant_id: auth.tenantId,
-      draft_settings: parsed.data,
+      draft_settings: { ...parsed.data, subdomain: auth.tenantSlug },
     },
     { onConflict: "tenant_id" }
   );
@@ -325,6 +353,19 @@ export async function saveWebsiteDraftAction(
   return { success: true, message: "Draft saved successfully." };
 }
 
+export async function setWebsiteVisibilityAction(raw: unknown): Promise<WebsiteVisibilityResult> {
+  const parsed = websiteVisibilitySchema.safeParse(raw);
+  if (!parsed.success) return fail("VALIDATION", "Invalid website visibility request.");
+
+  const client = await createClient();
+  const access = await resolveTenantAccess(client, parsed.data.tenantId);
+  const result = await setWebsiteVisibility(client, access, parsed.data.isPublished);
+  if (!result.ok) return result;
+
+  revalidateWebsitePaths(result.value.slug);
+  return ok(undefined);
+}
+
 /**
  * Commits draft settings to the live customer-facing website.
  */
@@ -335,6 +376,9 @@ export async function publishWebsiteSettingsAction(
   const auth = await authenticateOwner(tenantIdParam);
   if (!auth.success) {
     if (auth.isDemo) {
+      if (data?.isPublished && (typeof data.coverPhotoUrl !== "string" || !data.coverPhotoUrl.trim())) {
+        return { success: false, error: COVER_PHOTO_REQUIRED };
+      }
       return {
         success: true,
         message: "Website published (Demo mode).",
@@ -347,7 +391,7 @@ export async function publishWebsiteSettingsAction(
 
   const supabase = await createClient();
 
-  let toPublish = data;
+  let toPublish: unknown = data;
   if (!toPublish) {
     const { data: settingsRow } = await supabase
       .from("tenant_settings")
@@ -361,7 +405,17 @@ export async function publishWebsiteSettingsAction(
         error: "No unpublished changes found to publish.",
       };
     }
-    toPublish = settingsRow.draft_settings as unknown as WebsiteSettingsData;
+    const draft = settingsRow.draft_settings;
+    toPublish =
+      typeof draft === "object" && !Array.isArray(draft)
+        ? {
+            ...draft,
+            subdomain: auth.tenantSlug,
+            ...(typeof draft.phoneNumber === "string"
+              ? { phoneNumber: normalizeWebsitePhone(draft.phoneNumber) }
+              : {}),
+          }
+        : draft;
   }
 
   const parsed = websiteSettingsSchema.safeParse(toPublish);
@@ -372,15 +426,31 @@ export async function publishWebsiteSettingsAction(
     };
   }
   const valid = parsed.data;
+  if (!isTenantWebsitePhoto(valid.homepageAboutPhotoUrl, auth.tenantId, "homepage-about")) {
+    return { success: false, error: "Upload the homepage About photo from this website's settings." };
+  }
+  if (!hasTenantAboutPhotos(valid.aboutPage, auth.tenantId)) {
+    return { success: false, error: "Upload About page photos from this website's settings." };
+  }
+  if (!isTenantWebsitePhoto(valid.contactPage.heroPhotoUrl, auth.tenantId, "contact-hero")) {
+    return { success: false, error: "Upload the Contact page hero photo from this website's settings." };
+  }
 
   // Validate slug uniqueness if subdomain differs from current live slug
   if (valid.subdomain !== auth.tenantSlug) {
-    const { data: existing } = await supabase
+    const { data: existing, error: availabilityError } = await supabase
       .from("tenants")
       .select("id")
       .eq("slug", valid.subdomain)
       .neq("id", auth.tenantId)
       .maybeSingle();
+
+    if (availabilityError) {
+      return {
+        success: false,
+        error: "Could not verify website address availability. Please try again.",
+      };
+    }
 
     if (existing) {
       return {
@@ -431,17 +501,22 @@ export async function publishWebsiteSettingsAction(
       {
         tenant_id: auth.tenantId,
         display_name: valid.businessName,
+        logo_initials: valid.logoInitials,
         tagline: valid.headline,
         headline: valid.headline,
         supporting_message: valid.supportingMessage,
         cover_photo_name: valid.coverPhotoName,
         cover_photo_url: valid.coverPhotoUrl || null,
+        homepage_about_photo_url: valid.homepageAboutPhotoUrl ?? null,
         show_featured_services: valid.showFeaturedServices,
+        ...(valid.reviewDisplay ? { review_display: valid.reviewDisplay } : {}),
         show_contact_details: valid.showContactDetails,
         business_category: valid.businessCategory,
+        contact_page: valid.contactPage,
         business_email: valid.businessEmail,
         phone_number: valid.phoneNumber,
         about: valid.about,
+        about_page: valid.aboutPage,
         instagram: valid.instagram,
         street_address: valid.streetAddress,
         city_province: valid.cityProvince,
@@ -460,8 +535,8 @@ export async function publishWebsiteSettingsAction(
         social_description: valid.socialDescription,
         social_image_url: valid.socialImageUrl || null,
         social_image_name: valid.socialImageName || null,
-        is_published: true,
-        published_at: new Date().toISOString(),
+        is_published: valid.isPublished,
+        ...(valid.isPublished ? { published_at: new Date().toISOString() } : {}),
         draft_settings: null,
       },
       { onConflict: "tenant_id" }
@@ -519,30 +594,25 @@ export async function discardWebsiteDraftAction(
   return { success: true, message: "Unpublished changes discarded." };
 }
 
-/**
- * Validates, checks uniqueness, and updates tenant subdomain.
- * Also syncs `draft_settings.subdomain` if a working draft exists.
- */
-export async function updateTenantSubdomainAction(
+export async function checkTenantSubdomainAvailabilityAction(
   newSubdomain: string,
-  tenantIdParam?: string
+  tenantIdParam?: string,
 ): Promise<ActionResult<{ subdomain: string }>> {
   const parsed = subdomainSchema.safeParse(newSubdomain);
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid address.",
+      error: parsed.error.issues[0]?.message ?? "Invalid website address.",
     };
   }
-  const cleanSubdomain = parsed.data;
 
   const auth = await authenticateOwner(tenantIdParam);
   if (!auth.success) {
     if (auth.isDemo) {
       return {
         success: true,
-        message: "Address updated (Demo mode).",
-        data: { subdomain: cleanSubdomain },
+        message: "Website address is available (Demo mode).",
+        data: { subdomain: parsed.data },
         isDemo: true,
       };
     }
@@ -550,62 +620,30 @@ export async function updateTenantSubdomainAction(
   }
 
   const supabase = await createClient();
-
-  const { data: existing } = await supabase
+  const { data: existing, error } = await supabase
     .from("tenants")
     .select("id")
-    .eq("slug", cleanSubdomain)
+    .eq("slug", parsed.data)
     .neq("id", auth.tenantId)
     .maybeSingle();
-
-  if (existing) {
-    return {
-      success: false,
-      error:
-        "This website address is already taken. Please choose another one.",
-    };
-  }
-
-  const { error } = await supabase
-    .from("tenants")
-    .update({ slug: cleanSubdomain })
-    .eq("id", auth.tenantId);
 
   if (error) {
     return {
       success: false,
-      error: `Failed to update address: ${error.message}`,
+      error: "Could not verify website address availability. Please try again.",
+    };
+  }
+  if (existing) {
+    return {
+      success: false,
+      error: "This website address is already taken. Please choose another one.",
     };
   }
 
-  // Keep saved draft subdomain aligned so a later Publish doesn't revert the slug
-  const { data: settingsRow } = await supabase
-    .from("tenant_settings")
-    .select("draft_settings")
-    .eq("tenant_id", auth.tenantId)
-    .maybeSingle();
-
-  if (
-    settingsRow?.draft_settings &&
-    typeof settingsRow.draft_settings === "object" &&
-    !Array.isArray(settingsRow.draft_settings)
-  ) {
-    await supabase
-      .from("tenant_settings")
-      .update({
-        draft_settings: {
-          ...(settingsRow.draft_settings as Record<string, unknown>),
-          subdomain: cleanSubdomain,
-        },
-      })
-      .eq("tenant_id", auth.tenantId);
-  }
-
-  revalidateWebsitePaths(cleanSubdomain, auth.tenantSlug);
   return {
     success: true,
-    message: "Website address updated successfully.",
-    data: { subdomain: cleanSubdomain },
+    message: "Website address is available.",
+    data: { subdomain: parsed.data },
   };
 }
 
@@ -740,7 +778,7 @@ export async function checkCustomDomainDnsAction(
 }
 
 /**
- * Handles tenant-isolated media asset uploads (logo, cover, social share) to Supabase Storage.
+ * Handles tenant-isolated media uploads to Supabase Storage.
  */
 export async function uploadTenantMediaAction(
   formData: FormData,
@@ -762,83 +800,17 @@ export async function uploadTenantMediaAction(
     return { success: false, error: auth.error };
   }
 
-  const file = formData.get("file") as File | null;
-  const rawAssetType = formData.get("assetType") as string | null;
+  const file = formData.get("file");
+  if (!(file instanceof File)) return { success: false, error: "No file was uploaded." };
 
-  if (!file || typeof file === "string") {
-    return { success: false, error: "No file was uploaded." };
-  }
+  const parsedAssetType = assetTypeSchema.safeParse(formData.get("assetType"));
+  if (!parsedAssetType.success) return { success: false, error: "Invalid asset category." };
 
-  const parsedAssetType = assetTypeSchema.safeParse(rawAssetType);
-  if (!parsedAssetType.success) {
-    return {
-      success: false,
-      error: "Invalid asset category (must be logo, cover, or social).",
-    };
-  }
-  const assetType = parsedAssetType.data;
+  const issue = validateWebsiteAsset(file, parsedAssetType.data);
+  if (issue) return { success: false, error: issue };
 
-  const allowedSet =
-    assetType === "logo"
-      ? ALLOWED_LOGO_MIME_TYPES
-      : assetType === "cover"
-      ? ALLOWED_COVER_MIME_TYPES
-      : ALLOWED_MIME_TYPES;
-
-  if (!allowedSet.has(file.type)) {
-    const formats =
-      assetType === "cover"
-        ? "PNG, JPEG, or WEBP"
-        : "PNG, JPEG, WEBP, or SVG";
-    return {
-      success: false,
-      error: `Unsupported file format (${file.type}). Please upload a ${formats}.`,
-    };
-  }
-
-  const maxBytes = MAX_FILE_SIZES[assetType];
-  if (file.size > maxBytes) {
-    const maxMb = Math.round(maxBytes / (1024 * 1024));
-    return {
-      success: false,
-      error: `File is too large. Maximum allowed size for ${assetType} is ${maxMb} MB.`,
-    };
-  }
-
-  const supabase = await createClient();
-  const sanitizedName = `${Date.now()}-${file.name.replace(
-    /[^a-zA-Z0-9.-]/g,
-    "_"
-  )}`;
-  const storagePath = `${auth.tenantId}/${assetType}/${sanitizedName}`;
-
-  const arrayBuffer = await file.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
-
-  const { error: uploadError } = await supabase.storage
-    .from("tenant-assets")
-    .upload(storagePath, buffer, {
-      contentType: file.type,
-      upsert: true,
-    });
-
-  if (uploadError) {
-    return {
-      success: false,
-      error: `Storage upload failed: ${uploadError.message}`,
-    };
-  }
-
-  const { data: publicUrlData } = supabase.storage
-    .from("tenant-assets")
-    .getPublicUrl(storagePath);
-
-  return {
-    success: true,
-    message: "Image uploaded successfully.",
-    data: {
-      url: publicUrlData.publicUrl,
-      filename: file.name,
-    },
-  };
+  const result = await saveWebsiteAsset(await createClient(), auth.tenantId, parsedAssetType.data, file);
+  return result.ok
+    ? { success: true, message: "Image uploaded successfully.", data: result.value }
+    : { success: false, error: result.error };
 }
