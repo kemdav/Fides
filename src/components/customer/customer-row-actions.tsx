@@ -9,7 +9,7 @@ import type { RowActionMenuItem } from "@/components/admin/row-action-menu";
 import { Button } from "@/components/ui/button";
 
 type CustomerRowActionsProps = {
-  primary: { label: string; variant: "brand" | "outline"; icon?: IconName; onClick: () => void };
+  primary?: { label: string; variant: "brand" | "outline"; icon?: IconName; onClick: () => void };
   menuLabel: string;
   items: RowActionMenuItem[];
 };
@@ -19,11 +19,13 @@ export function CustomerRowActions({ primary, menuLabel, items }: CustomerRowAct
 
   return (
     <div className="flex items-center gap-1.5">
-      <Button variant={primary.variant} size="xs" aria-haspopup="dialog" onClick={primary.onClick}
-        className="px-3.5! text-xs! max-sm:h-10">
-        {primary.icon && <Icon name={primary.icon} className="hidden size-4 @min-[27rem]:block" />}
-        {primary.label}
-      </Button>
+      {primary && (
+        <Button variant={primary.variant} size="xs" aria-haspopup="dialog" onClick={primary.onClick}
+          className="px-3.5! text-xs! max-sm:h-10">
+          {primary.icon && <Icon name={primary.icon} className="hidden size-4 @min-[27rem]:block" />}
+          {primary.label}
+        </Button>
+      )}
       {items.length > 0 && <Button variant="ghost" aria-label={menuLabel} aria-haspopup="menu" aria-expanded={menuAnchor !== null}
         className="size-10 shrink-0 p-0! text-muted aria-expanded:bg-mist"
         onClick={(event) => setMenuAnchor(menuAnchor ? null : event.currentTarget)}>
