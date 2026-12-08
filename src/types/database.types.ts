@@ -1158,8 +1158,11 @@ type DatabaseCore = {
           created_at: string;
           customer_id: string;
           id: string;
+          merchant_reply: string | null;
           published_at: string | null;
           rating: number;
+          replied_at: string | null;
+          replied_by: string | null;
           staff_id: string | null;
           status: Database["public"]["Enums"]["review_status"];
           tenant_id: string;
@@ -1172,8 +1175,11 @@ type DatabaseCore = {
           created_at?: string;
           customer_id: string;
           id?: string;
+          merchant_reply?: string | null;
           published_at?: string | null;
           rating: number;
+          replied_at?: string | null;
+          replied_by?: string | null;
           staff_id?: string | null;
           status?: Database["public"]["Enums"]["review_status"];
           tenant_id: string;
@@ -1185,8 +1191,11 @@ type DatabaseCore = {
           created_at?: string;
           customer_id?: string;
           id?: string;
+          merchant_reply?: string | null;
           published_at?: string | null;
           rating?: number;
+          replied_at?: string | null;
+          replied_by?: string | null;
           staff_id?: string | null;
           status?: Database["public"]["Enums"]["review_status"];
           tenant_id?: string;
@@ -1206,6 +1215,13 @@ type DatabaseCore = {
             isOneToOne: false;
             referencedRelation: "customers";
             referencedColumns: ["tenant_id", "id"];
+          },
+          {
+            foreignKeyName: "reviews_replied_by_fkey";
+            columns: ["replied_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
           {
             foreignKeyName: "reviews_staff_fkey";
