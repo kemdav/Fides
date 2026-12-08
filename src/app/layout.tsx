@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import { ToastListener } from "@/components/ui/toast";
 import { siteConfig } from "@/lib/site";
+import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
 const mulish = Mulish({
