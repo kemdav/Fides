@@ -1,142 +1,180 @@
-"use client";
+﻿"use client";
 
+import { useEffect, useState } from "react";
+import type { FormEvent, ReactElement } from "react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactElement } from "react";
-import {
-  AuthCard,
-  AuthField,
-  AuthFootnote,
-  AuthPasswordField,
-  AuthSubmit,
-  AuthTextLink,
-} from "@/components/auth/auth-ui";
+import { completeCustomerRegistration, sendCustomerRegistrationCode } from "@/app/(site)/[slug]/register/actions";
+import { AuthBanner, AuthCard, AuthField, AuthFootnote, AuthPasswordField, AuthSubmit, AuthTextLink } from "@/components/auth/auth-ui";
+import { PasswordRequirements } from "@/components/auth/password-requirements";
+import { Button } from "@/components/ui/button";
+import { customerRegistrationSchema } from "@/features/customer-registration/schema";
+import type { CustomerRegistrationInput } from "@/features/customer-registration/schema";
+import { REGISTRATION_CODE_LENGTH } from "@/lib/registration/options";
+import { fieldErrorsFrom } from "@/lib/result";
+import type { FieldErrors } from "@/lib/result";
+import { customerDashboardPath, tenantLoginPath } from "@/lib/tenant/login-path";
 import { useTenant } from "@/providers/tenant-provider";
-import { tenantLoginPath } from "@/lib/tenant/login-path";
 import { CustomerAuthShell } from "./customer-auth-shell";
-import { emailError, MIN_PASSWORD_LENGTH, readField } from "./customer-auth-validation";
-import { CustomerVerificationSentModal } from "./customer-check-email-modal";
 
-type RegisterErrors = {
-  fullName?: string;
-  email?: string;
-  password?: string;
-  confirmPassword?: string;
-};
-
-export type CustomerRegisterViewProps = {
-  slug: string;
-};
-
-// passwords are read untrimmed: spaces are valid password characters
-function readPassword(form: FormData, name: string): string {
-  const value = form.get(name);
-  return typeof value === "string" ? value : "";
-}
-
-function validate(form: FormData): RegisterErrors {
-  const password = readPassword(form, "password");
-  const confirmPassword = readPassword(form, "confirmPassword");
-
-  return {
-    fullName: readField(form, "fullName") ? undefined : "Enter your full name.",
-    email: emailError(readField(form, "email")),
-    password: !password
-      ? "Create a password."
-      : password.length < MIN_PASSWORD_LENGTH
-        ? `Use at least ${MIN_PASSWORD_LENGTH} characters.`
-        : undefined,
-    confirmPassword: !confirmPassword
-      ? "Confirm your password."
-      : confirmPassword !== password
-        ? "Passwords do not match."
-        : undefined,
-  };
-}
+export type CustomerRegisterViewProps = { slug: string };
 
 export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): ReactElement {
-  const tenant = useTenant();
+  const { businessName } = useTenant();
   const router = useRouter();
-  const loginHref = tenantLoginPath(slug);
-  const [errors, setErrors] = useState<RegisterErrors>({});
-  const [sent, setSent] = useState(false);
+  const loginHref = tenantLoginPath(slug, customerDashboardPath(slug)) + "&audience=customer";
+  const [details, setDetails] = useState<CustomerRegistrationInput | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [code, setCode] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState<"send" | "verify" | null>(null);
+  const [retryAt, setRetryAt] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [resent, setResent] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+  useEffect(() => {
+    if (!retryAt) return;
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+      if (remaining === 0) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [retryAt]);
+
+  async function sendCode(input: CustomerRegistrationInput): Promise<void> {
+    if (busy) return;
+    setBusy("send");
+    setMessage("");
+    setErrors({});
+    setResent(false);
+    try {
+      const result = await sendCustomerRegistrationCode({ slug, email: input.email });
+      if (!result.ok) {
+        setErrors(result.fieldErrors ?? {});
+        setMessage(result.error);
+        return;
+      }
+      setDetails(input);
+      setCode("");
+      setResent(verifying);
+      setRetryAt(result.value.retryAt);
+      setSecondsLeft(Math.max(0, Math.ceil((result.value.retryAt - Date.now()) / 1000)));
+      setVerifying(true);
+    } catch {
+      setMessage("We couldn’t send your verification code. Try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function submitDetails(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const nextErrors = validate(new FormData(event.currentTarget));
-    setErrors(nextErrors);
-    if (Object.values(nextErrors).some(Boolean)) return;
-    // todo(customer-auth): create the customer account here, then show the
-    // verification confirmation.
-    setSent(true);
+    const form = new FormData(event.currentTarget);
+    const parsed = customerRegistrationSchema.safeParse({ ...Object.fromEntries(form), slug });
+    if (!parsed.success) {
+      setErrors(fieldErrorsFrom(parsed.error.issues));
+      setMessage("");
+      return;
+    }
+    void sendCode(parsed.data);
+  }
+
+  async function verify(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (!details || busy) return;
+    setBusy("verify");
+    setMessage("");
+    setErrors({});
+    setResent(false);
+    try {
+      const result = await completeCustomerRegistration(details, code);
+      if (result.ok) {
+        setDetails(null);
+        setPassword("");
+        setConfirmation("");
+        router.replace(loginHref + "&" + new URLSearchParams({ message: "Your account is ready. Sign in to continue." }));
+        return;
+      }
+      setErrors(result.fieldErrors ?? {});
+      if (!result.fieldErrors?.code) setMessage(result.error);
+    } catch {
+      setMessage("We couldn’t create your account. Try again.");
+    }
+    setBusy(null);
+  }
+
+  function clearError(field: string): void {
+    setErrors((current) => ({ ...current, [field]: "" }));
   }
 
   return (
-    <CustomerAuthShell businessName={tenant.businessName} homeHref={`/${slug}`}>
+    <CustomerAuthShell businessName={businessName} homeHref={`/${slug}`}>
       <div className="w-full max-w-md">
-        <AuthCard
-          plain
-          title="Create your account"
-          description={`Book your next visit at ${tenant.businessName}.`}
-        >
-          <form onSubmit={handleSubmit} noValidate className="mt-1 flex flex-col gap-5">
-            <AuthField
-              id="customer-register-name"
-              name="fullName"
-              label="Full name"
-              placeholder="Your full name"
-              autoComplete="name"
-              required
-              error={errors.fullName}
-            />
-            <AuthField
-              id="customer-register-email"
-              name="email"
-              type="email"
-              label="Email address"
-              placeholder="you@example.com"
-              autoComplete="email"
-              required
-              error={errors.email}
-            />
-            <AuthPasswordField
-              id="customer-register-password"
-              name="password"
-              placeholder="Create a password"
-              autoComplete="new-password"
-              required
-              error={errors.password}
-            />
-            <AuthPasswordField
-              id="customer-register-confirm-password"
-              name="confirmPassword"
-              label="Confirm password"
-              placeholder="Re-enter your password"
-              autoComplete="new-password"
-              required
-              error={errors.confirmPassword}
-            />
-            <p className="text-xs text-subtle">
-              Use at least {MIN_PASSWORD_LENGTH} characters for your password.
-            </p>
-            <AuthSubmit loadingLabel="Creating account…">Create account</AuthSubmit>
-          </form>
-
+        <AuthCard plain title={verifying ? "Verify your email" : "Create your account"}
+          description={verifying ? undefined : `Book your next visit at ${businessName}.`}>
+          {message && <AuthBanner title={message} />}
+          {verifying ? (
+            <form key="verification" onSubmit={(event) => { void verify(event); }} noValidate aria-busy={busy !== null} className="flex flex-col gap-4">
+              <p className="break-words text-sm text-subtle">
+                {resent ? "A new code was sent to " : "We sent a six-digit code to "}
+                <strong className="text-ink">{details?.email}</strong>.
+              </p>
+              <AuthField id="customer-register-code" name="code" label="Verification code" inputMode="numeric"
+                autoComplete="one-time-code" maxLength={REGISTRATION_CODE_LENGTH} autoFocus required disabled={busy !== null}
+                value={code} error={errors.code} onChange={(event) => {
+                  setCode(event.target.value.replace(/\D/g, "").slice(0, REGISTRATION_CODE_LENGTH));
+                  clearError("code");
+                }} />
+              <AuthSubmit loading={busy === "verify"} loadingLabel="Creating account…" disabled={busy === "send"}>
+                Create account
+              </AuthSubmit>
+              <div className="flex flex-wrap justify-between gap-2">
+                <Button variant="ghost" type="button" disabled={busy !== null} onClick={() => {
+                  setVerifying(false);
+                  setMessage("");
+                  setErrors({});
+                }}>Edit details</Button>
+                <Button variant="ghost" type="button" disabled={busy !== null || secondsLeft > 0}
+                  onClick={() => { if (details) void sendCode(details); }}>
+                  {busy === "send" ? "Sending…" : secondsLeft > 0 ? `Resend in ${secondsLeft}s` : "Resend code"}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <form key="details" onSubmit={submitDetails} noValidate aria-busy={busy !== null} className="mt-1 flex flex-col gap-5">
+              <AuthField id="customer-register-name" name="fullName" label="Full name" placeholder="Juan Dela Cruz"
+                autoComplete="name" defaultValue={details?.fullName} maxLength={120} required disabled={busy !== null}
+                error={errors.fullName} onChange={() => clearError("fullName")} />
+              <AuthField id="customer-register-email" name="email" type="email" label="Email address"
+                placeholder="juandelacruz@gmail.com" autoComplete="email" defaultValue={details?.email}
+                maxLength={254} required disabled={busy !== null} error={errors.email} onChange={() => clearError("email")} />
+              <AuthField id="customer-register-phone" name="phone" type="tel" label="Phone number (optional)"
+                placeholder="0917 123 4567" autoComplete="tel" defaultValue={details?.phone} maxLength={40}
+                required={false} disabled={busy !== null} error={errors.phone} onChange={() => clearError("phone")} />
+              <div className="flex flex-col gap-2">
+                <AuthPasswordField id="customer-register-password" name="password" label="Create password"
+                  placeholder="Enter your password" autoComplete="new-password" required disabled={busy !== null}
+                  value={password} error={errors.password} aria-describedby={password ? "customer-password-help" : undefined}
+                  onChange={(event) => { setPassword(event.target.value); setErrors((current) => ({ ...current, password: "", confirmPassword: "" })); }} />
+                <PasswordRequirements id="customer-password-help" password={password} />
+              </div>
+              <AuthPasswordField id="customer-register-confirm-password" name="confirmPassword" label="Confirm password"
+                placeholder="Re-enter your password" autoComplete="new-password" required disabled={busy !== null}
+                value={confirmation}
+                error={confirmation && confirmation !== password ? "Passwords do not match." : errors.confirmPassword}
+                onChange={(event) => { setConfirmation(event.target.value); clearError("confirmPassword"); }} />
+              <AuthSubmit loading={busy === "send"} loadingLabel="Sending code…">Continue</AuthSubmit>
+            </form>
+          )}
           <p className="text-xs text-subtle">
             By creating an account, you agree to the Terms of Service and Privacy Policy.
           </p>
-          <div className="pt-2">
-            <AuthFootnote>
-              Already have an account? <AuthTextLink href={loginHref}>Sign in</AuthTextLink>
-            </AuthFootnote>
-          </div>
+          <AuthFootnote>Already have an account? <AuthTextLink href={loginHref}>Sign in</AuthTextLink></AuthFootnote>
         </AuthCard>
       </div>
-
-      <CustomerVerificationSentModal
-        open={sent}
-        onClose={() => setSent(false)}
-        onBackToSignIn={() => router.push(loginHref)}
-      />
     </CustomerAuthShell>
   );
 }

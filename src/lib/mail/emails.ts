@@ -540,20 +540,21 @@ export async function sendRejectionEmail(input: {
   });
 }
 
-export async function sendRegistrationCodeEmail(input: { to: string; code: string; minutesValid: number }) {
+export async function sendRegistrationCodeEmail(input: { to: string; code: string; minutesValid: number; customer?: boolean }) {
   return sendMail({
     to: input.to,
+    allowTestRecipientRedirect: !input.customer,
     ...renderActionEmail({
       header: "fides-wordmark",
       wordmarkAccent: true,
       label: "Email verification",
       subject: "Verify your email for Fides",
       heading: "Verify your email address",
-      preheader: "Enter this code to continue your Fides application.",
-      body: ["Use the verification code below to confirm your business email address."],
+      preheader: input.customer ? "Enter this code to finish creating your account." : "Enter this code to continue your Fides application.",
+      body: [input.customer ? "Use the verification code below to confirm your email address." : "Use the verification code below to confirm your business email address."],
       action: { code: input.code, boxed: true },
       note: `This code expires in ${input.minutesValid} minutes.`,
-      steps: [
+      steps: input.customer ? [{ text: "Return to registration and enter the six-digit code." }] : [
         { text: "Return to your Fides application and enter the six-digit code." },
         { text: "Once your code is verified, you’ll continue to identity verification automatically." },
       ],

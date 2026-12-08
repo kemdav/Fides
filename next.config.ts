@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
 
+  // server action arguments can contain passwords and personal details
+  logging: { serverFunctions: false },
+
   // keep the floating dev badge off dashboard controls
   devIndicators: false,
 
