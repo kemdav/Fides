@@ -1,11 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { storefrontInquiryInput } from "@/features/inquiries/inbox-schema";
-import { submitStorefrontInquiry } from "@/features/inquiries/inbox-service";
+import { inquiryInput } from "@/features/inquiries/schema";
+import { sendInquiry } from "@/features/inquiries/service";
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import { logError } from "@/lib/log";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
+import { SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { createClient } from "@/lib/supabase/server";
+import { firstIssue } from "@/lib/validations/fields";
 
 export type ContactFormState = {
   success: boolean;
@@ -13,50 +16,47 @@ export type ContactFormState = {
   error?: string;
 };
 
-function readField(formData: FormData, key: string): string {
-  const value = formData.get(key);
-  return typeof value === "string" ? value : "";
-}
+const REFUSALS = {
+  unavailable: "This business is not taking messages right now.",
+  suspended: SUSPENDED_MESSAGE,
+  offline: "This storefront is currently offline and not accepting inquiries.",
+};
 
 export async function submitContactForm(
   _prevState: ContactFormState,
   formData: FormData
 ): Promise<ContactFormState> {
-  if (readField(formData, "website")) return { success: true, message: "Thanks for reaching out." };
+  if (formData.get("website")) return { success: true, message: "Thanks for reaching out." };
   if (await limitByClient("storefront-contact", { limit: 5, windowMs: 10 * MINUTES })) {
     return { success: false, error: "Too many messages. Please wait a few minutes and try again." };
   }
 
-  const parsed = storefrontInquiryInput.safeParse({
-    tenantSlug: readField(formData, "tenantSlug"),
-    name: readField(formData, "name"),
-    email: readField(formData, "email"),
-    phone: readField(formData, "phone"),
-    topic: readField(formData, "topic"),
-    message: readField(formData, "message"),
+  const field = (name: string): string => {
+    const value = formData.get(name);
+    return typeof value === "string" ? value : "";
+  };
+  const parsed = inquiryInput.safeParse({
+    slug: field("tenantSlug"),
+    name: field("name"),
+    email: field("email"),
+    phone: field("phone"),
+    topic: field("topic"),
+    message: field("message"),
   });
-  if (!parsed.success) {
-    return {
-      success: false,
-      error: parsed.error.issues[0]?.message ?? "Please fill in all required fields.",
-    };
-  }
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
 
   try {
-    const result = await submitStorefrontInquiry(await createClient(), parsed.data);
-    if (!result.ok) {
-      return { success: false, error: result.error };
-    }
-    revalidatePath(`/${result.value.slug}/dashboard/inquiries`);
-    return {
-      success: true,
-      message: "Thank you for contacting us. We'll get back to you shortly.",
-    };
+    const outcome = await sendInquiry(await createClient(), parsed.data);
+    if (outcome !== "sent") return { success: false, error: REFUSALS[outcome] };
   } catch (error) {
     logError("storefront.contact", error);
-    return {
-      success: false,
-      error: "Your message could not be sent right now. Please try again.",
-    };
+    return { success: false, error: "Your message could not be sent. Please try again." };
   }
+
+  revalidatePath(`/${parsed.data.slug}/dashboard/inquiries`);
+  deliverSoon();
+  return {
+    success: true,
+    message: "Thank you for contacting us. We'll get back to you shortly.",
+  };
 }

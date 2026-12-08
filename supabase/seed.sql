@@ -867,4 +867,155 @@ BEGIN
 END
 $demo$;
 
+-- ============================================================================
+-- 12. Notification demo data for Bella Vita
+-- ============================================================================
+-- real bookings, a waiting list, payments and storefront messages from the past
+-- few days, so the database writes the notifications itself.
+--   bea.flores@example.com   a customer of Bella Vita with an account (Password123!)
+
+DO $notices$
+DECLARE
+  v_tenant uuid := '11111111-1111-4111-8111-111111111111';
+  v_owner uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  v_bea uuid := 'ffffffff-ffff-4fff-8fff-ffffffffff01';
+  v_bea_customer uuid := '44444444-4444-4444-8444-444444444405';
+  v_marco uuid := '33333333-3333-4333-8333-333333333301';
+  v_elena uuid := '33333333-3333-4333-8333-333333333302';
+  v_sofia uuid := '33333333-3333-4333-8333-333333333303';
+  v_day date := (now() at time zone 'Asia/Manila')::date;
+  v_massage uuid;
+  v_visit uuid;
+  v_upcoming uuid;
+  v_moved uuid;
+  v_dropped uuid;
+  v_arrived uuid;
+  v_from_list uuid;
+  v_entry uuid;
+
+BEGIN
+  IF EXISTS (SELECT 1 FROM auth.users WHERE id = v_bea) THEN
+    RETURN;
+  END IF;
+
+  INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, email_change, email_change_token_new, recovery_token)
+  VALUES ('00000000-0000-0000-0000-000000000000', v_bea, 'authenticated', 'authenticated', 'bea.flores@example.com',
+          extensions.crypt('Password123!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"],"role":"customer"}'::jsonb,
+          '{"full_name":"Bea Flores"}'::jsonb, now() - interval '20 days', now(), '', '', '', '');
+  INSERT INTO auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  VALUES (v_bea, v_bea, v_bea::text, jsonb_build_object('sub', v_bea::text, 'email', 'bea.flores@example.com', 'email_verified', true, 'phone_verified', false), 'email', now(), now(), now());
+  INSERT INTO public.profiles (id, email, full_name, role, tenant_id)
+  VALUES (v_bea, 'bea.flores@example.com', 'Bea Flores', 'customer', v_tenant)
+  ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name, role = EXCLUDED.role, tenant_id = EXCLUDED.tenant_id;
+  INSERT INTO public.customers (id, tenant_id, profile_id, full_name, email, phone)
+  VALUES (v_bea_customer, v_tenant, v_bea, 'Bea Flores', 'bea.flores@example.com', '+63 917 100 0005');
+
+  -- the earlier sections wrote notices all stamped with the moment of seeding
+  DELETE FROM public.notifications WHERE tenant_id = v_tenant;
+
+  SELECT id INTO v_massage FROM public.services WHERE tenant_id = v_tenant AND name = 'Wellness massage';
+
+  -- every notice raised since the last call happened this long ago. older than a day counts as read
+  CREATE TEMP TABLE seeded_notices (id uuid PRIMARY KEY) ON COMMIT DROP;
+
+  -- four days ago: bea's visit was booked, approved, completed and paid
+  INSERT INTO public.appointments (tenant_id, customer_id, staff_id, source, status, starts_at, ends_at, total_cents)
+  VALUES (v_tenant, v_bea_customer, v_sofia, 'online', 'pending_approval', ((v_day - 2) + time '10:00') at time zone 'Asia/Manila', ((v_day - 2) + time '11:00') at time zone 'Asia/Manila', 145000)
+  RETURNING id INTO v_visit;
+  UPDATE public.appointments SET status = 'confirmed' WHERE id = v_visit;
+  UPDATE public.notifications n SET created_at = now() - interval '4 days', read_at = now() - interval '3 days'
+   WHERE n.tenant_id = v_tenant AND NOT EXISTS (SELECT 1 FROM seeded_notices s WHERE s.id = n.id);
+  INSERT INTO seeded_notices SELECT id FROM public.notifications WHERE tenant_id = v_tenant ON CONFLICT DO NOTHING;
+
+  UPDATE public.appointments SET status = 'completed' WHERE id = v_visit;
+  INSERT INTO public.payments (tenant_id, appointment_id, customer_id, amount_cents, status, method, paid_at, recorded_by)
+  VALUES (v_tenant, v_visit, v_bea_customer, 145000, 'paid', 'cash', now() - interval '2 days', v_owner);
+  UPDATE public.notifications n SET created_at = now() - interval '2 days', read_at = now() - interval '1 day'
+   WHERE n.tenant_id = v_tenant AND NOT EXISTS (SELECT 1 FROM seeded_notices s WHERE s.id = n.id);
+  INSERT INTO seeded_notices SELECT id FROM public.notifications WHERE tenant_id = v_tenant ON CONFLICT DO NOTHING;
+
+  -- yesterday: a storefront message, and a booking bea later moved
+  INSERT INTO public.inquiries (tenant_id, name, email, phone, topic, message)
+  VALUES (v_tenant, 'Nina Bautista', 'nina.bautista@example.com', '+63 917 200 0001', 'Gift voucher for a birthday',
+          'Hello! I would like to buy a gift voucher for my sister. Can it cover a signature haircut and a scalp treatment, and can you send a digital copy?');
+  UPDATE public.notifications n SET created_at = now() - interval '26 hours', read_at = now() - interval '22 hours'
+   WHERE n.tenant_id = v_tenant AND NOT EXISTS (SELECT 1 FROM seeded_notices s WHERE s.id = n.id);
+  INSERT INTO seeded_notices SELECT id FROM public.notifications WHERE tenant_id = v_tenant ON CONFLICT DO NOTHING;
+
+  INSERT INTO public.appointments (tenant_id, customer_id, staff_id, source, status, starts_at, ends_at, total_cents)
+  VALUES (v_tenant, v_bea_customer, v_marco, 'online', 'confirmed', ((v_day + 4) + time '10:00') at time zone 'Asia/Manila', ((v_day + 4) + time '10:45') at time zone 'Asia/Manila', 65000)
+  RETURNING id INTO v_moved;
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_bea, 'role', 'authenticated')::text, true);
+  UPDATE public.appointments SET starts_at = ((v_day + 5) + time '13:00') at time zone 'Asia/Manila', ends_at = ((v_day + 5) + time '13:45') at time zone 'Asia/Manila' WHERE id = v_moved;
+  PERFORM set_config('request.jwt.claims', '', true);
+  UPDATE public.notifications n SET created_at = now() - interval '20 hours'
+   WHERE n.tenant_id = v_tenant AND NOT EXISTS (SELECT 1 FROM seeded_notices s WHERE s.id = n.id);
+  INSERT INTO seeded_notices SELECT id FROM public.notifications WHERE tenant_id = v_tenant ON CONFLICT DO NOTHING;
+
+  -- this morning: a cancellation, a check-in and a booking from the waiting list
+  INSERT INTO public.appointments (tenant_id, customer_id, staff_id, source, status, starts_at, ends_at, total_cents)
+  VALUES (v_tenant, v_bea_customer, v_elena, 'online', 'confirmed', ((v_day + 6) + time '15:00') at time zone 'Asia/Manila', ((v_day + 6) + time '16:00') at time zone 'Asia/Manila', 120000)
+  RETURNING id INTO v_dropped;
+  DELETE FROM public.notifications WHERE payload ->> 'appointmentId' = v_dropped::text;
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_bea, 'role', 'authenticated')::text, true);
+  UPDATE public.appointments SET status = 'cancelled', cancelled_at = now(), cancellation_reason = 'Schedule conflict' WHERE id = v_dropped;
+  PERFORM set_config('request.jwt.claims', '', true);
+  UPDATE public.notifications n SET created_at = now() - interval '5 hours'
+   WHERE n.tenant_id = v_tenant AND NOT EXISTS (SELECT 1 FROM seeded_notices s WHERE s.id = n.id);
+  INSERT INTO seeded_notices SELECT id FROM public.notifications WHERE tenant_id = v_tenant ON CONFLICT DO NOTHING;
+
+  INSERT INTO public.appointments (tenant_id, customer_id, staff_id, source, status, starts_at, ends_at, total_cents)
+  VALUES (v_tenant, '44444444-4444-4444-8444-444444444402', v_marco, 'phone', 'confirmed', ((v_day + 1) + time '09:00') at time zone 'Asia/Manila', ((v_day + 1) + time '09:45') at time zone 'Asia/Manila', 65000)
+  RETURNING id INTO v_arrived;
+  UPDATE public.appointments SET status = 'checked_in' WHERE id = v_arrived;
+  UPDATE public.notifications n SET created_at = now() - interval '3 hours'
+   WHERE n.tenant_id = v_tenant AND NOT EXISTS (SELECT 1 FROM seeded_notices s WHERE s.id = n.id);
+  INSERT INTO seeded_notices SELECT id FROM public.notifications WHERE tenant_id = v_tenant ON CONFLICT DO NOTHING;
+
+  INSERT INTO public.waitlist_entries (tenant_id, customer_id, status)
+  VALUES (v_tenant, v_bea_customer, 'waiting') RETURNING id INTO v_entry;
+  UPDATE public.waitlist_entries SET status = 'notified' WHERE id = v_entry;
+  INSERT INTO public.waitlist_entries (tenant_id, customer_id, staff_id, status)
+  VALUES (v_tenant, '44444444-4444-4444-8444-444444444403', v_sofia, 'waiting') RETURNING id INTO v_entry;
+  INSERT INTO public.appointments (tenant_id, customer_id, staff_id, source, status, starts_at, ends_at, total_cents, waitlist_entry_id)
+  VALUES (v_tenant, '44444444-4444-4444-8444-444444444403', v_sofia, 'walk_in', 'confirmed', ((v_day + 1) + time '16:00') at time zone 'Asia/Manila', ((v_day + 1) + time '17:00') at time zone 'Asia/Manila', 95000, v_entry)
+  RETURNING id INTO v_from_list;
+  UPDATE public.waitlist_entries SET status = 'converted', converted_appointment_id = v_from_list WHERE id = v_entry;
+  UPDATE public.notifications n SET created_at = now() - interval '90 minutes'
+   WHERE n.tenant_id = v_tenant AND NOT EXISTS (SELECT 1 FROM seeded_notices s WHERE s.id = n.id);
+  INSERT INTO seeded_notices SELECT id FROM public.notifications WHERE tenant_id = v_tenant ON CONFLICT DO NOTHING;
+
+  -- just now: an online booking waiting for approval and a new message
+  INSERT INTO public.appointments (tenant_id, customer_id, staff_id, source, status, starts_at, ends_at, total_cents)
+  VALUES (v_tenant, v_bea_customer, v_sofia, 'online', 'pending_approval', ((v_day + 3) + time '14:00') at time zone 'Asia/Manila', ((v_day + 3) + time '15:00') at time zone 'Asia/Manila', 145000)
+  RETURNING id INTO v_upcoming;
+  UPDATE public.notifications n SET created_at = now() - interval '35 minutes'
+   WHERE n.tenant_id = v_tenant AND NOT EXISTS (SELECT 1 FROM seeded_notices s WHERE s.id = n.id);
+  INSERT INTO seeded_notices SELECT id FROM public.notifications WHERE tenant_id = v_tenant ON CONFLICT DO NOTHING;
+
+  INSERT INTO public.inquiries (tenant_id, name, email, phone, topic, message)
+  VALUES (v_tenant, 'Isabel Navarro', 'isabel.navarro@example.com', '+63 917 200 0002', 'Bridal hair and makeup',
+          'Hi Bella Vita! I am looking for bridal hair and makeup for a January wedding in Quezon City. Do you offer an on-location package for me and three bridesmaids?');
+  UPDATE public.notifications n SET created_at = now() - interval '8 minutes'
+   WHERE n.tenant_id = v_tenant AND NOT EXISTS (SELECT 1 FROM seeded_notices s WHERE s.id = n.id);
+  INSERT INTO seeded_notices SELECT id FROM public.notifications WHERE tenant_id = v_tenant ON CONFLICT DO NOTHING;
+
+  INSERT INTO public.appointment_services (tenant_id, appointment_id, service_id, staff_id, price_cents, duration_minutes)
+  SELECT v_tenant, a.id, v_massage, a.staff_id, a.total_cents, (extract(epoch FROM a.ends_at - a.starts_at) / 60)::integer
+    FROM public.appointments a
+   WHERE a.id IN (v_visit, v_moved, v_dropped, v_arrived, v_from_list, v_upcoming) AND v_massage IS NOT NULL;
+
+  -- the scheduled job would send tomorrow's reminder within the hour
+  INSERT INTO public.appointments (id, tenant_id, customer_id, staff_id, source, status, starts_at, ends_at, total_cents)
+  VALUES ('55555555-5555-4555-8555-555555555507', v_tenant, v_bea_customer, v_sofia, 'phone', 'confirmed', date_trunc('hour', now()) + interval '20 hours', date_trunc('hour', now()) + interval '21 hours', 145000);
+  INSERT INTO public.appointment_services (tenant_id, appointment_id, service_id, staff_id, price_cents, duration_minutes)
+  SELECT v_tenant, '55555555-5555-4555-8555-555555555507', v_massage, v_sofia, 145000, 60 WHERE v_massage IS NOT NULL;
+  DELETE FROM public.notifications WHERE payload ->> 'appointmentId' = '55555555-5555-4555-8555-555555555507';
+  PERFORM public.send_booking_reminders();
+
+  -- demo history is only for the bell: nothing here should be emailed
+  DELETE FROM public.notification_outbox WHERE tenant_id = v_tenant;
+END
+$notices$;
+
 COMMIT;

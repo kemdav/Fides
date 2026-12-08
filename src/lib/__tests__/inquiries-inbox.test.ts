@@ -4,20 +4,18 @@ import {
   buildInquiryAlertEmail,
   countInquiriesByStatus,
   INQUIRY_NOTE_MAX_LENGTH,
-  notificationRowToAlert,
   rowToInquiry,
   statusFromDb,
   statusToDb,
 } from "../../features/inquiries/inbox-model.ts";
 import {
   listInquiriesInput,
-  markInquiryNotificationsReadInput,
   markInquiryReadInput,
   saveInquiryNoteInput,
-  storefrontInquiryInput,
   updateInquiryStatusInput,
   workspaceInquiryScopeInput,
 } from "../../features/inquiries/inbox-schema.ts";
+import { inquiryInput } from "../../features/inquiries/schema.ts";
 
 const TENANT_ID = "11111111-1111-4111-8111-111111111111";
 const INQUIRY_ID = "22222222-2222-4222-8222-222222222222";
@@ -87,42 +85,6 @@ describe("inquiries inbox model helpers", () => {
     );
   });
 
-  it("maps notification rows to sidebar inquiry alerts and skips malformed payloads", () => {
-    const unread = notificationRowToAlert({
-      id: "notif-1",
-      created_at: "2026-12-08T10:00:00Z",
-      read_at: null,
-      payload: { inquiry_id: INQUIRY_ID, sender_name: "Ana Reyes", topic: "Bridal Package" },
-    });
-    assert.deepEqual(unread, {
-      id: "notif-1",
-      inquiryId: INQUIRY_ID,
-      title: "New Storefront Inquiry",
-      description: "Ana Reyes asked about Bridal Package",
-      timestamp: "2026-12-08T10:00:00Z",
-      unread: true,
-    });
-
-    const read = notificationRowToAlert({
-      id: "notif-2",
-      created_at: "2026-12-08T11:00:00Z",
-      read_at: "2026-12-08T11:05:00Z",
-      payload: { inquiry_id: INQUIRY_ID },
-    });
-    assert.equal(read?.unread, false);
-    assert.equal(read?.description, "A visitor asked about your services");
-
-    assert.equal(
-      notificationRowToAlert({
-        id: "notif-bad",
-        created_at: "2026-12-08T11:00:00Z",
-        read_at: null,
-        payload: {},
-      }),
-      null
-    );
-  });
-
   it("builds safe HTML and plain-text merchant alert emails with inbox deep links", () => {
     const email = buildInquiryAlertEmail({
       businessName: "Bella <Vita> & Co",
@@ -163,12 +125,8 @@ describe("inquiries inbox input schemas", () => {
       true
     );
     assert.equal(
-      markInquiryNotificationsReadInput.safeParse({ slug: "bella-vita", notificationIds: [INQUIRY_ID] }).success,
-      true
-    );
-    assert.equal(
-      storefrontInquiryInput.safeParse({
-        tenantSlug: "Bella-Vita",
+      inquiryInput.safeParse({
+        slug: "Bella-Vita",
         name: "Ana Reyes",
         email: "ana@example.com",
         phone: "+63 917 555 0100",
@@ -199,20 +157,22 @@ describe("inquiries inbox input schemas", () => {
       false
     );
     assert.equal(
-      storefrontInquiryInput.safeParse({
-        tenantSlug: "bella-vita",
+      inquiryInput.safeParse({
+        slug: "bella-vita",
         name: "Ana",
         email: "not-an-email",
+        phone: "",
         topic: "Pricing",
         message: "Hi",
       }).success,
       false
     );
     assert.equal(
-      storefrontInquiryInput.safeParse({
-        tenantSlug: "bella-vita",
+      inquiryInput.safeParse({
+        slug: "bella-vita",
         name: "Ana",
         email: "ana@example.com",
+        phone: "",
         topic: "Pricing",
         message: "x".repeat(2001),
       }).success,

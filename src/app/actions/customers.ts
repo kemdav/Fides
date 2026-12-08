@@ -11,6 +11,9 @@ import { customerPageInput } from "@/features/customers/schema";
 import { loadCustomerPage, loadCustomerStats } from "@/features/customers/service";
 import { logError } from "@/lib/log";
 import { resolveTenantAccess } from "@/lib/merchant/access";
+import { dbErrorMessage } from "@/lib/db-errors";
+import { id } from "@/lib/validations/fields";
+import { existingAccountId } from "@/features/customer-invites/service";
 import { fail, ok, type ActionResult } from "@/lib/result";
 import { isTenantOpen, SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -191,6 +194,9 @@ async function resolveOperationalAccess(tenantIdParam?: string): Promise<
     .eq("id", user.id)
     .maybeSingle();
 
+  if (tenantIdParam && !id.safeParse(tenantIdParam).success) {
+    return { success: false, error: "Business workspace not found." };
+  }
   const targetTenantId = tenantIdParam || profile?.tenant_id;
   if (!targetTenantId) {
     return {
@@ -310,7 +316,7 @@ async function issueCustomerInviteInternal(params: {
   if (insertError || !inserted) {
     return {
       success: false,
-      error: `Failed to create invitation: ${insertError?.message ?? "Unknown error"}`,
+      error: dbErrorMessage("customers.invite-create", insertError, "Unable to create the invitation."),
     };
   }
 
@@ -371,6 +377,7 @@ export async function getCustomerProfileAction(
   tenantIdParam: string | undefined,
   customerId: string
 ): Promise<CustomerActionResult<CustomerProfileWorkspaceData>> {
+  if (!id.safeParse(customerId).success) return { success: false, error: "Customer record not found." };
   const resolved = await resolveOperationalAccess(tenantIdParam);
   if (!resolved.success) {
     return { success: false, error: resolved.error };
@@ -644,7 +651,7 @@ export async function createCustomerAction(
   if (createError || !created) {
     return {
       success: false,
-      error: `Unable to add customer: ${createError?.message ?? "Unknown error"}`,
+      error: dbErrorMessage("customers.create", createError, "Unable to add the customer."),
     };
   }
 
@@ -694,6 +701,7 @@ export async function updateCustomerAction(
   customerId: string,
   input: UpdateCustomerInput
 ): Promise<CustomerActionResult> {
+  if (!id.safeParse(customerId).success) return { success: false, error: "Customer record not found." };
   const resolved = await resolveOperationalAccess(tenantIdParam);
   if (!resolved.success) {
     return { success: false, error: resolved.error };
@@ -734,7 +742,7 @@ export async function updateCustomerAction(
   if (error) {
     return {
       success: false,
-      error: `Unable to update customer: ${error.message}`,
+      error: dbErrorMessage("customers.update", error, "Unable to update the customer."),
     };
   }
 
@@ -747,6 +755,7 @@ export async function setCustomerArchivedAction(
   customerId: string,
   archived: boolean
 ): Promise<CustomerActionResult> {
+  if (!id.safeParse(customerId).success) return { success: false, error: "Customer record not found." };
   const resolved = await resolveOperationalAccess(tenantIdParam);
   if (!resolved.success) {
     return { success: false, error: resolved.error };
@@ -764,7 +773,7 @@ export async function setCustomerArchivedAction(
   if (error) {
     return {
       success: false,
-      error: `Unable to update customer archive state: ${error.message}`,
+      error: dbErrorMessage("customers.archive", error, "Unable to update the customer."),
     };
   }
 
@@ -780,6 +789,7 @@ export async function addCustomerNoteAction(
   customerId: string,
   body: string
 ): Promise<CustomerActionResult<CustomerNoteItem>> {
+  if (!id.safeParse(customerId).success) return { success: false, error: "Customer record not found." };
   const resolved = await resolveOperationalAccess(tenantIdParam);
   if (!resolved.success) {
     return { success: false, error: resolved.error };
@@ -810,7 +820,7 @@ export async function addCustomerNoteAction(
   if (error || !created) {
     return {
       success: false,
-      error: `Unable to post note: ${error?.message ?? "Unknown error"}`,
+      error: dbErrorMessage("customers.note", error, "Unable to post the note."),
     };
   }
 
@@ -838,6 +848,7 @@ export async function sendCustomerInviteAction(
     deliveryWarning?: string;
   }>
 > {
+  if (!id.safeParse(customerId).success) return { success: false, error: "Customer record not found." };
   const resolved = await resolveOperationalAccess(tenantIdParam);
   if (!resolved.success) {
     return { success: false, error: resolved.error };
@@ -902,6 +913,7 @@ export async function cancelCustomerInviteAction(
   tenantIdParam: string | undefined,
   customerId: string
 ): Promise<CustomerActionResult> {
+  if (!id.safeParse(customerId).success) return { success: false, error: "Customer record not found." };
   const resolved = await resolveOperationalAccess(tenantIdParam);
   if (!resolved.success) {
     return { success: false, error: resolved.error };
@@ -923,7 +935,7 @@ export async function cancelCustomerInviteAction(
   if (error) {
     return {
       success: false,
-      error: `Unable to cancel invitation: ${error.message}`,
+      error: dbErrorMessage("customers.invite-cancel", error, "Unable to cancel the invitation."),
     };
   }
 
@@ -1103,45 +1115,32 @@ export async function acceptCustomerInviteAction(
 
   if (createdAuth?.user?.id) {
     authUserId = createdAuth.user.id;
-  } else if (
-    authCreateError &&
-    /already been registered|already exists/i.test(authCreateError.message)
-  ) {
-    const { data: existingProfile } = await db
-      .from("profiles")
-      .select("id")
-      .ilike("email", invite.email)
-      .maybeSingle<{ id: string }>();
-
-    if (existingProfile?.id) {
-      await admin.auth.admin.updateUserById(existingProfile.id, {
-        password: parsed.data.password,
-        email_confirm: true,
-      });
-      authUserId = existingProfile.id;
-    } else {
+  } else if (authCreateError && /already been registered|already exists/i.test(authCreateError.message)) {
+    if (await limitByClient("customer-invite-link", { limit: 5, windowMs: 15 * MINUTES }, invite.email)) {
+      return { success: false, error: "Too many attempts. Please try again later." };
+    }
+    authUserId = await existingAccountId(invite.email, parsed.data.password);
+    if (!authUserId) {
       return {
         success: false,
-        error: "An account with this email already exists. Please contact the business for help.",
+        error: "This email already has a Fides account. Enter that account's current password in both fields to link it, or reset the password from the sign-in page first.",
       };
     }
   } else {
-    return {
-      success: false,
-      error: authCreateError?.message ?? "Unable to create customer account.",
-    };
+    logError("customers.invite-account", authCreateError);
+    return { success: false, error: "Unable to create the customer account. Please try again." };
   }
 
-  // Ensure profile exists & link customer record while keeping all visit history and notes intact
-  await db.from("profiles").upsert(
-    {
-      id: authUserId,
-      email: invite.email,
-      full_name: customer.full_name,
-      role: "customer",
-    },
-    { onConflict: "id" }
-  );
+  // a new account needs its profile. an existing one keeps its own name and role
+  if (createdAuth?.user) {
+    const { error: profileError } = await db
+      .from("profiles")
+      .upsert({ id: authUserId, email: invite.email, full_name: customer.full_name, role: "customer" }, { onConflict: "id" });
+    if (profileError) {
+      await admin.auth.admin.deleteUser(createdAuth.user.id);
+      return { success: false, error: dbErrorMessage("customers.invite-profile", profileError, "Unable to create the customer account. Please try again.") };
+    }
+  }
 
   const { error: linkError } = await db
     .from("customers")
@@ -1152,7 +1151,7 @@ export async function acceptCustomerInviteAction(
   if (linkError) {
     return {
       success: false,
-      error: `Account created, but linking your record failed: ${linkError.message}`,
+      error: dbErrorMessage("customers.invite-link", linkError, "Your account exists, but your visit history could not be linked. Please contact the business."),
     };
   }
 

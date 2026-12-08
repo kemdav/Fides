@@ -105,6 +105,7 @@ async function sendWithResend(message: MailMessage): Promise<MailResult> {
     html: message.html,
     text: message.text,
     replyTo: message.replyTo,
+    headers: message.headers,
     attachments: attachments.length ? attachments.map((item) => ({ filename: item.filename, content: item.content, contentId: item.cid })) : undefined,
   } as Parameters<Resend["emails"]["send"]>[0]);
 
@@ -142,6 +143,7 @@ async function sendWithEdgeFunction(message: MailMessage): Promise<MailResult> {
       html: message.html,
       text: message.text,
       replyTo: message.replyTo,
+      headers: message.headers,
       attachments: message.attachments?.map((item) => ({
         filename: item.filename,
         contentBase64: fs.readFileSync(item.path).toString("base64"),
@@ -203,6 +205,7 @@ async function sendWithSmtp(message: MailMessage): Promise<MailResult> {
       html: message.html,
       text: message.text,
       replyTo: message.replyTo,
+      headers: message.headers,
       attachments: message.attachments,
     });
   } catch (error) {

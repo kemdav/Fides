@@ -39,17 +39,15 @@ function timeOptionsFor(current: string, intervalMinutes = 15): SelectOption[] {
     : generated;
 }
 
-export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClose, onUpdated, checkInFlow, demoDetails }: {
+export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClose, onUpdated, checkInFlow }: {
   tenantId: string;
   appointmentId: string;
   rules?: BookingRulesDto;
   onClose: () => void;
   onUpdated: () => void;
   checkInFlow?: { onBack: () => void; onCheckedIn: () => void };
-  demoDetails?: AppointmentDetails;
 }): JSX.Element {
-  const [loadedDetails, setDetails] = useState<AppointmentDetails | null>();
-  const details = demoDetails ?? loadedDetails;
+  const [details, setDetails] = useState<AppointmentDetails | null>();
   const [mode, setMode] = useState<"details" | "cancel" | "reschedule">("details");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -59,14 +57,13 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClos
   const [success, setSuccess] = useState<StaffSuccessDetails | null>(null);
 
   useEffect(() => {
-    if (demoDetails) return;
     let current = true;
     loadAppointmentDetailsAction(tenantId, appointmentId).then(
       (result) => { if (current) setDetails(result); },
       () => { if (current) setDetails(null); },
     );
     return () => { current = false; };
-  }, [tenantId, appointmentId, retry, demoDetails]);
+  }, [tenantId, appointmentId, retry]);
 
   const timezone = details?.timezone ?? "Asia/Manila";
   const dateKey = new Intl.DateTimeFormat("sv-SE", { timeZone: timezone, dateStyle: "short" });
@@ -104,7 +101,7 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClos
     : status === "checked_in" || status === "in_service" ? "info" : status === "cancelled" ? "danger" : "neutral";
 
   async function submit(nextStatus?: "Check In" | "Confirmed" | "Cancelled") {
-    if (busy || !details || demoDetails) return;
+    if (busy || !details) return;
     setBusy(true);
     setError("");
     try {
@@ -176,8 +173,7 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClos
           title={mode === "reschedule" ? "Reschedule Appointment" : mode === "cancel" ? "Cancel Appointment" : "Appointment Details"}
           badge={details && <StatusPill tone={statusTone}>{statusText}</StatusPill>}
           description={mode === "reschedule" ? "Choose a new date or time for this appointment."
-            : demoDetails ? "Sample booking"
-              : details && `${details.id.slice(0, 8).toUpperCase()} · ${details.source === "walk_in" ? "Walk-in booking" : details.source === "phone" ? "Phone booking" : "Online booking"}`}
+            : details && `${details.id.slice(0, 8).toUpperCase()} · ${details.source === "walk_in" ? "Walk-in booking" : details.source === "phone" ? "Phone booking" : "Online booking"}`}
         />
 
         <DashboardModalBody>
@@ -212,7 +208,7 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClos
                   </div>
                 ))}
               </dl>}
-              {status === "confirmed" && mode === "details" && !checkInFlow && !demoDetails && (
+              {status === "confirmed" && mode === "details" && !checkInFlow && (
                 <AppointmentCheckInCode code={details.id} />
               )}
               {mode === "cancel" && (
@@ -258,30 +254,26 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClos
         </DashboardModalBody>
 
         <DashboardModalFooter>
-          {demoDetails ? (
-            <Button variant="secondary" size="md" onClick={onClose}>Close</Button>
-          ) : (
-            <>
-              {checkInFlow && mode === "details" && (
-                <Button variant="secondary" size="xs" disabled={busy} onClick={checkInFlow.onBack}>Back</Button>
-              )}
-              {details && mode === "details" && (
-                <>
-                  {canCancel && <Button variant="danger" size="xs" className="order-last w-full sm:order-none sm:mr-auto sm:w-auto" disabled={busy} onClick={() => changeMode("cancel")}>Cancel appointment</Button>}
-                  {canReschedule && <Button variant="secondary" size="xs" disabled={busy} onClick={() => changeMode("reschedule")}>Reschedule</Button>}
-                  {status === "confirmed" && (
-                    <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Check In")}>
-                      {checkInFlow ? "Confirm check in" : "Check in"}
-                    </Button>
-                  )}
-                  {status === "pending_approval" && <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Confirmed")}>Confirm</Button>}
-                </>
-              )}
-              {mode !== "details" && <Button variant="secondary" size="xs" disabled={busy} onClick={backGuard.requestClose}>Back</Button>}
-              {mode === "cancel" && <Button variant="danger" size="xs" disabled={busy} onClick={() => void submit("Cancelled")}>Confirm cancellation</Button>}
-              {mode === "reschedule" && <Button variant="brand" size="dialog" type="submit" disabled={busy || !canSaveSchedule}>{busy ? "Saving…" : "Save schedule"}</Button>}
-            </>
-          )}
+          <>
+            {checkInFlow && mode === "details" && (
+              <Button variant="secondary" size="xs" disabled={busy} onClick={checkInFlow.onBack}>Back</Button>
+            )}
+            {details && mode === "details" && (
+              <>
+                {canCancel && <Button variant="danger" size="xs" className="order-last w-full sm:order-none sm:mr-auto sm:w-auto" disabled={busy} onClick={() => changeMode("cancel")}>Cancel appointment</Button>}
+                {canReschedule && <Button variant="secondary" size="xs" disabled={busy} onClick={() => changeMode("reschedule")}>Reschedule</Button>}
+                {status === "confirmed" && (
+                  <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Check In")}>
+                    {checkInFlow ? "Confirm check in" : "Check in"}
+                  </Button>
+                )}
+                {status === "pending_approval" && <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Confirmed")}>Confirm</Button>}
+              </>
+            )}
+            {mode !== "details" && <Button variant="secondary" size="xs" disabled={busy} onClick={backGuard.requestClose}>Back</Button>}
+            {mode === "cancel" && <Button variant="danger" size="xs" disabled={busy} onClick={() => void submit("Cancelled")}>Confirm cancellation</Button>}
+            {mode === "reschedule" && <Button variant="brand" size="dialog" type="submit" disabled={busy || !canSaveSchedule}>{busy ? "Saving…" : "Save schedule"}</Button>}
+          </>
         </DashboardModalFooter>
       </DashboardModal>
       {closeGuard.confirmation}

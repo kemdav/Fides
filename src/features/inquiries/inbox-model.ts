@@ -5,25 +5,7 @@ export type InquiryStatus = (typeof INQUIRY_STATUSES)[number];
 export type DbInquiryStatus = "unread" | "read" | "resolved";
 
 export const INQUIRY_LIST_LIMIT = 500;
-export const INQUIRY_ALERTS_LIMIT = 20;
 export const INQUIRY_NOTE_MAX_LENGTH = 2000;
-export const INQUIRY_NOTIFICATION_TYPE = "storefront_inquiry";
-
-export type InquiryAlertItem = {
-  id: string;
-  inquiryId: string;
-  title: string;
-  description: string;
-  timestamp: string;
-  unread: boolean;
-};
-
-export type InquiryNotificationDbRow = {
-  id: string;
-  created_at: string;
-  read_at: string | null;
-  payload: unknown;
-};
 
 export type InquiryAlertEmailInput = {
   businessName: string;
@@ -106,25 +88,6 @@ export function countInquiriesByStatus(items: readonly Pick<InquiryItem, "status
     counts[item.status] += 1;
   }
   return counts;
-}
-
-export function notificationRowToAlert(row: InquiryNotificationDbRow): InquiryAlertItem | null {
-  const payload =
-    row.payload && typeof row.payload === "object" && !Array.isArray(row.payload)
-      ? (row.payload as Record<string, unknown>)
-      : null;
-  const inquiryId = typeof payload?.inquiry_id === "string" ? payload.inquiry_id.trim() : "";
-  if (!inquiryId) return null;
-  const sender = typeof payload?.sender_name === "string" && payload.sender_name.trim() ? payload.sender_name.trim() : "A visitor";
-  const topic = typeof payload?.topic === "string" && payload.topic.trim() ? payload.topic.trim() : "your services";
-  return {
-    id: row.id,
-    inquiryId,
-    title: "New Storefront Inquiry",
-    description: `${sender} asked about ${topic}`,
-    timestamp: row.created_at,
-    unread: row.read_at === null,
-  };
 }
 
 function escapeEmailHtml(value: string): string {

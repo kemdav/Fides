@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { logError } from "@/lib/log";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { z } from "zod";
 import {
@@ -47,7 +48,8 @@ export async function GET(
         "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
       },
     });
-  } catch {
+  } catch (error) {
+    logError("api.storefront-home", error);
     return NextResponse.json({ error: "Could not load the storefront." }, { status: 500 });
   }
 }

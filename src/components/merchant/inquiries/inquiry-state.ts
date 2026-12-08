@@ -7,7 +7,6 @@ import {
   unreadInquiryCountAction,
   updateInquiryStatusAction,
 } from "@/app/actions/inquiries";
-import { markInquiryNotificationSeen } from "../merchant-sidebar-notifications";
 import type { Inquiry } from "./inquiry-fixtures";
 
 type WorkspaceStore = {
@@ -143,7 +142,6 @@ export async function markInquiryRead(workspace: string, tenantId: string, id: s
     error: null,
     items: replaceItem(previous, { ...target, status: "Read" }),
   });
-  markInquiryNotificationSeen(workspace, id);
 
   try {
     const result = await markInquiryReadAction({ tenantId, inquiryId: id });

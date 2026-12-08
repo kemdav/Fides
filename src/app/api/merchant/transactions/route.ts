@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { logError } from "@/lib/log";
 import { getMerchantTransactions } from "@/lib/merchant/overview";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database.types";
@@ -21,12 +22,7 @@ export async function GET(request: NextRequest) {
       .select("tenant_id")
       .eq("id", user.id)
       .single();
-    if (profileError) {
-      return NextResponse.json(
-        { error: `Failed to resolve merchant: ${profileError.message}` },
-        { status: 500 }
-      );
-    }
+    if (profileError) throw profileError;
     if (!profile?.tenant_id) {
       return NextResponse.json({ error: "No active merchant tenant." }, { status: 403 });
     }
@@ -39,7 +35,7 @@ export async function GET(request: NextRequest) {
     const params = request.nextUrl.searchParams;
     const page = Number(params.get("page") ?? "1");
     const pageSize = Number(params.get("pageSize") ?? "25");
-    const search = params.get("search")?.trim() || undefined;
+    const search = params.get("search")?.trim().slice(0, 80) || undefined;
     const statusParam = params.get("status");
     const status = ["pending", "paid", "refunded", "voided", "failed"].includes(statusParam ?? "")
       ? statusParam as Database["public"]["Enums"]["payment_status"]
@@ -62,11 +58,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(result);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Internal server error";
-    console.error("[GET /api/merchant/transactions]", error);
-    return NextResponse.json(
-      { error: message },
-      { status: 500 }
-    );
+    logError("api.merchant.transactions", error);
+    return NextResponse.json({ error: "Transactions could not be loaded." }, { status: 500 });
   }
 }

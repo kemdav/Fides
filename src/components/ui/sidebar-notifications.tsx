@@ -13,6 +13,7 @@ import styles from "./sidebar-notifications.module.css";
 
 const desktopQuery = "(min-width: 64rem)";
 const filters = ["All", "Unread"] as const;
+const alertRowClasses = "flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
 const panelClasses = "w-[min(360px,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-xl border border-hairline bg-white p-0 text-ink shadow-popover";
 const manilaTimestamp = new Intl.DateTimeFormat("en-US", {
   timeZone: MANILA_TIMEZONE,
@@ -34,14 +35,21 @@ export type SidebarAlert = {
 
 type SidebarNotificationsProps<Alert extends SidebarAlert> = {
   alerts: readonly Alert[];
-  showCount?: boolean;
+  /** the full unread total, which can exceed the alerts loaded here */
+  unreadCount: number;
+  /** a short line about loading or saving */
+  note?: string | null;
+  emptyTitle?: string;
+  footer?: (close: () => void) => ReactNode;
+  /** shows a settings button in the panel header */
+  onSettings?: () => void;
   compact?: boolean;
   onMarkAll: () => void;
   renderAlert: (alert: Alert, options: { className: string; body: ReactNode; close: () => void }) => ReactNode;
 };
 
 export function SidebarNotifications<Alert extends SidebarAlert>({
-  alerts, showCount = true, compact = false, onMarkAll, renderAlert,
+  alerts, unreadCount, note, emptyTitle, footer, onSettings, compact = false, onMarkAll, renderAlert,
 }: SidebarNotificationsProps<Alert>): JSX.Element {
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -49,9 +57,8 @@ export function SidebarNotifications<Alert extends SidebarAlert>({
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
-  const unread = alerts.filter((alert) => alert.unread);
-  const showUnreadCount = showCount && unread.length > 0;
-  const visibleAlerts = filter === "Unread" ? unread : alerts;
+  const showUnreadCount = unreadCount > 0;
+  const visibleAlerts = filter === "Unread" ? alerts.filter((alert) => alert.unread) : alerts;
 
   useLayoutEffect(() => {
     const trigger = triggerRef.current;
@@ -105,12 +112,12 @@ export function SidebarNotifications<Alert extends SidebarAlert>({
     setModalOpen(false);
   }
 
-  const inbox = { unread, visibleAlerts, filter, setFilter, onMarkAll, renderAlert };
+  const inbox = { unreadCount, note, emptyTitle, footer, onSettings, visibleAlerts, filter, setFilter, onMarkAll, renderAlert };
 
   return (
     <>
       <Button ref={triggerRef} variant="ghost" popoverTarget={id} aria-haspopup="dialog" aria-expanded={popoverOpen || modalOpen}
-        aria-label={compact ? (showUnreadCount ? `Notifications, ${unread.length} unread` : "Notifications") : undefined}
+        aria-label={compact ? (showUnreadCount ? `Notifications, ${unreadCount} unread` : "Notifications") : undefined}
         className={compact
           ? "relative size-11 shrink-0 rounded-lg p-0! text-burnt aria-expanded:bg-mist"
           : "w-full justify-start gap-3 rounded-[9px] px-3 text-sm font-semibold text-body aria-expanded:bg-mist aria-expanded:text-ink"}
@@ -124,11 +131,11 @@ export function SidebarNotifications<Alert extends SidebarAlert>({
         {!compact && <span>Notifications</span>}
         {compact && showUnreadCount && (
           <span aria-hidden="true" className="absolute right-1.5 top-1.5 grid min-w-4 place-items-center rounded-full bg-burnt px-1 text-xs font-semibold leading-4 text-on-burnt">
-            {unread.length}
+            {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
         {!compact && showUnreadCount && (
-          <UnreadCountBadge count={unread.length} />
+          <UnreadCountBadge count={unreadCount} />
         )}
       </Button>
       <div ref={panelRef} id={id} popover="auto" role="dialog" aria-labelledby={`${id}-desktop-title`}
@@ -144,26 +151,33 @@ export function SidebarNotifications<Alert extends SidebarAlert>({
   );
 }
 
-type NotificationContentProps<Alert extends SidebarAlert> = Pick<SidebarNotificationsProps<Alert>, "onMarkAll" | "renderAlert"> & {
+type NotificationContentProps<Alert extends SidebarAlert> = Pick<SidebarNotificationsProps<Alert>, "onMarkAll" | "renderAlert" | "unreadCount" | "note" | "emptyTitle" | "footer" | "onSettings"> & {
   titleId: string;
   close: () => void;
-  unread: readonly Alert[];
   visibleAlerts: readonly Alert[];
   filter: (typeof filters)[number];
   setFilter: (filter: (typeof filters)[number]) => void;
 };
 
 function NotificationContent<Alert extends SidebarAlert>({
-  titleId, close, unread, visibleAlerts, filter, setFilter, onMarkAll, renderAlert,
+  titleId, close, unreadCount, note, emptyTitle, footer, onSettings, visibleAlerts, filter, setFilter, onMarkAll, renderAlert,
 }: NotificationContentProps<Alert>): JSX.Element {
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-x-2 px-4 pt-3">
         <h2 id={titleId} className="text-base font-semibold">Notifications</h2>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" className="px-2 text-xs font-semibold text-ink!" disabled={unread.length === 0} onClick={onMarkAll}>
+          <Button variant="ghost" className="px-2 text-xs font-semibold text-ink!" disabled={unreadCount === 0} onClick={onMarkAll}>
             Mark all as read
           </Button>
+          {onSettings && (
+            <Button variant="ghost" className="size-10 p-0! text-muted" aria-label="Notification settings" onClick={() => {
+              close();
+              onSettings();
+            }}>
+              <Icon name="settings" className="size-4" />
+            </Button>
+          )}
           <Button variant="ghost" className="size-10 p-0! text-muted" aria-label="Close notifications" onClick={close}>
             <Icon name="close" className="size-4" />
           </Button>
@@ -177,12 +191,13 @@ function NotificationContent<Alert extends SidebarAlert>({
           </Button>
         ))}
       </div>
+      {note && <p role="status" className="px-4 py-2 text-xs text-muted">{note}</p>}
       {visibleAlerts.length ? (
         <ul className="divide-y divide-hairline">
           {visibleAlerts.map((alert) => (
             <li key={alert.id}>
               {renderAlert(alert, {
-                className: "flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
+                className: alertRowClasses,
                 body: <AlertContent alert={alert} />,
                 close,
               })}
@@ -194,9 +209,10 @@ function NotificationContent<Alert extends SidebarAlert>({
           <span className="grid size-10 place-items-center rounded-full bg-mist text-muted">
             <Icon name={filter === "Unread" ? "check" : "bell"} className="size-5" />
           </span>
-          <p className="text-sm font-semibold">{filter === "Unread" ? "You’re all caught up" : "No notifications yet"}</p>
+          <p className="text-sm font-semibold">{emptyTitle ?? (filter === "Unread" ? "You’re all caught up" : "No notifications yet")}</p>
         </div>
       )}
+      {footer && <div className="border-t border-hairline p-2">{footer(close)}</div>}
     </>
   );
 }
