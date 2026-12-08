@@ -1,0 +1,28 @@
+{
+  "name": "fides-pitch-video",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone Remotion 4 studio for Fides investor pitch video clips.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "compositions": "remotion compositions src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "render:clip": "remotion render src/index.ts",
+    "render:master": "remotion render src/index.ts FidesPitchMaster out/FidesPitchMaster.mp4",
+    "render:all": "node scripts/render-all.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "@remotion/google-fonts": "4.0.548",
+    "@remotion/transitions": "4.0.548",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  }
+}

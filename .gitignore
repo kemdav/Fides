@@ -51,3 +51,7 @@ supabase/.temp/
 # supabase local cli state
 supabase/.temp/
 supabase/snippets/
+
+# Remotion pitch video workspace outputs
+pitch-video/node_modules/
+pitch-video/out/

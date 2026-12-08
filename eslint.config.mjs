@@ -40,6 +40,8 @@ const eslintConfig = defineConfig([
     "public/**",
     // Archived legacy code kept for reference only.
     "docs/archived/**",
+    // Standalone Remotion pitch-video studio.
+    "pitch-video/**",
   ]),
 ]);
 
