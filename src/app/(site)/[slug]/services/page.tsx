@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
-import { notFound } from "next/navigation";
+import { storefrontBookPath } from "@/lib/tenant/login-path";
 import {
   StorefrontHeader,
   StorefrontFooter,
@@ -22,6 +21,8 @@ export async function generateMetadata({
 }: ServicesPageProps): Promise<Metadata> {
   const { slug } = await params;
   const data = await getStorefrontServicesData(slug);
+  if (!data) return { robots: { index: false, follow: false } };
+
   const businessName =
     data?.tenant.displayName?.trim() || data?.tenant.name || "Storefront";
 
@@ -38,10 +39,10 @@ export async function generateMetadata({
 
 export default async function ServicesPage({ params }: ServicesPageProps) {
   const { slug } = await params;
-  const data = await getStorefrontServicesData(slug);
+  const data = await getStorefrontServicesData(slug, true);
 
   if (!data) {
-    notFound();
+    return null;
   }
 
   const { tenant, categories, services: dbServices, packages: dbPackages } = data;
@@ -62,7 +63,7 @@ export default async function ServicesPage({ params }: ServicesPageProps) {
         activeHref={`/${slug}/services`}
         contactHref={`/${slug}/contact`}
         homeHref={`/${slug}`}
-        bookHref={storefrontBookingLoginPath(slug)}
+        bookHref={storefrontBookPath(slug)}
       />
 
       <main className="flex flex-1 bg-powder">
@@ -79,7 +80,7 @@ export default async function ServicesPage({ params }: ServicesPageProps) {
         navLinks={nav}
         activeHref={`/${slug}/services`}
         contactHref={`/${slug}/contact`}
-        bookHref={storefrontBookingLoginPath(slug)}
+        bookHref={storefrontBookPath(slug)}
       />
     </>
   );

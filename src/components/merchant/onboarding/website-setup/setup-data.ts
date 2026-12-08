@@ -1,3 +1,4 @@
+import { normalizeWebsitePhone } from "@/lib/website-phone";
 import type { WebsiteSettingsData } from "@/components/merchant/website-settings/types";
 import { ALLOWED_COVER_MIME_TYPES, ALLOWED_LOGO_MIME_TYPES, MAX_FILE_SIZES, subdomainSchema, websiteSettingsSchema } from "@/lib/validations/website-settings";
 
@@ -32,7 +33,7 @@ export function createSetupData(initial: Partial<WebsiteSettingsData>): WebsiteS
     streetAddress: "", cityProvince: "", postalCode: "",
     hoursMonFri: "9:00 AM – 6:00 PM", hoursSat: "10:00 AM – 5:00 PM", hoursSun: "Closed",
     timeZone: "Asia/Manila (UTC+08:00)", showOpeningHours: true,
-    subdomain: "", customDomain: "", isDomainVerified: false,
+    subdomain: "", customDomain: "", isDomainVerified: false, isPublished: true,
     pageTitle: "", metaDescription: "", allowIndexing: true, socialTitle: "", socialDescription: "",
     ...initial,
   };
@@ -49,7 +50,7 @@ export function settingsForPublish(data: WebsiteSettingsData) {
     logoInitials: initials,
     headline: data.headline.trim(),
     businessEmail: data.businessEmail.trim(),
-    phoneNumber: data.phoneNumber.trim(),
+    phoneNumber: normalizeWebsitePhone(data.phoneNumber),
     businessCategory: data.businessCategory.trim(),
     subdomain: data.subdomain.trim().toLowerCase(),
   };

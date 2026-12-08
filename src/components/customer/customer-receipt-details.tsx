@@ -1,11 +1,12 @@
 import type { JSX } from "react";
+import { bookingDate, bookingReference, bookingTime, extrasCents, paidCents, paymentMethod, timezoneLabel } from "@/features/customer-appointments/model";
+import type { CustomerBooking } from "@/features/customer-appointments/model";
+import { formatPeso } from "@/lib/payments";
 import { useTenant } from "@/providers/tenant-provider";
-import { formatPreviewAppointment, formatPreviewPrice, manilaTimeLabel } from "./customer-preview-data";
-import type { PreviewVisit } from "./customer-preview-data";
 
-export function CustomerReceiptDetails({ visit }: { visit: PreviewVisit }): JSX.Element {
+export function CustomerReceiptDetails({ booking }: { booking: CustomerBooking }): JSX.Element {
   const { businessName, address, phone, email, show_contact_details } = useTenant();
-  const amount = formatPreviewPrice(visit.service.price);
+  const extras = extrasCents(booking);
   const contactDetails = [
     { label: "address", value: address },
     { label: "phone", value: phone },
@@ -22,39 +23,52 @@ export function CustomerReceiptDetails({ visit }: { visit: PreviewVisit }): JSX.
             {contactDetails.map(({ label, value }) => <span key={label}>{value}</span>)}
           </address>
         )}
-        <p className="text-xs text-muted">Sample receipt</p>
       </div>
       <dl className="grid gap-3 rounded-xl bg-mist p-4 sm:grid-cols-2">
         <div>
-          <dt className="text-xs text-muted">Receipt number</dt>
-          <dd className="mt-1 font-mono font-semibold">{visit.receiptNumber}</dd>
+          <dt className="text-xs text-muted">Booking reference</dt>
+          <dd className="mt-1 font-mono font-semibold">{booking.reference}</dd>
         </div>
         <div>
           <dt className="text-xs text-muted">Date / time</dt>
-          <dd className="mt-1 font-semibold"><time dateTime={visit.startsAt}>{formatPreviewAppointment(visit.startsAt)}</time></dd>
-          <dd className="text-xs text-muted">{manilaTimeLabel}</dd>
+          <dd className="mt-1 font-semibold"><time dateTime={booking.startsAt}>{bookingDate(booking.startsAt, booking.timezone)} · {bookingTime(booking.startsAt, booking.timezone)}</time></dd>
+          <dd className="text-xs text-muted">{timezoneLabel(booking.timezone)}</dd>
         </div>
       </dl>
-      <dl className="divide-y divide-hairline rounded-xl border border-hairline px-4">
-        <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
-          <dt className="text-muted">Reference number</dt>
-          <dd className="wrap-anywhere font-mono font-semibold">{visit.reference}</dd>
-        </div>
-        <div className="flex justify-between gap-4 py-2.5">
-          <dt className="text-muted">Payment method</dt>
-          <dd className="font-semibold">{visit.method}</dd>
-        </div>
-      </dl>
+      {booking.payments.map((payment) => (
+        <dl key={payment.id} className="divide-y divide-hairline rounded-xl border border-hairline px-4">
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
+            <dt className="text-muted">Receipt number</dt>
+            <dd className="font-mono font-semibold">RC-{bookingReference(payment.id)}</dd>
+          </div>
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
+            <dt className="text-muted">Reference number</dt>
+            <dd className="wrap-anywhere font-mono font-semibold">{payment.reference}</dd>
+          </div>
+          <div className="flex justify-between gap-4 py-2.5">
+            <dt className="text-muted">Payment method</dt>
+            <dd className="font-semibold">{paymentMethod(payment.method)} · {formatPeso(payment.amountCents)}</dd>
+          </div>
+        </dl>
+      ))}
       <section className="space-y-2 rounded-xl border border-hairline bg-mist p-4">
         <h3 className="font-semibold">Service Breakdown</h3>
         <dl className="space-y-2">
-          <div className="flex justify-between gap-4">
-            <dt>{visit.service.name} × 1</dt>
-            <dd className="shrink-0 tabular-nums">{amount}</dd>
-          </div>
+          {booking.lines.map((line) => (
+            <div key={line.serviceId} className="flex justify-between gap-4">
+              <dt>{line.name} × 1</dt>
+              <dd className="shrink-0 tabular-nums">{formatPeso(line.priceCents)}</dd>
+            </div>
+          ))}
+          {extras > 0 && (
+            <div className="flex justify-between gap-4">
+              <dt>Add-ons and extras</dt>
+              <dd className="shrink-0 tabular-nums">{formatPeso(extras)}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-4 border-t border-hairline pt-2 font-bold">
             <dt>Total paid</dt>
-            <dd className="shrink-0 text-success-deep tabular-nums">{amount}</dd>
+            <dd className="shrink-0 text-success-deep tabular-nums">{formatPeso(paidCents(booking))}</dd>
           </div>
         </dl>
       </section>

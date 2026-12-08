@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
+import { dbErrorMessage } from "@/lib/db-errors";
 import { bookingSettingsSchema } from "@/lib/validations/booking-settings";
 import {
   DEFAULT_BOOKING_SETTINGS,
@@ -191,7 +192,7 @@ export async function getBookingSettingsAction(
   if (error) {
     return {
       success: false,
-      error: `Failed to load booking settings: ${error.message}`,
+      error: dbErrorMessage("booking-settings.load", error, "Booking settings could not be loaded."),
     };
   }
 
@@ -322,7 +323,7 @@ export async function saveBookingSettingsAction(
   if (error) {
     return {
       success: false,
-      error: `Unable to save booking settings: ${error.message}`,
+      error: dbErrorMessage("booking-settings.save", error, "Booking settings could not be saved."),
     };
   }
 

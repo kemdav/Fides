@@ -56,7 +56,7 @@ export async function workspaceLogin(
     destination === "customer"
       ? hasBookingReturn
         ? storefrontBookingReturnRedirect(returnTo, parsed.data.slug)
-        : `/${parsed.data.slug}/book`
+        : `/${parsed.data.slug}/customer/dashboard`
       : workspaceDashboardRedirect(returnTo, parsed.data.slug)
   );
 }

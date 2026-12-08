@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { JSX } from "react";
 import { Icon } from "@/components/admin/icon";
 import { StatusPill } from "@/components/admin/primitives";
@@ -8,12 +8,15 @@ import { Modal } from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
 import type { Inquiry } from "./inquiry-fixtures";
 import { InquiryTimestamp } from "./inquiry-row";
-import { toggleInquiryResolution, updateInquiry } from "./inquiry-state";
 
-function InquiryContact({ email, phone }: Pick<Inquiry, "email" | "phone">): JSX.Element {
+function InquiryContact({ email, phone, subject }: Pick<Inquiry, "email" | "phone" | "subject">): JSX.Element {
   const [feedback, setFeedback] = useState<{ message: string; copied: boolean } | null>(null);
   const contacts = [
-    { label: "Email", value: email, href: email ? `mailto:${email}` : undefined },
+    {
+      label: "Email",
+      value: email,
+      href: email ? `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`Re: ${subject}`)}` : undefined,
+    },
     { label: "Phone", value: phone, href: phone ? `tel:${phone.replace(/\s/g, "")}` : undefined },
   ];
 
@@ -74,9 +77,93 @@ function InquiryContact({ email, phone }: Pick<Inquiry, "email" | "phone">): JSX
   );
 }
 
-export function InquiryDetail({ inquiry, onClose }: { inquiry: Inquiry | undefined; onClose: () => void }): JSX.Element {
-  const titleId = useId();
+function InquiryNoteField({
+  inquiryId,
+  initialNote,
+  onSaveNote,
+}: {
+  inquiryId: string;
+  initialNote: string;
+  onSaveNote: (id: string, note: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+}): JSX.Element {
   const noteId = useId();
+  const [draft, setDraft] = useState(initialNote);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveError, setSaveError] = useState("");
+  const lastSavedRef = useRef(initialNote);
+
+  const persist = useCallback(async (value: string): Promise<void> => {
+    if (value === lastSavedRef.current) return;
+    setSaveState("saving");
+    setSaveError("");
+    const result = await onSaveNote(inquiryId, value);
+    if (result.ok) {
+      lastSavedRef.current = value;
+      setSaveState("saved");
+    } else {
+      setSaveState("error");
+      setSaveError(result.error);
+    }
+  }, [inquiryId, onSaveNote]);
+
+  useEffect(() => {
+    if (draft === lastSavedRef.current) return;
+    const timer = window.setTimeout(() => {
+      void persist(draft);
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [draft, persist]);
+
+  const statusText =
+    saveState === "saving"
+      ? "Saving note…"
+      : saveState === "saved"
+        ? "Saved to workspace."
+        : saveState === "error"
+          ? saveError
+          : "Saved automatically to this workspace.";
+
+  return (
+    <div>
+      <label htmlFor={noteId} className="block text-sm font-semibold">
+        Internal note <span className="text-xs font-normal text-muted">(optional)</span>
+      </label>
+      <textarea
+        id={noteId}
+        rows={2}
+        className={cn(inputClasses(false, true), "mt-1 block")}
+        value={draft}
+        maxLength={2000}
+        onChange={(event) => {
+          setDraft(event.currentTarget.value);
+          if (saveState === "saved" || saveState === "error") setSaveState("idle");
+        }}
+        onBlur={() => void persist(draft)}
+        aria-describedby={`${noteId}-help`}
+      />
+      <p
+        id={`${noteId}-help`}
+        role={saveState === "error" ? "alert" : "status"}
+        className={cn("mt-1 text-xs", saveState === "error" ? "text-danger-dark" : "text-muted")}
+      >
+        {statusText}
+      </p>
+    </div>
+  );
+}
+
+export function InquiryDetail({
+  inquiry,
+  onClose,
+  onToggleResolution,
+  onSaveNote,
+}: {
+  inquiry: Inquiry | undefined;
+  onClose: () => void;
+  onToggleResolution: (inquiry: Inquiry) => void;
+  onSaveNote: (id: string, note: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+}): JSX.Element {
+  const titleId = useId();
   const resolved = inquiry?.status === "Resolved";
 
   return (
@@ -113,32 +200,18 @@ export function InquiryDetail({ inquiry, onClose }: { inquiry: Inquiry | undefin
             </Button>
           </header>
 
-          <InquiryContact key={inquiry.id} email={inquiry.email} phone={inquiry.phone} />
+          <InquiryContact key={inquiry.id} email={inquiry.email} phone={inquiry.phone} subject={inquiry.subject} />
 
           <section className="rounded-lg border border-hairline bg-powder/60 p-4">
             <h3 className="text-xs font-semibold text-muted">Message</h3>
             <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-body">{inquiry.message}</p>
           </section>
 
-          <div>
-            <label htmlFor={noteId} className="block text-sm font-semibold">
-              Internal note <span className="text-xs font-normal text-muted">(optional)</span>
-            </label>
-            <textarea
-              id={noteId}
-              rows={2}
-              className={cn(inputClasses(false, true), "mt-1 block")}
-              value={inquiry.note}
-              maxLength={2000}
-              onChange={(event) => updateInquiry(inquiry.id, { note: event.currentTarget.value })}
-              aria-describedby={`${noteId}-help`}
-            />
-            <p id={`${noteId}-help`} className="mt-1 text-xs text-muted">Saved for this browser session.</p>
-          </div>
+          <InquiryNoteField key={`note:${inquiry.id}`} inquiryId={inquiry.id} initialNote={inquiry.note} onSaveNote={onSaveNote} />
 
           <footer className="flex flex-wrap justify-end gap-2 border-t border-hairline pt-4">
             <Button variant="outline" onClick={onClose}>Close</Button>
-            <Button variant="brand" onClick={() => toggleInquiryResolution(inquiry)}>
+            <Button variant="brand" onClick={() => onToggleResolution(inquiry)}>
               {resolved ? "Reopen" : "Mark Resolved"}
             </Button>
           </footer>

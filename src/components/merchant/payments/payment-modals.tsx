@@ -679,7 +679,6 @@ export function PaymentRecordedSuccessModal({
 
 interface PaymentReceiptModalProps {
   isOpen: boolean;
-  demo?: boolean;
   onClose: () => void;
   record: PaymentRecordDTO | null;
   userRole?: string;
@@ -690,7 +689,6 @@ interface PaymentReceiptModalProps {
 
 export function PaymentReceiptModal({
   isOpen,
-  demo = false,
   onClose,
   record,
   userRole = "staff",
@@ -700,7 +698,7 @@ export function PaymentReceiptModal({
 }: PaymentReceiptModalProps): React.JSX.Element | null {
   if (!record) return null;
 
-  const isOwnerOrAdmin = !demo && (userRole === "owner" || userRole === "admin");
+  const isOwnerOrAdmin = userRole === "owner" || userRole === "admin";
   const receiptNumber = record.referenceNumber || `REC-${record.id.slice(0, 8).toUpperCase()}`;
 
   const handlePrint = () => {
@@ -712,14 +710,10 @@ export function PaymentReceiptModal({
       open={isOpen}
       onClose={onClose}
       title="Payment Receipt"
-      description={demo ? "Sample payment" : undefined}
       status={record.status}
-      printable={!demo}
+      printable
     >
-      <div className={cn(
-        "min-h-0 overflow-y-auto overscroll-contain px-4 py-5 text-sm sm:px-6 sm:py-6",
-        demo ? "print:hidden" : "printable-receipt print:overflow-visible",
-      )}>
+      <div className="printable-receipt min-h-0 overflow-y-auto overscroll-contain px-4 py-5 text-sm print:overflow-visible sm:px-6 sm:py-6">
         {/* Receipt Header Strip */}
         <div className="mb-4 flex flex-wrap justify-between gap-3 rounded-xl bg-mist p-4">
           <div>
@@ -858,7 +852,7 @@ export function PaymentReceiptModal({
             Close
           </Button>
 
-          {!demo && (record.status === "partial" ? (
+          {record.status === "partial" ? (
             <Button
               size="form"
               variant="brand"
@@ -878,7 +872,7 @@ export function PaymentReceiptModal({
             >
               <Icon name="document" className="size-4" /> Print receipt
             </Button>
-          ))}
+          )}
         </div>
       </PaymentDialogFooter>
     </PaymentDialog>

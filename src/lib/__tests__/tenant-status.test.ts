@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  isBookingLinkRoute,
+  isWorkspaceUtilityRoute,
   resolveSuspendedRouteAction,
   suspendedWorkspacePath,
 } from "../merchant/tenant-status.ts";
@@ -50,6 +52,47 @@ describe("suspended tenant route guards", () => {
       "/bella-vita/dashboard/settings/website",
     ]) {
       assert.equal(resolveSuspendedRouteAction(slug, path), "redirect", path);
+    }
+  });
+});
+
+describe("unpublished storefront workspace route bypass", () => {
+  const slug = "bella-vita";
+
+  it("keeps dashboard, login, forgot-password, and suspended accessible when unpublished", () => {
+    for (const path of [
+      "/bella-vita/login",
+      "/bella-vita/forgot-password",
+      "/bella-vita/suspended",
+      "/bella-vita/dashboard",
+      "/bella-vita/dashboard/settings/website",
+    ]) {
+      assert.equal(isWorkspaceUtilityRoute(slug, path), true, path);
+    }
+  });
+
+  it("treats storefront and customer routes as gated when unpublished", () => {
+    for (const path of [
+      "/bella-vita",
+      "/bella-vita/",
+      "/bella-vita/about",
+      "/bella-vita/contact",
+      "/bella-vita/services",
+      "/bella-vita/book",
+      "/bella-vita/register",
+      "/bella-vita/customer",
+      "/bella-vita/customer/bookings",
+    ]) {
+      assert.equal(isWorkspaceUtilityRoute(slug, path), false, path);
+    }
+  });
+});
+
+describe("manage booking link", () => {
+  it("stays open while a website is offline, and nothing else under it does", () => {
+    assert.equal(isBookingLinkRoute("bella-vita", "/bella-vita/booking/5f0c2f6e-1111-4222-8333-123456789abc"), true);
+    for (const path of ["/bella-vita/booking", "/bella-vita/book", "/bella-vita/services", "/other/booking/abc", "/bella-vita/booking/abc/more", ""]) {
+      assert.equal(isBookingLinkRoute("bella-vita", path), false, path);
     }
   });
 });

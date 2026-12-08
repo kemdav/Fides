@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
-import { notFound } from "next/navigation";
+import { storefrontBookPath } from "@/lib/tenant/login-path";
 import { reviewsWorkspace } from "@/components/reviews/review-data";
 import { StorefrontReviews } from "@/components/storefront/storefront-reviews";
 import {
@@ -9,6 +8,7 @@ import {
   FeaturedServices,
   StorefrontAbout,
   StorefrontFooter,
+  ConciergeLauncher,
 } from "@/components/storefront";
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
 import {
@@ -26,6 +26,8 @@ export async function generateMetadata({
   const { slug } = await params;
   const data = await getStorefrontHomeData(slug);
   const tenant = data?.tenant;
+  if (!data) return { robots: { index: false, follow: false } };
+
   const businessName =
     tenant?.displayName?.trim() || tenant?.name || "Storefront";
 
@@ -55,10 +57,10 @@ export async function generateMetadata({
 
 export default async function StorefrontPage({ params }: StorefrontPageProps) {
   const { slug } = await params;
-  const data = await getStorefrontHomeData(slug);
+  const data = await getStorefrontHomeData(slug, true);
 
   if (!data) {
-    notFound();
+    return null;
   }
 
   const { tenant, featuredServices } = data;
@@ -72,8 +74,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
   const heroSubtitle =
     tenant.supportingMessage ||
     "Thoughtful care, experienced specialists, and easy online booking. Choose a service and find a time that works for you.";
-  const heroImageSrc =
-    tenant.coverPhotoUrl || "/images/storefront/hero Image.png";
+  const heroImageSrc = tenant.coverPhotoUrl?.trim();
 
   const aboutDescription =
     tenant.about ||
@@ -88,7 +89,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
         activeHref={`/${slug}`}
         contactHref={`/${slug}/contact`}
         homeHref={`/${slug}`}
-        bookHref={storefrontBookingLoginPath(slug)}
+        bookHref={storefrontBookPath(slug)}
       />
 
       <main className="flex-1">
@@ -96,9 +97,9 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
           heading={heroHeading}
           subtitle={heroSubtitle}
           ctaLabel="Book an appointment"
-          ctaHref={storefrontBookingLoginPath(slug)}
+          ctaHref={storefrontBookPath(slug)}
           imageSrc={heroImageSrc}
-          imageAlt={`${businessName} booking on a mobile phone`}
+          imageAlt=""
         />
 
         {tenant.showFeaturedServices && services.length > 0 && (
@@ -112,10 +113,10 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
           businessName={businessName}
           description={aboutDescription}
           ctaHref={`/${slug}/about`}
-          imageSrc={heroImageSrc}
+          imageSrc={tenant.homepageAboutPhotoUrl || heroImageSrc}
           imageAlt={`About ${businessName}`}
         />
-        {slug === reviewsWorkspace && <StorefrontReviews businessName={businessName} />}
+        {slug === reviewsWorkspace && <StorefrontReviews businessName={businessName} display={tenant.reviewDisplay} />}
       </main>
 
       <StorefrontFooter
@@ -123,7 +124,20 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
         navLinks={nav}
         activeHref={`/${slug}`}
         contactHref={`/${slug}/contact`}
-        bookHref={storefrontBookingLoginPath(slug)}
+        bookHref={storefrontBookPath(slug)}
+      />
+
+      <ConciergeLauncher
+        businessName={businessName}
+        contactHref={`/${slug}/contact`}
+        services={services.map((service) => ({
+          id: service.href,
+          name: service.name,
+          category: service.category,
+          duration: service.duration,
+          price: service.price,
+          bookHref: service.href,
+        }))}
       />
     </div>
   );

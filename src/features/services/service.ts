@@ -15,7 +15,7 @@ type SavedService = { id: string; slug: string; imageUrl: string | null };
 export async function changeCategory(db: Db, input: CategoryMutation): Promise<ActionResult<void>> {
   const { error } = await mutateCategory(db, input);
   if (error?.code === "P0002") return fail("NOT_FOUND", "This category is no longer available.");
-  if ((input.operation === "reorder" || input.operation === "saveChanges") && error?.code === "40001") {
+  if ((input.operation === "reorder" || input.operation === "saveChanges") && error?.code === "PT409") {
     return fail("CONFLICT", "The category list changed. Review the updated list before saving again.");
   }
   if (error) return fail("INTERNAL", "Could not save the category. Try again.");

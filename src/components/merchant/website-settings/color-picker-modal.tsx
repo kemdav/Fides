@@ -5,7 +5,8 @@ import { Modal } from "@/components/ui/modal";
 import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { normalizeBrandColor } from "@/lib/brand-colors";
 import { HEX_COLOR_REGEX } from "@/lib/validations/website-settings";
-import type { ColorType, ColorOption } from "./types";
+import type { ColorType } from "./types";
+import { WEBSITE_COLOR_PRESETS } from "./website-color-presets";
 import { buttonClasses } from "@/components/ui/button";
 
 const COLOR_CONFIG: Record<
@@ -13,41 +14,22 @@ const COLOR_CONFIG: Record<
   {
     title: string;
     description: string;
-    presets: ColorOption[];
   }
 > = {
   main: {
     title: "Change Main Color",
     description:
       "Main makes up about 60% of your website. Backgrounds use this color.",
-    presets: [
-      { name: "Powder white", hex: "#FFFFEB" },
-      { name: "Pure white", hex: "#FFFFFF" },
-      { name: "Warm ivory", hex: "#FDFBF7" },
-      { name: "Cool white", hex: "#F8FAFC" },
-    ],
   },
   secondary: {
     title: "Change Secondary Color",
     description:
       "Secondary makes up about 30% of your website. Sections & cards use this color.",
-    presets: [
-      { name: "Light blue", hex: "#ADD8E6" },
-      { name: "Soft sage", hex: "#D1E2D3" },
-      { name: "Warm sand", hex: "#F2E8DC" },
-      { name: "Soft rose", hex: "#FADCD9" },
-    ],
   },
   accent: {
     title: "Change Accent Color",
     description:
       "Accent makes up about 10% of your website. Buttons & links use this color.",
-    presets: [
-      { name: "Burnt orange", hex: "#CC5000" },
-      { name: "Royal blue", hex: "#2E5BFF" },
-      { name: "Deep teal", hex: "#0D6E6E" },
-      { name: "Berry", hex: "#8B1E3F" },
-    ],
   },
 };
 
@@ -183,7 +165,7 @@ function ColorPickerContent({
 
           {/* Curated Preset Swatches (2x2 Grid) */}
           <div className="grid grid-cols-2 gap-2 pt-1">
-            {config.presets.map((preset) => {
+            {WEBSITE_COLOR_PRESETS[type].presets.map((preset) => {
               const isSelected = validHex === preset.hex;
               return (
                 <button

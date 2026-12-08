@@ -3,6 +3,7 @@ import { isSitePublic } from "@/lib/storefront/visibility";
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { TENANT_HEADER } from "@/lib/tenant/constants";
+import { logError } from "@/lib/log";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { z } from "zod";
 
@@ -77,7 +78,8 @@ export async function GET(request: NextRequest) {
       },
       settings: settings || null,
     });
-  } catch {
+  } catch (error) {
+    logError("api.website-settings", error);
     return NextResponse.json({ error: "Could not load website settings." }, { status: 500 });
   }
 }

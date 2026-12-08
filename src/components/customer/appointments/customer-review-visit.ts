@@ -1,11 +1,10 @@
 import type { ReviewVisit } from "@/components/reviews/review-data";
-import { previewServices } from "./customer-preview-data";
-import type { PreviewBooking } from "./customer-preview-data";
+import { bookingTitle } from "@/features/customer-appointments/model";
+import type { CustomerBooking } from "@/features/customer-appointments/model";
 
-export function toReviewVisit(booking: PreviewBooking): ReviewVisit {
-  const service = previewServices[booking.serviceId];
+export function toReviewVisit(booking: CustomerBooking): ReviewVisit {
   return {
-    appointmentId: booking.reference, service: service.name,
-    specialist: booking.staff ?? service.staff, startsAt: booking.startsAt,
+    appointmentId: booking.reference, service: bookingTitle(booking),
+    specialist: booking.staffName ?? "our team", startsAt: booking.startsAt,
   };
 }

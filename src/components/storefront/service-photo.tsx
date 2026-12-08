@@ -5,23 +5,30 @@ import Image from "next/image";
 import { Icon } from "@/components/admin/icon";
 import { cn } from "@/lib/utils";
 
-export function ServicePhoto({ src, className, sizes }: {
+export function ServicePhoto({ src, fallbackSrc, className, sizes }: {
   src?: string | null;
+  fallbackSrc?: string | null;
   className?: string;
   sizes: string;
 }): React.JSX.Element {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const imageSrc =
+    src && src !== failedSrc
+      ? src
+      : fallbackSrc && fallbackSrc !== failedSrc
+        ? fallbackSrc
+        : null;
   return (
     <span aria-hidden="true" className={cn("relative grid shrink-0 place-items-center overflow-hidden bg-mist text-glyph", className)}>
-      {src && src !== failedSrc ? (
+      {imageSrc ? (
         <Image
-          src={src}
+          src={imageSrc}
           alt=""
           fill
           sizes={sizes}
-          unoptimized={src.startsWith("blob:") || src.startsWith("data:")}
+          unoptimized={imageSrc.startsWith("blob:") || imageSrc.startsWith("data:")}
           className="object-cover"
-          onError={() => setFailedSrc(src)}
+          onError={() => setFailedSrc(imageSrc)}
         />
       ) : (
         <Icon name="gallery" className="size-6" />

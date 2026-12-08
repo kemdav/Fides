@@ -1,5 +1,6 @@
 "use server";
 
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import { revalidatePath } from "next/cache";
 import {
   computeAvailableSlots,
@@ -17,7 +18,10 @@ import {
   getBookingConflictContextForTimestamp,
   getBookingConflictContextWithMeta,
 } from "@/lib/booking/queries";
+import { logError } from "@/lib/log";
+import { resolveTenantAccess } from "@/lib/merchant/access";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
+import { isSitePublic } from "@/lib/storefront/visibility";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -90,6 +94,7 @@ export async function getAvailableSlots(
       slug: input.slug,
       fromDate: input.fromDate,
       toDate: input.toDate,
+      allowTeamPreview: true,
       branchId: input.branchId,
     });
 
@@ -192,6 +197,7 @@ export async function previewAppointmentConflict(
     const context = await getBookingConflictContextForTimestamp({
       slug: input.slug,
       startsAtIso: input.startsAt,
+      allowTeamPreview: true,
       branchId: input.branchId,
     });
 
@@ -310,14 +316,31 @@ export async function submitPublicBooking(
     );
   }
 
+  // every booking emails this address, so one visitor cannot flood it
+  if (await limitByClient("public-booking-email", { limit: 5, windowMs: 60 * MINUTES }, input.customerEmail.toLowerCase())) {
+    return fail("RATE_LIMITED", "Too many bookings for this email address. Please try again later.");
+  }
+
   try {
     const resolved = await getBookingConflictContextWithMeta({
       slug: input.slug,
       startsAtIso: input.startsAt,
+      allowTeamPreview: true,
       branchId: input.branchId,
     });
     if (!resolved) {
       return fail("NOT_FOUND", "This booking portal is unavailable.");
+    }
+
+    const sessionClient = await createClient();
+    if (!isSitePublic("active", resolved.isPublished)) {
+      const teamAccess = await resolveTenantAccess(sessionClient, resolved.tenantId);
+      if (!teamAccess) {
+        return fail(
+          "UNAVAILABLE",
+          "This storefront is currently offline and not accepting online bookings."
+        );
+      }
     }
 
     const preview = evaluateAppointmentConflict(resolved.context, {
@@ -351,7 +374,6 @@ export async function submitPublicBooking(
     }
 
     // Attach customer profile if signed in (skipping internal merchant operators testing public flow)
-    const sessionClient = await createClient();
     const {
       data: { user },
     } = await sessionClient.auth.getUser();
@@ -401,6 +423,7 @@ export async function submitPublicBooking(
         ? created.status
         : resolveOnlineBookingStatus(resolved.context.rules.autoConfirm);
 
+    deliverSoon();
     revalidatePath(`/${resolved.slug}/book`);
     revalidatePath(`/${resolved.slug}/dashboard`);
     revalidatePath(`/${resolved.slug}/dashboard/appointments`);
@@ -421,7 +444,8 @@ export async function submitPublicBooking(
         autoConfirmed: resolved.context.rules.autoConfirm,
       },
     };
-  } catch {
+  } catch (error) {
+    logError("booking.public", error);
     return fail(
       "INTERNAL_ERROR",
       "Unable to complete your booking right now. Please try again."

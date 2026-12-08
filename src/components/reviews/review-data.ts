@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ReviewDisplay } from "@/lib/validations/review-display";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
 
 export const reviewsWorkspace = "bella-vita";
@@ -82,4 +83,27 @@ export function formatReviewDate(value: string): string {
 
 export function averageReviewRating(reviews: readonly Review[]): number {
   return reviews.length ? reviews.reduce((total, { rating }) => total + rating, 0) / reviews.length : 0;
+}
+
+export function getDisplayedReviews(approved: readonly Review[], display: ReviewDisplay): Review[] {
+  const byId = new Map(approved.map((review) => [review.appointmentId, review]));
+  const selected = display.selection === "selected"
+    ? [...new Set(display.reviewIds)].flatMap((id) => {
+        const review = byId.get(id);
+        return review ? [review] : [];
+      })
+    : [...approved];
+
+  if (display.selection === "selected" && display.sort === "manual") return selected;
+
+  return selected.sort((a, b) => {
+    const newestFirst = Date.parse(b.reviewedAt) - Date.parse(a.reviewedAt);
+    switch (display.sort) {
+      case "oldest": return -newestFirst;
+      case "highest": return b.rating - a.rating || newestFirst;
+      case "lowest": return a.rating - b.rating || newestFirst;
+      case "manual":
+      case "newest": return newestFirst;
+    }
+  });
 }

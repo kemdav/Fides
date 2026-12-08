@@ -1,5 +1,57 @@
 import type { CSSProperties } from "react";
 
+export const STOREFRONT_GOOGLE_FONTS_HREF =
+  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Lora:wght@500;600;700&family=Montserrat:wght@400;500;600;700&family=Mulish:wght@400;500;600;700&family=Ovo&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap";
+
+const TYPOGRAPHY_FONT_MAP: Record<string, { display: string; body: string }> = {
+  "Ovo + Mulish": {
+    display: "'Ovo', Georgia, serif",
+    body: "'Mulish', system-ui, sans-serif",
+  },
+  "Playfair + Inter": {
+    display: "'Playfair Display', Georgia, serif",
+    body: "'Inter', system-ui, sans-serif",
+  },
+  "Cormorant + Plus Jakarta Sans": {
+    display: "'Cormorant Garamond', Georgia, serif",
+    body: "'Plus Jakarta Sans', system-ui, sans-serif",
+  },
+  "DM Serif + Montserrat": {
+    display: "'DM Serif Display', Georgia, serif",
+    body: "'Montserrat', system-ui, sans-serif",
+  },
+  "Lora + Source Sans 3": {
+    display: "'Lora', Georgia, serif",
+    body: "'Source Sans 3', system-ui, sans-serif",
+  },
+};
+
+export function getStorefrontTypographyStyle(typography?: string | null): CSSProperties {
+  const fonts = (typography && TYPOGRAPHY_FONT_MAP[typography]) || TYPOGRAPHY_FONT_MAP["Ovo + Mulish"];
+  return {
+    "--font-display": fonts.display,
+    "--font-ovo": fonts.display,
+    "--font-sans": fonts.body,
+    "--font-mulish": fonts.body,
+    fontFamily: fonts.body,
+  } as CSSProperties;
+}
+
+export function getBrandBadgeStyle(
+  mainColor: string | null | undefined,
+  accentColor: string | null | undefined,
+  typography?: string | null,
+): CSSProperties {
+  const bg = normalizeBrandColor(mainColor ?? null, DEFAULT_BRAND_COLORS.mainColor);
+  const accent = normalizeBrandColor(accentColor ?? null, DEFAULT_BRAND_COLORS.accentColor);
+  const fg = contrastRatio(bg, accent) >= 4.5 ? accent : readableForeground(bg, "#09101d");
+  return {
+    ...getStorefrontTypographyStyle(typography),
+    backgroundColor: bg,
+    color: fg,
+  };
+}
+
 export const merchantNameTypography =
   "break-words font-display text-[clamp(24px,3.2vh,32px)] leading-[clamp(29px,4vh,38px)] tracking-tight";
 
@@ -65,7 +117,7 @@ function readableHighlight(color: string, accent: string): string {
 
 type TenantColorStyle = CSSProperties & Partial<Record<
   "--color-main" | "--color-powder" | "--color-sky" | "--color-burnt" | "--color-burnt-dark" | "--color-on-burnt" | "--accent-text" |
-  "--color-brand-tint" | "--color-selected" | "--color-sky-deep" | "--color-auth-sky" | "--color-auth-cream" | "--brand-focus",
+  "--color-brand-secondary" | "--color-brand-tint" | "--color-selected" | "--color-sky-deep" | "--color-auth-sky" | "--color-auth-cream" | "--brand-focus",
   string
 >>;
 
@@ -106,6 +158,7 @@ export function tenantColorStyle(
     "--color-main": mainColor || DEFAULT_BRAND_COLORS.mainColor,
     "--color-powder": page,
     "--color-sky": highlight,
+    "--color-brand-secondary": secondaryFill,
     "--color-burnt": accentFill,
     "--color-burnt-dark": hover,
     "--color-on-burnt": mainColor ? "var(--color-main)" : onAccent,

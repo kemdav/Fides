@@ -14,12 +14,11 @@ import { inputClasses } from "@/components/ui/input";
 import { ToastRegion } from "@/components/ui/toast-region";
 import type { ToastMessage } from "@/components/ui/toast-region";
 import { cn } from "@/lib/utils";
-import { createPreviewBookings } from "./appointments/customer-preview-data";
-import { toReviewVisit } from "./appointments/customer-review-visit";
-import { previewCustomer } from "./customer-preview-data";
 
 type ReviewRequest = { visit: ReviewVisit; rating?: ReviewRating };
 const CustomerReviewContext = createContext<((visit: ReviewVisit, rating?: ReviewRating) => void) | null>(null);
+/** the finished visit still waiting for a rating, when this page should ask about it */
+const ReviewNudgeContext = createContext<ReviewVisit | undefined>(undefined);
 const dismissKey = `fides:${reviewsWorkspace}:review-nudge-dismissed`;
 let dismissedInMemory = false;
 
@@ -132,9 +131,11 @@ function LeaveReviewDialog({ request, businessName, onClose, onSubmit }: {
   );
 }
 
-export function CustomerReviewExperience({ children, referenceDay, businessName, suppressNudge }: {
+export function CustomerReviewExperience({ children, visits, customerName, businessName, suppressNudge }: {
   children: ReactNode;
-  referenceDay: string;
+  /** the customer's completed visits, newest first */
+  visits: readonly ReviewVisit[];
+  customerName: string;
   businessName: string;
   suppressNudge: boolean;
 }): JSX.Element {
@@ -145,9 +146,7 @@ export function CustomerReviewExperience({ children, referenceDay, businessName,
   const dismissed = useSyncExternalStore(subscribeToNudge, isNudgeDismissed, () => true);
   const showNudge = store && !dismissed && !request && !suppressNudge &&
     (pathname.endsWith("/customer/dashboard") || pathname.endsWith("/customer/appointments"));
-  const booking = showNudge ? createPreviewBookings(referenceDay).find((item) => item.status === "Completed" &&
-    !store.reviews.some((review) => review.appointmentId === item.reference)) : undefined;
-  const nudge = booking ? toReviewVisit(booking) : undefined;
+  const nudge = showNudge ? visits.find((visit) => !store.reviews.some((review) => review.appointmentId === visit.appointmentId)) : undefined;
 
   useEffect(() => {
     if (!toast) return;
@@ -161,36 +160,45 @@ export function CustomerReviewExperience({ children, referenceDay, businessName,
 
   return (
     <CustomerReviewContext.Provider value={store ? openReview : null}>
-      {children}
-      {nudge && (
-        <section aria-label="Rate your recent visit" className="fixed bottom-4 left-4 z-40 w-[calc(100%-2rem)] max-w-sm space-y-3 rounded-2xl border border-burnt/20 bg-brand-tint p-4 shadow-lg sm:left-5">
-          <div className="flex items-start gap-3">
-            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-xl text-burnt">★</span>
-            <div className="min-w-0 flex-1 space-y-1">
-              <span className="inline-flex rounded-full bg-white/70 px-2 py-0.5 text-xs font-medium text-muted">Completed visit</span>
-              <h2 className="wrap-anywhere text-base font-semibold leading-6">How was your {nudge.service} with {nudge.specialist}?</h2>
-            </div>
-            <Button variant="ghost" size="xs" aria-label="Dismiss review reminder" onClick={dismissNudge} className="-mr-2 -mt-2 size-11 shrink-0 p-0! text-muted">
-              <Icon name="close" className="size-4" />
-            </Button>
-          </div>
-          <RatingButtons rating={null} onChoose={(rating) => openReview(nudge, rating)} variant="reminder" />
-          <div className="flex flex-wrap justify-end gap-2 border-t border-burnt/15 pt-3">
-            <Button variant="ghost" size="md" onClick={dismissNudge}>Not now</Button>
-            <Button variant="brand" size="md" onClick={() => openReview(nudge)}>Rate visit</Button>
-          </div>
-        </section>
-      )}
+      <ReviewNudgeContext.Provider value={nudge}>{children}</ReviewNudgeContext.Provider>
       {request && store && (
         <LeaveReviewDialog key={request.visit.appointmentId} request={request} businessName={businessName} onClose={() => setRequest(null)}
           onSubmit={(rating, comment) => {
-            const submitted = store.submitReview(request.visit, previewCustomer.name, rating, comment);
+            const submitted = store.submitReview(request.visit, customerName, rating, comment);
             setRequest(null);
             setToast({ id: request.visit.appointmentId, type: "success", title: submitted ? "Review submitted" : "This visit has already been reviewed", description: submitted ? "Your review is pending moderation." : undefined });
           }} />
       )}
       {store && <ToastRegion toasts={toast ? [toast] : []} onDismiss={() => setToast(null)} />}
     </CustomerReviewContext.Provider>
+  );
+}
+
+export function CustomerReviewNudge(): JSX.Element | null {
+  const open = useContext(CustomerReviewContext);
+  const nudge = useContext(ReviewNudgeContext);
+  if (!open || !nudge) return null;
+
+  return (
+    <section aria-label="Rate your recent visit" className="relative flex flex-col gap-3 rounded-2xl border border-burnt/20 bg-brand-tint p-4 xl:flex-row xl:items-center xl:gap-6 xl:pr-16">
+      <div className="flex min-w-0 flex-1 items-start gap-3 pr-10 xl:pr-0">
+        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-xl text-burnt">★</span>
+        <div className="min-w-0 flex-1 space-y-1">
+          <span className="inline-flex rounded-full bg-white/70 px-2 py-0.5 text-xs font-medium text-muted">Completed visit</span>
+          <h2 className="wrap-anywhere text-base font-semibold leading-6">How was your {nudge.service} with {nudge.specialist}?</h2>
+        </div>
+      </div>
+      <div className="w-full max-w-64 shrink-0">
+        <RatingButtons rating={null} onChoose={(rating) => open(nudge, rating)} variant="reminder" />
+      </div>
+      <div className="flex shrink-0 flex-wrap justify-end gap-2">
+        <Button variant="ghost" size="md" onClick={dismissNudge}>Not now</Button>
+        <Button variant="brand" size="md" onClick={() => open(nudge)}>Rate visit</Button>
+      </div>
+      <Button variant="ghost" size="xs" aria-label="Dismiss review reminder" onClick={dismissNudge} className="absolute right-2 top-2 size-11 p-0! text-muted">
+        <Icon name="close" className="size-4" />
+      </Button>
+    </section>
   );
 }
 

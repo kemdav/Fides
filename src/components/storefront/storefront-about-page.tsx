@@ -1,45 +1,23 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui";
+import { AboutPreviewPlaceholder } from "./about-preview-placeholder";
+import { StorefrontAboutHero } from "./storefront-about-hero";
+import { useScrollAnimation, useStaggeredAnimation } from "@/lib/hooks/use-scroll-animation";
 
-interface AboutPageSectionProps {
-  eyebrow: string;
-  heading: React.ReactNode;
-  children?: React.ReactNode;
-  headingClassName?: string;
-  showDescription?: boolean;
-}
-
-function AboutPageSection({
-  eyebrow,
-  heading,
-  children,
-  headingClassName,
-  showDescription = true,
-}: AboutPageSectionProps) {
-  return (
-    <div>
-      <p className="text-xs font-bold uppercase tracking-wider text-burnt">
-        {eyebrow}
-      </p>
-      <h2
-        className={`mt-3 font-display text-3xl leading-[1.1] text-ink sm:text-[32px] ${headingClassName ?? ""}`}
-      >
-        {heading}
-      </h2>
-      {showDescription && (
-        <div className="mt-5 text-sm/6 text-muted sm:text-base/7">
-          {children}
-        </div>
-      )}
-    </div>
-  );
-}
+import type { JSX, ReactNode } from "react";
+import { ABOUT_EXPECTATION_COUNT } from "@/lib/validations/website-settings";
+import type { AboutPageContent } from "@/lib/validations/website-settings";
 
 export interface StorefrontAboutPageProps {
   businessName: string;
   contactHref?: string;
   bookHref?: string;
+  content?: AboutPageContent;
+  logoUrl?: string | null;
+  logoInitials?: string;
   aboutText?: string | null;
   address?: string | null;
   phone?: string | null;
@@ -47,12 +25,40 @@ export interface StorefrontAboutPageProps {
   hoursSat?: string | null;
   hoursSun?: string | null;
   showOpeningHours?: boolean;
+  showPlaceholders?: boolean;
+}
+
+const sectionLayout = "mx-auto max-w-[1440px] px-5 py-8 sm:px-8 sm:py-12 lg:px-[90px] lg:py-16";
+const sectionHeading = "font-display text-3xl leading-[1.1] text-ink sm:text-[32px]";
+const bodyCopy = "whitespace-pre-wrap break-words text-sm/6 text-muted sm:text-base/7";
+
+function SectionIntro({ label, heading, children }: {
+  label: string;
+  heading?: string;
+  children?: ReactNode;
+}): JSX.Element {
+  return (
+    <div className="min-w-0">
+      {heading ? (
+        <>
+          <p className="text-xs font-bold uppercase tracking-wider text-burnt">{label}</p>
+          <h2 className={`mt-3 ${sectionHeading} whitespace-pre-line break-words`}>{heading}</h2>
+        </>
+      ) : (
+        <h2 className={sectionHeading}>{label}</h2>
+      )}
+      {children}
+    </div>
+  );
 }
 
 export function StorefrontAboutPage({
   businessName,
   contactHref = "#contact",
   bookHref = "#book",
+  content,
+  logoUrl,
+  logoInitials,
   aboutText,
   address,
   phone,
@@ -60,142 +66,130 @@ export function StorefrontAboutPage({
   hoursSat,
   hoursSun,
   showOpeningHours = true,
-}: StorefrontAboutPageProps) {
+  showPlaceholders = false,
+}: StorefrontAboutPageProps): JSX.Element {
+  const { ref: storyRef, isVisible: storyVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: missionRef, isVisible: missionVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: expectationsRef, isVisible: expectationsVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: locationRef, isVisible: locationVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: closingRef, isVisible: closingVisible } = useScrollAnimation({ threshold: 0.2 });
+
+  const missionPhoto = content?.missionPhotoUrl;
+  const cards = Array.from({ length: ABOUT_EXPECTATION_COUNT }, (_, index) => {
+    const card = content?.expectationCards?.[index];
+    return { title: card?.title.trim(), description: card?.description.trim(), index };
+  }).filter(({ title, description }) => showPlaceholders || title || description);
+  const hasHours = showOpeningHours && Boolean(hoursMonFri);
+
   return (
     <main className="flex-1">
-      <section className="bg-powder">
-        <div className="mx-auto grid max-w-[1440px] items-center gap-8 px-5 py-8 sm:px-8 sm:py-12 lg:grid-cols-2 lg:gap-16 lg:px-[90px] lg:py-16">
-          <AboutPageSection
-            eyebrow={`About ${businessName}`}
-            heading="A space to pause. Care to feel good."
-            headingClassName="max-w-[430px] sm:text-[40px]"
-          >
-            <p>
-              {aboutText ||
-                `Welcome to ${businessName}. A little time to slow down, feel cared for, and reconnect with yourself—whether you're here for a fresh look or a quiet moment of rest.`}
-            </p>
-            <Link
-              href={bookHref}
-              className={buttonClasses({
-                variant: "brand",
-                size: "lg",
-                className: "mt-6",
-              })}
-            >
-              Book an appointment
-            </Link>
-          </AboutPageSection>
+      <StorefrontAboutHero
+        businessName={businessName}
+        heading={content?.heading}
+        description={aboutText}
+        logoUrl={logoUrl}
+        logoInitials={logoInitials}
+        bookHref={bookHref}
+        showPlaceholders={showPlaceholders}
+      />
 
-          <div className="relative aspect-[1.55/1] overflow-hidden rounded-lg">
-            <Image
-              src="/images/storefront/hero Image.png"
-              alt={`${businessName} appointment booking on a phone`}
-              fill
-              priority
-              className="object-cover"
-              sizes="(max-width: 1024px) 100vw, 50vw"
-            />
+      {(showPlaceholders || content?.storyHeading || content?.story) && (
+        <section 
+          ref={storyRef}
+          className="bg-white"
+          style={{
+            opacity: storyVisible ? 1 : 0,
+            transform: storyVisible ? "translateY(0)" : "translateY(30px)",
+            transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
+          }}
+        >
+          <div className={`${sectionLayout} grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16`}>
+            <SectionIntro label="Our story" heading={content?.storyHeading} />
+            {content?.story?.trim()
+              ? <p className={bodyCopy}>{content.story}</p>
+              : showPlaceholders && <AboutPreviewPlaceholder label="Your business story" />}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      <section className="bg-white">
-        <div className="mx-auto grid max-w-[1440px] gap-8 px-5 py-8 sm:px-8 sm:py-10 lg:grid-cols-[2fr_3fr] lg:gap-16 lg:px-[90px] lg:py-16">
-          <AboutPageSection
-            eyebrow="Our story"
-            heading={
-              <>
-                Little moments of care,{" "}
-                <span className="block">more room for you.</span>
-              </>
-            }
-            showDescription={false}
-          />
-          <div className="text-sm/6 text-muted sm:text-base/7">
-            <p>
-              Life can feel full. We believe looking after yourself should feel
-              like a welcome pause, not another thing on your list.
-            </p>
-            <p>
-              That&rsquo;s the idea at the heart of {businessName}: bringing calm
-              and wellness care together with a warm, personal experience.
-            </p>
-            <p className="mt-3">
-              Our team is here to make your visit easy, thoughtful, and
-              genuinely yours.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-powder">
-        <div className="mx-auto grid max-w-[1440px] items-center gap-8 px-5 py-8 sm:px-8 sm:py-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16 lg:px-[90px] lg:py-16">
-          <div className="relative aspect-[1.35/1] overflow-hidden rounded-lg">
-            <Image
-              src="/images/storefront/Massage Service photograph.png"
-              alt={`Wellness massage at ${businessName}`}
-              fill
-              className="object-cover"
-              sizes="(max-width: 1024px) 100vw, 40vw"
-            />
-          </div>
-          <AboutPageSection
-            eyebrow="Our mission"
-            heading="A warm welcome. Care that starts with you."
-          >
-            <p>
-              Our mission is simple: to create a warm, welcoming space where
-              everyone can find a little time for themselves.
-            </p>
-            <p className="mt-3 font-semibold text-ink">
-              We listen, then care thoughtfully.
-            </p>
-            <p className="mt-2">
-              Your preferences, comfort, and questions matter. We take a
-              personal approach, with clear guidance and attention to the little
-              things that help you feel at ease.
-            </p>
-          </AboutPageSection>
-        </div>
-      </section>
-
-      <section className="bg-white">
-        <div className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 sm:py-12 lg:px-[90px] lg:py-16">
-          <p className="text-xs font-bold uppercase tracking-wider text-burnt">
-            Your time with us
-          </p>
-          <h2 className="mt-3 font-display text-3xl leading-[1.1] text-ink sm:text-[32px]">
-            What you can expect at {businessName}
-          </h2>
-          <div className="mt-6 grid gap-6 sm:grid-cols-3">
-            {[
-              [
-                "A welcome, just as you are",
-                "First visit or familiar face, you’re welcome here. Settle in, ask questions, and make yourself comfortable.",
-              ],
-              [
-                "Care shaped around you",
-                "Tell us what you’re looking for and how you’d like to feel. We’ll listen first and help you choose the right service for you.",
-              ],
-              [
-                "A little less to think about",
-                "Explore services, pick your duration, and book with ease. A simple start to your moment of care.",
-              ],
-            ].map(([title, description]) => (
-              <div key={title}>
-                <span className="block h-px w-10 bg-burnt" />
-                <h3 className="mt-4 text-base font-semibold text-ink">
-                  {title}
-                </h3>
-                <p className="mt-3 text-sm/6 text-muted">{description}</p>
+      {(showPlaceholders || content?.missionHeading || content?.mission || missionPhoto) && (
+        <section 
+          ref={missionRef}
+          className="bg-powder"
+          style={{
+            opacity: missionVisible ? 1 : 0,
+            transform: missionVisible ? "translateY(0)" : "translateY(30px)",
+            transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
+          }}
+        >
+          <div className={`${sectionLayout} grid items-center gap-8 ${missionPhoto || showPlaceholders ? "lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16" : ""}`}>
+            {missionPhoto ? (
+              <div className="relative aspect-[1.35/1] overflow-hidden rounded-lg">
+                <Image
+                  src={missionPhoto}
+                  alt={content?.missionPhotoAlt ?? ""}
+                  fill
+                  unoptimized
+                  className="object-cover"
+                  sizes="(min-width: 1024px) 40vw, 100vw"
+                />
               </div>
-            ))}
+            ) : showPlaceholders && (
+              <AboutPreviewPlaceholder label="Your mission photo" photo className="aspect-[1.35/1]" />
+            )}
+            <SectionIntro label="Our mission" heading={content?.missionHeading}>
+              {content?.mission?.trim()
+                ? <p className={`mt-5 ${bodyCopy}`}>{content.mission}</p>
+                : showPlaceholders && <AboutPreviewPlaceholder label="Your mission statement" className="mt-5" />}
+            </SectionIntro>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {(address || (showOpeningHours && hoursMonFri)) && (
-        <section className="border-t border-hairline bg-powder">
+      {(content?.expectationsHeading || content?.expectations || cards.length > 0) && (
+        <section 
+          ref={expectationsRef}
+          className="bg-white"
+          style={{
+            opacity: expectationsVisible ? 1 : 0,
+            transform: expectationsVisible ? "translateY(0)" : "translateY(30px)",
+            transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
+          }}
+        >
+          <div className={sectionLayout}>
+            <SectionIntro label="Your time with us" heading={content?.expectationsHeading || `What you can expect at ${businessName}`}>
+              {content?.expectations?.trim()
+                ? <p className={`mt-5 max-w-prose ${bodyCopy}`}>{content.expectations}</p>
+                : showPlaceholders && <AboutPreviewPlaceholder label="Your expectations introduction" className="mt-5 max-w-prose" />}
+            </SectionIntro>
+            {cards.length > 0 && (
+              <div className="mt-6 grid gap-6 sm:grid-cols-3">
+                {cards.map(({ title, description, index }) => !title && !description ? (
+                  <AboutPreviewPlaceholder key={index} label={`Expectation ${index + 1}`} />
+                ) : (
+                  <ExpectationCard 
+                    key={index} 
+                    title={title} 
+                    description={description} 
+                    index={index}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {(showPlaceholders || address || hasHours) && (
+        <section 
+          ref={locationRef}
+          className="border-t border-hairline bg-powder"
+          style={{
+            opacity: locationVisible ? 1 : 0,
+            transform: locationVisible ? "translateY(0)" : "translateY(30px)",
+            transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
+          }}
+        >
           <div className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 sm:py-12 lg:px-[90px] lg:py-16">
             <p className="text-xs font-bold uppercase tracking-wider text-burnt">
               Visit us
@@ -218,7 +212,7 @@ export function StorefrontAboutPage({
                   )}
                 </div>
               )}
-              {showOpeningHours && hoursMonFri && (
+              {hasHours && (
                 <div>
                   <span className="block h-px w-10 bg-burnt" />
                   <h3 className="mt-4 text-base font-semibold text-ink">
@@ -244,38 +238,42 @@ export function StorefrontAboutPage({
                   </div>
                 </div>
               )}
+              {showPlaceholders && !address && <AboutPreviewPlaceholder label="Your business address" />}
+              {showPlaceholders && showOpeningHours && !hasHours && <AboutPreviewPlaceholder label="Your opening hours" />}
             </div>
           </div>
         </section>
       )}
 
-      <section className="bg-white">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-5 px-5 py-8 sm:px-8 sm:py-10 lg:flex-row lg:items-center lg:justify-between lg:px-[90px] lg:py-16">
-          <div>
-            <h2 className="font-display text-3xl text-ink">
-              Make a little time for yourself.
-            </h2>
-            <p className="mt-3 max-w-md text-sm/6 text-muted">
-              A fresh look, a moment of rest, or simply a little care. Choose a
-              service and find a time that works for you.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Link
-              href={contactHref}
-              className={buttonClasses({
-                variant: "brand-outline",
-                size: "lg",
-              })}
+      <section 
+        ref={closingRef}
+        className="bg-white"
+        style={{
+          opacity: closingVisible ? 1 : 0,
+          transform: closingVisible ? "translateY(0)" : "translateY(30px)",
+          transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
+        }}
+      >
+        <div className={`${sectionLayout} flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between`}>
+          {(content?.closingHeading || content?.closingMessage) && (
+            <div className="min-w-0">
+              {content.closingHeading && <h2 className={`${sectionHeading} break-words`}>{content.closingHeading}</h2>}
+              {content.closingMessage && <p className={`mt-3 max-w-md ${bodyCopy}`}>{content.closingMessage}</p>}
+            </div>
+          )}
+          {showPlaceholders && !content?.closingHeading && !content?.closingMessage && (
+            <AboutPreviewPlaceholder label="Your closing message" />
+          )}
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Link 
+              href={contactHref} 
+              className={buttonClasses({ variant: "brand-outline", size: "lg" }) + " transition-transform duration-300 hover:scale-105"}
             >
               Contact us
             </Link>
-            <Link
-              href={bookHref}
-              className={buttonClasses({
-                variant: "brand",
-                size: "lg",
-              })}
+            <Link 
+              href={bookHref} 
+              className={buttonClasses({ variant: "brand", size: "lg" }) + " transition-transform duration-300 hover:scale-105"}
             >
               Book an appointment
             </Link>
@@ -283,5 +281,26 @@ export function StorefrontAboutPage({
         </div>
       </section>
     </main>
+  );
+}
+
+function ExpectationCard({ title, description, index }: { title?: string; description?: string; index: number }): JSX.Element {
+  const { ref, isVisible, delay } = useStaggeredAnimation(index, { threshold: 0.3, triggerOnce: false });
+  const bodyCopy = "whitespace-pre-wrap break-words text-sm/6 text-muted sm:text-base/7";
+
+  return (
+    <div 
+      ref={ref as React.RefObject<HTMLDivElement>}
+      className="min-w-0"
+      style={{
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? "translateY(0)" : "translateY(20px)",
+        transition: `opacity 0.6s ease-out ${delay}ms, transform 0.6s ease-out ${delay}ms`,
+      }}
+    >
+      <span className="block h-px w-10 bg-burnt" />
+      {title && <h3 className="mt-4 break-words text-base font-semibold text-ink">{title}</h3>}
+      {description && <p className={`mt-3 ${bodyCopy}`}>{description}</p>}
+    </div>
   );
 }

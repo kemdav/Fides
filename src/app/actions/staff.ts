@@ -6,6 +6,8 @@ import { isTenantOpen, SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getStaffProfile, isLastActiveStaffOwner } from "@/lib/merchant/staff-profile";
 import { z } from "zod";
+import { dbErrorMessage } from "@/lib/db-errors";
+import { safely } from "@/lib/safe-action";
 
 const staffEditorKey = z.object({ tenantId: z.uuid(), staffId: z.uuid() });
 
@@ -106,7 +108,7 @@ export async function saveStaffProfileAction(form: FormData): Promise<StaffActio
     if (error.code === "PGRST202" || error.code === "42703") {
       return { success: false, error: "Saving this profile requires the latest staff management database migration." };
     }
-    return { success: false, error: error.message };
+    return { success: false, error: dbErrorMessage("staff.profile", error, "The profile could not be saved.") };
   }
 
   revalidatePath("/", "layout");
@@ -122,190 +124,84 @@ export interface StaffActionResult {
   id?: string;
 }
 
-interface AddStaffInput {
-  tenantId: string;
-  fullName: string;
-  title?: string;
-  bio?: string;
-  commissionType?: "fixed" | "percentage";
-  commissionValue?: number;
-}
-
-interface UpdateStaffInput {
-  staffId: string;
-  tenantId: string;
-  fullName?: string;
-  title?: string;
-  bio?: string;
-  active?: boolean;
-  commissionType?: "fixed" | "percentage";
-  commissionValue?: number;
-}
-
-// ─── Add staff member ─────────────────────────────────────────────────────────
-
-export async function addStaffMemberAction(
-  input: AddStaffInput
-): Promise<StaffActionResult> {
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return { success: false, error: "Not authenticated." };
-
-    const { data, error } = await supabase
-      .from("staff_members")
-      .insert({
-        tenant_id: input.tenantId,
-        full_name: input.fullName.trim(),
-        title: input.title?.trim() || null,
-        bio: input.bio?.trim() || null,
-        commission_type: input.commissionType ?? "fixed",
-        commission_value: input.commissionValue ?? 0,
-        active: true,
-      })
-      .select("id")
-      .single();
-
-    if (error) {
-      console.error("[addStaffMemberAction]", error);
-      return { success: false, error: error.message };
-    }
-
-    revalidatePath("/", "layout");
-    return { success: true, id: data.id };
-  } catch (err) {
-    console.error("[addStaffMemberAction]", err);
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : "Unknown error.",
-    };
-  }
-}
-
-// ─── Update staff member ──────────────────────────────────────────────────────
-
-export async function updateStaffMemberAction(
-  input: UpdateStaffInput
-): Promise<StaffActionResult> {
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return { success: false, error: "Not authenticated." };
-
-    const updates: {
-      full_name?: string;
-      title?: string | null;
-      bio?: string | null;
-      active?: boolean;
-      commission_type?: "fixed" | "percentage";
-      commission_value?: number;
-    } = {};
-    if (input.fullName !== undefined) updates.full_name = input.fullName.trim();
-    if (input.title !== undefined) updates.title = input.title.trim() || null;
-    if (input.bio !== undefined) updates.bio = input.bio.trim() || null;
-    if (input.active !== undefined) updates.active = input.active;
-    if (input.commissionType !== undefined) updates.commission_type = input.commissionType;
-    if (input.commissionValue !== undefined) updates.commission_value = input.commissionValue;
-
-    const hasUpdates = Object.keys(updates).length > 0;
-    if (!hasUpdates) {
-      return { success: false, error: "Nothing to update." };
-    }
-
-    if (input.active === false) {
-      const { data: membership } = await supabase.from("tenant_memberships").select("role")
-        .eq("tenant_id", input.tenantId).eq("profile_id", user.id).maybeSingle();
-      const admin = getAdminClient();
-      if (!admin || (membership?.role !== "owner" && membership?.role !== "admin")) {
-        return { success: false, error: "Staff status could not be changed." };
-      }
-      if (await isLastActiveStaffOwner(admin, input.tenantId, input.staffId)) {
-        return { success: false, lastOwnerProtected: true };
-      }
-    }
-
-    const { data, error } = await supabase
-      .from("staff_members")
-      .update(updates)
-      .eq("id", input.staffId)
-      .eq("tenant_id", input.tenantId)
-      .select("id")
-      .maybeSingle();
-
-    if (error) {
-      if (error.code === "P0001" && error.message === "LAST_ACTIVE_STAFF_OWNER") {
-        return { success: false, lastOwnerProtected: true };
-      }
-      console.error("[updateStaffMemberAction]", error);
-      return { success: false, error: error.message };
-    }
-
-    if (!data) return { success: false, error: "Staff member could not be updated." };
-
-    revalidatePath("/", "layout");
-    return { success: true, id: input.staffId };
-  } catch (err) {
-    console.error("[updateStaffMemberAction]", err);
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : "Unknown error.",
-    };
-  }
-}
+const staffKey = z.object({ staffId: z.guid(), tenantId: z.guid() });
+const statusInput = staffKey.extend({ active: z.boolean() });
+const NOT_FOUND: StaffActionResult = { success: false, error: "That staff member could not be found." };
 
 // ─── Toggle active / deactivate ───────────────────────────────────────────────
 
-export async function toggleStaffActiveAction(params: {
-  staffId: string;
-  tenantId: string;
-  active: boolean;
-}): Promise<StaffActionResult> {
-  return updateStaffMemberAction({
-    staffId: params.staffId,
-    tenantId: params.tenantId,
-    active: params.active,
-  });
+export async function toggleStaffActiveAction(params: z.input<typeof statusInput>): Promise<StaffActionResult> {
+  const parsed = statusInput.safeParse(params);
+  if (!parsed.success) return NOT_FOUND;
+  return safely<StaffActionResult>("staff.status", { success: false, error: "Staff status could not be changed. Try again." }, () => setStaffActive(parsed.data));
+}
+
+async function setStaffActive({ staffId, tenantId, active }: z.output<typeof statusInput>): Promise<StaffActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: "Not authenticated." };
+
+  if (!active) {
+    const { data: membership } = await supabase.from("tenant_memberships").select("role")
+      .eq("tenant_id", tenantId).eq("profile_id", user.id).maybeSingle();
+    const admin = getAdminClient();
+    if (!admin || (membership?.role !== "owner" && membership?.role !== "admin")) {
+      return { success: false, error: "Staff status could not be changed." };
+    }
+    if (await isLastActiveStaffOwner(admin, tenantId, staffId)) {
+      return { success: false, lastOwnerProtected: true };
+    }
+  }
+
+  const { data, error } = await supabase
+    .from("staff_members")
+    .update({ active })
+    .eq("id", staffId)
+    .eq("tenant_id", tenantId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === "P0001" && error.message === "LAST_ACTIVE_STAFF_OWNER") {
+      return { success: false, lastOwnerProtected: true };
+    }
+    return { success: false, error: dbErrorMessage("staff.status", error, "Staff status could not be changed.") };
+  }
+
+  if (!data) return { success: false, error: "Staff member could not be updated." };
+
+  revalidatePath("/", "layout");
+  return { success: true, id: staffId };
 }
 
 // ─── Delete staff member ──────────────────────────────────────────────────────
 
-export async function deleteStaffMemberAction(params: {
-  staffId: string;
-  tenantId: string;
-}): Promise<StaffActionResult> {
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return { success: false, error: "Not authenticated." };
+export async function deleteStaffMemberAction(params: z.input<typeof staffKey>): Promise<StaffActionResult> {
+  const parsed = staffKey.safeParse(params);
+  if (!parsed.success) return NOT_FOUND;
+  return safely<StaffActionResult>("staff.delete", { success: false, error: "Staff member could not be removed. Try again." }, () => removeStaff(parsed.data));
+}
 
-    const { data, error } = await supabase
-      .from("staff_members")
-      .delete()
-      .eq("id", params.staffId)
-      .eq("tenant_id", params.tenantId)
-      .select("id")
-      .maybeSingle();
+async function removeStaff({ staffId, tenantId }: z.output<typeof staffKey>): Promise<StaffActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: "Not authenticated." };
 
-    if (error) {
-      console.error("[deleteStaffMemberAction]", error);
-      return { success: false, error: error.message };
-    }
+  const { data, error } = await supabase
+    .from("staff_members")
+    .delete()
+    .eq("id", staffId)
+    .eq("tenant_id", tenantId)
+    .select("id")
+    .maybeSingle();
 
-    if (!data) return { success: false, error: "Staff member could not be removed." };
+  if (error) return { success: false, error: dbErrorMessage("staff.delete", error, "Staff member could not be removed.") };
+  if (!data) return { success: false, error: "Staff member could not be removed." };
 
-    revalidatePath("/", "layout");
-    return { success: true };
-  } catch (err) {
-    console.error("[deleteStaffMemberAction]", err);
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : "Unknown error.",
-    };
-  }
+  revalidatePath("/", "layout");
+  return { success: true };
 }
