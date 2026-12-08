@@ -47,6 +47,7 @@ import {
 import { CustomerBookingTimeForm } from "./customer-booking-time-form";
 
 export type CustomerDialog =
+  | { kind: "book" }
   | {
       kind: "details" | "receipt" | "reschedule" | "cancel" | "review";
       booking: CustomerAppointmentDto;
@@ -54,6 +55,8 @@ export type CustomerDialog =
 
 function dialogTitle(dialog: CustomerDialog): string {
   switch (dialog.kind) {
+    case "book":
+      return "Book appointment";
     case "reschedule":
       return "Reschedule appointment";
     case "cancel":
@@ -123,14 +126,20 @@ export function CustomerDialogs({
       {dialog && (
         <>
           <DashboardModalHeader
-            key={`${dialog.kind}-${dialog.booking.id}`}
+            key={
+              dialog.kind === "book"
+                ? "book"
+                : `${dialog.kind}-${dialog.booking.id}`
+            }
             titleId={titleId}
             title={dialogTitle(dialog)}
             onClose={onClose}
             description={
-              dialog.kind === "review"
-                ? `Share your experience at ${businessName}`
-                : `${dialog.booking.title} · ${dialog.booking.reference}`
+              dialog.kind === "book"
+                ? `Choose a date and time with ${businessName}.`
+                : dialog.kind === "review"
+                  ? `Share your experience at ${businessName}`
+                  : `${dialog.booking.title} · ${dialog.booking.reference}`
             }
             badge={
               dialog.kind === "details" && (
@@ -140,6 +149,27 @@ export function CustomerDialogs({
               )
             }
           />
+          {dialog.kind === "book" && (
+            <>
+              <DashboardModalBody>
+                <p className="text-sm leading-6 text-body">
+                  Continue to {businessName}&apos;s booking page to choose your
+                  service, specialist, and preferred schedule.
+                </p>
+              </DashboardModalBody>
+              <DashboardModalFooter className="max-sm:[&>*]:flex-1">
+                <Button variant="secondary" size="dialog" onClick={onClose}>
+                  Keep browsing
+                </Button>
+                <Link
+                  href={`/${slug}/book`}
+                  className={buttonClasses({ variant: "brand", size: "dialog" })}
+                >
+                  Continue to booking
+                </Link>
+              </DashboardModalFooter>
+            </>
+          )}
           {dialog.kind === "reschedule" && (
             <CustomerBookingTimeForm
               key={`reschedule-${dialog.booking.id}`}

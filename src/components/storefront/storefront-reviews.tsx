@@ -28,8 +28,8 @@ export function StorefrontReviews({ businessName, display = defaultReviewDisplay
   const compactSelection = preview && display.selection === "selected";
 
   return (
-    <section 
-      ref={ref as React.RefObject<HTMLElement>}
+    <section
+      ref={ref}
       id="reviews" 
       aria-labelledby="storefront-reviews-title" 
       className="bg-powder"

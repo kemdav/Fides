@@ -22,8 +22,8 @@ export function FeaturedServices({
   const { ref, isVisible } = useScrollAnimation({ threshold: 0.1 });
 
   return (
-    <section 
-      ref={ref as React.RefObject<HTMLElement>}
+    <section
+      ref={ref}
       id="services" 
       className="bg-white"
       style={{

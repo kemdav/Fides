@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { JSX, KeyboardEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
 import { PageHeading, Surface } from "@/components/admin/primitives";
-import { Button, buttonClasses } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectField } from "@/components/ui/select-field";
@@ -295,7 +294,7 @@ export function CustomerAppointmentsView({
     router.refresh();
   }
 
-  const bookHref = `/${slug}/book`;
+  const book = (): void => setDialog({ kind: "book" });
 
   return (
     <>
@@ -304,13 +303,15 @@ export function CustomerAppointmentsView({
           title="My Bookings"
           description="Manage your bookings, check-in passes, and receipts."
           actions={
-            <Link
-              href={bookHref}
-              className={buttonClasses({ variant: "brand", size: "form" })}
+            <Button
+              variant="brand"
+              size="form"
+              aria-haspopup="dialog"
+              onClick={book}
             >
               <Icon name="calendar" className="size-5" />
               Book appointment
-            </Link>
+            </Button>
           }
         />
 
@@ -523,12 +524,13 @@ export function CustomerAppointmentsView({
                           Clear filters
                         </Button>
                       )}
-                      <Link
-                        href={bookHref}
-                        className={buttonClasses({ variant: "brand" })}
+                      <Button
+                        variant="brand"
+                        aria-haspopup="dialog"
+                        onClick={book}
                       >
                         Book appointment
-                      </Link>
+                      </Button>
                     </div>
                   </Surface>
                 )}
