@@ -675,3 +675,52 @@ export async function sendPlanPriceEmail(input: {
     }),
   });
 }
+
+export async function sendAppointmentEventEmail(input: {
+  to: string;
+  recipientName: string | null;
+  businessName: string;
+  event: "created" | "rescheduled" | "cancelled";
+  customerName: string;
+  staffName: string;
+  startsAt: string;
+  endsAt: string;
+  timezone: string;
+}): Promise<void> {
+  const eventCopy = {
+    created: { subject: "New appointment booked", heading: "A new appointment was booked" },
+    rescheduled: { subject: "Appointment rescheduled", heading: "An appointment was rescheduled" },
+    cancelled: { subject: "Appointment cancelled", heading: "An appointment was cancelled" },
+  }[input.event];
+  const schedule = new Intl.DateTimeFormat("en-US", {
+    timeZone: input.timezone,
+    dateStyle: "long",
+    timeStyle: "short",
+  }).format(new Date(input.startsAt));
+  const endTime = new Intl.DateTimeFormat("en-US", {
+    timeZone: input.timezone,
+    timeStyle: "short",
+  }).format(new Date(input.endsAt));
+
+  const message = renderActionEmail({
+    brandName: input.businessName,
+    name: input.recipientName ?? undefined,
+    useMerchantPalette: true,
+    subject: `${input.businessName}: ${eventCopy.subject}`,
+    label: "Appointment update",
+    heading: eventCopy.heading,
+    preheader: `${input.customerName}'s appointment details`,
+    body: [`${input.customerName}'s appointment was ${input.event}.`],
+    details: [{
+      title: "Appointment details",
+      rows: [
+        ["Customer", input.customerName],
+        ["Assigned staff", input.staffName],
+        ["Date and time", `${schedule}–${endTime} (${input.timezone})`],
+      ],
+    }],
+    closing: "This is an automated appointment update from your Fides workspace.",
+  });
+
+  await sendMail({ to: input.to, ...message });
+}
