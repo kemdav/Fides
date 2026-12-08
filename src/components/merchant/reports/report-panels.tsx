@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { MetricCard } from "@/components/admin/metric-card";
+import { PlanUpgradeNotice } from "@/components/merchant/plan-upgrade-notice";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MetricGrid } from "@/components/ui/metric-grid";
 import type { IconName } from "@/components/admin/icon";
@@ -95,7 +96,9 @@ export function OperationalReport({ summary }: { summary: Summary }): ReactEleme
   );
 }
 
-function CommissionTable({ summary, sourceLabel }: { summary: Summary; sourceLabel: string }): ReactElement {
+type PlanLink = { basePath: string; canChangePlan: boolean };
+
+function CommissionTable({ summary, sourceLabel, plan }: { summary: Summary; sourceLabel: string; plan: PlanLink }): ReactElement {
   const shown = summary.commissionsIncluded;
   return (
     <div data-detail>
@@ -123,17 +126,19 @@ function CommissionTable({ summary, sourceLabel }: { summary: Summary; sourceLab
             </tbody>
           </ReportTable>
         </div>
-        <p className="mt-4 text-sm text-muted">
-          {shown
-            ? "Fixed and percentage commissions follow the rules configured for each staff member."
-            : "Commission figures are not part of your plan. Change plan under Subscription to see them."}
-        </p>
+        <div className="mt-4">
+          {shown ? (
+            <p className="text-sm text-muted">Fixed and percentage commissions follow the rules configured for each staff member.</p>
+          ) : (
+            <PlanUpgradeNotice {...plan}>Commission figures are not part of your plan.</PlanUpgradeNotice>
+          )}
+        </div>
       </ReportCard>
     </div>
   );
 }
 
-export function BusinessReport({ summary, sourceLabel }: { summary: Summary; sourceLabel: string }): ReactElement {
+export function BusinessReport({ summary, sourceLabel, plan }: { summary: Summary; sourceLabel: string; plan: PlanLink }): ReactElement {
   const { counts, gross, commissions, range, trend } = summary;
   const total = counts.completed + counts.cancelled + counts.noShow;
   return (
@@ -162,7 +167,7 @@ export function BusinessReport({ summary, sourceLabel }: { summary: Summary; sou
           <p className="mt-4 text-xs text-muted">Reporting timezone · Asia/Manila (UTC+8)</p>
         </ReportCard>
       </div>
-      <CommissionTable summary={summary} sourceLabel={sourceLabel} />
+      <CommissionTable summary={summary} sourceLabel={sourceLabel} plan={plan} />
     </>
   );
 }

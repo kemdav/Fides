@@ -22,6 +22,7 @@ export const mailPayloads = {
   }),
   payment_rejected: z.object({ invoice_number: invoiceNumber, reason: z.string() }),
   restriction_warning: z.object({ invoice_number: invoiceNumber, balance_cents: z.number(), restrict_on: z.string() }),
+  renewal_reminder: z.object({ invoice_number: invoiceNumber, plan: z.string(), balance_cents: z.number(), due_at: z.string() }),
   account_restricted: z.object({}),
   account_restored: z.object({}),
   plan_price: z.object({ plan: z.string(), old_price: z.string(), new_price: z.string(), from: z.string().nullable() }),

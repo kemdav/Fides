@@ -93,6 +93,19 @@ export function sendRestrictionWarningEmail(target: BillingMailTarget, input: { 
   });
 }
 
+export function sendRenewalReminderEmail(target: BillingMailTarget, input: { invoiceNumber: string; plan: string; balanceCents: number; dueAt: string }) {
+  return send(target, {
+    subject: `Reminder: invoice ${input.invoiceNumber} is due ${when(input.dueAt)}`,
+    heading: "Your renewal is coming up",
+    preheader: `${formatCents(input.balanceCents)} is due on ${when(input.dueAt)}.`,
+    body: [
+      `The ${input.plan} plan for ${target.businessName} renews soon.`,
+      `Invoice ${input.invoiceNumber} has ${formatCents(input.balanceCents)} to pay by ${when(input.dueAt)}.`,
+    ],
+    step: "Pay by bank transfer, then send your proof of payment in Settings and Subscription.",
+  });
+}
+
 export function sendAccountRestrictedEmail(target: BillingMailTarget) {
   return send(target, {
     subject: `${target.businessName} is restricted`,

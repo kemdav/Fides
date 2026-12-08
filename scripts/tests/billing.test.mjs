@@ -367,3 +367,107 @@ test("a send is claimed once, then waits longer after each failure", async () =>
   const [row] = await must(service.from("mail_outbox").select("next_attempt_at").eq("id", first[0].id));
   assert.ok(Date.parse(row.next_attempt_at) > Date.now() + 4 * 60_000, "the next try is minutes away");
 });
+
+const tier = async (code) => (await must(service.from("subscription_tiers").select("id, price_cents").eq("code", code).single()));
+const invoicesOf = (tenantId) =>
+  must(service.from("subscription_invoices").select("id, tier_id, invoice_kind, status, total_cents").eq("tenant_id", tenantId).order("issued_at"));
+const copiesOf = (tenantId, kind) => must(service.from("mail_outbox").select("recipient, dedupe_key").eq("tenant_id", tenantId).eq("kind", kind));
+const paidInPeriod = { status: "active", current_period_start: ago(24), current_period_end: ahead(5), trial_ends_at: null };
+
+test("a downgrade the owner scheduled starts when the period ends, an upgrade only when paid", async () => {
+  const [basic, business_, enterprise] = [await tier("basic"), await tier("business"), await tier("enterprise")];
+
+  const down = await business();
+  await setSub(down.tenantId, { ...paidInPeriod, scheduled_tier_id: basic.id });
+  await must(service.rpc("apply_due_plan_changes"));
+  assert.equal((await subscriptionOf(down.tenantId)).tier_id, business_.id, "not before the period ends");
+  await setSub(down.tenantId, { current_period_end: ago(1) });
+  await must(service.rpc("apply_due_plan_changes"));
+  const moved = await subscriptionOf(down.tenantId);
+  assert.deepEqual([moved.tier_id, moved.scheduled_tier_id], [basic.id, null]);
+  assert.equal((await must(service.from("account_applications").select("plan_code").eq("id", down.applicationId).single())).plan_code, "basic");
+
+  const up = await business();
+  await setSub(up.tenantId, { ...paidInPeriod, current_period_end: ago(1), scheduled_tier_id: enterprise.id });
+  await must(service.rpc("apply_due_plan_changes"));
+  assert.equal((await subscriptionOf(up.tenantId)).tier_id, business_.id);
+});
+
+test("paying a downgrade early keeps the bigger plan until the period it was paid for", async () => {
+  const [basic, business_] = [await tier("basic"), await tier("business")];
+  const mine = await business();
+  await setSub(mine.tenantId, { ...paidInPeriod, scheduled_tier_id: basic.id });
+  await job();
+  const [invoice] = await invoicesOf(mine.tenantId);
+  assert.equal(invoice.total_cents, basic.price_cents);
+  await must(verify((await must(proof(mine.tenantId, invoice.id, invoice.total_cents))).id));
+
+  const paid = await subscriptionOf(mine.tenantId);
+  assert.deepEqual([paid.tier_id, paid.scheduled_tier_id, paid.admin_scheduled_tier_id], [business_.id, basic.id, basic.id]);
+  await must(service.rpc("apply_due_plan_changes"));
+  assert.equal((await subscriptionOf(mine.tenantId)).tier_id, business_.id);
+
+  await setSub(mine.tenantId, { admin_scheduled_at: ago(1) });
+  await must(service.rpc("apply_due_plan_changes"));
+  const after = await subscriptionOf(mine.tenantId);
+  assert.deepEqual([after.tier_id, after.scheduled_tier_id, after.admin_scheduled_tier_id], [basic.id, null, null]);
+});
+
+test("a plan changed after the renewal invoice went out replaces the invoice, unless a proof is waiting", async () => {
+  const [basic, enterprise] = [await tier("basic"), await tier("enterprise")];
+  const mine = await business();
+  await setSub(mine.tenantId, paidInPeriod);
+  await job();
+  assert.equal((await mine.client.from("subscriptions").update({ scheduled_tier_id: enterprise.id }).eq("tenant_id", mine.tenantId)).error, null);
+  const open = (await invoicesOf(mine.tenantId)).filter((row) => row.status !== "void");
+  assert.deepEqual(open.map((row) => [row.tier_id, row.total_cents]), [[enterprise.id, enterprise.price_cents]]);
+  await job();
+  assert.equal((await invoicesOf(mine.tenantId)).filter((row) => row.status !== "void").length, 1, "no second renewal");
+
+  await must(proof(mine.tenantId, open[0].id, open[0].total_cents));
+  await setSub(mine.tenantId, { scheduled_tier_id: basic.id });
+  assert.deepEqual((await invoicesOf(mine.tenantId)).filter((row) => row.status !== "void").map((row) => row.id), [open[0].id]);
+});
+
+test("an owner cannot schedule a plan that is not offered", async () => {
+  const mine = await business();
+  const archived = await must(
+    service.from("subscription_tiers").insert({ code: `old-${randomUUID().slice(0, 6)}`, name: `Old ${NAME}`, price_cents: 100, active: false }).select("id").single()
+  );
+  const { error } = await mine.client.from("subscriptions").update({ scheduled_tier_id: archived.id }).eq("tenant_id", mine.tenantId);
+  assert.equal(error?.message, "PLAN_UNAVAILABLE");
+  await must(service.from("subscription_tiers").delete().eq("id", archived.id));
+});
+
+test("a trial's first invoice uses the plan the owner picked", async () => {
+  const basic = await tier("basic");
+  const mine = await business();
+  await setSub(mine.tenantId, { status: "trialing", trial_ends_at: ahead(3), trial_conversion_scheduled: true, scheduled_tier_id: basic.id });
+  await job();
+  assert.deepEqual((await invoicesOf(mine.tenantId)).map((row) => [row.invoice_kind, row.tier_id]), [["activation", basic.id]]);
+});
+
+test("renewal reminders go out once per chosen day, to the copy address too, and can be switched off", async () => {
+  const mine = await business();
+  await setSub(mine.tenantId, paidInPeriod);
+  await must(service.from("tenant_billing_profiles").upsert({ tenant_id: mine.tenantId, billing_name: "Reminder Test", billing_email: mine.owner.email, cc_email: "books@example.test" }));
+  await job();
+  assert.equal((await copiesOf(mine.tenantId, "invoice_issued")).length, 2, "the invoice also reaches the copy address");
+  assert.equal((await copiesOf(mine.tenantId, "renewal_reminder")).length, 0, "the invoice email was the first notice");
+
+  const [invoice] = await invoicesOf(mine.tenantId);
+  await must(service.from("subscription_invoices").update({ issued_at: ago(5), due_at: ahead(2) }).eq("id", invoice.id));
+  await job();
+  await job();
+  const sent = await copiesOf(mine.tenantId, "renewal_reminder");
+  assert.deepEqual(sent.map((row) => row.recipient).sort(), ["books@example.test", mine.owner.email].sort());
+  assert.ok(sent.every((row) => row.dedupe_key.includes(":3")));
+
+  const quiet = await business();
+  await setSub(quiet.tenantId, { ...paidInPeriod, renewal_reminders_enabled: false });
+  await job();
+  const [other] = await invoicesOf(quiet.tenantId);
+  await must(service.from("subscription_invoices").update({ issued_at: ago(5), due_at: ahead(2) }).eq("id", other.id));
+  await job();
+  assert.equal((await copiesOf(quiet.tenantId, "renewal_reminder")).length, 0);
+});
