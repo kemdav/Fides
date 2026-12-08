@@ -7,7 +7,7 @@ import { loadStagedDocuments } from "@/lib/applications/staged-documents";
 import { publicEnv } from "@/lib/env";
 import { logError } from "@/lib/log";
 import { sendChangesRequestedEmail } from "@/lib/mail/emails";
-import { ALL_DOCUMENTS, DOCUMENT_BUCKET, documentByteLimit, documentTitle, type DocumentKey } from "@/lib/registration/options";
+import { ALL_DOCUMENTS, DOCUMENT_BUCKET, documentByteLimit, namedDocumentTitle, OTHER_DOCUMENT_KEY, type DocumentKey } from "@/lib/registration/options";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
 import { LINK_DAYS, UPDATE_PATH } from "./constants";
 import { BUSINESS_FIELDS, businessFieldLabel, businessValueProblem, type BusinessFieldKey } from "./fields";
@@ -36,13 +36,13 @@ function failed(error: { message: string }, fallback: string): never {
 
 type Applicant = NonNullable<Awaited<ReturnType<typeof readApplicant>>>;
 
-async function emailLink(applicant: Applicant, token: string, documentTypes: string[], businessFields: string[], note: string | null): Promise<boolean> {
+async function emailLink(applicant: Applicant, token: string, documentTypes: string[], businessFields: string[], note: string | null, otherLabel: string | null): Promise<boolean> {
   try {
     await sendChangesRequestedEmail({
       to: applicant.email,
       ownerName: applicant.ownerName,
       businessName: applicant.businessName,
-      documents: documentTypes.map(documentTitle),
+      documents: documentTypes.map((key) => namedDocumentTitle(key, otherLabel)),
       details: businessFields.map(businessFieldLabel),
       note,
       url: `${publicEnv.siteUrl.replace(/\/$/, "")}${UPDATE_PATH}?token=${token}`,
@@ -56,7 +56,8 @@ async function emailLink(applicant: Applicant, token: string, documentTypes: str
   }
 }
 
-export async function requestChanges(applicationId: string, documentTypes: string[], businessFields: string[], note: string | null, actor: AdminActor): Promise<Result> {
+export async function requestChanges(applicationId: string, chosen: string[], businessFields: string[], note: string | null, actor: AdminActor, otherLabel: string | null = null): Promise<Result> {
+  const documentTypes = otherLabel ? [...new Set([...chosen, OTHER_DOCUMENT_KEY])] : chosen;
   const admin = createAdminClient();
   const applicant = await readApplicant(admin, applicationId);
   if (!applicant) throw new ServiceError("This application no longer exists.", 404);
@@ -71,6 +72,7 @@ export async function requestChanges(applicationId: string, documentTypes: strin
     p_note: note,
     p_token_hash: link.tokenHash,
     p_expires_at: link.expiresAt,
+    p_other_label: otherLabel ?? undefined,
   });
   if (error) failed(error, "Could not send the application back.");
 
@@ -81,7 +83,7 @@ export async function requestChanges(applicationId: string, documentTypes: strin
     .filter(Boolean)
     .join(" and ");
   const message = `${applicant.businessName} was asked to ${asked}.`;
-  return (await emailLink(applicant, link.token, documentTypes, businessFields, note))
+  return (await emailLink(applicant, link.token, documentTypes, businessFields, note, otherLabel))
     ? { message: `${message} They were emailed a link that works for ${LINK_DAYS} days.` }
     : { message, warning: "The email could not be sent. Use \"Send a new link\" to try again." };
 }
@@ -100,7 +102,7 @@ async function sendFreshLink(admin: AdminClient, applicationId: string): Promise
   if (error) failed(error, "Could not create a new link.");
   if (!renewed) throw new ServiceError("There is no open request for this application.", 409);
 
-  if (await emailLink(applicant, link.token, current.document_types, current.business_fields, current.note)) return true;
+  if (await emailLink(applicant, link.token, current.document_types, current.business_fields, current.note, current.other_label)) return true;
   const { error: restoreError } = await admin.rpc("renew_change_link", {
     p_application_id: applicationId,
     p_token_hash: current.token_hash,
@@ -170,10 +172,10 @@ export async function openUpdateRequest(token: string): Promise<UpdateRequestVie
     referenceCode: applicant.reference_code,
     note: request.note,
     expiresAt: request.expires_at,
-    documents: requestedDocuments(request.document_types).map(({ key, title, hint }) => ({
+    documents: requestedDocuments(request.document_types).map(({ key, hint }) => ({
       key,
-      title,
-      hint,
+      title: namedDocumentTitle(key, request.other_label),
+      hint: key === OTHER_DOCUMENT_KEY && request.other_label ? "Upload the document we named above." : hint,
       maxBytes: documentByteLimit(key),
     })),
     fields: BUSINESS_FIELDS.filter((field) => request.business_fields.includes(field.key)).map((field) => ({
@@ -226,12 +228,12 @@ export async function submitUpdate(
     const rows = [];
     for (const { key } of wanted) {
       const file = staged.documents[key];
-      if (!file) throw new ServiceError(`Upload ${documentTitle(key)} again.`, 422);
+      if (!file) throw new ServiceError(`Upload ${namedDocumentTitle(key, request.other_label)} again.`, 422);
       const document = await prepareDocument(key, file);
       // a new name each time, so the old file survives if anything below fails
       const path = `${request.application_id}/${key}-${randomUUID()}.${document.extension}`;
       const { error } = await bucket.upload(path, document.bytes, { contentType: document.mime });
-      if (error) failed(error, `Could not save ${documentTitle(key)}.`);
+      if (error) failed(error, `Could not save ${namedDocumentTitle(key, request.other_label)}.`);
       added.push(path);
       rows.push({
         document_type: key,

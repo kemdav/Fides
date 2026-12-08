@@ -208,8 +208,8 @@ export function VerificationWorkspace({ data }: { data: ReviewWorkspaceData }) {
             busy={busy}
             error={error}
             onClose={close}
-            onSend={(documents, businessFields, note) =>
-              void run("Update request sent", () => requestChangesAction({ applicationId: dialog.item.id, documents, businessFields, note }))
+            onSend={(documents, businessFields, note, otherDocument) =>
+              void run("Update request sent", () => requestChangesAction({ applicationId: dialog.item.id, documents, businessFields, note, otherDocument }))
             }
           />
         )}

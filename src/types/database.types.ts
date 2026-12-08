@@ -2509,7 +2509,7 @@ type DatabaseCore = {
         Returns: string
       }
       request_application_changes: {
-        Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_document_types: string[]; p_business_fields: string[]; p_note: string | null; p_token_hash: string; p_expires_at: string }
+        Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_document_types: string[]; p_business_fields: string[]; p_note: string | null; p_token_hash: string; p_expires_at: string; p_other_label?: string }
         Returns: undefined
       }
       renew_change_link: {
@@ -2710,6 +2710,8 @@ export type ApplicationChangeRequestRow = {
   used_at: string | null;
   requested_by: string;
   created_at: string;
+  /** the name of a requested document that is not in the catalog */
+  other_label: string | null;
 };
 
 export type SubscriptionInvoiceRow = {
@@ -2812,6 +2814,7 @@ export type ApplicationDocumentRow = {
   size_bytes: number | null;
   created_at: string;
   updated_at: string;
+  label: string | null;
 };
 
 export type PlatformAdminRow = {

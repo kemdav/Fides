@@ -201,3 +201,27 @@ test("only the server can list abandoned uploads, and a fresh upload is not one"
     await bucket.remove([path]);
   }
 });
+
+test("a typed document keeps its name from the request to the uploaded file", async () => {
+  const id = await application();
+  const hash = randomUUID();
+  const ask = (documents, label) =>
+    service.rpc("request_application_changes", {
+      p_application_id: id,
+      p_actor_id: ACTOR,
+      p_actor_name: "Test Admin",
+      p_document_types: documents,
+      p_business_fields: [],
+      p_note: null,
+      p_token_hash: hash,
+      p_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+      p_other_label: label,
+    });
+  assert.ok((await ask(["mayors_permit"], "Pet grooming permit")).error, "a name needs its slot");
+  assert.equal((await ask(["other_permit"], "Pet grooming permit")).error, null);
+  assert.equal((await submit(hash, upload(id, "other_permit"))).error, null);
+  const rows = await must(service.from("application_documents").select("label").eq("application_id", id).eq("document_type", "other_permit"));
+  assert.deepEqual(rows, [{ label: "Pet grooming permit" }]);
+  const log = await must(service.from("admin_activity_log").select("reason").eq("application_id", id).eq("action", "Changes requested"));
+  assert.match(log[0].reason, /Pet grooming permit/);
+});

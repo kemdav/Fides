@@ -11,7 +11,7 @@ import { DocumentUploadError, ServiceError } from "./errors";
 import type { AdminActor } from "@/lib/admin/identity";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
 import {
-  ALL_DOCUMENTS,
+  ALL_DOCUMENTS, namedDocumentTitle,
   DOCUMENT_BUCKET,
   FILE_LIMITS,
   GOVERNMENT_ID_SLOT,
@@ -641,6 +641,6 @@ export async function createDocumentLink(documentId: string, download: boolean):
     url: data.signedUrl,
     fileName,
     mimeType: row.mime_type ?? "application/octet-stream",
-    label: ALL_DOCUMENTS.find((doc) => doc.key === row.document_type)?.title ?? row.document_type,
+    label: namedDocumentTitle(row.document_type, row.label),
   };
 }
