@@ -8,12 +8,13 @@ import { Button } from "@/components/ui/button";
 import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
 import { formatTimeManila } from "@/lib/date-utils";
 import { useTenant } from "@/providers/tenant-provider";
+import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
 import { CustomerBookingTimeForm } from "./customer-booking-time-form";
 import { CustomerLiveBookingForm } from "./customer-live-booking-form";
 import { CustomerLiveRescheduleForm } from "./customer-live-reschedule-form";
 import type { CustomerDialog } from "./customer-dashboard-shell";
 import type { PublicBookingResultDto } from "@/lib/booking/dtos";
-import { formatPreviewAppointment, formatPreviewPrice, formatPreviewServices, getPreviewBookingEstimate, getPreviewEndTime, manilaTimeLabel } from "./customer-preview-data";
+import { formatPreviewPrice, formatPreviewServices, getPreviewBookingEstimate, getPreviewEndTime, manilaTimeLabel } from "./customer-preview-data";
 import type { PreviewBooking } from "./customer-preview-data";
 import { CustomerReceiptDetails } from "./customer-receipt-details";
 import styles from "./customer-receipt.module.css";
@@ -70,7 +71,7 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
               <>
                 <p>{alert.description}</p>
                 <time dateTime={alert.timestamp} className="mt-0.5 block text-xs">
-                  {formatPreviewAppointment(alert.timestamp)} · {manilaTimeLabel}
+                  <CustomerResponsiveDateTimeText value={alert.timestamp} includeTime /> · {manilaTimeLabel}
                 </time>
               </>
             ) : descriptions[dialog.kind]}
@@ -127,7 +128,7 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
             <>
               <DashboardModalBody>
                 <p className="rounded-lg bg-danger-bg p-3 text-sm leading-6 text-danger-dark">
-                  Cancel your appointment for {formatPreviewServices(dialog.booking.services).toLowerCase()} on {formatPreviewAppointment(dialog.booking.startsAt)}
+                  Cancel your appointment for {formatPreviewServices(dialog.booking.services).toLowerCase()} on <CustomerResponsiveDateTimeText value={dialog.booking.startsAt} includeTime />
                   {" "}in {manilaTimeLabel}?
                 </p>
               </DashboardModalBody>
@@ -169,7 +170,7 @@ function BookingSummary({ booking }: { booking: PreviewBooking }): JSX.Element {
       label: "Schedule",
       value: (
         <>
-          <time dateTime={booking.startsAt}>{formatPreviewAppointment(booking.startsAt)}</time>
+          <time dateTime={booking.startsAt}><CustomerResponsiveDateTimeText value={booking.startsAt} includeTime /></time>
           {booking.branch && ` – ${formatTimeManila(getPreviewEndTime(booking.startsAt, estimate.duration))}`}
         </>
       ),

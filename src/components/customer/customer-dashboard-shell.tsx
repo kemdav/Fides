@@ -1,11 +1,9 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Icon } from "@/components/admin/icon";
 import { PageContent } from "@/components/admin/primitives";
-import { Button } from "@/components/ui/button";
 import { StaffSuccessDialog } from "@/components/merchant/staff/staff-confirmation-dialog";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerDialogs } from "./customer-dialogs";
@@ -58,16 +56,9 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
   const [data, setData] = useState(() => createPreviewData(referenceDay));
   const nextBookingReference = useRef(1052);
   const [dialog, setDialog] = useState<CustomerDialog | null>(null);
-  const [toast, setToast] = useState<{ message: string } | null>(null);
   const [bookingSuccess, setBookingSuccess] = useState<{ title: string; description: string } | null>(null);
   const unreadCount = data.alerts.filter((alert) => alert.unread).length;
   const storefrontHref = `/${tenant.slug}`;
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 4500);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
 
   function markRead(id?: string): void {
     setData((current) => ({
@@ -95,12 +86,19 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
         : [...current.bookings, booking],
     }));
     setDialog(null);
-    setToast({ message });
+    setBookingSuccess({
+      title: booking.status === "Cancelled" ? "Appointment Cancelled" : "Appointment Updated",
+      description: message,
+    });
   }
 
-  function handleCustomerBookingRescheduled(_booking: PreviewBooking, message: string): void {
+  function handleCustomerBookingRescheduled(booking: PreviewBooking, message: string): void {
+    setData((current) => ({
+      ...current,
+      bookings: current.bookings.map((item) => item.id === booking.id ? booking : item),
+    }));
     setDialog(null);
-    setToast({ message });
+    setBookingSuccess({ title: "Appointment Rescheduled", description: message });
     router.refresh();
   }
 
@@ -185,18 +183,6 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
             }} />
           {bookingSuccess && (
             <StaffSuccessDialog {...bookingSuccess} onClose={() => setBookingSuccess(null)} />
-          )}
-        </div>
-        <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-end">
-          {toast && (
-            <div className="pointer-events-auto flex max-w-sm items-center gap-3 rounded-xl border border-hairline bg-ink py-1.5 pr-1.5 pl-4 text-sm font-semibold text-white shadow-popover">
-              <Icon name="check-circle" className="size-5" />
-              <p>{toast.message}</p>
-              <Button variant="ghost" aria-label="Dismiss message" onClick={() => setToast(null)}
-                className="size-10 shrink-0 p-0! text-white! hover:bg-white/15!">
-                <Icon name="close" className="size-4" />
-              </Button>
-            </div>
           )}
         </div>
       </CustomerReviewExperience>

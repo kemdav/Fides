@@ -16,8 +16,9 @@ import { useCustomerDashboard } from "./customer-dashboard-shell";
 import { CustomerRowActions } from "./customer-row-actions";
 import { customerDashboardPath, tenantLoginPath } from "@/lib/tenant/login-path";
 import {
-  formatPreviewDay, formatPreviewPrice, manilaTimeLabel,
+  formatPreviewPrice, manilaTimeLabel,
 } from "./customer-preview-data";
+import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
 import type { PreviewBooking, PreviewService, PreviewVisit } from "./customer-preview-data";
 
 export function CustomerOverview(): JSX.Element {
@@ -86,7 +87,7 @@ export function CustomerOverview(): JSX.Element {
                       <div className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm text-body">
                         <time dateTime={visit.startsAt} className="flex items-start gap-1.5 font-semibold">
                           <Icon name="calendar" className="mt-0.5 size-4 text-glyph" />
-                          <span>{formatPreviewDay(visit.startsAt)}</span>
+                          <CustomerResponsiveDateTimeText value={visit.startsAt} />
                         </time>
                         <span>{formatPreviewPrice(visit.service.price)}</span>
                       </div>

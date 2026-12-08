@@ -14,13 +14,19 @@ import type { AvailableSlotsResultDto } from "@/lib/booking/dtos";
 import { formatTimeManila } from "@/lib/date-utils";
 import { useTenant } from "@/providers/tenant-provider";
 import type { CustomerBookingOptions } from "@/features/customer-booking";
-import { formatPreviewAppointment, formatPreviewServices } from "./customer-preview-data";
+import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
+import { useCustomerCurrentTime } from "./use-customer-current-time";
+import { formatPreviewServices } from "./customer-preview-data";
 import type { PreviewBooking } from "./customer-preview-data";
 
 const EMPTY_SERVICE_IDS: string[] = [];
 
-function firstAvailableDate(availability: AvailableSlotsResultDto): string {
-  return availability.days.find((day) => day.slots.some((slot) => slot.available))?.date ?? "";
+function hasFutureAvailableSlot(day: AvailableSlotsResultDto["days"][number], now: number): boolean {
+  return day.slots.some((slot) => slot.available && Date.parse(slot.startsAt) > now);
+}
+
+function firstAvailableDate(availability: AvailableSlotsResultDto, now = Date.now()): string {
+  return availability.days.find((day) => hasFutureAvailableSlot(day, now))?.date ?? "";
 }
 
 export function CustomerLiveRescheduleForm({
@@ -36,6 +42,7 @@ export function CustomerLiveRescheduleForm({
 }): JSX.Element {
   const id = useId();
   const { id: tenantId, slug } = useTenant();
+  const now = useCustomerCurrentTime();
   const [options, setOptions] = useState<CustomerBookingOptions | null>(null);
   const [optionsError, setOptionsError] = useState<string | null>(null);
   const [isLoadingOptions, setIsLoadingOptions] = useState(true);
@@ -87,7 +94,9 @@ export function CustomerLiveRescheduleForm({
   const staffId = booking.staffId ?? "any";
   const availableDays = availability?.days ?? [];
   const daySlots = availableDays.find((day) => day.date === selectedDate)?.slots ?? [];
-  const availableSlots = daySlots.filter((slot) => slot.available);
+  const availableSlots = daySlots.filter(
+    (slot) => slot.available && Date.parse(slot.startsAt) > now
+  );
   const maxDate = bootstrap
     ? addDaysToDateKey(bootstrap.todayDateKey, Math.max(0, bootstrap.rules.maxAdvanceDays))
     : undefined;
@@ -124,7 +133,7 @@ export function CustomerLiveRescheduleForm({
         return;
       }
       setAvailability(result.data);
-      setSelectedDate(firstAvailableDate(result.data));
+      setSelectedDate(firstAvailableDate(result.data, Date.now()));
     }).catch(() => {
       if (!active || requestId !== slotsRequest.current) return;
       setIsLoadingAvailability(false);
@@ -149,6 +158,11 @@ export function CustomerLiveRescheduleForm({
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (!startsAt || !tenantId || !booking.id || !booking.startsAt) return;
+    if (Date.parse(startsAt) <= new Date().getTime()) {
+      setStartsAt("");
+      setSubmitError("That time has passed. Choose another available time.");
+      return;
+    }
 
     setIsSubmitting(true);
     setSubmitError(null);
@@ -179,7 +193,9 @@ export function CustomerLiveRescheduleForm({
     }
   }
 
-  const canSubmit = Boolean(startsAt && !isSubmitting && !isLoadingAvailability);
+  const canSubmit = Boolean(
+    startsAt && Date.parse(startsAt) > now && !isSubmitting && !isLoadingAvailability
+  );
 
   return (
     <>
@@ -187,7 +203,11 @@ export function CustomerLiveRescheduleForm({
         <form id={id} className="space-y-4" onSubmit={submit} aria-busy={isLoadingOptions || isSubmitting}>
           <dl className="rounded-lg bg-mist px-4 py-3">
             <dt className="text-xs text-muted">Current schedule</dt>
-            <dd className="mt-1 text-sm font-semibold">{formatPreviewAppointment(booking.startsAt)}</dd>
+            <dd className="mt-1 text-sm font-semibold">
+              <time dateTime={booking.startsAt}>
+                <CustomerResponsiveDateTimeText value={booking.startsAt} includeTime />
+              </time>
+            </dd>
             <dd className="mt-0.5 text-sm text-muted">{formatPreviewServices(booking.services)}</dd>
           </dl>
 
@@ -216,11 +236,12 @@ export function CustomerLiveRescheduleForm({
                 <div className="min-w-0 space-y-1.5">
                   <label htmlFor={`${id}-date`} className="text-sm font-semibold">New appointment date</label>
                   <DatePicker id={`${id}-date`} value={selectedDate} min={bootstrap.todayDateKey} max={maxDate}
+                    dateFormat="long" mobileDateFormat="short"
                     onChange={(value) => { setSelectedDate(value); setStartsAt(""); }}
                     isDateDisabled={(day) => !availableDays.some((option) =>
-                      option.date === day && option.slots.some((slot) => slot.available))}
+                      option.date === day && hasFutureAvailableSlot(option, now))}
                     disabled={!availability || availableDays.every((day) =>
-                      !day.slots.some((slot) => slot.available))}
+                      !hasFutureAvailableSlot(day, now))}
                     placeholder={isLoadingAvailability ? "Loading available dates" : "Choose a date"} />
                 </div>
                 <div className="min-w-0 space-y-1.5">

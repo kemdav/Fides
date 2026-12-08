@@ -8,8 +8,9 @@ import { DashboardModalBody, DashboardModalFooter } from "@/components/ui/dashbo
 import { DatePicker } from "@/components/ui/date-picker";
 import { SelectField } from "@/components/ui/select-field";
 import { formatTimeManila } from "@/lib/date-utils";
+import { CustomerResponsiveDateTimeText } from "../customer-responsive-date-time";
 import {
-  availableBookingTimes, bookingEstimate, formatBookingSchedule, formatPreviewPrice, manilaTimeLabel,
+  availableBookingTimes, bookingEstimate, formatPreviewPrice, manilaTimeLabel,
   previewAddOns, previewPackages, previewServices, shiftDay,
 } from "./customer-preview-data";
 import type { AddOnId, BookingSelection, PreviewBooking } from "./customer-preview-data";
@@ -68,7 +69,11 @@ export function CustomerBookingTimeForm({ mode, booking, bookings, today, onClos
           {reschedule ? (
             <dl className="rounded-lg bg-mist px-4 py-3 text-sm">
               <dt className="font-semibold text-muted">Current schedule</dt>
-              <dd className="mt-1 font-semibold text-ink">{formatBookingSchedule(reschedule)}</dd>
+              <dd className="mt-1 font-semibold text-ink">
+                <time dateTime={reschedule.startsAt}>
+                  <CustomerResponsiveDateTimeText value={reschedule.startsAt} includeTime />
+                </time>
+              </dd>
             </dl>
           ) : (
             <>
@@ -118,7 +123,9 @@ export function CustomerBookingTimeForm({ mode, booking, bookings, today, onClos
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="min-w-0 space-y-1.5">
               <label htmlFor={`${id}-date`} className="text-sm font-semibold">{reschedule ? "New date" : "Appointment date"}</label>
-              <DatePicker id={`${id}-date`} min={today} max={shiftDay(today, 30)} value={day} disabled={!selection} onChange={(value) => { setDay(value); resetTime(); }} />
+              <DatePicker id={`${id}-date`} min={today} max={shiftDay(today, 30)} value={day} disabled={!selection}
+                dateFormat="long" mobileDateFormat="short"
+                onChange={(value) => { setDay(value); resetTime(); }} />
             </div>
             <div className="min-w-0 space-y-1.5">
               <label htmlFor={`${id}-time`} className="text-sm font-semibold">{reschedule ? "New time" : "Appointment time"}</label>

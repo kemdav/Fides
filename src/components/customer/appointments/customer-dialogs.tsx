@@ -9,11 +9,11 @@ import { ReviewStars } from "@/components/reviews/review-presentation";
 import { useReviews } from "@/components/reviews/reviews-context";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
-import { formatTimeManila } from "@/lib/date-utils";
+import { CustomerResponsiveDateTimeText } from "../customer-responsive-date-time";
 import { CustomerReviewAction } from "../customer-review-experience";
 import { CustomerBookingTimeForm } from "./customer-booking-time-form";
 import {
-  bookingEstimate, bookingPayment, cancellationTerms, formatBookingSchedule, formatPreviewPrice, longDayFormat,
+  bookingEstimate, bookingPayment, cancellationTerms, formatPreviewPrice,
   manilaTimeLabel, previewAddOns, previewBranch, previewPackages, previewServices, statusTones,
 } from "./customer-preview-data";
 import type { BookingSelection, Cancellation, PreviewBooking } from "./customer-preview-data";
@@ -122,7 +122,10 @@ function BookingDetails({ booking, slug, onOpen, onClose }: {
     { label: "Package", value: packageItem?.name ?? "None" },
     { label: "Add-ons", value: booking.addOnIds.map((id) => previewAddOns[id].name).join(", ") || "None" },
     { label: "Staff", value: booking.staff ?? "Staff to be assigned" },
-    { label: "Schedule", value: <time dateTime={booking.startsAt}>{formatBookingSchedule(booking)} · {duration} min<span className="block text-xs font-normal text-muted">{manilaTimeLabel}</span></time> },
+    { label: "Schedule", value: <time dateTime={booking.startsAt}>
+      <CustomerResponsiveDateTimeText value={booking.startsAt} includeTime /> · {duration} min
+      <span className="block text-xs font-normal text-muted">{manilaTimeLabel}</span>
+    </time> },
     { label: "Branch", value: <>{previewBranch.name}<span className="block text-xs font-normal text-muted">{previewBranch.address}</span></> },
     { label: "Booking reference", value: booking.reference },
   ];
@@ -185,7 +188,9 @@ function BookingDetails({ booking, slug, onOpen, onClose }: {
             {booking.updates.map(({ at, message }) => (
               <li key={`${at}-${message}`} className="relative before:absolute before:top-2 before:-left-[1.28rem] before:size-2 before:rounded-full before:bg-burnt">
                 <p className="font-semibold text-body">{message}</p>
-                <time className="text-xs text-muted" dateTime={at}>{longDayFormat.format(new Date(at))} · {formatTimeManila(at)}</time>
+                <time className="text-xs text-muted" dateTime={at}>
+                  <CustomerResponsiveDateTimeText value={at} includeTime />
+                </time>
               </li>
             ))}
           </ol>
@@ -218,7 +223,7 @@ function BookingReceipt({ booking, businessName, onClose }: { booking: PreviewBo
         <div className="space-y-1 text-sm text-muted">
           <h3 className="font-semibold text-ink">{businessName} · {booking.receipt?.number}</h3>
           <p>{previewBranch.address}</p>
-          <p>{formatBookingSchedule(booking)} · {manilaTimeLabel}</p>
+          <p><time dateTime={booking.startsAt}><CustomerResponsiveDateTimeText value={booking.startsAt} includeTime /></time> · {manilaTimeLabel}</p>
         </div>
         <PaymentBreakdown booking={booking} />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-sm">
@@ -244,7 +249,9 @@ function CancelBooking({ booking, onClose, onCancel }: {
     <>
       <DashboardModalBody>
         <div className="rounded-lg bg-mist px-4 py-3 text-sm">
-          <p className="font-semibold text-ink">{formatBookingSchedule(booking)}</p>
+          <p className="font-semibold text-ink">
+            <time dateTime={booking.startsAt}><CustomerResponsiveDateTimeText value={booking.startsAt} includeTime /></time>
+          </p>
           <p className="mt-0.5 text-muted">{previewBranch.name} · {manilaTimeLabel}</p>
         </div>
         <p className="text-sm leading-6 text-body">{cancellationDescription(terms)} Do you want to cancel this {request ? "request" : "appointment"}?</p>

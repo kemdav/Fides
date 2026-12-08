@@ -1,23 +1,20 @@
 import type { JSX, ReactNode } from "react";
 import { MetricCard } from "@/components/admin/metric-card";
 import type { CustomerDashboardMetrics } from "@/features/customer-dashboard";
-import { formatTimeManila, MANILA_TIMEZONE } from "@/lib/date-utils";
+import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
 
 type VisitSummaryProps =
   | { status: "loading" }
   | { status: "unavailable"; message: ReactNode }
   | { status: "ready"; metrics: CustomerDashboardMetrics };
 
-const appointmentDayFormat = new Intl.DateTimeFormat("en-PH", {
-  timeZone: MANILA_TIMEZONE, month: "short", day: "numeric", year: "numeric",
-});
 const countFormat = new Intl.NumberFormat("en-PH");
 
 export function CustomerVisitSummary(props: VisitSummaryProps): JSX.Element {
   const metrics = props.status === "ready" ? props.metrics : null;
   const next = metrics?.nextAppointment;
   const nextLabel = next
-    ? `${appointmentDayFormat.format(new Date(next.startsAt))} · ${formatTimeManila(next.startsAt)}`
+    ? <time dateTime={next.startsAt}><CustomerResponsiveDateTimeText value={next.startsAt} includeTime /></time>
     : "None scheduled";
   const fallbackCaption = props.status === "loading" ? "Loading…" : "Unavailable";
 

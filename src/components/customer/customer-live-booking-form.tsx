@@ -20,8 +20,10 @@ import type {
   PublicBookingResultDto,
 } from "@/lib/booking/dtos";
 import { formatTimeManila } from "@/lib/date-utils";
+import { isWebsitePhone, normalizeWebsitePhone, WEBSITE_PHONE_MAX_DIGITS, WEBSITE_PHONE_PREFIX } from "@/lib/website-phone";
 import { useTenant } from "@/providers/tenant-provider";
 import type { CustomerBookingOptions } from "@/features/customer-booking";
+import { useCustomerCurrentTime } from "./use-customer-current-time";
 
 const priceFormatter = new Intl.NumberFormat("en-PH", {
   style: "currency",
@@ -33,8 +35,20 @@ function formatPrice(priceCents: number): string {
   return priceFormatter.format(priceCents / 100);
 }
 
-function getFirstAvailableDate(availability: AvailableSlotsResultDto): string {
-  return availability.days.find((day) => day.hasAvailability)?.date ?? "";
+function hasFutureAvailableSlot(day: AvailableSlotsResultDto["days"][number], now: number): boolean {
+  return day.slots.some((slot) => slot.available && Date.parse(slot.startsAt) > now);
+}
+
+function getFirstAvailableDate(availability: AvailableSlotsResultDto, now = Date.now()): string {
+  return availability.days.find((day) => hasFutureAvailableSlot(day, now))?.date ?? "";
+}
+
+function phoneDigits(phone: string | null): string {
+  const normalized = normalizeWebsitePhone(phone ?? "");
+  const national = normalized.startsWith(WEBSITE_PHONE_PREFIX)
+    ? normalized.slice(WEBSITE_PHONE_PREFIX.length)
+    : normalized;
+  return national.replace(/\D/g, "").slice(0, WEBSITE_PHONE_MAX_DIGITS);
 }
 
 export function CustomerLiveBookingForm({
@@ -53,6 +67,7 @@ export function CustomerLiveBookingForm({
 }): JSX.Element {
   const id = useId();
   const { slug } = useTenant();
+  const now = useCustomerCurrentTime();
   const [options, setOptions] = useState<CustomerBookingOptions | null>(null);
   const [optionsError, setOptionsError] = useState<string | null>(null);
   const [isLoadingOptions, setIsLoadingOptions] = useState(true);
@@ -85,7 +100,7 @@ export function CustomerLiveBookingForm({
     }
 
     setOptions(result.data);
-    setPhone((current) => current || result.data.customer.phone || "");
+    setPhone((current) => current || phoneDigits(result.data.customer.phone));
     setSelectedBranchId(branchId ?? "");
     setServiceId((current) => {
       if (result.data.bootstrap.services.some((service) => service.id === current)) return current;
@@ -177,7 +192,11 @@ export function CustomerLiveBookingForm({
       .reduce((total, addon) => total + addon.priceCents, 0);
   const availableDays = availability?.days ?? [];
   const daySlots = availableDays.find((day) => day.date === selectedDate)?.slots ?? [];
-  const availableSlots = daySlots.filter((slot) => slot.available);
+  const availableSlots = daySlots.filter(
+    (slot) => slot.available && Date.parse(slot.startsAt) > now
+  );
+  const phoneValid = phone.length === WEBSITE_PHONE_MAX_DIGITS
+    && isWebsitePhone(`${WEBSITE_PHONE_PREFIX}${phone}`);
   const maxDate = bootstrap
     ? addDaysToDateKey(bootstrap.todayDateKey, Math.max(0, bootstrap.rules.maxAdvanceDays))
     : undefined;
@@ -214,9 +233,9 @@ export function CustomerLiveBookingForm({
       }
       setAvailability(result.data);
       setSelectedDate((current) =>
-        result.data.days.some((day) => day.date === current && day.hasAvailability)
+        result.data.days.some((day) => day.date === current && hasFutureAvailableSlot(day, Date.now()))
           ? current
-          : getFirstAvailableDate(result.data)
+          : getFirstAvailableDate(result.data, Date.now())
       );
     }).catch(() => {
       if (!active || requestId !== slotsRequest.current) return;
@@ -264,7 +283,12 @@ export function CustomerLiveBookingForm({
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (!bootstrap || !selectedService || !startsAt || !phone.trim()) return;
+    if (!bootstrap || !selectedService || !startsAt || !phoneValid) return;
+    if (Date.parse(startsAt) <= new Date().getTime()) {
+      setStartsAt("");
+      setSubmitError("That time has passed. Choose another available time.");
+      return;
+    }
 
     setIsSubmitting(true);
     setSubmitError(null);
@@ -277,7 +301,7 @@ export function CustomerLiveBookingForm({
         addonIds,
         staffId: effectiveStaffId,
         startsAt,
-        customerPhone: phone,
+        customerPhone: `${WEBSITE_PHONE_PREFIX}${phone}`,
         notes: notes.trim() || undefined,
       });
       if (!result.ok) {
@@ -415,9 +439,11 @@ export function CustomerLiveBookingForm({
                 <div className="min-w-0 space-y-1.5">
                   <label htmlFor={`${id}-date`} className="text-sm font-semibold">Appointment date</label>
                   <DatePicker id={`${id}-date`} value={selectedDate} min={bootstrap.todayDateKey} max={maxDate}
+                    dateFormat="long" mobileDateFormat="short"
                     onChange={(value) => { setSelectedDate(value); setStartsAt(""); }}
-                    isDateDisabled={(day) => !availableDays.some((option) => option.date === day && option.hasAvailability)}
-                    disabled={!availability || availableDays.every((day) => !day.hasAvailability)}
+                    isDateDisabled={(day) => !availableDays.some((option) =>
+                      option.date === day && hasFutureAvailableSlot(option, now))}
+                    disabled={!availability || availableDays.every((day) => !hasFutureAvailableSlot(day, now))}
                     placeholder={isLoadingAvailability ? "Loading available dates" : "Choose a date"} />
                 </div>
                 <div className="min-w-0 space-y-1.5">
@@ -437,8 +463,21 @@ export function CustomerLiveBookingForm({
 
               <div className="space-y-1.5">
                 <label htmlFor={`${id}-phone`} className="text-sm font-semibold">Phone number</label>
-                <input id={`${id}-phone`} type="tel" autoComplete="tel" required minLength={7} maxLength={40}
-                  className={inputClasses()} value={phone} onChange={(event) => setPhone(event.target.value)} />
+                <div className="relative">
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm font-semibold text-muted">
+                    {WEBSITE_PHONE_PREFIX}
+                  </span>
+                  <input id={`${id}-phone`} type="tel" autoComplete="tel-national" inputMode="numeric"
+                    pattern="[0-9]{10}" required minLength={WEBSITE_PHONE_MAX_DIGITS} maxLength={WEBSITE_PHONE_MAX_DIGITS}
+                    className={`${inputClasses()} pl-14`} value={phone}
+                    onChange={(event) => setPhone(event.currentTarget.value.replace(/\D/g, "").slice(0, WEBSITE_PHONE_MAX_DIGITS))}
+                    onPaste={(event) => {
+                      const pasted = normalizeWebsitePhone(event.clipboardData.getData("text"));
+                      if (!pasted.startsWith(WEBSITE_PHONE_PREFIX) || !isWebsitePhone(pasted)) return;
+                      event.preventDefault();
+                      setPhone(pasted.slice(WEBSITE_PHONE_PREFIX.length));
+                    }} />
+                </div>
               </div>
               <div className="space-y-1.5">
                 <label htmlFor={`${id}-notes`} className="text-sm font-semibold">
@@ -468,7 +507,7 @@ export function CustomerLiveBookingForm({
       <DashboardModalFooter className="max-sm:[&>*]:flex-1">
         <Button variant="secondary" size="dialog" onClick={onDismiss}>Close</Button>
         <Button variant="brand" size="dialog" type="submit" form={id}
-          disabled={!selectedService || !startsAt || phone.trim().length < 7 || isLoadingOptions || isLoadingAvailability || isSubmitting}>
+          disabled={!selectedService || !startsAt || !phoneValid || isLoadingOptions || isLoadingAvailability || isSubmitting}>
           {isSubmitting ? "Submitting…" : "Request appointment"}
         </Button>
       </DashboardModalFooter>

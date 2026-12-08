@@ -9,6 +9,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { SelectField } from "@/components/ui/select-field";
 import { formatTimeManila, getManilaDateKey } from "@/lib/date-utils";
 import { useTenant } from "@/providers/tenant-provider";
+import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
 import {
   formatPreviewAppointment, formatPreviewPrice, formatPreviewServices, getPreviewBookingDays, getPreviewBookingEstimate, isPreviewTimeAvailable,
   manilaTimeLabel, previewAddOns, previewServices, previewTimeOptions,
@@ -76,7 +77,11 @@ export function CustomerBookingTimeForm({ bookings, referenceDay, booking, dismi
           {booking ? (
             <dl className="rounded-lg bg-mist px-4 py-3">
               <dt className="text-xs text-muted">Current schedule</dt>
-              <dd className="mt-1 text-sm font-semibold">{formatPreviewAppointment(booking.startsAt)}</dd>
+              <dd className="mt-1 text-sm font-semibold">
+                <time dateTime={booking.startsAt}>
+                  <CustomerResponsiveDateTimeText value={booking.startsAt} includeTime />
+                </time>
+              </dd>
               <dd className="mt-0.5 text-sm text-muted">{formatPreviewServices(booking.services)}</dd>
             </dl>
           ) : (
@@ -114,6 +119,7 @@ export function CustomerBookingTimeForm({ bookings, referenceDay, booking, dismi
                 <div className="flex min-w-0 flex-col gap-2">
                   <label htmlFor={`${id}-date`} className="text-sm font-semibold">Preferred Date</label>
                   <DatePicker id={`${id}-date`} value={preferredDay} onChange={changeDate} ariaLabel="Choose preferred date"
+                    dateFormat="long" mobileDateFormat="short"
                     min={bookingDays[0]?.day} max={bookingDays.at(-1)?.day}
                     isDateDisabled={(day) => !bookingDays.some((option) => option.day === day)}
                     disabled={bookingDays.length === 0} placeholder={bookingDays.length ? "Choose a date" : "No sample dates available"}

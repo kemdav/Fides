@@ -8,8 +8,8 @@ import { StatusPill, Surface } from "@/components/admin/primitives";
 import { RowActionMenu } from "@/components/admin/row-action-menu";
 import type { RowActionMenuItem } from "@/components/admin/row-action-menu";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { MANILA_TIMEZONE } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
+import { CustomerResponsiveDateTimeText } from "../customer-responsive-date-time";
 import { CustomerReviewAction } from "../customer-review-experience";
 import type { CustomerDialog } from "./customer-dialogs";
 import {
@@ -18,9 +18,6 @@ import {
 } from "./customer-preview-data";
 import type { PreviewBooking } from "./customer-preview-data";
 import { toReviewVisit } from "./customer-review-visit";
-
-const dayOfMonth = new Intl.DateTimeFormat("en-PH", { timeZone: MANILA_TIMEZONE, day: "numeric" });
-const monthAndYear = new Intl.DateTimeFormat("en-PH", { timeZone: MANILA_TIMEZONE, month: "short", year: "numeric" });
 
 function calendarEventHref(booking: PreviewBooking, businessName: string): string {
   const stamp = (date: Date): string => date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
@@ -98,9 +95,8 @@ export function CustomerAppointmentRow({ booking, businessName, onOpen }: {
     <Surface className="@container min-w-0 border border-hairline">
       <div className="flex items-start gap-3 sm:gap-4">
         <time dateTime={booking.startsAt} aria-label={longDayFormat.format(starts)}
-          className="flex w-[4.5rem] shrink-0 flex-col items-center rounded-lg border border-burnt/15 bg-burnt/5 px-1.5 py-2 text-burnt sm:w-20">
-          <span className="font-display text-2xl leading-none">{dayOfMonth.format(starts)}</span>
-          <span className="mt-1 text-xs font-semibold">{monthAndYear.format(starts)}</span>
+          className="flex w-20 shrink-0 items-center justify-center rounded-lg border border-burnt/15 bg-burnt/5 px-1.5 py-2 text-center text-xs font-semibold leading-4 text-burnt sm:w-32">
+          <CustomerResponsiveDateTimeText value={booking.startsAt} />
         </time>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
