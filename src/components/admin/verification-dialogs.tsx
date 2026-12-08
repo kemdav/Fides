@@ -2,16 +2,18 @@
 
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { documentLinkAction } from "@/app/actions/admin";
-import { REASON_MAX, REASON_MIN } from "@/features/admin/schema";
+import { MAX_REQUESTED_DOCUMENTS, REASON_MAX, REASON_MIN } from "@/features/admin/schema";
 import { LINK_DAYS } from "@/features/application-updates/constants";
 import { BUSINESS_FIELDS } from "@/features/application-updates/fields";
 import type { DocumentLink } from "@/lib/applications/service";
+import { ALL_DOCUMENTS, OTHER_DOCUMENT_KEY, OTHER_LABEL_MAX, OTHER_LABEL_MIN } from "@/lib/registration/options";
 import { cn } from "@/lib/utils";
 import { Icon } from "./icon";
 import { AssetImage } from "./asset-icon";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { SelectField } from "@/components/ui/select-field";
 
 export const DIALOG_TITLE_ID = "admin-dialog-title";
 
@@ -184,6 +186,9 @@ export function RejectDialog({
   );
 }
 
+/** the dropdown choice that opens a box for a document the catalog does not have */
+const SPECIFY = "specify";
+
 export function RequestChangesDialog({
   business,
   documents,
@@ -197,7 +202,7 @@ export function RequestChangesDialog({
   busy: boolean;
   error: string | null;
   onClose: () => void;
-  onSend: (documentKeys: string[], businessFields: string[], note: string) => void;
+  onSend: (documentKeys: string[], businessFields: string[], note: string, otherDocument: string) => void;
 }) {
   const noteId = useId();
   const errorId = useId();
@@ -205,25 +210,64 @@ export function RequestChangesDialog({
   const [fields, setFields] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [showError, setShowError] = useState(false);
+  // documents outside this business type's list, added by the administrator
+  const [extras, setExtras] = useState<{ key: string; label: string; missing: boolean }[]>([]);
+  const extraId = useId();
+  const otherId = useId();
+  const [other, setOther] = useState("");
+  const [shortName, setShortName] = useState(false);
+  const [specifying, setSpecifying] = useState(false);
+  const typed = specifying ? other.trim() : "";
+  const listed = [...documents, ...extras];
+  const others = ALL_DOCUMENTS.filter(({ key }) => !listed.some((item) => item.key === key))
+    .map(({ key, title }) => ({ value: String(key), label: title }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  const tooMany = new Set([...selected, ...(typed ? [OTHER_DOCUMENT_KEY] : [])]).size > MAX_REQUESTED_DOCUMENTS;
+  // one file is kept per slot, so a new typed document takes the place of an earlier one
+  const replaced = typed ? documents.find((item) => item.key === OTHER_DOCUMENT_KEY) : undefined;
+
+  function specify(on: boolean): void {
+    setSpecifying(on);
+    setOther("");
+    setShortName(false);
+    setShowError(false);
+  }
+
+  function addDocument(key: string): void {
+    if (key === SPECIFY) {
+      specify(true);
+      return;
+    }
+    const found = others.find((option) => option.value === key);
+    if (!found) return;
+    setExtras((current) => [...current, { key, label: found.label, missing: false }]);
+    setSelected((current) => [...current, key]);
+    setShowError(false);
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!selected.length && !fields.length) {
+    if (!selected.length && !fields.length && !specifying) {
       setShowError(true);
       return;
     }
-    onSend(selected, fields, note.trim());
+    if (specifying && typed.length < OTHER_LABEL_MIN) {
+      setShortName(true);
+      return;
+    }
+    if (tooMany) return;
+    onSend(selected, fields, note.trim(), typed);
   }
 
   return (
     <form onSubmit={submit} noValidate>
       <FormCard title="Request changes" onClose={onClose}>
         <p className="text-sm leading-[21px] text-muted">
-          {business} is emailed a private link to upload these documents again and correct these details. The link works once and expires in {LINK_DAYS} days.
+          {business} is emailed a private link to upload these documents and correct these details. The link works once and expires in {LINK_DAYS} days.
         </p>
         <fieldset aria-describedby={showError ? errorId : undefined} className="flex flex-col gap-1">
-          <legend className="mb-2 text-sm leading-[1.5] text-muted">Documents to upload again</legend>
-          {documents.map((item) => (
+          <legend className="mb-2 text-sm leading-[1.5] text-muted">Documents to upload</legend>
+          {listed.map((item) => (
             <Checkbox
               key={item.key}
               checked={selected.includes(item.key)}
@@ -236,6 +280,57 @@ export function RequestChangesDialog({
             />
           ))}
         </fieldset>
+        <div className="flex flex-col gap-2">
+          <label htmlFor={extraId} className="text-sm leading-[1.5] text-muted">
+            Ask for another document
+          </label>
+          <SelectField
+            id={extraId}
+            value=""
+            options={specifying ? others : [{ value: SPECIFY, label: "Not in the list (specify)" }, ...others]}
+            onChange={addDocument}
+            placeholder="Choose a document"
+            floating
+            disabled={busy}
+          />
+          {specifying ? (
+            <>
+              <label htmlFor={otherId} className="mt-2 text-sm leading-[1.5] text-muted">
+                Specify the document
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  id={otherId}
+                  autoFocus
+                  value={other}
+                  onChange={(event) => {
+                    setOther(event.target.value);
+                    setShortName(false);
+                  }}
+                  maxLength={OTHER_LABEL_MAX}
+                  disabled={busy}
+                  aria-invalid={shortName}
+                  placeholder="For example: Pet grooming permit"
+                  className={cn(inputClasses(shortName), "min-w-0 flex-1")}
+                />
+                <Button variant="ghost" size="md" aria-label="Remove the specified document" onClick={() => specify(false)} disabled={busy}>
+                  Remove
+                </Button>
+              </div>
+              {shortName ? (
+                <p role="alert" className="text-xs leading-[18px] text-danger">
+                  Use at least {OTHER_LABEL_MIN} characters.
+                </p>
+              ) : null}
+              {replaced ? <p className="break-words text-xs leading-[18px] text-warn-fg">This replaces the uploaded {replaced.label}.</p> : null}
+            </>
+          ) : null}
+          {tooMany ? (
+            <p role="alert" className="text-xs leading-[18px] text-danger">
+              Select {MAX_REQUESTED_DOCUMENTS} documents or fewer.
+            </p>
+          ) : null}
+        </div>
         <fieldset aria-describedby={showError ? errorId : undefined} className="flex flex-col gap-1">
           <legend className="mb-2 text-sm leading-[1.5] text-muted">Business details to correct</legend>
           {BUSINESS_FIELDS.map((field) => (

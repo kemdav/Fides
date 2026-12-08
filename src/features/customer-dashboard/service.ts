@@ -51,10 +51,10 @@ function mapAppointment(
     staffId: row.staff_id,
     startsAt: row.starts_at,
     status: row.status,
-    serviceIds: row.appointment_services.map(({ service_id }) => service_id),
-    serviceNames: row.appointment_services.flatMap(({ services }) => {
-      const service = relatedOne(services);
-      return service ? [service.name] : [];
+    serviceIds: row.appointment_services.flatMap(({ service_id }) => service_id ? [service_id] : []),
+    serviceNames: row.appointment_services.flatMap(({ services, item_name }) => {
+      const name = relatedOne(services)?.name ?? item_name;
+      return name ? [name] : [];
     }),
     specialist: staff?.full_name?.trim() || "Staff assignment pending",
     durationMinutes: row.appointment_services.reduce((total, service) => total + service.duration_minutes, 0),

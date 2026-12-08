@@ -15,7 +15,13 @@ export const metadata: Metadata = {
 
 type BookingPageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ service?: string | string[]; branch?: string | string[] }>;
+  searchParams: Promise<{
+    service?: string | string[];
+    package?: string | string[];
+    resume?: string | string[];
+    checkout?: string | string[];
+    branch?: string | string[];
+  }>;
 };
 
 export default async function BookingPage({
@@ -35,11 +41,23 @@ export default async function BookingPage({
   const requested = typeof query.branch === "string" ? query.branch : undefined;
   const chosen = branches.find((branch) => branch.id === requested);
   if (branches.length > 1 && !chosen) {
-    return <BranchChooser slug={slug} service={typeof query.service === "string" ? query.service : undefined} branches={branches} />;
+    return (
+      <BranchChooser
+        slug={slug}
+        service={typeof query.service === "string" ? query.service : undefined}
+        branches={branches}
+      />
+    );
   }
 
   const branchId = branches.length > 1 ? (chosen?.id ?? null) : null;
-  const bootstrap = await getBookingBootstrapData(slug, query.service, true, branchId);
+  const bootstrap = await getBookingBootstrapData(
+    slug,
+    query.service,
+    query.package,
+    true,
+    branchId
+  );
 
   if (!bootstrap) {
     notFound();

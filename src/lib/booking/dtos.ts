@@ -42,6 +42,29 @@ export interface BookingServiceDto {
   eligibleStaffIds: string[];
 }
 
+export interface BookablePackageBundledServiceDto {
+  id: string;
+  name: string;
+  durationMinutes: number;
+  bufferMinutes: number;
+  priceCents: number;
+  quantity: number;
+  eligibleStaffIds: string[];
+}
+
+export interface BookablePackageDto {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  priceCents: number;
+  durationMinutes: number;
+  bufferMinutes: number;
+  bundledServices: BookablePackageBundledServiceDto[];
+  bundledServiceIds: string[];
+  eligibleStaffIds: string[];
+}
+
 export interface BookingAddonDto {
   id: string;
   name: string;
@@ -49,6 +72,21 @@ export interface BookingAddonDto {
   durationMinutes: number;
   priceCents: number;
   linkedServiceIds: string[];
+}
+
+export type BookableAddonDto = BookingAddonDto;
+
+export type AppointmentLineItemType = "service" | "package" | "addon";
+
+export interface AppointmentLineItemDto {
+  lineType: AppointmentLineItemType;
+  serviceId: string | null;
+  packageId: string | null;
+  addonId: string | null;
+  itemName: string;
+  priceCents: number;
+  durationMinutes: number;
+  staffId: string | null;
 }
 
 export interface BookableStaffDto {
@@ -97,7 +135,9 @@ export interface BookingBootstrapDto {
   slug: string;
   tenantName: string;
   preselectedServiceId: string | null;
+  preselectedPackageId: string | null;
   services: BookingServiceDto[];
+  packages: BookablePackageDto[];
   addons: BookingAddonDto[];
   staff: BookableStaffDto[];
   rules: BookingRulesDto;

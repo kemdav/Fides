@@ -12,7 +12,9 @@ export type CustomerDashboardAppointmentRow = Pick<
   staff_members: { full_name: string } | { full_name: string }[] | null;
   appointment_services: {
     duration_minutes: number;
-    service_id: string;
+    /** empty for a package line */
+    service_id: string | null;
+    item_name: string | null;
     services: { name: string } | { name: string }[] | null;
   }[];
 };
@@ -30,7 +32,7 @@ export async function findUpcomingAppointments(
   supabase: SessionClient, tenantId: string, customerId: string, startsFrom: string,
 ): Promise<CustomerDashboardAppointmentRow[]> {
   const { data, error } = await supabase.from("appointments")
-    .select("id, branch_id, staff_id, starts_at, status, total_cents, staff_members(full_name), appointment_services(service_id, duration_minutes, services(name))")
+    .select("id, branch_id, staff_id, starts_at, status, total_cents, staff_members(full_name), appointment_services(service_id, item_name, duration_minutes, services(name))")
     .eq("tenant_id", tenantId).eq("customer_id", customerId)
     .in("status", ["pending_approval", "confirmed"]).gte("starts_at", startsFrom)
     .order("starts_at").order("id").limit(5);
@@ -42,7 +44,7 @@ export async function findRecentVisits(
   supabase: SessionClient, tenantId: string, customerId: string,
 ): Promise<CustomerDashboardAppointmentRow[]> {
   const { data, error } = await supabase.from("appointments")
-    .select("id, branch_id, staff_id, starts_at, status, total_cents, staff_members(full_name), appointment_services(service_id, duration_minutes, services(name))")
+    .select("id, branch_id, staff_id, starts_at, status, total_cents, staff_members(full_name), appointment_services(service_id, item_name, duration_minutes, services(name))")
     .eq("tenant_id", tenantId).eq("customer_id", customerId).eq("status", "completed")
     .order("starts_at", { ascending: false }).order("id", { ascending: false }).limit(5);
   if (error) throw error;

@@ -33,6 +33,10 @@
   .table :is(th, td) {
     padding-inline: 1.25rem;
   }
+
+  .compact :is(th, td) {
+    padding-inline: 0.625rem;
+  }
 }
 
 @media screen and (width < 54rem) {

@@ -25,13 +25,18 @@ export function ReportCard({ title, description, children, className }: {
   );
 }
 
-export function ReportTable({ label, stack, children }: {
-  label: string; stack?: boolean; children: ReactNode;
+export function ReportTable({ label, stack, compact, children }: {
+  label: string; stack?: boolean; compact?: boolean; children: ReactNode;
 }): ReactElement {
   return (
-    <table aria-label={label} className={cn(styles.table, stack && styles.stack, "w-full text-left text-sm text-body")}>
-      {children}
-    </table>
+    <div className="w-full overflow-x-auto">
+      <table
+        aria-label={label}
+        className={cn(styles.table, stack && styles.stack, compact && styles.compact, "w-full text-left text-sm text-body")}
+      >
+        {children}
+      </table>
+    </div>
   );
 }
 

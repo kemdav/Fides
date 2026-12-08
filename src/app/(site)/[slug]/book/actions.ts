@@ -95,15 +95,29 @@ export async function getAvailableSlots(
       return fail("NOT_FOUND", "This booking portal is unavailable.");
     }
 
-    const serviceExists = context.services.some(
-      (service) => service.id === input.serviceId
-    );
-    if (!serviceExists) {
-      return fail(
-        "NOT_FOUND",
-        "The selected service is no longer available for booking.",
-        { serviceId: ["Service not found or inactive."] }
+    if (input.serviceId) {
+      const serviceExists = context.services.some(
+        (service) => service.id === input.serviceId
       );
+      if (!serviceExists) {
+        return fail(
+          "NOT_FOUND",
+          "The selected service is no longer available for booking.",
+          { serviceId: ["Service not found or inactive."] }
+        );
+      }
+    }
+
+    if (input.packageIds.length > 0) {
+      const availablePkgIds = new Set((context.packages ?? []).map((pkg) => pkg.id));
+      const missingPkg = input.packageIds.some((id) => !availablePkgIds.has(id));
+      if (missingPkg) {
+        return fail(
+          "NOT_FOUND",
+          "One or more selected packages are no longer available for booking.",
+          { packageIds: ["Package not found or inactive."] }
+        );
+      }
     }
 
     if (input.staffId) {
@@ -120,8 +134,9 @@ export async function getAvailableSlots(
     }
 
     const result = computeAvailableSlots(context, {
-      serviceId: input.serviceId,
+      serviceId: input.serviceId ?? null,
       extraServiceIds: input.extraServiceIds,
+      packageIds: input.packageIds,
       addonIds: input.addonIds,
       staffId: input.staffId,
       fromDate: input.fromDate,
@@ -183,15 +198,29 @@ export async function previewAppointmentConflict(
       return fail("NOT_FOUND", "This booking portal is unavailable.");
     }
 
-    const serviceExists = context.services.some(
-      (service) => service.id === input.serviceId
-    );
-    if (!serviceExists) {
-      return fail(
-        "NOT_FOUND",
-        "The selected service is no longer available for booking.",
-        { serviceId: ["Service not found or inactive."] }
+    if (input.serviceId) {
+      const serviceExists = context.services.some(
+        (service) => service.id === input.serviceId
       );
+      if (!serviceExists) {
+        return fail(
+          "NOT_FOUND",
+          "The selected service is no longer available for booking.",
+          { serviceId: ["Service not found or inactive."] }
+        );
+      }
+    }
+
+    if (input.packageIds.length > 0) {
+      const availablePkgIds = new Set((context.packages ?? []).map((pkg) => pkg.id));
+      const missingPkg = input.packageIds.some((id) => !availablePkgIds.has(id));
+      if (missingPkg) {
+        return fail(
+          "NOT_FOUND",
+          "One or more selected packages are no longer available for booking.",
+          { packageIds: ["Package not found or inactive."] }
+        );
+      }
     }
 
     if (input.staffId) {
@@ -208,8 +237,9 @@ export async function previewAppointmentConflict(
     }
 
     const preview = evaluateAppointmentConflict(context, {
-      serviceId: input.serviceId,
+      serviceId: input.serviceId ?? null,
       extraServiceIds: input.extraServiceIds,
+      packageIds: input.packageIds,
       addonIds: input.addonIds,
       staffId: input.staffId,
       startsAt: input.startsAt,

@@ -91,8 +91,9 @@ export async function submitPublicBookingData(
     }
 
     const preview = evaluateAppointmentConflict(resolved.context, {
-      serviceId: input.serviceId,
+      serviceId: input.serviceId ?? null,
       extraServiceIds: input.extraServiceIds,
+      packageIds: input.packageIds,
       addonIds: input.addonIds,
       staffId: input.staffId,
       startsAt: input.startsAt,
@@ -143,8 +144,9 @@ export async function submitPublicBookingData(
     const targetStaffId = input.staffId ?? preview.assignedStaffId;
     const { data, error } = await admin.rpc("create_public_booking", {
       p_tenant_id: resolved.tenantId,
-      p_service_id: input.serviceId,
+      p_service_id: input.serviceId ?? null,
       p_extra_service_ids: input.extraServiceIds,
+      p_package_ids: input.packageIds,
       p_addon_ids: input.addonIds,
       p_staff_id: targetStaffId ?? undefined,
       p_starts_at: input.startsAt,

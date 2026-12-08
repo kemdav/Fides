@@ -99,6 +99,7 @@ export async function getCustomerBookingOptions(
     const bootstrap = await getBookingBootstrapData(
       resolved.tenantSlug,
       undefined,
+      undefined,
       false,
       branchId
     );

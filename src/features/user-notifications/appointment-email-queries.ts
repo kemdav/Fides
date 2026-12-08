@@ -21,7 +21,7 @@ export async function readAppointmentDetails(admin: AdminClient, tenantId: strin
   if (!row) return null;
 
   const [lines, staff, branch, tenant, settings] = await Promise.all([
-    admin.from("appointment_services").select("service_id").eq("tenant_id", tenantId).eq("appointment_id", row.id),
+    admin.from("appointment_services").select("service_id, item_name").eq("tenant_id", tenantId).eq("appointment_id", row.id),
     row.staff_id ? admin.from("staff_members").select("full_name").eq("tenant_id", tenantId).eq("id", row.staff_id).maybeSingle() : null,
     row.branch_id ? admin.from("branches").select("name, address, phone, is_default").eq("tenant_id", tenantId).eq("id", row.branch_id).maybeSingle() : null,
     admin.from("tenants").select("address, phone, brand_color, secondary_color, accent_color").eq("id", tenantId).maybeSingle(),
@@ -31,9 +31,10 @@ export async function readAppointmentDetails(admin: AdminClient, tenantId: strin
   check("tenants", tenant.error);
   check("tenant_settings", settings.error);
 
-  const ids = (lines.data ?? []).map((line) => line.service_id);
-  const services = ids.length ? await admin.from("services").select("name").eq("tenant_id", tenantId).in("id", ids) : null;
+  const ids = (lines.data ?? []).flatMap((line) => (line.service_id ? [line.service_id] : []));
+  const services = ids.length ? await admin.from("services").select("id, name").eq("tenant_id", tenantId).in("id", ids) : null;
   check("services", services?.error ?? null);
+  const serviceName = new Map((services?.data ?? []).map((service) => [service.id, service.name]));
 
   // the main branch is the business itself, so it is not named
   const other = branch?.data && !branch.data.is_default ? branch.data : null;
@@ -45,7 +46,7 @@ export async function readAppointmentDetails(admin: AdminClient, tenantId: strin
     startsAt: row.starts_at,
     timezone: row.timezone,
     totalCents: row.total_cents,
-    services: (services?.data ?? []).map((service) => service.name),
+    services: (lines.data ?? []).flatMap((line) => (line.service_id ? serviceName.get(line.service_id) : null) ?? line.item_name ?? []),
     staffName: staff?.data?.full_name ?? null,
     branchName: other?.name ?? null,
     address: other?.address || street || tenant.data?.address || null,
