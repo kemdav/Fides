@@ -1,6 +1,7 @@
 "use client";
 
 import type { JSX } from "react";
+import type { ReviewRatingSummary } from "@/features/reviews/schema";
 import { Surface } from "@/components/admin/primitives";
 import { averageReviewRating, formatReviewDate, getDisplayedReviews, reviewRatings } from "@/components/reviews/review-data";
 import type { Review } from "@/components/reviews/review-data";
@@ -12,24 +13,36 @@ import type { ReviewDisplay } from "@/lib/validations/review-display";
 import { getInitials } from "@/lib/utils";
 import { useScrollAnimation, useStaggeredAnimation } from "@/lib/hooks/use-scroll-animation";
 
-export function StorefrontReviews({ businessName, display = defaultReviewDisplay, preview = false }: {
+export function StorefrontReviews({
+  businessName,
+  display = defaultReviewDisplay,
+  preview = false,
+  initialReviews,
+  summary,
+}: {
   businessName: string;
   display?: ReviewDisplay;
   preview?: boolean;
+  initialReviews?: readonly Review[];
+  summary?: ReviewRatingSummary;
 }): JSX.Element | null {
   const store = useReviews();
   const { ref, isVisible } = useScrollAnimation({ threshold: 0.1, triggerOnce: false });
 
-  if (!store || !display.visible) return null;
+  if (!display.visible) return null;
 
-  const approved = store.reviews.filter(({ status }) => status === "approved");
+  const sourceReviews = initialReviews ?? store?.reviews;
+  if (!sourceReviews) return null;
+
+  const approved = sourceReviews.filter(({ status }) => status === "approved");
   const reviews = getDisplayedReviews(approved, display);
-  const average = averageReviewRating(approved);
+  const totalCount = summary ? summary.totalCount : approved.length;
+  const average = summary ? summary.averageRating : averageReviewRating(approved);
   const compactSelection = preview && display.selection === "selected";
 
   return (
     <section 
-      ref={ref as React.RefObject<HTMLElement>}
+      ref={ref}
       id="reviews" 
       aria-labelledby="storefront-reviews-title" 
       className="bg-powder"
@@ -43,18 +56,18 @@ export function StorefrontReviews({ businessName, display = defaultReviewDisplay
         <h2 id="storefront-reviews-title" className="font-display text-3xl leading-[1.1] text-ink sm:text-[32px]">Customer Reviews</h2>
         <Surface aria-label="Rating summary" className="grid items-center gap-5 rounded-2xl border border-hairline sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] sm:gap-8">
           <div className="flex flex-col items-center gap-2 text-center sm:border-r sm:border-hairline sm:py-3">
-            <span className="font-display text-5xl leading-none text-ink tabular-nums">{approved.length ? average.toFixed(1) : "—"}</span>
+            <span className="font-display text-5xl leading-none text-ink tabular-nums">{totalCount ? average.toFixed(1) : "—"}</span>
             <ReviewStars rating={average} className="text-2xl" />
-            <p className="text-sm text-muted">{approved.length} approved {approved.length === 1 ? "review" : "reviews"}</p>
+            <p className="text-sm text-muted">{totalCount} approved {totalCount === 1 ? "review" : "reviews"}</p>
           </div>
           <ul aria-label="Rating distribution" className="grid gap-2.5">
             {[...reviewRatings].reverse().map((rating) => {
-              const count = approved.filter((review) => review.rating === rating).length;
+              const count = summary ? summary.breakdown[rating] : approved.filter((review) => review.rating === rating).length;
               return (
                 <li key={rating} className="grid grid-cols-[2.5rem_minmax(0,1fr)_2rem] items-center gap-2 text-sm tabular-nums">
                   <span className="font-semibold text-body">{rating} <span className="text-burnt" aria-hidden="true">★</span><span className="sr-only"> stars</span></span>
                   <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-brand-tint">
-                    <div className="h-full rounded-full bg-burnt" style={{ width: `${approved.length ? count / approved.length * 100 : 0}%` }} />
+                    <div className="h-full rounded-full bg-burnt" style={{ width: `${totalCount ? count / totalCount * 100 : 0}%` }} />
                   </div>
                   <span className="text-right text-muted">{count}</span>
                 </li>

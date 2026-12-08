@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { getStorefrontReviews } from "@/features/reviews";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -37,9 +38,10 @@ export async function getStorefrontHomeData(
   const tenant = await getStorefrontTenant(slug);
   if (!tenant || !(await canViewStorefront(tenant.id, tenant.status, tenant.isPublished, allowOwnerPreview))) return null;
 
-  const [services, staff] = await Promise.all([
+  const [services, staff, reviews] = await Promise.all([
     getStorefrontServices(tenant.id),
     getStorefrontStaff(tenant.id),
+    getStorefrontReviews(tenant.id),
   ]);
 
   const explicitFeatured = services.filter((service) => service.featured);
@@ -48,6 +50,7 @@ export async function getStorefrontHomeData(
     tenant,
     featuredServices: (explicitFeatured.length > 0 ? explicitFeatured : services).slice(0, 3),
     staff,
+    reviews,
   };
 }
 
