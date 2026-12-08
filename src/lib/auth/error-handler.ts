@@ -2,6 +2,7 @@ export const AUTH_ERROR_MESSAGES = {
   INVALID_CREDENTIALS: "Invalid email or password.",
   RATE_LIMITED: "Too many login attempts. Please wait a few minutes before trying again.",
   PENDING: "Your application is still under review. You will be able to log in once an administrator approves it.",
+  CHANGES_REQUESTED: "We asked for changes to your application. Open the link in the latest email from Fides.",
   REJECTED: "Your application was not approved. Please contact Fides support for more information.",
   SUSPENDED: "This account is suspended. Please contact Fides support.",
   EMAIL_NOT_CONFIRMED: "Please verify your email address first. Check your inbox for the confirmation link, then log in again.",

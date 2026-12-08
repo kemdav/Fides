@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { drainMail } from "@/features/notifications/service";
 import { drainDeliveries } from "@/features/user-notifications/delivery";
+import { removeAbandonedUploads } from "@/lib/applications/staged-documents";
 import { getServerEnv } from "@/lib/env";
 import { logError } from "@/lib/log";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
@@ -14,7 +15,7 @@ function sameSecret(given: string, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Sends the billing mail and the notification email that is due. A scheduler calls it every few minutes with `Authorization: Bearer <CRON_SECRET>`. */
+/** Sends the billing mail and notification email that are due, and deletes abandoned uploads. A scheduler calls it every few minutes with `Authorization: Bearer <CRON_SECRET>`. */
 export async function GET(request: Request): Promise<NextResponse> {
   const secret = getServerEnv().CRON_SECRET;
   if (!secret) return NextResponse.json({ error: "Not available." }, { status: 404 });
@@ -24,9 +25,15 @@ export async function GET(request: Request): Promise<NextResponse> {
   const bearer = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   if (!sameSecret(bearer, secret)) return NextResponse.json({ error: "Not allowed." }, { status: 401 });
 
+  // on its own, so a failed cleanup never holds back the mail
+  const abandonedUploads = await removeAbandonedUploads().catch((error: unknown) => {
+    logError("cron.uploads", error);
+    return null;
+  });
+
   try {
     const mail = await drainMail();
-    return NextResponse.json({ ...mail, notifications: await drainDeliveries() });
+    return NextResponse.json({ ...mail, notifications: await drainDeliveries(), abandonedUploads });
   } catch (error) {
     logError("cron.mail", error);
     return NextResponse.json({ error: "The mail run failed." }, { status: 500 });
