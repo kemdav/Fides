@@ -29,7 +29,7 @@ export function StorefrontReviews({ businessName, display = defaultReviewDisplay
 
   return (
     <section 
-      ref={ref as React.RefObject<HTMLElement>}
+      ref={ref}
       id="reviews" 
       aria-labelledby="storefront-reviews-title" 
       className="bg-powder"
