@@ -48,7 +48,7 @@ export async function changeAccountPasswordAction(slug: unknown, input: unknown)
     if (await limitByClient("merchant-account-password", { limit: 5, windowMs: 15 * MINUTES }, userId)) {
       return fail("RATE_LIMITED", "Too many attempts. Wait a few minutes and try again.");
     }
-    return changePassword(client, values);
+    return changePassword(client, userId, values);
   });
 }
 

@@ -55,6 +55,21 @@ export async function updatePassword(client: AccountClient, input: PasswordChang
   return error ? error.code ?? "unknown" : null;
 }
 
+/**
+ * sets the password on the server, for an account whose own session is refused because an
+ * authenticator is enrolled (Supabase wants the second step, which sign-in does not yet collect).
+ * The caller must have checked the current password. This ends every session, this one included
+ */
+export async function setPassword(userId: string, password: string): Promise<string | null> {
+  const { error } = await createAdminClient().auth.admin.updateUserById(userId, { password });
+  return error ? error.code ?? "unknown" : null;
+}
+
+export async function signInAgain(client: AccountClient, email: string, password: string): Promise<boolean> {
+  const { error } = await client.auth.signInWithPassword({ email, password });
+  return !error;
+}
+
 export async function signOutOtherSessions(client: AccountClient): Promise<boolean> {
   const { error } = await client.auth.signOut({ scope: "others" });
   return !error;

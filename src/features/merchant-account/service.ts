@@ -89,14 +89,24 @@ export async function updatePhoto(client: AccountClient, userId: string, file: F
   return (await queries.uploadPhoto(client, userId, file)) ? ok(null) : fail("INTERNAL", "Could not save your photo. Try again.");
 }
 
-export async function changePassword(client: AccountClient, input: PasswordChange): Promise<ActionResult<null>> {
-  const error = await queries.updatePassword(client, input);
-  if (!error) return ok(null);
-  if (error === "invalid_credentials" || error === "reauthentication_not_valid") {
-    return fail("VALIDATION", "Check your current password and try again.");
+export async function changePassword(client: AccountClient, userId: string, input: PasswordChange): Promise<ActionResult<null>> {
+  const user = await queries.getAccountUser(client);
+  if (user?.id !== userId || !user.email) return fail("UNAUTHENTICATED", "Sign in to manage your account.");
+  if (!(await queries.passwordIsRight(user.email, input.currentPassword))) {
+    return fail("VALIDATION", "Check your current password and try again.", { currentPassword: "Your current password is incorrect." });
   }
+
+  let error = await queries.updatePassword(client, input);
+  if (error === "insufficient_aal") {
+    // the account has an authenticator, so the server sets the password and the merchant is signed straight back in
+    error = await queries.setPassword(userId, input.newPassword);
+    if (!error && !(await queries.signInAgain(client, user.email, input.newPassword))) {
+      return fail("INTERNAL", "Your password was changed, but you need to sign in again.");
+    }
+  }
+  if (!error) return ok(null);
   if (error === "weak_password" || error === "same_password") return fail("VALIDATION", "Choose a stronger, different password.");
-  return fail("INTERNAL", "Could not change your password. Sign in again and retry.");
+  return fail("INTERNAL", "Could not change your password. Try again.");
 }
 
 export async function endOtherSessions(client: AccountClient): Promise<ActionResult<null>> {
