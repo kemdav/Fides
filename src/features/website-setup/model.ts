@@ -1,4 +1,5 @@
 // shared by the website setup wizard and server code. no server imports here.
+import { isWebsitePhone, normalizeWebsitePhone, WEBSITE_PHONE_MAX_DIGITS, WEBSITE_PHONE_PREFIX } from "../../lib/website-phone.ts";
 
 export type WebsiteSetupStep = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type WebsiteVerificationState = "ready" | "pending" | "suspended";
@@ -7,8 +8,8 @@ export type WebsiteSetupAssetType = "logo" | "cover";
 export const SETUP_COVER_PHOTO_REQUIRED = "Upload a homepage cover photo before publishing.";
 export const SETUP_SERVICE_REQUIRED = "Add at least one active service before publishing.";
 export const SETUP_PHONE_ERROR = "Enter +63 followed by up to 10 digits.";
-export const SETUP_PHONE_PREFIX = "+63";
-export const SETUP_PHONE_MAX_DIGITS = 10;
+export const SETUP_PHONE_PREFIX = WEBSITE_PHONE_PREFIX;
+export const SETUP_PHONE_MAX_DIGITS = WEBSITE_PHONE_MAX_DIGITS;
 
 export type WebsiteSetupMeta = {
   step: WebsiteSetupStep;
@@ -117,22 +118,11 @@ export function deriveVerificationState(tenantStatus: string | null | undefined)
   return "pending";
 }
 
-/** aligned with website-phone rules (+63 followed by up to 10 digits) */
-export function isSetupPhone(value: string): boolean {
-  return value === "" || (/^\+63[0-9]+$/.test(value) && value.length <= SETUP_PHONE_PREFIX.length + SETUP_PHONE_MAX_DIGITS);
-}
+/** aligned with shared website-phone rules (+63 followed by up to 10 digits) */
+export const isSetupPhone = isWebsitePhone;
 
 /** normalizes legacy philippine phone input into canonical +63 form */
-export function normalizeSetupPhone(value: string): string {
-  const trimmed = value.trim();
-  if (!/^[+0-9().\s-]+$/.test(trimmed)) return trimmed;
-
-  const compact = trimmed.replace(/[().\s-]/g, "");
-  if (/^0[0-9]+$/.test(compact)) return SETUP_PHONE_PREFIX + compact.slice(1);
-  if (/^63[0-9]{9,}$/.test(compact)) return "+" + compact;
-  if (/^[2-9][0-9]{8,9}$/.test(compact)) return SETUP_PHONE_PREFIX + compact;
-  return compact;
-}
+export const normalizeSetupPhone = normalizeWebsitePhone;
 
 export function normalizeIanaTimezone(raw: string | null | undefined): string {
   const candidate = (raw ?? "").trim().split(/\s+/)[0] || "Asia/Manila";

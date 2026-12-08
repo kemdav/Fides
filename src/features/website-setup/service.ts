@@ -60,7 +60,7 @@ function buildLiveFields(snapshot: TenantSetupSnapshot): Partial<WebsiteSetupFie
   const displayName = settings?.display_name?.trim() || tenant.name;
   return {
     businessName: displayName,
-    logoInitials: deriveInitials(displayName),
+    logoInitials: settings?.logo_initials || deriveInitials(displayName),
     logoUrl: tenant.logo_url ?? "",
     typography: settings?.typography || "Ovo + Mulish",
     mainColor: tenant.brand_color || "#FFFFEB",
@@ -315,6 +315,7 @@ export async function publishWebsiteSetup(
     {
       tenant_id: access.tenantId,
       display_name: valid.businessName,
+      logo_initials: valid.logoInitials || deriveInitials(valid.businessName) || null,
       typography: valid.typography,
       headline: valid.headline,
       tagline: valid.headline,
