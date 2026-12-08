@@ -13,6 +13,7 @@ import { createPreviewData } from "./customer-preview-data";
 import type { PreviewAlert, PreviewBooking, PreviewService, PreviewVisit } from "./customer-preview-data";
 import { CustomerSidebar } from "./customer-sidebar";
 import type { CustomerDashboardData } from "@/features/customer-dashboard";
+import type { PublicBookingResultDto } from "@/lib/booking/dtos";
 
 type BookingDetailsDialog = { kind: "booking"; booking: PreviewBooking; alert?: PreviewAlert };
 
@@ -101,6 +102,16 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
     return booking;
   }
 
+  function handleCustomerBookingCreated(booking: PublicBookingResultDto): void {
+    setDialog(null);
+    setToast({
+      message: booking.status === "confirmed"
+        ? "Appointment confirmed."
+        : "Appointment request sent for approval.",
+    });
+    router.refresh();
+  }
+
   return (
     <DashboardContext.Provider value={{
       bookings: data.bookings,
@@ -120,7 +131,7 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
             {children}
           </PageContent>
           <CustomerDialogs dialog={dialog} referenceDay={referenceDay} bookings={data.bookings} onClose={() => setDialog(null)} onOpen={setDialog}
-            onBookingChange={updateBooking} onLogout={() => {
+            onBookingChange={updateBooking} onBookingCreated={handleCustomerBookingCreated} onLogout={() => {
               setDialog(null);
               router.replace(storefrontHref);
             }} />

@@ -13,14 +13,13 @@ import {
   formatPreviewAppointment, formatPreviewPrice, formatPreviewServices, getPreviewBookingDays, getPreviewBookingEstimate, isPreviewTimeAvailable,
   manilaTimeLabel, previewAddOns, previewServices, previewTimeOptions,
 } from "./customer-preview-data";
-import type { PreviewAddOn, PreviewBooking, PreviewService } from "./customer-preview-data";
+import type { PreviewAddOn, PreviewBooking } from "./customer-preview-data";
 import { getCatalogSlots } from "./customer-service-catalog";
 
-export function CustomerBookingTimeForm({ bookings, referenceDay, booking, initialService, dismissLabel, onDismiss, onSave }: {
+export function CustomerBookingTimeForm({ bookings, referenceDay, booking, dismissLabel, onDismiss, onSave }: {
   bookings: readonly PreviewBooking[];
   referenceDay: string;
   booking?: PreviewBooking;
-  initialService?: PreviewService;
   dismissLabel: "Back" | "Close";
   onDismiss: () => void;
   onSave: (booking: PreviewBooking, message: string) => void;
@@ -28,15 +27,11 @@ export function CustomerBookingTimeForm({ bookings, referenceDay, booking, initi
   const id = useId();
   const tenant = useTenant();
   const bookingDays = booking ? [] : getPreviewBookingDays(referenceDay, bookings, tenant);
-  const [serviceName, setServiceName] = useState<string>(initialService?.name ?? "");
+  const [serviceName, setServiceName] = useState<string>("");
   const [addOns, setAddOns] = useState<PreviewAddOn[]>([]);
   const [preferredDay, setPreferredDay] = useState(bookingDays[0]?.day ?? "");
   const [startsAt, setStartsAt] = useState("");
-  const service = previewServices.find((item) => item.name === serviceName)
-    ?? (initialService?.name === serviceName ? initialService : undefined);
-  const availableServices = initialService && !previewServices.some((item) => item.name === initialService.name)
-    ? [initialService, ...previewServices]
-    : previewServices;
+  const service = previewServices.find((item) => item.name === serviceName);
   const services = booking?.services ?? (service ? [service] : []);
   const estimate = services.length ? getPreviewBookingEstimate(services, booking?.addOns ?? addOns) : null;
   const now = new Date();
@@ -89,7 +84,7 @@ export function CustomerBookingTimeForm({ bookings, referenceDay, booking, initi
               <div className="flex flex-col gap-2">
                 <label htmlFor={`${id}-service`} className="text-sm font-semibold">Service</label>
                 <SelectField id={`${id}-service`} value={serviceName} onChange={setServiceName} placeholder="Choose a service"
-                  options={availableServices.map((item) => ({ value: item.name, label: item.name, detail: formatPreviewPrice(item.price) }))} floating />
+                  options={previewServices.map((item) => ({ value: item.name, label: item.name, detail: formatPreviewPrice(item.price) }))} floating />
               </div>
               <fieldset className="min-w-0">
                 <legend className="mb-2 text-sm font-semibold">
