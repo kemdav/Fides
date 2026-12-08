@@ -23,3 +23,15 @@ export function toStorefrontServiceCard(
     href: `/${slug}/book?service=${encodeURIComponent(service.id)}`,
   };
 }
+
+export {
+  mapCustomerBranches,
+  mapCustomerCatalogServices,
+  mapCustomerCategories,
+  mapCustomerSpecialists,
+} from "./customer-mappers";
+export type {
+  CustomerCatalogAddOn,
+  CustomerCatalogService,
+  CustomerSpecialistOption,
+} from "./customer-mappers";
