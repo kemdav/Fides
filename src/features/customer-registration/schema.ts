@@ -7,6 +7,7 @@ import { normalizeWebsitePhone } from "@/lib/website-phone";
 export const customerRegistrationEmailSchema = z.object({
   slug: tenantSlugSchema,
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(254),
+  acceptTerms: z.literal(true, { error: "Accept the Terms of Service and Privacy Policy to continue." }),
 });
 
 export const customerRegistrationSchema = customerRegistrationEmailSchema.extend({

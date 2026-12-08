@@ -81,10 +81,23 @@ function FieldShell({ id, label, error, optional, children }: { id: string; labe
 
 type AuthFieldProps = InputHTMLAttributes<HTMLInputElement> & { id: string; label: string; error?: string };
 
-export function AuthField({ id, label, error, className, ...props }: AuthFieldProps) {
+export function AuthField({ id, label, error, className, prefixText, ...props }: AuthFieldProps & { prefixText?: string }) {
+  const input = (
+    <input id={id} aria-invalid={!!error}
+      aria-describedby={[prefixText && `${id}-prefix`, error && `${id}-error`].filter(Boolean).join(" ") || undefined}
+      className={cn(inputClasses(!!error), className)} {...props} />
+  );
+
   return (
     <FieldShell id={id} label={label} error={error} optional={props.required === false}>
-      <input id={id} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} className={cn(inputClasses(!!error), className)} {...props} />
+      {prefixText ? (
+        <div className="relative">
+          <span id={`${id}-prefix`} className="pointer-events-none absolute inset-y-0 left-3 flex items-center border-r border-hairline pr-2 text-sm font-semibold text-muted">
+            {prefixText}
+          </span>
+          {input}
+        </div>
+      ) : input}
     </FieldShell>
   );
 }

@@ -2,17 +2,21 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactElement } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { completeCustomerRegistration, sendCustomerRegistrationCode } from "@/app/(site)/[slug]/register/actions";
 import { AuthBanner, AuthCard, AuthField, AuthFootnote, AuthPasswordField, AuthSubmit, AuthTextLink } from "@/components/auth/auth-ui";
 import { PasswordRequirements } from "@/components/auth/password-requirements";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { customerRegistrationSchema } from "@/features/customer-registration/schema";
 import type { CustomerRegistrationInput } from "@/features/customer-registration/schema";
+import { staffPasswordSchema } from "@/lib/merchant/staff-password";
 import { REGISTRATION_CODE_LENGTH } from "@/lib/registration/options";
 import { fieldErrorsFrom } from "@/lib/result";
 import type { FieldErrors } from "@/lib/result";
 import { customerDashboardPath, tenantLoginPath } from "@/lib/tenant/login-path";
+import { isWebsitePhone, normalizeWebsitePhone, WEBSITE_PHONE_MAX_DIGITS, WEBSITE_PHONE_PREFIX } from "@/lib/website-phone";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerAuthShell } from "./customer-auth-shell";
 
@@ -24,7 +28,10 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
   const loginHref = tenantLoginPath(slug, customerDashboardPath(slug)) + "&audience=customer";
   const [details, setDetails] = useState<CustomerRegistrationInput | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [password, setPassword] = useState("");
+  const [passwordFocused, setPasswordFocused] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [code, setCode] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -33,6 +40,9 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
   const [retryAt, setRetryAt] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [resent, setResent] = useState(false);
+  const showPasswordRequirements = password.length > 0 && (
+    passwordFocused || !staffPasswordSchema.safeParse(password).success
+  );
 
   useEffect(() => {
     if (!retryAt) return;
@@ -51,7 +61,7 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
     setErrors({});
     setResent(false);
     try {
-      const result = await sendCustomerRegistrationCode({ slug, email: input.email });
+      const result = await sendCustomerRegistrationCode({ slug, email: input.email, acceptTerms: input.acceptTerms });
       if (!result.ok) {
         setErrors(result.fieldErrors ?? {});
         setMessage(result.error);
@@ -73,7 +83,12 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
   function submitDetails(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const parsed = customerRegistrationSchema.safeParse({ ...Object.fromEntries(form), slug });
+    const parsed = customerRegistrationSchema.safeParse({
+      ...Object.fromEntries(form),
+      slug,
+      acceptTerms,
+      phone: phone ? WEBSITE_PHONE_PREFIX + phone : "",
+    });
     if (!parsed.success) {
       setErrors(fieldErrorsFrom(parsed.error.issues));
       setMessage("");
@@ -152,26 +167,47 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
                 placeholder="juandelacruz@gmail.com" autoComplete="email" defaultValue={details?.email}
                 maxLength={254} required disabled={busy !== null} error={errors.email} onChange={() => clearError("email")} />
               <AuthField id="customer-register-phone" name="phone" type="tel" label="Phone number (optional)"
-                placeholder="0917 123 4567" autoComplete="tel" defaultValue={details?.phone} maxLength={40}
-                required={false} disabled={busy !== null} error={errors.phone} onChange={() => clearError("phone")} />
+                prefixText={WEBSITE_PHONE_PREFIX} className="pl-14" placeholder="9171234567"
+                autoComplete="tel-national" inputMode="numeric" pattern="[0-9]*" maxLength={WEBSITE_PHONE_MAX_DIGITS}
+                value={phone} required={false} disabled={busy !== null} error={errors.phone}
+                onChange={(event) => {
+                  setPhone(event.currentTarget.value.replace(/\D/g, "").slice(0, WEBSITE_PHONE_MAX_DIGITS));
+                  clearError("phone");
+                }}
+                onPaste={(event) => {
+                  const pasted = normalizeWebsitePhone(event.clipboardData.getData("text"));
+                  if (!pasted.startsWith(WEBSITE_PHONE_PREFIX) || !isWebsitePhone(pasted)) return;
+                  event.preventDefault();
+                  setPhone(pasted.slice(WEBSITE_PHONE_PREFIX.length));
+                  clearError("phone");
+                }} />
               <div className="flex flex-col gap-2">
                 <AuthPasswordField id="customer-register-password" name="password" label="Create password"
                   placeholder="Enter your password" autoComplete="new-password" required disabled={busy !== null}
-                  value={password} error={errors.password} aria-describedby={password ? "customer-password-help" : undefined}
+                  value={password} error={errors.password} aria-describedby={showPasswordRequirements ? "customer-password-help" : undefined}
+                  onFocus={() => setPasswordFocused(true)} onBlur={() => setPasswordFocused(false)}
                   onChange={(event) => { setPassword(event.target.value); setErrors((current) => ({ ...current, password: "", confirmPassword: "" })); }} />
-                <PasswordRequirements id="customer-password-help" password={password} />
+                {showPasswordRequirements && <PasswordRequirements id="customer-password-help" password={password} />}
               </div>
               <AuthPasswordField id="customer-register-confirm-password" name="confirmPassword" label="Confirm password"
                 placeholder="Re-enter your password" autoComplete="new-password" required disabled={busy !== null}
                 value={confirmation}
                 error={confirmation && confirmation !== password ? "Passwords do not match." : errors.confirmPassword}
                 onChange={(event) => { setConfirmation(event.target.value); clearError("confirmPassword"); }} />
+              <div className="flex flex-col gap-1">
+                <Checkbox align="start" name="acceptTerms" required checked={acceptTerms} disabled={busy !== null}
+                  aria-invalid={Boolean(errors.acceptTerms)}
+                  aria-describedby={errors.acceptTerms ? "customer-register-terms-error" : undefined}
+                  onChange={(checked) => { setAcceptTerms(checked); clearError("acceptTerms"); }}
+                  label={<span>
+                    I agree to the <Link href="/#contact" target="_blank" className="font-semibold text-burnt underline">Terms of Service</Link>
+                    {" and "}<Link href="/#contact" target="_blank" className="font-semibold text-burnt underline">Privacy Policy</Link>.
+                  </span>} />
+                {errors.acceptTerms && <p id="customer-register-terms-error" role="alert" className="text-sm text-danger-text">{errors.acceptTerms}</p>}
+              </div>
               <AuthSubmit loading={busy === "send"} loadingLabel="Sending code…">Continue</AuthSubmit>
             </form>
           )}
-          <p className="text-xs text-subtle">
-            By creating an account, you agree to the Terms of Service and Privacy Policy.
-          </p>
           <AuthFootnote>Already have an account? <AuthTextLink href={loginHref}>Sign in</AuthTextLink></AuthFootnote>
         </AuthCard>
       </div>
