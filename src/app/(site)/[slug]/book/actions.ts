@@ -18,6 +18,7 @@ import {
   getBookingConflictContextForTimestamp,
   getBookingConflictContextWithMeta,
 } from "@/lib/booking/queries";
+import { logError } from "@/lib/log";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { isSitePublic } from "@/lib/storefront/visibility";
@@ -285,6 +286,11 @@ export async function submitPublicBooking(
     );
   }
 
+  // every booking emails this address, so one visitor cannot flood it
+  if (await limitByClient("public-booking-email", { limit: 5, windowMs: 60 * MINUTES }, input.customerEmail.toLowerCase())) {
+    return fail("RATE_LIMITED", "Too many bookings for this email address. Please try again later.");
+  }
+
   try {
     const resolved = await getBookingConflictContextWithMeta({
       slug: input.slug,
@@ -406,7 +412,8 @@ export async function submitPublicBooking(
         autoConfirmed: resolved.context.rules.autoConfirm,
       },
     };
-  } catch {
+  } catch (error) {
+    logError("booking.public", error);
     return fail(
       "INTERNAL_ERROR",
       "Unable to complete your booking right now. Please try again."

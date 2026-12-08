@@ -5,6 +5,7 @@ import { loadPublicBranches } from "@/features/branches/service";
 import { canBookOnline } from "@/features/plans/limits";
 import { getBookingBootstrapData } from "@/lib/booking/queries";
 import { canViewStorefront, getStorefrontTenant } from "@/lib/storefront";
+import { getSignedInContact } from "@/lib/booking/contact";
 import { StorefrontServicePage } from "@/providers/storefront-service-page";
 
 export const metadata: Metadata = {
@@ -46,6 +47,7 @@ export default async function BookingPage({
 
   // the business reached its plan's monthly bookings. the database refuses online ones too
   const open = await canBookOnline(tenant.id);
+  const signedIn = await getSignedInContact();
 
   return (
     <>
@@ -54,7 +56,7 @@ export default async function BookingPage({
           Online booking is paused for this month. Please contact the business to book.
         </p>
       )}
-      <StorefrontServicePage bootstrap={bootstrap} />
+      <StorefrontServicePage bootstrap={bootstrap} signedIn={signedIn} />
     </>
   );
 }

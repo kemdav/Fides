@@ -553,16 +553,24 @@ type DatabaseCore = {
           },
         ];
       };
+      appointment_manage_links: {
+        Row: { appointment_id: string; created_at: string; token: string };
+        ComputedFields: never;
+        Insert: { appointment_id: string; created_at?: string; token?: string };
+        Update: { appointment_id?: string; created_at?: string; token?: string };
+        Relationships: [];
+      };
       notification_outbox: {
         Row: {
           attempts: number;
           audience: string;
           created_at: string;
+          customer_id: string | null;
           id: string;
           last_error: string | null;
           next_attempt_at: string;
           payload: NonNullable<Json>;
-          recipient_id: string;
+          recipient_id: string | null;
           sent_at: string | null;
           status: string;
           tenant_id: string;
@@ -573,11 +581,12 @@ type DatabaseCore = {
           attempts?: number;
           audience: string;
           created_at?: string;
+          customer_id?: string | null;
           id?: string;
           last_error?: string | null;
           next_attempt_at?: string;
           payload?: NonNullable<Json>;
-          recipient_id: string;
+          recipient_id?: string | null;
           sent_at?: string | null;
           status?: string;
           tenant_id: string;
@@ -587,11 +596,12 @@ type DatabaseCore = {
           attempts?: number;
           audience?: string;
           created_at?: string;
+          customer_id?: string | null;
           id?: string;
           last_error?: string | null;
           next_attempt_at?: string;
           payload?: NonNullable<Json>;
-          recipient_id?: string;
+          recipient_id?: string | null;
           sent_at?: string | null;
           status?: string;
           tenant_id?: string;
@@ -2358,6 +2368,18 @@ type DatabaseCore = {
       unsubscribe_notification_email: {
         Args: { p_token: string; p_topic: string };
         Returns: boolean;
+      };
+      appointment_manage_link: {
+        Args: { p_appointment_id: string };
+        Returns: string;
+      };
+      cancel_booking_for_customer: {
+        Args: { p_tenant_id: string; p_appointment_id: string; p_reason?: string | null };
+        Returns: { appointment_id: string; status: Database["public"]["Enums"]["appointment_status"] }[];
+      };
+      reschedule_booking_for_customer: {
+        Args: { p_tenant_id: string; p_appointment_id: string; p_starts_at: string; p_expected_start: string };
+        Returns: { appointment_id: string; status: Database["public"]["Enums"]["appointment_status"]; starts_at: string; ends_at: string }[];
       };
       claim_notification_deliveries: {
         Args: { p_limit: number };

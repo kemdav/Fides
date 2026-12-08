@@ -9,15 +9,25 @@ import {
   getTenantBookingRules,
 } from "@/lib/booking/queries";
 import { fail, ok, type ActionResult } from "@/lib/result";
+import { logError } from "@/lib/log";
 import { isTenantOpen, SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
-import { getAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient, getAdminClient } from "@/lib/supabase/admin";
 import type {
   CustomerCancelAppointmentInput,
   CustomerRescheduleAppointmentInput,
 } from "@/lib/validations/booking";
 import type { Database } from "@/types/database.types";
+import { bookedMinutes, withBookedDuration } from "./model";
 
 type AppSupabase = SupabaseClient<Database>;
+
+/** who is asking: a signed-in customer, or someone holding the private link from the booking email */
+export type BookingOwner = { kind: "account"; userId: string; supabase: AppSupabase } | { kind: "link" };
+
+const NOT_YOURS = "We could not find this appointment in your account.";
+
+const readerFor = (owner: BookingOwner): AppSupabase =>
+  owner.kind === "link" ? createAdminClient() : (getAdminClient() ?? owner.supabase);
 
 function stripErrorPrefix(message: string): string {
   return message.replace(/^[A-Z0-9_]+:\s*/, "").trim() || message;
@@ -52,30 +62,28 @@ function mapCustomerMutationError(message: string): ActionResult<never> {
   return fail("INTERNAL", "Unable to update your appointment right now. Please try again.");
 }
 
-async function readOwnedAppointmentForCustomer(
-  supabase: AppSupabase,
-  userId: string,
+export async function readOwnedAppointment(
+  owner: BookingOwner,
   tenantId: string,
   appointmentId: string
 ): Promise<{
   id: string;
   branchId: string;
   startsAt: string;
+  endsAt: string;
   status: Database["public"]["Enums"]["appointment_status"];
   staffId: string;
   serviceIds: string[];
   tenantSlug: string | null;
 } | null> {
-  const reader = getAdminClient() ?? supabase;
-  const { data, error } = await reader
+  const query = readerFor(owner)
     .from("appointments")
     .select(
-      "id, branch_id, starts_at, status, staff_id, tenants(slug), customers!inner(profile_id), appointment_services(service_id)"
+      "id, branch_id, starts_at, ends_at, status, staff_id, tenants(slug), customers!inner(profile_id), appointment_services(service_id)"
     )
     .eq("tenant_id", tenantId)
-    .eq("id", appointmentId)
-    .eq("customers.profile_id", userId)
-    .maybeSingle();
+    .eq("id", appointmentId);
+  const { data, error } = await (owner.kind === "account" ? query.eq("customers.profile_id", owner.userId) : query).maybeSingle();
 
   if (error) {
     throw new Error(`Failed to verify customer appointment: ${error.message}`);
@@ -87,6 +95,7 @@ async function readOwnedAppointmentForCustomer(
     id: data.id,
     branchId: data.branch_id,
     startsAt: data.starts_at,
+    endsAt: data.ends_at,
     status: data.status,
     staffId: data.staff_id,
     serviceIds: (data.appointment_services ?? []).map((line) => line.service_id),
@@ -95,24 +104,18 @@ async function readOwnedAppointmentForCustomer(
 }
 
 export async function cancelCustomerAppointment(
-  supabase: AppSupabase,
-  userId: string,
+  owner: BookingOwner,
   input: CustomerCancelAppointmentInput
 ): Promise<ActionResult<CustomerAppointmentMutationResultDto & { tenantSlug: string | null }>> {
   try {
-    const reader = getAdminClient() ?? supabase;
+    const reader = readerFor(owner);
     const [owned, rules] = await Promise.all([
-      readOwnedAppointmentForCustomer(
-        supabase,
-        userId,
-        input.tenantId,
-        input.appointmentId
-      ),
+      readOwnedAppointment(owner, input.tenantId, input.appointmentId),
       getTenantBookingRules(reader, input.tenantId),
     ]);
 
     if (!owned) {
-      return fail("NOT_FOUND", "We could not find this appointment in your account.");
+      return fail("NOT_FOUND", NOT_YOURS);
     }
     if (!(await isTenantOpen(reader, input.tenantId))) {
       return fail("INVALID_STATE", SUSPENDED_MESSAGE);
@@ -141,11 +144,15 @@ export async function cancelCustomerAppointment(
       );
     }
 
-    const { data, error } = await supabase.rpc("cancel_customer_appointment", {
+    const args = {
       p_tenant_id: input.tenantId,
       p_appointment_id: input.appointmentId,
       p_reason: input.reason ?? null,
-    });
+    };
+    // a link has no session, so the server calls the version only it can reach
+    const { data, error } = owner.kind === "account"
+      ? await owner.supabase.rpc("cancel_customer_appointment", args)
+      : await createAdminClient().rpc("cancel_booking_for_customer", args);
 
     if (error || !data?.[0]) {
       return error?.message
@@ -158,27 +165,22 @@ export async function cancelCustomerAppointment(
       status: "cancelled",
       tenantSlug: owned.tenantSlug,
     });
-  } catch {
+  } catch (error) {
+    logError("booking.cancel", error);
     return fail("INTERNAL", "Unable to cancel your appointment right now.");
   }
 }
 
 export async function rescheduleCustomerAppointment(
-  supabase: AppSupabase,
-  userId: string,
+  owner: BookingOwner,
   input: CustomerRescheduleAppointmentInput
 ): Promise<ActionResult<CustomerAppointmentMutationResultDto & { tenantSlug: string | null }>> {
   try {
-    const owned = await readOwnedAppointmentForCustomer(
-      supabase,
-      userId,
-      input.tenantId,
-      input.appointmentId
-    );
+    const owned = await readOwnedAppointment(owner, input.tenantId, input.appointmentId);
     if (!owned) {
-      return fail("NOT_FOUND", "We could not find this appointment in your account.");
+      return fail("NOT_FOUND", NOT_YOURS);
     }
-    const reader = getAdminClient() ?? supabase;
+    const reader = readerFor(owner);
     if (!(await isTenantOpen(reader, input.tenantId))) {
       return fail("INVALID_STATE", SUSPENDED_MESSAGE);
     }
@@ -219,11 +221,11 @@ export async function rescheduleCustomerAppointment(
       );
     }
 
-    const [primaryServiceId, ...extraServiceIds] = owned.serviceIds;
+    const [primaryServiceId] = owned.serviceIds;
     if (primaryServiceId) {
-      const preview = evaluateAppointmentConflict(conflictContext.context, {
+      const context = withBookedDuration(conflictContext.context, primaryServiceId, bookedMinutes(owned.startsAt, owned.endsAt));
+      const preview = evaluateAppointmentConflict(context, {
         serviceId: primaryServiceId,
-        extraServiceIds,
         staffId: owned.staffId,
         startsAt: input.startsAt,
       });
@@ -238,12 +240,15 @@ export async function rescheduleCustomerAppointment(
       }
     }
 
-    const { data, error } = await supabase.rpc("reschedule_customer_appointment", {
+    const args = {
       p_tenant_id: input.tenantId,
       p_appointment_id: input.appointmentId,
       p_starts_at: input.startsAt,
       p_expected_start: input.expectedStart,
-    });
+    };
+    const { data, error } = owner.kind === "account"
+      ? await owner.supabase.rpc("reschedule_customer_appointment", args)
+      : await createAdminClient().rpc("reschedule_booking_for_customer", args);
 
     if (error || !data?.[0]) {
       return error?.message
@@ -259,7 +264,8 @@ export async function rescheduleCustomerAppointment(
       endsAt: updated.ends_at,
       tenantSlug: owned.tenantSlug,
     });
-  } catch {
+  } catch (error) {
+    logError("booking.reschedule", error);
     return fail("INTERNAL", "Unable to reschedule your appointment right now.");
   }
 }

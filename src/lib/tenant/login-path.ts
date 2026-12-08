@@ -8,6 +8,12 @@ export function tenantLoginPath(slug: string, returnTo?: string): string {
   return `/${slug}/login${returnTo ? `?${new URLSearchParams({ redirect: returnTo })}` : ""}`;
 }
 
+/** where Book now goes: booking starts with a service, and needs no account */
+export function storefrontBookPath(slug: string): string {
+  return `/${slug}/services`;
+}
+
+/** sign-in for a returning customer */
 export function storefrontBookingLoginPath(slug: string): string {
   return `${tenantLoginPath(slug)}?audience=customer`;
 }

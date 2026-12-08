@@ -18,7 +18,7 @@ import {
   getStorefrontTypographyStyle,
   tenantColorStyle,
 } from "@/lib/brand-colors";
-import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
+import { storefrontBookPath } from "@/lib/tenant/login-path";
 import type { PreviewServiceItem } from "./types";
 import type { WebsitePreviewSnapshot } from "./website-preview-session";
 
@@ -57,7 +57,7 @@ export function StorefrontLiveReplica({
   const resolvedSlug = slug?.trim() || data.subdomain.trim() || "bella-vita";
   const businessName = data.businessName.trim() || "Bella Vita Studio";
   const nav = getStorefrontNav(resolvedSlug);
-  const bookHref = storefrontBookingLoginPath(resolvedSlug);
+  const bookHref = storefrontBookPath(resolvedSlug);
   const contactHref = `/${resolvedSlug}/contact`;
   const homeHref = `/${resolvedSlug}`;
   const activeHref = page === "about" ? `${homeHref}/about` : page === "contact" ? contactHref : homeHref;
