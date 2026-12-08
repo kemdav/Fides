@@ -20,7 +20,8 @@ export function NotificationAction({ item, className, children, onDone }: {
   };
 
   if (item.target?.kind === "own-booking") {
-    return <Link href={`/${slug}/customer/bookings`} prefetch={false} onClick={choose} className={className}>{children}</Link>;
+    const href = dashboardDetailHref(`/${slug}/customer`, "booking", item.target.id);
+    return <Link href={href} prefetch={false} onClick={choose} className={className}>{children}</Link>;
   }
 
   if (item.target?.kind === "booking") {

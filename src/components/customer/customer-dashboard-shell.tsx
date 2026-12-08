@@ -5,13 +5,14 @@ import type { JSX, ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
 import { PageContent } from "@/components/admin/primitives";
+import { useDashboardDetailLink } from "@/components/merchant/use-dashboard-detail-link";
 import { useInbox } from "@/components/notifications/inbox-provider";
 import { Button } from "@/components/ui/button";
 import type { CustomerBooking, PortalCatalog } from "@/features/customer-appointments/model";
 import { useTenant } from "@/providers/tenant-provider";
 import { toReviewVisit } from "./appointments/customer-review-visit";
 import { CustomerDialogs } from "./customer-dialogs";
-import { CustomerReviewExperience } from "./customer-review-experience";
+import { CustomerReviewExperience, CustomerReviewNudge } from "./customer-review-experience";
 import { CustomerSidebar } from "./customer-sidebar";
 
 type BookingDetailsDialog = { kind: "booking"; booking: CustomerBooking };
@@ -56,6 +57,20 @@ export function CustomerDashboardShell({ name, bookings, catalog, timezone, toda
   const [toast, setToast] = useState<{ message: string } | null>(null);
   const { unread: unreadCount } = useInbox();
   const completed = bookings.filter((booking) => booking.status === "completed").map(toReviewVisit);
+  // a notification links to one booking. only the customer's own records are ever looked in
+  const { recordId, close: closeLink } = useDashboardDetailLink("booking");
+  const linked = bookings.find((booking) => booking.id === recordId);
+  const shown: CustomerDialog | null = dialog ?? (linked ? { kind: "booking", booking: linked } : null);
+
+  // the portal may have loaded before the change the notification is about
+  useEffect(() => {
+    if (recordId) router.refresh();
+  }, [recordId, router]);
+
+  function close(): void {
+    setDialog(null);
+    closeLink();
+  }
 
   useEffect(() => {
     if (!toast) return;
@@ -64,20 +79,21 @@ export function CustomerDashboardShell({ name, bookings, catalog, timezone, toda
   }, [toast]);
 
   function done(message: string): void {
-    setDialog(null);
+    close();
     setToast({ message });
     router.refresh();
   }
 
   return (
     <DashboardContext.Provider value={{ name, bookings, catalog, timezone, today, unreadCount, openDialog: setDialog }}>
-      <CustomerReviewExperience visits={completed} customerName={name} businessName={tenant.businessName} suppressNudge={dialog !== null}>
+      <CustomerReviewExperience visits={completed} customerName={name} businessName={tenant.businessName} suppressNudge={shown !== null}>
         <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
           <CustomerSidebar name={name} onLogout={() => setDialog({ kind: "logout" })} />
           <PageContent id="customer-main" className="min-w-0 flex-1 lg:pt-6">
+            <CustomerReviewNudge />
             {children}
           </PageContent>
-          <CustomerDialogs dialog={dialog} catalog={catalog} onClose={() => setDialog(null)} onOpen={setDialog} onDone={done} />
+          <CustomerDialogs dialog={shown} catalog={catalog} onClose={close} onOpen={setDialog} onDone={done} />
         </div>
         <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-end">
           {toast && (
