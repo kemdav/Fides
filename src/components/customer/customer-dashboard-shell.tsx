@@ -12,6 +12,7 @@ import { CustomerReviewExperience } from "./customer-review-experience";
 import { createPreviewData } from "./customer-preview-data";
 import type { PreviewAlert, PreviewBooking, PreviewService, PreviewVisit } from "./customer-preview-data";
 import { CustomerSidebar } from "./customer-sidebar";
+import type { CustomerDashboardData } from "@/features/customer-dashboard";
 
 type BookingDetailsDialog = { kind: "booking"; booking: PreviewBooking; alert?: PreviewAlert };
 
@@ -26,6 +27,9 @@ type CustomerDashboard = {
   bookings: readonly PreviewBooking[];
   visits: readonly PreviewVisit[];
   unreadCount: number;
+  customerName: string;
+  dashboardData: CustomerDashboardData | null;
+  dashboardMessage: string | null;
   createBooking: (draft: BookingDraft) => PreviewBooking;
   openDialog: (dialog: CustomerDialog) => void;
 };
@@ -40,8 +44,11 @@ export function useCustomerDashboard(): CustomerDashboard {
   return dashboard;
 }
 
-export function CustomerDashboardShell({ referenceDay, children }: {
+export function CustomerDashboardShell({ referenceDay, customerName, dashboardData, dashboardMessage, children }: {
   referenceDay: string;
+  customerName: string;
+  dashboardData: CustomerDashboardData | null;
+  dashboardMessage: string | null;
   children: ReactNode;
 }): JSX.Element {
   const tenant = useTenant();
@@ -95,10 +102,20 @@ export function CustomerDashboardShell({ referenceDay, children }: {
   }
 
   return (
-    <DashboardContext.Provider value={{ bookings: data.bookings, visits: data.visits, unreadCount, createBooking, openDialog: setDialog }}>
+    <DashboardContext.Provider value={{
+      bookings: data.bookings,
+      visits: data.visits,
+      unreadCount,
+      customerName,
+      dashboardData,
+      dashboardMessage,
+      createBooking,
+      openDialog: setDialog,
+    }}>
       <CustomerReviewExperience referenceDay={referenceDay} businessName={tenant.businessName} suppressNudge={dialog !== null}>
         <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
-          <CustomerSidebar alerts={data.alerts} onMarkAll={() => markRead()} onAlert={openAlert} onLogout={() => setDialog({ kind: "logout" })} />
+          <CustomerSidebar customerName={dashboardData?.customerName || customerName} alerts={data.alerts}
+            onMarkAll={() => markRead()} onAlert={openAlert} onLogout={() => setDialog({ kind: "logout" })} />
           <PageContent id="customer-main" className="min-w-0 flex-1 lg:pt-6">
             {children}
           </PageContent>

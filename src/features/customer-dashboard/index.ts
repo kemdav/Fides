@@ -1,2 +1,2 @@
-export { getCustomerDashboardMetrics } from "./service";
-export type { CustomerDashboardMetrics } from "./service";
+export { getCustomerDashboardData } from "./service";
+export type { CustomerDashboardAppointment, CustomerDashboardData, CustomerDashboardMetrics } from "./service";

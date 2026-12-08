@@ -3,8 +3,14 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fail, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
-import type { Database } from "@/types/database.types";
-import { countAppointments, countUnreadUpdates, findCustomerId, findNextAppointment } from "./queries";
+import type { Database, Tables } from "@/types/database.types";
+import {
+  countAppointments,
+  countUnreadUpdates,
+  findCustomerProfile,
+  findRecentVisits,
+  findUpcomingAppointments,
+} from "./queries";
 
 export type CustomerDashboardMetrics = {
   nextAppointment: { startsAt: string; serviceNames: string[] } | null;
@@ -12,20 +18,75 @@ export type CustomerDashboardMetrics = {
   unreadUpdates: number;
 };
 
-export async function getCustomerDashboardMetrics(
-  supabase: SupabaseClient<Database>, tenantId: string, userId: string,
-): Promise<ActionResult<CustomerDashboardMetrics>> {
-  try {
-    const customerId = await findCustomerId(supabase, tenantId, userId);
-    if (!customerId) return fail("FORBIDDEN", "This account has no customer profile with this business.");
+export type CustomerDashboardAppointment = {
+  id: string;
+  startsAt: string;
+  status: Tables<"appointments">["status"];
+  serviceNames: string[];
+  specialist: string;
+  durationMinutes: number;
+  totalCents: number;
+};
 
-    const [nextAppointment, completedVisits, unreadUpdates] = await Promise.all([
-      findNextAppointment(supabase, tenantId, customerId, new Date().toISOString(), ["pending_approval", "confirmed"]),
-      countAppointments(supabase, tenantId, customerId, "completed"),
+export type CustomerDashboardData = {
+  customerName: string;
+  metrics: CustomerDashboardMetrics;
+  upcomingAppointments: CustomerDashboardAppointment[];
+  recentVisits: CustomerDashboardAppointment[];
+};
+
+function relatedOne<T>(value: T | T[] | null): T | null {
+  return Array.isArray(value) ? value[0] ?? null : value;
+}
+
+function mapAppointment(
+  row: Awaited<ReturnType<typeof findUpcomingAppointments>>[number],
+): CustomerDashboardAppointment {
+  const staff = relatedOne(row.staff_members);
+  return {
+    id: row.id,
+    startsAt: row.starts_at,
+    status: row.status,
+    serviceNames: row.appointment_services.flatMap(({ services }) => {
+      const service = relatedOne(services);
+      return service ? [service.name] : [];
+    }),
+    specialist: staff?.full_name?.trim() || "Staff assignment pending",
+    durationMinutes: row.appointment_services.reduce((total, service) => total + service.duration_minutes, 0),
+    totalCents: row.total_cents,
+  };
+}
+
+export async function getCustomerDashboardData(
+  supabase: SupabaseClient<Database>, tenantId: string, userId: string,
+  now: string = new Date().toISOString(),
+): Promise<ActionResult<CustomerDashboardData>> {
+  try {
+    const customer = await findCustomerProfile(supabase, tenantId, userId);
+    if (!customer) return fail("FORBIDDEN", "This account has no customer profile with this business.");
+
+    const [upcomingRows, recentVisitRows, completedVisits, unreadUpdates] = await Promise.all([
+      findUpcomingAppointments(supabase, tenantId, customer.id, now),
+      findRecentVisits(supabase, tenantId, customer.id),
+      countAppointments(supabase, tenantId, customer.id, "completed"),
       countUnreadUpdates(supabase, tenantId, userId),
     ]);
-    return ok({ nextAppointment, completedVisits, unreadUpdates });
+    const upcomingAppointments = upcomingRows.map(mapAppointment);
+    const recentVisits = recentVisitRows.map(mapAppointment);
+    const firstUpcoming = upcomingAppointments[0];
+    return ok({
+      customerName: customer.full_name.trim(),
+      metrics: {
+        nextAppointment: firstUpcoming
+          ? { startsAt: firstUpcoming.startsAt, serviceNames: firstUpcoming.serviceNames }
+          : null,
+        completedVisits,
+        unreadUpdates,
+      },
+      upcomingAppointments,
+      recentVisits,
+    });
   } catch {
-    return fail("INTERNAL", "Your visit summary is temporarily unavailable. Refresh to try again.");
+    return fail("INTERNAL", "Your customer dashboard is temporarily unavailable. Refresh to try again.");
   }
 }

@@ -152,11 +152,11 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
                   {resent ? "We sent a new code to" : "Enter the code we sent to"}
                   <strong className="mt-1 block wrap-anywhere font-semibold text-ink">{details?.email}</strong>
                 </p>
-                <Button suppressHydrationWarning variant="ghost" size="sm" className="mt-1 cursor-pointer text-burnt underline underline-offset-4 hover:text-burnt-dark" type="button" disabled={busy !== null} onClick={() => {
+                <Button suppressHydrationWarning variant="ghost" size="sm" className="mt-1 cursor-pointer text-burnt hover:text-burnt-dark" type="button" disabled={busy !== null} onClick={() => {
                   setVerifying(false);
                   setMessage("");
                   setErrors({});
-                }}>Wrong email? Change it</Button>
+                }}>Wrong email? <span className="underline underline-offset-4">change it</span></Button>
               </div>
               <CustomerVerificationCode key={retryAt} digits={codeDigits} error={errors.code} disabled={busy !== null}
                 onChange={(digits) => {

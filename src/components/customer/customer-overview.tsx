@@ -7,26 +7,27 @@ import { PageHeading, Surface } from "@/components/admin/primitives";
 import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import type { CustomerDashboardAppointment } from "@/features/customer-dashboard";
+import { CustomerVisitSummary } from "./customer-visit-summary";
 import { useTenant } from "@/providers/tenant-provider";
-import { CustomerAppointmentRow } from "./customer-appointment-row";
 import { CustomerBusinessCard } from "./customer-business-card";
 import { useCustomerDashboard } from "./customer-dashboard-shell";
-import { CustomerRowActions } from "./customer-row-actions";
+import { customerDashboardPath, tenantLoginPath } from "@/lib/tenant/login-path";
 import {
-  formatPreviewDay, formatPreviewPrice,
-  manilaTimeLabel, previewCustomer,
+  formatPreviewDay, formatPreviewPrice, manilaTimeLabel,
 } from "./customer-preview-data";
 
-export function CustomerOverview({ visitSummary }: { visitSummary: ReactNode }): JSX.Element {
+export function CustomerOverview(): JSX.Element {
   const { businessName, slug } = useTenant();
-  const { bookings, visits, openDialog } = useCustomerDashboard();
-  const upcoming = bookings.filter((booking) => booking.status !== "Cancelled")
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const { dashboardData, dashboardMessage, customerName, openDialog } = useCustomerDashboard();
+  const firstName = dashboardData?.customerName.trim().split(/\s+/)[0]
+    || customerName.trim().split(/\s+/)[0]
+    || "there";
 
   return (
     <>
       <PageHeading
-        title={`Welcome Back, ${previewCustomer.firstName}`}
+        title={`Welcome Back, ${firstName}`}
         description={`View your upcoming appointments, check-in passes, and recent visits with ${businessName}.`}
         actions={
           <Button variant="brand" aria-haspopup="dialog" onClick={() => openDialog({ kind: "book" })} className="shrink-0">
@@ -36,62 +37,94 @@ export function CustomerOverview({ visitSummary }: { visitSummary: ReactNode }):
         }
       />
 
-      {visitSummary}
+      {dashboardData
+        ? <CustomerVisitSummary status="ready" metrics={dashboardData.metrics} />
+        : <CustomerVisitSummary status="unavailable" message={dashboardMessage === "Sign in to see your customer dashboard."
+          ? <><Link href={`${tenantLoginPath(slug, customerDashboardPath(slug))}&audience=customer`} className="font-semibold underline">Sign in</Link> to see your visit summary.</>
+          : dashboardMessage ?? "Your customer dashboard is temporarily unavailable."} />}
 
       <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <Surface aria-labelledby="customer-upcoming" className="min-w-0 rounded-xl border border-hairline p-0!">
           <OverviewSectionHeader id="customer-upcoming" title="Upcoming Appointments"
             description={<><Icon name="clock" className="size-4" />{manilaTimeLabel}</>}
             href={`/${slug}/customer/bookings`} linkLabel="View all bookings" />
-          {upcoming.length ? (
+          {dashboardData?.upcomingAppointments.length ? (
             <ul className="divide-y divide-hairline">
-              {upcoming.map((booking) => (
-                <CustomerAppointmentRow key={booking.id} booking={booking} />
+              {dashboardData.upcomingAppointments.map((appointment) => (
+                <DashboardAppointmentRow key={appointment.id} appointment={appointment} />
               ))}
             </ul>
-          ) : (
+          ) : dashboardData ? (
             <EmptyState compact title="No Upcoming Appointments" description="When you book a visit, it will appear here." className="px-4" />
+          ) : (
+            <p className="px-4 py-5 text-sm text-muted">Upcoming appointments are unavailable.</p>
           )}
         </Surface>
 
         <Surface aria-labelledby="customer-recent" className="min-w-0 rounded-xl border border-hairline p-0!">
-          <OverviewSectionHeader id="customer-recent" title="Recent Visits & Quick Rebook"
-            description="Revisit a service or pull up a receipt."
+          <OverviewSectionHeader id="customer-recent" title="Recent Visits"
+            description="Your latest completed appointments."
             href={`/${slug}/customer/receipts`} linkLabel="View visit history" />
-          <ul className="divide-y divide-hairline">
-            {visits.slice(0, 2).map((visit) => (
-              <li key={visit.id} className="@container px-4 py-5 sm:px-6">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
-                  <div className="min-w-0 space-y-2">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 @min-[25rem]:flex-nowrap">
-                        <h3 className="min-w-0 wrap-anywhere font-semibold text-ink">{visit.service.name}</h3>
+          {dashboardData?.recentVisits.length ? (
+            <ul className="divide-y divide-hairline">
+              {dashboardData.recentVisits.slice(0, 2).map((visit) => (
+                <li key={visit.id} className="px-4 py-5 sm:px-6">
+                  <div className="flex min-w-0 items-start justify-between gap-4">
+                    <div className="min-w-0 space-y-2">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <h3 className="wrap-anywhere font-semibold text-ink">{visit.serviceNames.join(", ") || "Appointment"}</h3>
                         <AppointmentStatusPill status="Completed" className="shrink-0 rounded-full!" />
                       </div>
-                      <p className="mt-0.5 wrap-anywhere text-sm text-muted">With {visit.service.specialist}</p>
-                    </div>
-                    <div className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm text-body">
-                      <time dateTime={visit.startsAt} className="flex items-start gap-1.5 font-semibold">
+                      <p className="wrap-anywhere text-sm text-muted">With {visit.specialist}</p>
+                      <time dateTime={visit.startsAt} className="flex items-start gap-1.5 text-sm font-semibold text-body">
                         <Icon name="calendar" className="mt-0.5 size-4 text-glyph" />
-                        <span>{formatPreviewDay(visit.startsAt)}</span>
+                        {formatPreviewDay(visit.startsAt)}
                       </time>
-                      <span>{formatPreviewPrice(visit.service.price)}</span>
                     </div>
+                    <span className="shrink-0 text-sm font-semibold text-ink tabular-nums">
+                      {formatPreviewPrice(visit.totalCents / 100)}
+                    </span>
                   </div>
-                  <CustomerRowActions
-                    primary={{ label: "Book Again", variant: "outline", onClick: () => openDialog({ kind: "book", service: visit.service }) }}
-                    menuLabel={`More actions for ${visit.service.name} visit`}
-                    items={[{ label: "View Receipt", onClick: () => openDialog({ kind: "receipt", visit }) }]}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          ) : dashboardData ? (
+            <EmptyState compact title="No Recent Visits" description="Completed appointments will appear here." className="px-4" />
+          ) : (
+            <p className="px-4 py-5 text-sm text-muted">Recent visits are unavailable.</p>
+          )}
         </Surface>
       </div>
 
       <CustomerBusinessCard />
     </>
+  );
+}
+
+function DashboardAppointmentRow({ appointment }: { appointment: CustomerDashboardAppointment }): JSX.Element {
+  const status = appointment.status === "confirmed" ? "Confirmed" : "Pending approval";
+  return (
+    <li className="px-4 py-5 sm:px-6">
+      <div className="flex min-w-0 items-start justify-between gap-4">
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 className="wrap-anywhere font-semibold text-ink">{appointment.serviceNames.join(", ") || "Appointment"}</h3>
+            <AppointmentStatusPill status={status} className="shrink-0 rounded-full!" />
+          </div>
+          <p className="wrap-anywhere text-sm text-muted">With {appointment.specialist}</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-body">
+            <time dateTime={appointment.startsAt} className="flex items-start gap-1.5 font-semibold">
+              <Icon name="calendar" className="mt-0.5 size-4 text-glyph" />
+              {formatPreviewDay(appointment.startsAt)}
+            </time>
+            <span>{appointment.durationMinutes} min</span>
+          </div>
+        </div>
+        <span className="shrink-0 text-sm font-semibold text-ink tabular-nums">
+          {formatPreviewPrice(appointment.totalCents / 100)}
+        </span>
+      </div>
+    </li>
   );
 }
 

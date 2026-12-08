@@ -11,7 +11,6 @@ import { SidebarNotifications } from "@/components/ui/sidebar-notifications";
 import { merchantNameTypography } from "@/lib/brand-colors";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
-import { previewCustomer } from "./customer-preview-data";
 import type { PreviewAlert } from "./customer-preview-data";
 
 const navigation: { href: string; label: string; icon: IconName }[] = [
@@ -21,7 +20,8 @@ const navigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/receipts", label: "Receipts", icon: "document" },
 ];
 
-export function CustomerSidebar({ alerts, onMarkAll, onAlert, onLogout }: {
+export function CustomerSidebar({ customerName, alerts, onMarkAll, onAlert, onLogout }: {
+  customerName: string;
   alerts: readonly PreviewAlert[];
   onMarkAll: () => void;
   onAlert: (alert: PreviewAlert) => void;
@@ -39,7 +39,7 @@ export function CustomerSidebar({ alerts, onMarkAll, onAlert, onLogout }: {
       brand={<TenantBrand />}
       footer={(closeMenu) => (
         <DashboardSidebarFooter
-          profile={{ href: accountHref, active: pathname === accountHref, name: previewCustomer.name, subtitle: previewCustomer.role }}
+          profile={{ href: accountHref, active: pathname === accountHref, name: customerName, subtitle: "Customer" }}
           onNavigate={closeMenu}
           notifications={
             <SidebarNotifications alerts={alerts} onMarkAll={onMarkAll}

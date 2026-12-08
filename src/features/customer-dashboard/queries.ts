@@ -5,31 +5,47 @@ import type { Database, Tables } from "@/types/database.types";
 
 type SessionClient = SupabaseClient<Database>;
 
-export async function findCustomerId(
+export type CustomerDashboardAppointmentRow = Pick<
+  Tables<"appointments">,
+  "id" | "starts_at" | "status" | "total_cents"
+> & {
+  staff_members: { full_name: string } | { full_name: string }[] | null;
+  appointment_services: {
+    duration_minutes: number;
+    services: { name: string } | { name: string }[] | null;
+  }[];
+};
+
+export async function findCustomerProfile(
   supabase: SessionClient, tenantId: string, userId: string,
-): Promise<string | null> {
-  const { data, error } = await supabase.from("customers").select("id")
+): Promise<Pick<Tables<"customers">, "id" | "full_name"> | null> {
+  const { data, error } = await supabase.from("customers").select("id, full_name")
     .eq("tenant_id", tenantId).eq("profile_id", userId).maybeSingle();
   if (error) throw error;
-  return data?.id ?? null;
+  return data;
 }
 
-export async function findNextAppointment(
-  supabase: SessionClient, tenantId: string, customerId: string,
-  startsFrom: string, statuses: readonly Tables<"appointments">["status"][],
-): Promise<{ startsAt: string; serviceNames: string[] } | null> {
+export async function findUpcomingAppointments(
+  supabase: SessionClient, tenantId: string, customerId: string, startsFrom: string,
+): Promise<CustomerDashboardAppointmentRow[]> {
   const { data, error } = await supabase.from("appointments")
-    .select("starts_at, appointment_services(services(name))")
+    .select("id, starts_at, status, total_cents, staff_members(full_name), appointment_services(duration_minutes, services(name))")
     .eq("tenant_id", tenantId).eq("customer_id", customerId)
-    .in("status", statuses).gte("starts_at", startsFrom)
-    .order("starts_at").order("id").limit(1).maybeSingle();
+    .in("status", ["pending_approval", "confirmed"]).gte("starts_at", startsFrom)
+    .order("starts_at").order("id").limit(5);
   if (error) throw error;
-  if (!data) return null;
+  return data ?? [];
+}
 
-  return {
-    startsAt: data.starts_at,
-    serviceNames: data.appointment_services.flatMap(({ services }) => services ? [services.name] : []),
-  };
+export async function findRecentVisits(
+  supabase: SessionClient, tenantId: string, customerId: string,
+): Promise<CustomerDashboardAppointmentRow[]> {
+  const { data, error } = await supabase.from("appointments")
+    .select("id, starts_at, status, total_cents, staff_members(full_name), appointment_services(duration_minutes, services(name))")
+    .eq("tenant_id", tenantId).eq("customer_id", customerId).eq("status", "completed")
+    .order("starts_at", { ascending: false }).order("id", { ascending: false }).limit(5);
+  if (error) throw error;
+  return data ?? [];
 }
 
 export async function countAppointments(
