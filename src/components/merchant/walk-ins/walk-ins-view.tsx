@@ -504,6 +504,8 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
         isOpen={walkInOpen}
         tenantId={data.tenantId}
         services={data.services}
+        packages={data.packages}
+        addons={data.addons}
         staff={data.staff}
         rules={data.rules}
         defaultStaffId={defaultModalStaffId}

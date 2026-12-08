@@ -1,6 +1,7 @@
 import type {
   AvailableDayDto,
   AvailableSlotsResultDto,
+  BookablePackageDto,
   BookableStaffDto,
   BookingAddonDto,
   BookingConflictCode,
@@ -10,6 +11,7 @@ import type {
   OpeningHoursWindowDto,
   TimeSlotDto,
 } from "./dtos.ts";
+import { resolveBookingCatalogSelection } from "./pricing.ts";
 
 export interface AvailabilityBusinessHour {
   dayOfWeek: number;
@@ -59,6 +61,7 @@ export interface AvailabilityContext {
   timezone: string;
   rules: BookingRulesDto;
   services: BookingServiceDto[];
+  packages?: BookablePackageDto[];
   addons: BookingAddonDto[];
   staff: BookableStaffDto[];
   businessHours: AvailabilityBusinessHour[];
@@ -72,8 +75,9 @@ export interface AvailabilityContext {
 export type ShiftScheduleMode = "fallback_to_business_hours" | "strict_shifts";
 
 export interface ComputeAvailableSlotsQuery {
-  serviceId: string;
+  serviceId?: string | null;
   extraServiceIds?: readonly string[];
+  packageIds?: readonly string[];
   addonIds?: readonly string[];
   staffId?: string | null;
   fromDate: string;
@@ -81,8 +85,9 @@ export interface ComputeAvailableSlotsQuery {
 }
 
 export interface EvaluateConflictQuery {
-  serviceId: string;
+  serviceId?: string | null;
   extraServiceIds?: readonly string[];
+  packageIds?: readonly string[];
   addonIds?: readonly string[];
   staffId?: string | null;
   startsAt: string;
@@ -323,6 +328,19 @@ export function resolvePreselectedServiceId(
     : null;
 }
 
+/**
+ * Safely validates `?package=` against the tenant's active package catalog.
+ */
+export function resolvePreselectedPackageId(
+  candidatePackageId: string | null,
+  packages: readonly BookablePackageDto[]
+): string | null {
+  if (!candidatePackageId) return null;
+  return packages.some((pkg) => pkg.id === candidatePackageId)
+    ? candidatePackageId
+    : null;
+}
+
 export function mergeIntervals(intervals: readonly TimeInterval[]): TimeInterval[] {
   if (intervals.length === 0) return [];
   const sorted = [...intervals]
@@ -392,6 +410,7 @@ export function intersectIntervals(
 
 interface ResolvedSelection {
   selectedServices: BookingServiceDto[];
+  selectedPackages: BookablePackageDto[];
   selectedAddons: BookingAddonDto[];
   totalDurationMinutes: number;
   bufferMinutes: number;
@@ -401,71 +420,50 @@ interface ResolvedSelection {
 export function resolveBookingSelection(
   services: readonly BookingServiceDto[],
   addons: readonly BookingAddonDto[],
-  serviceId: string,
+  serviceId: string | null | undefined,
   extraServiceIds: readonly string[] = [],
-  addonIds: readonly string[] = []
+  addonIds: readonly string[] = [],
+  packages: readonly BookablePackageDto[] = [],
+  packageIds: readonly string[] = []
 ): ResolvedSelection | null {
-  const serviceMap = new Map(services.map((service) => [service.id, service]));
-  const primary = serviceMap.get(serviceId);
-  if (!primary) return null;
-
-  const selectedServices: BookingServiceDto[] = [primary];
-  const seenServiceIds = new Set<string>([primary.id]);
-
-  for (const extraId of extraServiceIds) {
-    if (seenServiceIds.has(extraId)) continue;
-    const extra = serviceMap.get(extraId);
-    if (!extra) return null;
-    seenServiceIds.add(extra.id);
-    selectedServices.push(extra);
-  }
-
-  const addonMap = new Map(addons.map((addon) => [addon.id, addon]));
-  const selectedAddons: BookingAddonDto[] = [];
-  const seenAddonIds = new Set<string>();
-
-  for (const addonId of addonIds) {
-    if (seenAddonIds.has(addonId)) continue;
-    const addon = addonMap.get(addonId);
-    if (!addon) return null;
-    const isApplicable =
-      addon.linkedServiceIds.length === 0 ||
-      addon.linkedServiceIds.some((linkedId) => seenServiceIds.has(linkedId));
-    if (!isApplicable) return null;
-    seenAddonIds.add(addon.id);
-    selectedAddons.push(addon);
-  }
-
-  const totalDurationMinutes =
-    selectedServices.reduce((sum, item) => sum + item.durationMinutes, 0) +
-    selectedAddons.reduce((sum, item) => sum + item.durationMinutes, 0);
-
-  const maxServiceBuffer = selectedServices.reduce(
-    (max, item) => Math.max(max, item.bufferMinutes),
-    0
+  const combinedServiceIds = [
+    ...(serviceId ? [serviceId] : []),
+    ...extraServiceIds,
+  ];
+  const resolved = resolveBookingCatalogSelection(
+    { services, packages, addons },
+    {
+      serviceIds: combinedServiceIds,
+      packageIds,
+      addonIds,
+    }
   );
-  const totalPriceCents =
-    selectedServices.reduce((sum, item) => sum + item.priceCents, 0) +
-    selectedAddons.reduce((sum, item) => sum + item.priceCents, 0);
+  if (!resolved.ok) return null;
 
   return {
-    selectedServices,
-    selectedAddons,
-    totalDurationMinutes,
-    bufferMinutes: maxServiceBuffer,
-    totalPriceCents,
+    selectedServices: resolved.data.selectedServices,
+    selectedPackages: resolved.data.selectedPackages,
+    selectedAddons: resolved.data.selectedAddons,
+    totalDurationMinutes: resolved.data.totalDurationMinutes,
+    bufferMinutes: resolved.data.maxServiceBufferMinutes,
+    totalPriceCents: resolved.data.totalPriceCents,
   };
 }
 
 export function resolveEligibleStaffForServices(
   staff: readonly BookableStaffDto[],
-  selectedServices: readonly BookingServiceDto[]
+  selectedServices: readonly BookingServiceDto[],
+  selectedPackages: readonly BookablePackageDto[] = []
 ): BookableStaffDto[] {
-  if (selectedServices.length === 0) return [];
+  const requiredRequirements: Array<{ eligibleStaffIds: readonly string[] }> = [
+    ...selectedServices,
+    ...selectedPackages.flatMap((pkg) => pkg.bundledServices),
+  ];
+  if (requiredRequirements.length === 0) return [];
   return staff.filter((member) =>
-    selectedServices.every((service) =>
-      service.eligibleStaffIds.length > 0
-        ? service.eligibleStaffIds.includes(member.id)
+    requiredRequirements.every((item) =>
+      item.eligibleStaffIds.length > 0
+        ? item.eligibleStaffIds.includes(member.id)
         : isBookableServiceProvider(member)
     )
   );
@@ -672,7 +670,9 @@ export function computeAvailableSlots(
     context.addons,
     query.serviceId,
     query.extraServiceIds,
-    query.addonIds
+    query.addonIds,
+    context.packages ?? [],
+    query.packageIds ?? []
   );
   if (!selection) return null;
 
@@ -696,7 +696,8 @@ export function computeAvailableSlots(
 
   const eligibleStaff = resolveEligibleStaffForServices(
     context.staff,
-    selection.selectedServices
+    selection.selectedServices,
+    selection.selectedPackages
   );
   const requestedStaffId =
     query.staffId && query.staffId !== "any" ? query.staffId : null;
@@ -873,14 +874,16 @@ export function evaluateAppointmentConflict(
     context.addons,
     query.serviceId,
     query.extraServiceIds,
-    query.addonIds
+    query.addonIds,
+    context.packages ?? [],
+    query.packageIds ?? []
   );
 
   if (!selection) {
     return buildConflictResult(
       true,
       "SERVICE_UNAVAILABLE",
-      "The selected service or add-on is no longer available.",
+      "The selected service, package, or add-on is no longer available.",
       null,
       new Date(startMs).toISOString(),
       new Date(startMs).toISOString(),
@@ -942,7 +945,8 @@ export function evaluateAppointmentConflict(
 
   const eligibleStaff = resolveEligibleStaffForServices(
     context.staff,
-    selection.selectedServices
+    selection.selectedServices,
+    selection.selectedPackages
   );
   const requestedStaffId =
     query.staffId && query.staffId !== "any" ? query.staffId : null;

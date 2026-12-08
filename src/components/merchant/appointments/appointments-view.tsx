@@ -27,7 +27,11 @@ import { AppointmentStatusPill, statusText } from "@/components/merchant/appoint
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { QrCheckInButton } from "@/components/merchant/appointments/qr-check-in-button";
-import type { BookingRulesDto } from "@/lib/booking/dtos";
+import type {
+  BookableAddonDto,
+  BookablePackageDto,
+  BookingRulesDto,
+} from "@/lib/booking/dtos";
 import type { AppointmentServiceOption, AppointmentStaffOption } from "@/types/appointments";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectField } from "@/components/ui/select-field";
@@ -67,6 +71,8 @@ interface AppointmentsViewProps {
   focusedStaffName?: string;
   basePath?: string;
   services?: AppointmentServiceOption[];
+  packages?: BookablePackageDto[];
+  addons?: BookableAddonDto[];
   staff?: AppointmentStaffOption[];
   bookingRules?: BookingRulesDto;
 }
@@ -220,6 +226,8 @@ export function AppointmentsView({
   focusedStaffName,
   basePath = "",
   services,
+  packages,
+  addons,
   staff,
   bookingRules,
 }: AppointmentsViewProps): React.JSX.Element {
@@ -1519,6 +1527,8 @@ export function AppointmentsView({
         isOpen={isNewBookingOpen}
         tenantId={tenantId}
         services={services}
+        packages={packages}
+        addons={addons}
         staff={staff}
         rules={bookingRules}
         onClose={() => setIsNewBookingOpen(false)}
@@ -1527,6 +1537,9 @@ export function AppointmentsView({
       <WalkInModal
         isOpen={isWalkInOpen}
         tenantId={tenantId}
+        services={services}
+        packages={packages}
+        addons={addons}
         rules={bookingRules}
         onClose={() => setIsWalkInOpen(false)}
         onCreated={() => router.refresh()}

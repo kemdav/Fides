@@ -13,9 +13,31 @@ export function storefrontBookPath(slug: string): string {
   return `/${slug}/services`;
 }
 
+export function storefrontBookingReturnRedirect(value: unknown, slug: string): string {
+  const bookingBase = `/${slug}/book`;
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || /[\\\r\n\t]/.test(value)) {
+    return bookingBase;
+  }
+  const destination = new URL(value, "https://workspace.invalid");
+  return destination.pathname === bookingBase
+    ? `${destination.pathname}${destination.search}`
+    : bookingBase;
+}
+
 /** sign-in for a returning customer */
-export function storefrontBookingLoginPath(slug: string): string {
-  return `${tenantLoginPath(slug)}?audience=customer`;
+export function storefrontBookingLoginPath(slug: string, returnTo?: string): string {
+  const params = new URLSearchParams({ audience: "customer" });
+  if (returnTo) {
+    params.set("redirect", storefrontBookingReturnRedirect(returnTo, slug));
+  }
+  return `/${slug}/login?${params.toString()}`;
+}
+
+export function isStorefrontBookingPath(path: unknown, slug: string): boolean {
+  if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//") || /[\\\r\n\t]/.test(path)) {
+    return false;
+  }
+  return new URL(path, "https://workspace.invalid").pathname === `/${slug}/book`;
 }
 
 export function workspaceSlugFromDashboardPath(path: string): string | undefined {

@@ -25,36 +25,65 @@ type DatabaseCore = {
     Tables: {
       appointment_services: {
         Row: {
+          addon_id: string | null;
           appointment_id: string;
           duration_minutes: number;
+          id: string;
+          item_name: string | null;
+          line_type: string;
+          package_id: string | null;
           price_cents: number;
-          service_id: string;
+          service_id: string | null;
           staff_id: string | null;
           tenant_id: string;
         };
         ComputedFields: never;
         Insert: {
+          addon_id?: string | null;
           appointment_id: string;
           duration_minutes: number;
+          id?: string;
+          item_name?: string | null;
+          line_type?: string;
+          package_id?: string | null;
           price_cents: number;
-          service_id: string;
+          service_id?: string | null;
           staff_id?: string | null;
           tenant_id: string;
         };
         Update: {
+          addon_id?: string | null;
           appointment_id?: string;
           duration_minutes?: number;
+          id?: string;
+          item_name?: string | null;
+          line_type?: string;
+          package_id?: string | null;
           price_cents?: number;
-          service_id?: string;
+          service_id?: string | null;
           staff_id?: string | null;
           tenant_id?: string;
         };
         Relationships: [
           {
+            foreignKeyName: "appointment_services_addon_fkey";
+            columns: ["tenant_id", "addon_id"];
+            isOneToOne: false;
+            referencedRelation: "service_addons";
+            referencedColumns: ["tenant_id", "id"];
+          },
+          {
             foreignKeyName: "appointment_services_appointment_fkey";
             columns: ["tenant_id", "appointment_id"];
             isOneToOne: false;
             referencedRelation: "appointments";
+            referencedColumns: ["tenant_id", "id"];
+          },
+          {
+            foreignKeyName: "appointment_services_package_fkey";
+            columns: ["tenant_id", "package_id"];
+            isOneToOne: false;
+            referencedRelation: "packages";
             referencedColumns: ["tenant_id", "id"];
           },
           {
@@ -2442,8 +2471,9 @@ type DatabaseCore = {
       create_public_booking: {
         Args: {
           p_tenant_id: string;
-          p_service_id: string;
+          p_service_id?: string | null;
           p_extra_service_ids?: string[];
+          p_package_ids?: string[];
           p_addon_ids?: string[];
           p_staff_id?: string | null;
           p_starts_at?: string;
@@ -2464,6 +2494,27 @@ type DatabaseCore = {
           total_duration_minutes: number;
           buffer_minutes: number;
           timezone: string;
+        }[];
+      }
+      create_walkin_appointment_safe: {
+        Args: {
+          p_tenant_id: string;
+          p_customer_id: string | null;
+          p_staff_id: string;
+          p_service_id?: string | null;
+          p_starts_at?: string;
+          p_ends_at?: string | null;
+          p_total_cents?: number;
+          p_duration_minutes?: number;
+          p_notes?: string | null;
+          p_timezone?: string;
+          p_extra_service_ids?: string[];
+          p_package_ids?: string[];
+          p_addon_ids?: string[];
+        }
+        Returns: {
+          appointment_id: string;
+          starts_at: string;
         }[];
       }
       reserve_staff_invitation: {

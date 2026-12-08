@@ -67,7 +67,7 @@ export function OperationalReport({ summary }: { summary: Summary }): ReactEleme
         { label: "No-shows", value: counts.noShow, caption: "Customer did not attend", icon: "users" },
         { label: "Active staff", value: staff.filter((member) => member.counts.completed > 0).length, caption: "Staff with completed appointments", icon: "clock" },
       ]} />
-      <div className="grid min-w-0 gap-5 xl:grid-cols-[1.15fr_1fr_0.85fr]">
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[1.1fr_0.95fr_0.95fr]">
         <ReportCard title="Appointments by Source & Day" description={`Completed appointments · ${rangeLabel(range)}`}>
           <DailyAppointments days={daily} />
         </ReportCard>
@@ -76,7 +76,7 @@ export function OperationalReport({ summary }: { summary: Summary }): ReactEleme
         </ReportCard>
         <ReportCard title="Appointment Outcome Breakdown" description={`${total} appointments with a recorded outcome`}>
           <div className="mt-4">
-            <ReportTable label="Appointment outcome breakdown">
+            <ReportTable label="Appointment outcome breakdown" compact>
               <thead><tr><th scope="col">Outcome</th><th scope="col" className={numeric}>Count</th><th scope="col" className={numeric}>Percentage</th></tr></thead>
               <tbody>
                 {OUTCOMES.map(({ id, label }) => (

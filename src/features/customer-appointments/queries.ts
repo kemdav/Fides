@@ -72,7 +72,7 @@ export async function readBookingRows(
   const ids = rows.map((row) => row.id);
   const staffIds = [...new Set(rows.flatMap((row) => (row.staff_id ? [row.staff_id] : [])))];
   const [lines, staff, branches, tenant, settings, payments] = await Promise.all([
-    admin.from("appointment_services").select("appointment_id, service_id, duration_minutes, price_cents").eq("tenant_id", tenantId).in("appointment_id", ids),
+    admin.from("appointment_services").select("appointment_id, service_id, item_name, duration_minutes, price_cents").eq("tenant_id", tenantId).in("appointment_id", ids),
     admin.from("staff_members").select("id, full_name").eq("tenant_id", tenantId).in("id", staffIds),
     admin.from("branches").select("id, name, address, is_default").eq("tenant_id", tenantId),
     admin.from("tenants").select("address").eq("id", tenantId).maybeSingle(),
@@ -88,8 +88,10 @@ export async function readBookingRows(
   // the same address the booking emails show
   const street = [settings.data?.street_address, settings.data?.city_province, settings.data?.postal_code].filter(Boolean).join(", ");
 
-  const serviceIds = [...new Set((lines.data ?? []).map((line) => line.service_id))];
-  const services = await admin.from("services").select("id, name").eq("tenant_id", tenantId).in("id", serviceIds);
+  const serviceIds = [...new Set((lines.data ?? []).flatMap((line) => (line.service_id ? [line.service_id] : [])))];
+  const services = serviceIds.length
+    ? await admin.from("services").select("id, name").eq("tenant_id", tenantId).in("id", serviceIds)
+    : { data: [], error: null };
   check("services", services.error);
 
   const serviceName = new Map((services.data ?? []).map((service) => [service.id, service.name]));
@@ -97,7 +99,8 @@ export async function readBookingRows(
   const branchById = new Map((branches.data ?? []).map((branch) => [branch.id, branch]));
 
   return rows.map((row) => {
-    const own = (lines.data ?? []).filter((line) => line.appointment_id === row.id).map((line) => line.service_id);
+    const rowLines = (lines.data ?? []).filter((line) => line.appointment_id === row.id);
+    const ownServiceIds = rowLines.flatMap((line) => (line.service_id ? [line.service_id] : []));
     const branch = row.branch_id ? branchById.get(row.branch_id) : undefined;
     return {
       id: row.id,
@@ -106,14 +109,14 @@ export async function readBookingRows(
       endsAt: row.ends_at,
       timezone: row.timezone ?? "Asia/Manila",
       totalCents: row.total_cents,
-      serviceIds: own,
-      services: own.flatMap((id) => serviceName.get(id) ?? []),
+      serviceIds: ownServiceIds,
+      services: rowLines.flatMap((line) => (line.service_id ? serviceName.get(line.service_id) : null) ?? line.item_name ?? []),
       staffName: row.staff_id ? (staffName.get(row.staff_id) ?? null) : null,
       branchName: branch && !branch.is_default ? branch.name : null,
       address: (branch && !branch.is_default ? branch.address : null) || street || tenant.data?.address || null,
-      lines: (lines.data ?? []).filter((line) => line.appointment_id === row.id).map((line) => ({
-        serviceId: line.service_id,
-        name: serviceName.get(line.service_id) ?? "Service",
+      lines: rowLines.map((line) => ({
+        serviceId: line.service_id ?? "",
+        name: (line.service_id ? serviceName.get(line.service_id) : null) ?? line.item_name ?? "Service",
         durationMinutes: line.duration_minutes,
         priceCents: line.price_cents,
       })),
