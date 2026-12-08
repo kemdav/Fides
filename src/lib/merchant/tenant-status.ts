@@ -17,6 +17,23 @@ export function suspendedWorkspacePath(slug: string): string {
   return `/${encodeURIComponent(slug)}/suspended`;
 }
 
+const WORKSPACE_UTILITY_SECTIONS = new Set(["dashboard", "login", "forgot-password", "suspended"]);
+
+/**
+ * Identifies workspace/auth/system routes under `/[slug]/*` that must remain accessible even
+ * when `tenant_settings.is_published` is `false` so merchants can sign in and publish again.
+ */
+export function isWorkspaceUtilityRoute(slug: string, pathname: string): boolean {
+  const normalized = normalizeWorkspacePath(pathname);
+  if (!normalized) return false;
+  const [, workspace, section] = normalized.split("/");
+  if (!workspace || !section) return false;
+  return (
+    (workspace === slug || workspace === encodeURIComponent(slug)) &&
+    WORKSPACE_UTILITY_SECTIONS.has(section)
+  );
+}
+
 /**
  * Determines how a request under `/[slug]/*` should be handled when the workspace is suspended:
  * - `/[slug]/suspended` renders without redirecting to avoid loops

@@ -5,8 +5,8 @@ type DropTarget = { targetId: string; before: boolean };
 type Drag = { id: string; pointerId: number; x: number; y: number; handle: HTMLButtonElement; moved: boolean };
 type Preview = DropTarget & { id: string };
 type HandleEvent = PointerEvent<HTMLButtonElement>;
-type CategoryDrag = {
-  listRef: RefObject<HTMLOListElement | null>;
+type ReorderDrag<T extends HTMLElement> = {
+  listRef: RefObject<T | null>;
   scrollRef: RefObject<HTMLDivElement | null>;
   preview: Preview | null;
   draggedId: string | null;
@@ -20,13 +20,13 @@ const dragThreshold = 4;
 const scrollEdge = 40;
 const scrollStep = 12;
 
-function findDrop(list: HTMLOListElement, { id, x, y }: Drag): DropTarget | null {
+function findDrop(list: HTMLElement, { id, x, y }: Drag): DropTarget | null {
   const bounds = list.getBoundingClientRect();
   if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) return null;
 
-  for (const row of list.querySelectorAll<HTMLElement>("[data-category-id]")) {
+  for (const row of list.querySelectorAll<HTMLElement>("[data-reorder-id]")) {
     const bounds = row.getBoundingClientRect();
-    const targetId = row.dataset.categoryId;
+    const targetId = row.dataset.reorderId;
     if (targetId && targetId !== id && y <= bounds.bottom) {
       return { targetId, before: y < bounds.top + bounds.height / 2 };
     }
@@ -35,8 +35,8 @@ function findDrop(list: HTMLOListElement, { id, x, y }: Drag): DropTarget | null
   return null;
 }
 
-export function useCategoryDrag(onDrop: (id: string, target: DropTarget) => void): CategoryDrag {
-  const listRef = useRef<HTMLOListElement>(null);
+export function useReorderDrag<T extends HTMLElement>(onDrop: (id: string, target: DropTarget) => void): ReorderDrag<T> {
+  const listRef = useRef<T>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const frame = useRef(0);
@@ -49,14 +49,16 @@ export function useCategoryDrag(onDrop: (id: string, target: DropTarget) => void
     const current = drag.current;
     const list = listRef.current;
     const scroll = scrollRef.current;
-    if (!current || !list || !scroll) return;
+    if (!current || !list) return;
 
-    const { left, right, top, bottom } = scroll.getBoundingClientRect();
+    const { left, right, top, bottom } = scroll?.getBoundingClientRect() ??
+      { left: 0, right: window.innerWidth, top: 0, bottom: window.innerHeight };
     const { x, y, id } = current;
     const inside = x >= left && x <= right && y >= top && y <= bottom;
     if (inside) {
-      if (y < top + scrollEdge) scroll.scrollTop -= scrollStep;
-      if (y > bottom - scrollEdge) scroll.scrollTop += scrollStep;
+      const delta = y < top + scrollEdge ? -scrollStep : y > bottom - scrollEdge ? scrollStep : 0;
+      if (delta && scroll) scroll.scrollTop += delta;
+      else if (delta) window.scrollBy({ top: delta, behavior: "instant" });
     }
 
     const target = inside ? findDrop(list, current) : null;
@@ -103,9 +105,10 @@ export function useCategoryDrag(onDrop: (id: string, target: DropTarget) => void
     const current = drag.current;
     const list = listRef.current;
     const bounds = scrollRef.current?.getBoundingClientRect();
-    if (current?.pointerId !== event.pointerId || !list || !bounds) return;
+    if (current?.pointerId !== event.pointerId || !list) return;
     const { clientX: x, clientY: y } = event;
-    const target = current.moved && x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom
+    const inside = !bounds || (x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom);
+    const target = current.moved && inside
       ? findDrop(list, { ...current, x, y })
       : null;
     cancel();

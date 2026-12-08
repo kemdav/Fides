@@ -35,7 +35,6 @@ import { StepBusinessDetails } from "./step-business-details";
 import { StepWebsiteAddress } from "./step-website-address";
 import { StepSearchSharing } from "./step-search-sharing";
 import { StepPreviewPublish } from "./step-preview-publish";
-import { previewFonts } from "./typography-select";
 import { useWebsiteDraft } from "./use-website-draft";
 
 const stepDescriptions = [
@@ -365,8 +364,8 @@ export function SetupWizard({
         isOpen={modal === "preview"}
         onClose={() => setModal(null)}
         data={data}
+        slug={tenant.slug}
         services={services}
-        fonts={previewFonts(data.typography)}
       />
       {modal === "exit" && (
         <SetupDialog title="Draft Saved" onClose={() => setModal(null)} actions={

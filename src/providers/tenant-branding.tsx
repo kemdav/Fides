@@ -1,14 +1,12 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
 import type { CSSProperties, JSX, ReactNode } from "react";
-import { useRouter, useSelectedLayoutSegment } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { tenantColorStyle } from "@/lib/brand-colors";
-import type { BrandColors, EditableBrandColors } from "@/lib/brand-colors";
+import type { BrandColors } from "@/lib/brand-colors";
 
 type BrandingContextValue = {
-  draftColors: EditableBrandColors | null;
-  setDraftColors: (colors: EditableBrandColors | null) => void;
   notifyPublished: () => void;
   style: CSSProperties;
 };
@@ -30,8 +28,6 @@ export function TenantBranding({
   typography?: CSSProperties;
   children: ReactNode;
 }): JSX.Element {
-  const [draftColors, setDraftColors] = useState<EditableBrandColors | null>(null);
-  const segment = useSelectedLayoutSegment();
   const router = useRouter();
   const channel = useRef<BroadcastChannel | null>(null);
 
@@ -50,15 +46,14 @@ export function TenantBranding({
   }, [router, tenantId]);
 
   function notifyPublished(): void {
-    setDraftColors(null);
     channel.current?.postMessage("published");
   }
 
-  const colors = ((!tenantId || segment === "dashboard") && draftColors) || publishedColors;
-  const style = { ...typography, ...tenantColorStyle(colors.mainColor, colors.secondaryColor, colors.accentColor) };
+  const { mainColor, secondaryColor, accentColor } = publishedColors;
+  const style = { ...typography, ...tenantColorStyle(mainColor, secondaryColor, accentColor) };
 
   return (
-    <BrandingContext.Provider value={{ draftColors, setDraftColors, notifyPublished, style }}>
+    <BrandingContext.Provider value={{ notifyPublished, style }}>
       <div className="min-h-dvh bg-powder text-ink" style={style}>{children}</div>
     </BrandingContext.Provider>
   );

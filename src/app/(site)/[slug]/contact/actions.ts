@@ -1,7 +1,9 @@
 "use server";
 
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
+import { resolveTenantAccess } from "@/lib/merchant/access";
 import { isTenantOpen, SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
+import { isSitePublic } from "@/lib/storefront/visibility";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -67,6 +69,24 @@ export async function submitContactForm(
       };
     }
     tenantId = tenant.id;
+  }
+
+  if (tenantId) {
+    const { data: settings } = await reader
+      .from("tenant_settings")
+      .select("is_published")
+      .eq("tenant_id", tenantId)
+      .maybeSingle();
+
+    if (!isSitePublic("active", settings?.is_published)) {
+      const teamAccess = await resolveTenantAccess(supabase, tenantId);
+      if (!teamAccess) {
+        return {
+          success: false,
+          error: "This storefront is currently offline and not accepting inquiries.",
+        };
+      }
+    }
   }
 
   const genericClient = supabase as unknown as GenericSupabaseClient;

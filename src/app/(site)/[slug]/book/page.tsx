@@ -4,7 +4,7 @@ import { BranchChooser } from "@/components/storefront/branch-chooser";
 import { loadPublicBranches } from "@/features/branches/service";
 import { canBookOnline } from "@/features/plans/limits";
 import { getBookingBootstrapData } from "@/lib/booking/queries";
-import { getStorefrontTenant } from "@/lib/storefront";
+import { canViewStorefront, getStorefrontTenant } from "@/lib/storefront";
 import { StorefrontServicePage } from "@/providers/storefront-service-page";
 
 export const metadata: Metadata = {
@@ -20,10 +20,15 @@ type BookingPageProps = {
 export default async function BookingPage({
   params,
   searchParams,
-}: BookingPageProps): Promise<React.JSX.Element> {
+}: BookingPageProps): Promise<React.JSX.Element | null> {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const tenant = await getStorefrontTenant(slug);
-  if (!tenant) notFound();
+  if (!tenant || tenant.status !== "active") {
+    notFound();
+  }
+  if (!(await canViewStorefront(tenant.id, tenant.status, tenant.isPublished, true))) {
+    return null;
+  }
 
   const branches = await loadPublicBranches(tenant.id);
   const requested = typeof query.branch === "string" ? query.branch : undefined;
@@ -32,7 +37,8 @@ export default async function BookingPage({
     return <BranchChooser slug={slug} service={typeof query.service === "string" ? query.service : undefined} branches={branches} />;
   }
 
-  const bootstrap = await getBookingBootstrapData(slug, query.service, branches.length > 1 ? (chosen?.id ?? null) : null);
+  const branchId = branches.length > 1 ? (chosen?.id ?? null) : null;
+  const bootstrap = await getBookingBootstrapData(slug, query.service, true, branchId);
 
   if (!bootstrap) {
     notFound();
