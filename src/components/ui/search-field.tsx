@@ -35,7 +35,7 @@ export function SearchField({
         type="search"
         value={value}
         className={cn(
-          "h-11 w-full rounded-lg border border-hairline bg-white pl-10 pr-10 text-sm text-body transition-colors placeholder:text-subtle hover:border-outline focus-visible:border-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40",
+          "h-11 w-full rounded-lg border border-hairline bg-white pl-10 pr-10 text-sm text-body transition-colors placeholder:text-subtle hover:border-outline focus-visible:border-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
           inputClassName
         )}
         {...props}
@@ -45,7 +45,7 @@ export function SearchField({
           type="button"
           aria-label="Clear search"
           onClick={() => clearSearch(input.current)}
-          className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-glyph transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40"
+          className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-glyph transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           <Icon name="close" className="size-4" />
         </button>

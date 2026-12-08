@@ -13,12 +13,22 @@ export default async function LegacyDashboardPage() {
     .select("tenant_id")
     .eq("id", user.id)
     .maybeSingle();
-  if (!profile?.tenant_id) redirect("/login");
+  let tenantId = profile?.tenant_id ?? null;
+  if (!tenantId) {
+    const { data: membership } = await supabase
+      .from("tenant_memberships")
+      .select("tenant_id")
+      .eq("profile_id", user.id)
+      .limit(1)
+      .maybeSingle();
+    tenantId = membership?.tenant_id ?? null;
+  }
+  if (!tenantId) redirect("/login");
 
   const { data: tenant } = await supabase
     .from("tenants")
     .select("slug")
-    .eq("id", profile.tenant_id)
+    .eq("id", tenantId)
     .maybeSingle();
 
   redirect(tenant?.slug ? `/${tenant.slug}/dashboard` : "/login");

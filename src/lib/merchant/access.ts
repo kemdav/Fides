@@ -12,7 +12,12 @@ export type TenantAccess = { userId: string; tenantId: string; role: string };
  * A client-supplied tenant id is only accepted when the user is a member of it,
  * and nothing is returned while that business is suspended.
  */
-export async function resolveTenantAccess(supabase: Supabase, tenantIdParam?: string): Promise<TenantAccess | null> {
+export async function resolveTenantAccess(
+  supabase: Supabase,
+  tenantIdParam?: string,
+  options?: { allowSuspended?: boolean },
+): Promise<TenantAccess | null> {
+  const allowSuspended = options?.allowSuspended ?? false;
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -24,13 +29,13 @@ export async function resolveTenantAccess(supabase: Supabase, tenantIdParam?: st
   if (tenantIdParam) membership = membership.eq("tenant_id", tenantIdParam);
   const { data: member } = await membership.limit(1).maybeSingle();
   if (member?.tenant_id) {
-    if (!(await isTenantOpen(supabase, member.tenant_id))) return null;
+    if (!(await isTenantOpen(supabase, member.tenant_id, allowSuspended))) return null;
     return { userId: user.id, tenantId: member.tenant_id, role: member.role };
   }
 
   const profileTenant = profile?.tenant_id ?? null;
   if (profileTenant && (!tenantIdParam || tenantIdParam === profileTenant) && (OPERATIONAL_ROLES as readonly string[]).includes(profile?.role ?? "")) {
-    if (!(await isTenantOpen(supabase, profileTenant))) return null;
+    if (!(await isTenantOpen(supabase, profileTenant, allowSuspended))) return null;
     return { userId: user.id, tenantId: profileTenant, role: profile?.role ?? "staff" };
   }
   return null;

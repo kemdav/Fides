@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { bookingSettingsSchema } from "@/lib/validations/booking-settings";
 import {
   DEFAULT_BOOKING_SETTINGS,
@@ -40,6 +41,7 @@ interface ResolvedAccess {
   canEdit: boolean;
   tenantId: string;
   tenantSlug: string;
+  tenantStatus: string;
   businessName: string;
   tenantTimezone: string | null;
 }
@@ -102,7 +104,7 @@ async function resolveTenantAccess(
       .maybeSingle(),
     supabase
       .from("tenants")
-      .select("id, slug, name, timezone")
+      .select("id, slug, name, status, timezone")
       .eq("id", targetTenantId)
       .maybeSingle(),
   ]);
@@ -145,6 +147,7 @@ async function resolveTenantAccess(
       canEdit,
       tenantId: tenant.id,
       tenantSlug: tenant.slug,
+      tenantStatus: tenant.status,
       businessName: tenant.name,
       tenantTimezone: tenant.timezone ?? null,
     },
@@ -268,6 +271,12 @@ export async function saveBookingSettingsAction(
       success: false,
       error:
         "Access denied: only business owners can modify booking settings.",
+    };
+  }
+  if (access.tenantStatus === "suspended" || access.tenantStatus === "archived") {
+    return {
+      success: false,
+      error: SUSPENDED_MESSAGE,
     };
   }
 

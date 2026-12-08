@@ -24,7 +24,7 @@ export async function generateMetadata({
   return {
     title: tenant?.name?.trim()
       ? `${tenant.name.trim()} Appointments`
-      : "Merchant appointments",
+      : "Merchant Appointments",
     description: "Manage bookings, approvals, and appointment outcomes.",
   };
 }
@@ -94,7 +94,7 @@ export default async function MerchantAppointmentsPage({
 
   const viewer = { tenantId: tenant.id, userId: user.id, role: userRole };
   const scope = await resolveScope(supabase, viewer, requestedStaffId ?? null);
-  const [initialPage, counts, { services: serviceOptions, staff: staffOptions }, allowance] = await Promise.all([
+  const [initialPage, counts, { services: serviceOptions, staff: staffOptions, rules: bookingRules }, allowance] = await Promise.all([
     loadAppointmentPage(supabase, viewer, scope, { query: "", status: "All", when: "upcoming", page: 1 }),
     loadAppointmentCounts(supabase, viewer, scope),
     getAppointmentBookingOptions(supabase, tenant.id),
@@ -121,6 +121,7 @@ export default async function MerchantAppointmentsPage({
       initialPage={initialPage}
       services={serviceOptions}
       staff={staffOptions}
+      bookingRules={bookingRules}
       focusedStaffName={
         userRole !== "staff" && scope?.staffId
           ? (scope.staffName ?? "Selected staff member")

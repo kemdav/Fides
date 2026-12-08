@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
 import {
   StorefrontHeader,
   StorefrontFooter,
   ServicesList,
 } from "@/components/storefront";
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
-import { ALL_SERVICES } from "@/components/storefront/storefront-data";
 import {
   getStorefrontServicesData,
   toStorefrontServiceCard,
@@ -21,6 +20,8 @@ export async function generateMetadata({
 }: ServicesPageProps): Promise<Metadata> {
   const { slug } = await params;
   const data = await getStorefrontServicesData(slug);
+  if (!data) return { robots: { index: false, follow: false } };
+
   const businessName =
     data?.tenant.displayName?.trim() || data?.tenant.name || "Storefront";
 
@@ -37,25 +38,18 @@ export async function generateMetadata({
 
 export default async function ServicesPage({ params }: ServicesPageProps) {
   const { slug } = await params;
-  const data = await getStorefrontServicesData(slug);
+  const data = await getStorefrontServicesData(slug, true);
 
   if (!data) {
-    notFound();
+    return null;
   }
 
-  const { tenant, services: dbServices } = data;
+  const { tenant, categories, services: dbServices } = data;
 
   const businessName = tenant.displayName?.trim() || tenant.name;
   const nav = getStorefrontNav(slug);
 
-  // Map DB services to card format, fall back to demo data if none exist
-  const services =
-    dbServices.length > 0
-      ? dbServices.map((s) => toStorefrontServiceCard(s, slug))
-      : ALL_SERVICES.map((service) => ({
-          ...service,
-          href: `/${slug}/book?service=${encodeURIComponent(service.name)}`,
-        }));
+  const services = dbServices.map((service) => toStorefrontServiceCard(service, slug));
 
   return (
     <>
@@ -65,12 +59,13 @@ export default async function ServicesPage({ params }: ServicesPageProps) {
         activeHref={`/${slug}/services`}
         contactHref={`/${slug}/contact`}
         homeHref={`/${slug}`}
-        bookHref={`/${slug}/book`}
+        bookHref={storefrontBookingLoginPath(slug)}
       />
 
       <main className="flex flex-1 bg-powder">
         <ServicesList
           services={services}
+          categories={categories}
           contactHref={`/${slug}/contact`}
         />
       </main>
@@ -80,7 +75,7 @@ export default async function ServicesPage({ params }: ServicesPageProps) {
         navLinks={nav}
         activeHref={`/${slug}/services`}
         contactHref={`/${slug}/contact`}
-        bookHref={`/${slug}/book`}
+        bookHref={storefrontBookingLoginPath(slug)}
       />
     </>
   );

@@ -79,6 +79,98 @@ test("balances follow the payment records and cannot be set by hand", async () =
   assert.deepEqual(await balance(), { paid_cents: 600, payment_status: "paid" });
 });
 
+test("category moves save the active order and reject unavailable targets", async (context) => {
+  const categoryIds = Array.from({ length: 4 }, () => randomUUID());
+  const [first, second, third, archived] = categoryIds;
+  context.after(async () => {
+    await must(service.from("service_categories").delete().eq("tenant_id", tenantId).in("id", categoryIds));
+  });
+  await must(service.from("service_categories").insert(
+    categoryIds.map((id, index) => ({
+      id, tenant_id: tenantId, name: `Category ${index + 1}`, slug: id,
+      active: id !== archived, sort_order: (index + 1) * 10,
+    })),
+  ));
+  const activeOrder = async () => (await must(owner.from("service_categories")
+    .select("id").eq("tenant_id", tenantId).eq("active", true)
+    .order("sort_order").order("id"))).map(({ id }) => id);
+  const args = { p_tenant_id: tenantId, p_id: third, p_target_id: first, p_before: true };
+  const anonymous = createClient(url, publishable, options);
+
+  assert.equal((await anonymous.rpc("move_service_category", args)).error?.code, "42501");
+  assert.equal((await owner.rpc("move_service_category", { ...args, p_target_id: archived })).error?.code, "P0002");
+  assert.equal((await owner.rpc("move_service_category", { ...args, p_tenant_id: randomUUID() })).error?.code, "P0002");
+  assert.deepEqual(await activeOrder(), [first, second, third]);
+
+  await must(owner.rpc("move_service_category", args));
+  assert.deepEqual(await activeOrder(), [third, first, second]);
+  await must(owner.rpc("move_service_category", { ...args, p_target_id: second, p_before: false }));
+  assert.deepEqual(await activeOrder(), [first, second, third]);
+  assert.deepEqual(await must(service.from("service_categories").select("active, sort_order").eq("id", archived).single()),
+    { active: false, sort_order: 40 });
+
+  const order = { p_tenant_id: tenantId, p_category_ids: [third, second, first] };
+  assert.equal((await anonymous.rpc("reorder_service_categories", order)).error?.code, "42501");
+  assert.equal((await owner.rpc("reorder_service_categories", { ...order, p_category_ids: [third, second, archived] })).error?.code, "40001");
+  assert.equal((await owner.rpc("reorder_service_categories", { ...order, p_category_ids: [third, third, first] })).error?.code, "22023");
+  assert.deepEqual(await activeOrder(), [first, second, third]);
+  await must(owner.rpc("reorder_service_categories", order));
+  assert.deepEqual(await activeOrder(), [third, second, first]);
+
+  const changes = {
+    p_tenant_id: tenantId,
+    p_category_ids: [first, second, third],
+    p_renames: [{ id: first, name: "New first name" }],
+  };
+  const firstName = async () => (await must(owner.from("service_categories").select("name").eq("id", first).single())).name;
+  assert.equal((await anonymous.rpc("save_service_category_changes", changes)).error?.code, "42501");
+  assert.equal((await owner.rpc("save_service_category_changes", {
+    ...changes,
+    p_renames: [...changes.p_renames, { id: randomUUID(), name: "Missing category" }],
+  })).error?.code, "P0002");
+  assert.deepEqual(await activeOrder(), [third, second, first]);
+  assert.equal(await firstName(), "Category 1");
+
+  await must(owner.rpc("save_service_category_changes", changes));
+  assert.deepEqual(await activeOrder(), [first, second, third]);
+  assert.equal(await firstName(), "New first name");
+  await must(owner.rpc("save_service_category_changes", {
+    p_tenant_id: tenantId, p_renames: [{ id: first, name: "Rename only" }],
+  }));
+  assert.equal(await firstName(), "Rename only");
+});
+
+test("category deletion keeps linked services and clears their category", async (context) => {
+  const categoryId = randomUUID();
+  const serviceId = randomUUID();
+  context.after(async () => {
+    await must(service.from("services").delete().eq("tenant_id", tenantId).eq("id", serviceId));
+    await must(service.from("service_categories").delete().eq("tenant_id", tenantId).eq("id", categoryId));
+  });
+
+  await must(service.from("service_categories").insert({ id: categoryId, tenant_id: tenantId, name: "Delete test", slug: categoryId }));
+  await must(service.from("services").insert({
+    id: serviceId, tenant_id: tenantId, name: "Linked service", slug: serviceId,
+    category_id: categoryId, duration_minutes: 30, price_cents: 1000,
+  }));
+  const args = { p_tenant_id: tenantId, p_id: categoryId };
+  const anonymous = createClient(url, publishable, options);
+  assert.equal((await anonymous.rpc("delete_service_category", args)).error?.code, "42501");
+  assert.equal((await owner.rpc("delete_service_category", { ...args, p_tenant_id: randomUUID() })).error?.code, "P0002");
+  const draft = { p_tenant_id: tenantId, p_deleted_ids: [categoryId], p_renames: [] };
+  assert.equal((await anonymous.rpc("save_service_category_draft", draft)).error?.code, "42501");
+  assert.equal((await owner.rpc("save_service_category_draft", {
+    ...draft, p_renames: [{ id: randomUUID(), name: "Missing category" }],
+  })).error?.code, "P0002");
+  assert.deepEqual(await must(owner.from("service_categories").select("id").eq("id", categoryId).single()), { id: categoryId });
+  assert.deepEqual(await must(owner.from("services").select("id, category_id").eq("id", serviceId).single()),
+    { id: serviceId, category_id: categoryId });
+  await must(owner.rpc("save_service_category_draft", draft));
+  assert.equal(await must(owner.from("service_categories").select("id").eq("id", categoryId).maybeSingle()), null);
+  assert.deepEqual(await must(owner.from("services").select("id, category_id").eq("id", serviceId).single()),
+    { id: serviceId, category_id: null });
+});
+
 test("a suspended business cannot write, and can again once reactivated", async () => {
   const addService = () => owner.from("services").insert({ tenant_id: tenantId, name: "Cut", slug: `cut-${randomUUID().slice(0, 8)}`, duration_minutes: 30, price_cents: 100 });
   const edits = () => [
@@ -109,7 +201,7 @@ test("every business table is either protected or deliberately exempt", async ()
     .map(([name]) => name);
   assert.ok(tables.length > 20);
   // read-only list views join several tables, so nothing can be written through them
-  const views = ["customer_registry", "appointment_list", "report_ledger"];
+  const views = ["customer_registry", "appointment_list", "report_ledger", "admin_invoice_list", "admin_payment_queue"];
 
   await setStatus("suspended");
   try {
@@ -126,4 +218,114 @@ test("every business table is either protected or deliberately exempt", async ()
   } finally {
     await setStatus("active");
   }
+});
+
+test("category and photo changes stay within the merchant catalog", async () => {
+  const anonymous = createClient(url, publishable, options);
+  const category = (operation, fields = {}) => owner.rpc("manage_service_category", {
+    p_tenant_id: tenantId, p_operation: operation, ...fields,
+  });
+
+  const otherTenant = randomUUID();
+  assert.ok((await anonymous.rpc("manage_service_category", {
+    p_tenant_id: tenantId, p_operation: "create", p_name: "Anonymous category",
+  })).error);
+  assert.ok((await category("create", { p_tenant_id: otherTenant, p_name: "Foreign category" })).error);
+
+  await must(category("create", { p_name: "Hair" }));
+  await must(category("create", { p_name: "Nails" }));
+  const categories = () => must(owner.from("service_categories").select("id, name, active")
+    .eq("tenant_id", tenantId).order("sort_order").order("id"));
+  const [hair, nails] = await categories();
+  assert.equal(hair.name, "Hair");
+  assert.equal(nails.name, "Nails");
+  await must(category("rename", { p_id: nails.id, p_name: "Nail care" }));
+  await must(category("up", { p_id: nails.id }));
+  assert.deepEqual((await categories()).map(({ name }) => name), ["Nail care", "Hair"]);
+
+  const photo = new Blob([Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aK7sAAAAASUVORK5CYII=",
+    "base64",
+  )], { type: "image/png" });
+  const bucket = owner.storage.from("service-photos");
+  const path = `${tenantId}/${randomUUID()}.png`;
+  assert.ok((await bucket.upload(`${otherTenant}/${randomUUID()}.png`, photo)).error);
+  await setStatus("suspended");
+  try {
+    assert.ok((await bucket.upload(path, photo)).error);
+  } finally {
+    await setStatus("active");
+  }
+  await must(bucket.upload(path, photo));
+  const imageUrl = bucket.getPublicUrl(path).data.publicUrl;
+  const fields = {
+    p_tenant_id: tenantId, p_id: null, p_name: "Photo service", p_description: null,
+    p_duration_minutes: 30, p_buffer_minutes: 0, p_price_cents: 100, p_category_id: hair.id,
+    p_active: true, p_staff_ids: [], p_image_url: imageUrl, p_replace_image: true,
+  };
+  let savedId;
+  try {
+    assert.ok((await anonymous.rpc("save_catalog_service", fields)).error);
+    const saved = await must(owner.rpc("save_catalog_service", fields).single());
+    savedId = saved.id;
+    assert.equal(saved.image_url, imageUrl);
+    const download = await fetch(imageUrl);
+    assert.ok(download.ok);
+    await download.arrayBuffer();
+
+    await must(category("archive", { p_id: hair.id }));
+    assert.equal((await categories()).find(({ id }) => id === hair.id).active, false);
+    assert.equal((await owner.rpc("save_catalog_service", fields)).error?.code, "22023");
+    const updated = await must(owner.rpc("save_catalog_service", {
+      ...fields, p_id: savedId, p_image_url: null,
+    }).single());
+    assert.equal(updated.image_url, null);
+    assert.equal(updated.previous_image_url, imageUrl);
+    const serviceRow = await must(owner.from("services").select("category_id").eq("id", savedId).single());
+    assert.equal(serviceRow.category_id, hair.id);
+    await must(category("restore", { p_id: hair.id }));
+    assert.equal((await categories()).find(({ id }) => id === hair.id).active, true);
+  } finally {
+    if (savedId) await service.from("services").delete().eq("id", savedId);
+    await must(bucket.remove([path]));
+    await service.from("service_categories").delete().in("id", [hair.id, nails.id]);
+  }
+});
+
+test("at most three active services can be featured per business", async (context) => {
+  const createdIds = [];
+  context.after(async () => {
+    if (createdIds.length) await service.from("services").delete().in("id", createdIds);
+  });
+
+  for (let i = 1; i <= 4; i += 1) {
+    const saved = await must(owner.rpc("save_catalog_service", {
+      p_tenant_id: tenantId, p_id: null, p_name: `Featured ${i}`, p_description: null,
+      p_duration_minutes: 30, p_buffer_minutes: 0, p_price_cents: 500, p_category_id: null,
+      p_active: true, p_staff_ids: [], p_replace_image: true, p_image_url: null,
+      p_featured: i <= 3,
+    }).single());
+    createdIds.push(saved.id);
+  }
+
+  // fourth featured service is rejected
+  const fourthError = (await owner.rpc("save_catalog_service", {
+    p_tenant_id: tenantId, p_id: createdIds[3], p_name: "Featured 4", p_description: null,
+    p_duration_minutes: 30, p_buffer_minutes: 0, p_price_cents: 500, p_category_id: null,
+    p_active: true, p_staff_ids: [], p_replace_image: false, p_image_url: null,
+    p_featured: true,
+  }).single()).error;
+  assert.equal(fourthError?.code, "22023");
+
+  // deactivating one featured service frees its slot for another
+  await must(owner.from("services").update({ active: false }).eq("id", createdIds[0]));
+  assert.equal((await must(owner.from("services").select("featured").eq("id", createdIds[0]).single())).featured, false);
+
+  await must(owner.rpc("save_catalog_service", {
+    p_tenant_id: tenantId, p_id: createdIds[3], p_name: "Featured 4", p_description: null,
+    p_duration_minutes: 30, p_buffer_minutes: 0, p_price_cents: 500, p_category_id: null,
+    p_active: true, p_staff_ids: [], p_replace_image: false, p_image_url: null,
+    p_featured: true,
+  }).single());
+  assert.equal((await must(owner.from("services").select("featured").eq("id", createdIds[3]).single())).featured, true);
 });

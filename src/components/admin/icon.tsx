@@ -45,6 +45,7 @@ export type IconName =
   | "settings"
   | "shield"
   | "shield-check"
+  | "sort"
   | "smartphone"
   | "sparkles"
   | "trash"

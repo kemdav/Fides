@@ -1,7 +1,12 @@
+import { readReviewDisplay } from "@/lib/validations/review-display";
+import { getStorefrontInitials } from "@/lib/utils";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { WebsiteSettingsView } from "@/components/merchant/website-settings/website-settings-view";
+import { WebsiteSettingsEditor } from "@/components/merchant/website-settings/website-settings-editor";
+import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
+import { readAboutPageContent } from "@/lib/validations/website-settings";
+import { getStorefrontServices } from "@/lib/storefront";
 import type {
   PreviewServiceItem,
   WebsiteSettingsData,
@@ -9,13 +14,6 @@ import type {
 
 interface MerchantWebsiteSettingsPageProps {
   params: Promise<{ slug: string }>;
-}
-
-function deriveInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "BV";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
 function formatRoleLabel(role: string | null | undefined): string {
@@ -43,7 +41,7 @@ export async function generateMetadata({
   return {
     title,
     description:
-      "Manage website branding, homepage content, business information, address, and SEO settings.",
+      "Manage website branding, homepage and About page content, business information, address, and SEO settings.",
   };
 }
 
@@ -77,7 +75,7 @@ export default async function MerchantWebsiteSettingsPage({
     { data: profile },
     { data: membership },
     { data: settings },
-    { data: services },
+    storefrontServices,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -95,13 +93,7 @@ export default async function MerchantWebsiteSettingsPage({
       .select("*")
       .eq("tenant_id", tenant.id)
       .maybeSingle(),
-    supabase
-      .from("services")
-      .select("id, name, duration_minutes, price_cents")
-      .eq("tenant_id", tenant.id)
-      .eq("active", true)
-      .order("created_at", { ascending: true })
-      .limit(3),
+    getStorefrontServices(tenant.id),
   ]);
 
   const isMember = Boolean(membership) || profile?.tenant_id === tenant.id;
@@ -118,21 +110,24 @@ export default async function MerchantWebsiteSettingsPage({
 
   const liveData: Partial<WebsiteSettingsData> = {
     businessName: displayName,
-    logoInitials: deriveInitials(displayName),
+    logoInitials: settings?.logo_initials || getStorefrontInitials(displayName),
     logoUrl: tenant.logo_url || "",
     typography: settings?.typography || "Ovo + Mulish",
-    mainColor: tenant.brand_color || "#FFFFEB",
-    secondaryColor: tenant.secondary_color || "#ADD8E6",
-    accentColor: tenant.accent_color || "#CC5000",
+    mainColor: tenant.brand_color || DEFAULT_BRAND_COLORS.mainColor,
+    secondaryColor: tenant.secondary_color || DEFAULT_BRAND_COLORS.secondaryColor,
+    accentColor: tenant.accent_color || DEFAULT_BRAND_COLORS.accentColor,
     headline:
       settings?.headline || settings?.tagline || "A little time for yourself.",
     supportingMessage: settings?.supporting_message || "",
-    coverPhotoName: settings?.cover_photo_name || "bella-vita-studio.jpg",
+    coverPhotoName: settings?.cover_photo_name || "",
     coverPhotoUrl: settings?.cover_photo_url || "",
+    homepageAboutPhotoUrl: settings?.homepage_about_photo_url ?? undefined,
     showFeaturedServices: settings?.show_featured_services ?? true,
+    reviewDisplay: readReviewDisplay(settings?.review_display),
     showContactDetails: settings?.show_contact_details ?? true,
     businessCategory: settings?.business_category || "Beauty & wellness",
     about: settings?.about || "",
+    aboutPage: readAboutPageContent(settings?.about_page),
     businessEmail: settings?.business_email || "",
     phoneNumber: settings?.phone_number || tenant.phone || "",
     instagram: settings?.instagram || "",
@@ -148,6 +143,7 @@ export default async function MerchantWebsiteSettingsPage({
     subdomain: tenant.slug,
     customDomain: settings?.custom_domain || "",
     isDomainVerified: settings?.custom_domain_status === "active",
+    isPublished: settings?.is_published === true,
     pageTitle: settings?.page_title || "",
     metaDescription: settings?.meta_description || "",
     allowIndexing: settings?.allow_indexing ?? true,
@@ -161,24 +157,37 @@ export default async function MerchantWebsiteSettingsPage({
     settings?.draft_settings &&
     typeof settings.draft_settings === "object" &&
     !Array.isArray(settings.draft_settings)
-      ? (settings.draft_settings as Partial<WebsiteSettingsData>)
+      ? {
+          ...(settings.draft_settings as Partial<WebsiteSettingsData>),
+          aboutPage: readAboutPageContent(settings.draft_settings.aboutPage ?? liveData.aboutPage),
+          subdomain: tenant.slug,
+        }
       : null;
 
-  const previewServices: PreviewServiceItem[] = (services ?? []).map((svc) => ({
-    id: svc.id,
-    name: svc.name,
-    durationMinutes: svc.duration_minutes,
-    priceCents: svc.price_cents,
-  }));
+  const explicitFeatured = storefrontServices.filter((svc) => svc.featured);
+  const previewServices: PreviewServiceItem[] = (
+    explicitFeatured.length > 0 ? explicitFeatured : storefrontServices
+  )
+    .slice(0, 3)
+    .map((svc) => ({
+      id: svc.id,
+      name: svc.name,
+      durationMinutes: svc.durationMinutes,
+      priceCents: svc.priceCents,
+      categoryName: svc.categoryName,
+      imageUrl: svc.imageUrl,
+      featured: svc.featured,
+    }));
 
   return (
-    <WebsiteSettingsView
+    <WebsiteSettingsEditor
       initialData={liveData}
       initialDraft={draftData}
       tenantSlug={tenant.slug}
       tenantId={tenant.id}
       basePath={`/${tenant.slug}`}
       canEdit={canEdit}
+      isPublished={settings?.is_published === true}
       previewServices={previewServices}
       customDomainToken={
         settings?.custom_domain_token ||

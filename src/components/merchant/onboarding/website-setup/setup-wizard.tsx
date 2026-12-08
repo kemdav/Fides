@@ -20,7 +20,6 @@ import { StepBusinessDetails } from "./step-business-details";
 import { StepWebsiteAddress } from "./step-website-address";
 import { StepSearchSharing } from "./step-search-sharing";
 import { StepPreviewPublish } from "./step-preview-publish";
-import { previewFonts } from "./typography-select";
 import { useWebsiteDraft } from "./use-website-draft";
 
 const stepDescriptions = [
@@ -181,7 +180,7 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
         <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-5 lg:pt-6 lg:pb-5">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 lg:flex-col lg:gap-1">
             <span className="font-display text-2xl leading-tight text-burnt lg:text-[28px]">Fides</span>
-            <span className="text-sm font-semibold text-body">Website setup</span>
+            <span className="text-sm font-semibold text-body">Website Setup</span>
           </div>
           <Button size="xs" variant="secondary" className="lg:hidden" disabled={busy} onClick={() => void finishLater()}>Finish later</Button>
         </div>
@@ -198,7 +197,7 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
           <main className="space-y-5 p-4 sm:p-6 lg:space-y-6 lg:p-8">
             <div className="space-y-1">
               <h1 ref={heading} tabIndex={-1} className="font-display text-[28px] leading-[38px] outline-none sm:text-[32px] sm:leading-[42px]">
-                {step === 0 ? "Let's get your website ready" : STEP_LABELS[step]}
+                {step === 0 ? "Let's Get Your Website Ready" : STEP_LABELS[step]}
               </h1>
               <p className="max-w-[780px] text-sm leading-[21px] text-muted">{stepDescriptions[step]}</p>
             </div>
@@ -239,7 +238,7 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
           {step > 0 && (
             <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
               <Button size="xs" variant="secondary" disabled={busy} onClick={() => goTo((step - 1) as SetupStep)}>Back</Button>
-              {step === 5 && <button type="button" onClick={skipSearch} className="rounded px-1.5 py-2 text-xs font-semibold text-body hover:text-burnt focus-visible:outline-2 focus-visible:outline-burnt">Skip for now</button>}
+              {step === 5 && <button type="button" onClick={skipSearch} className="rounded px-1.5 py-2 text-xs font-semibold text-body hover:text-burnt focus-visible:outline-2 focus-visible:outline-focus">Skip for now</button>}
               {step < 6 && <Button variant="brand" size="xs" disabled={busy} onClick={advance}>Save & continue</Button>}
               {step === 6 && (
                 <Button variant="brand" size="xs" disabled={busy || publishBlocked} onClick={() => { setReviewError(""); setModal("review"); }}>Publish</Button>
@@ -253,11 +252,11 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
         isOpen={modal === "preview"}
         onClose={() => setModal(null)}
         data={data}
+        slug={tenant.slug}
         services={services}
-        fonts={previewFonts(data.typography)}
       />
       {modal === "exit" && (
-        <SetupDialog title="Draft saved" onClose={() => setModal(null)} actions={
+        <SetupDialog title="Draft Saved" onClose={() => setModal(null)} actions={
           <>
             <Button size="xs" variant="secondary" onClick={() => setModal(null)}>Keep editing</Button>
             <Button variant="brand" size="xs" onClick={() => router.push(dashboardPath)}>Back to dashboard</Button>
@@ -267,7 +266,7 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
         </SetupDialog>
       )}
       {modal === "review" && (
-        <SetupDialog title={simulated ? "Review your publish preview" : "Publish your first website?"} onClose={() => { if (!busy) setModal(null); }} actions={
+        <SetupDialog title={simulated ? "Review Your Publish Preview" : "Publish Your First Website?"} onClose={() => { if (!busy) setModal(null); }} actions={
           <>
             <Button size="xs" variant="secondary" disabled={busy} onClick={() => setModal(null)}>Keep editing</Button>
             <Button variant="brand" size="xs" disabled={busy} onClick={confirmPublish}>{busy ? "Publishing…" : "Publish website"}</Button>
@@ -279,7 +278,7 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
         </SetupDialog>
       )}
       {modal === "published" && (
-        <SetupDialog title={simulated ? "Publish preview complete" : "Your website is live"} onClose={() => router.replace(dashboardPath)} actions={
+        <SetupDialog title={simulated ? "Publish Preview Complete" : "Your Website Is Live"} onClose={() => router.replace(dashboardPath)} actions={
           <Button variant="brand" size="xs" onClick={() => router.replace(dashboardPath)}>Back to dashboard</Button>
         }>
           <p>{simulated ? "Your website setup is saved in this browser." : websiteAddress(data.subdomain)}</p>

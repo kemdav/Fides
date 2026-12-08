@@ -8,6 +8,7 @@ import { getDemoBooking } from "../merchant-notification-records";
 import { useDashboardDetailLink } from "../use-dashboard-detail-link";
 import { AppointmentDetailsModal } from "@/components/merchant/overview/appointment-details-modal";
 import { Icon } from "@/components/admin/icon";
+import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import { MetricCard } from "@/components/admin/metric-card";
 import {
   PageContent,
@@ -26,6 +27,7 @@ import { AppointmentStatusPill, statusText } from "@/components/merchant/appoint
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { QrCheckInButton } from "@/components/merchant/appointments/qr-check-in-button";
+import type { BookingRulesDto } from "@/lib/booking/dtos";
 import type { AppointmentServiceOption, AppointmentStaffOption } from "@/types/appointments";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectField } from "@/components/ui/select-field";
@@ -66,6 +68,7 @@ interface AppointmentsViewProps {
   basePath?: string;
   services?: AppointmentServiceOption[];
   staff?: AppointmentStaffOption[];
+  bookingRules?: BookingRulesDto;
 }
 
 // ─── helpers ────────────────────────────────────────────────────────────────
@@ -217,6 +220,7 @@ export function AppointmentsView({
   basePath = "",
   services,
   staff,
+  bookingRules,
 }: AppointmentsViewProps): React.JSX.Element {
   const router = useRouter();
   const bookingLink = useDashboardDetailLink("booking");
@@ -453,14 +457,14 @@ export function AppointmentsView({
           <MetricGrid>
             <MetricCard
               featured
-              label="Today's appointments"
+              label="Today's Appointments"
               value={todayCount}
               caption="All bookings scheduled for today"
               icon="calendar"
               progress={66}
             />
             <MetricCard
-              label="Awaiting approval"
+              label="Awaiting Approval"
               value={awaitingCount}
               caption="Review requests before the start time"
               icon="verified"
@@ -468,14 +472,14 @@ export function AppointmentsView({
               progress={33}
             />
             <MetricCard
-              label="Checked-in customers"
+              label="Checked-In Customers"
               value={checkedInCount}
               caption="Ready for their appointment"
               icon="users"
               progress={40}
             />
             <MetricCard
-              label="Completed today"
+              label="Completed Today"
               value={completedTodayCount}
               caption="Services completed today"
               icon="clock"
@@ -813,7 +817,7 @@ export function AppointmentsView({
                                           : item,
                                       )
                                     }
-                                    className={`absolute left-1 right-1 rounded-md border-l-[3px] px-2 py-1 text-left overflow-hidden shadow-sm hover:brightness-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${colors.bg} ${colors.border} ${item.staffScheduleMatch ? "ring-1 ring-burnt" : ""}`}
+                                    className={`absolute left-1 right-1 rounded-md border-l-[3px] px-2 py-1 text-left overflow-hidden shadow-sm hover:brightness-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${colors.bg} ${colors.border} ${item.staffScheduleMatch ? "ring-1 ring-burnt" : ""}`}
                                     style={{
                                       top: `${top}px`,
                                       height: `${height - 4}px`,
@@ -1003,7 +1007,7 @@ export function AppointmentsView({
                                       popoverItem?.id === item.id ? null : item,
                                     )
                                   }
-                                  className={`absolute rounded-lg border-l-[3px] px-3 py-1.5 text-left overflow-hidden shadow-sm hover:brightness-95 active:scale-[0.99] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${colors.bg} ${colors.border} ${item.staffScheduleMatch ? "ring-1 ring-burnt" : ""}`}
+                                  className={`absolute rounded-lg border-l-[3px] px-3 py-1.5 text-left overflow-hidden shadow-sm hover:brightness-95 active:scale-[0.99] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${colors.bg} ${colors.border} ${item.staffScheduleMatch ? "ring-1 ring-burnt" : ""}`}
                                   style={{
                                     top: `${top + 2}px`,
                                     height: `${height - 6}px`,
@@ -1041,7 +1045,7 @@ export function AppointmentsView({
                             {/* Empty state */}
                             {dayItems.length === 0 && (
                               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none">
-                                <EmptyState compact title="Nothing booked" description="No appointments scheduled for this day." />
+                                <EmptyState compact title="Nothing Booked" description="No appointments scheduled for this day." />
                               </div>
                             )}
                           </div>
@@ -1147,7 +1151,7 @@ export function AppointmentsView({
                                           : item,
                                       )
                                     }
-                                    className={`absolute left-1 right-1 rounded-md border-l-[3px] px-2 py-1 text-left overflow-hidden shadow-sm hover:brightness-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${colors.bg} ${colors.border} ${item.staffScheduleMatch ? "ring-1 ring-burnt" : ""}`}
+                                    className={`absolute left-1 right-1 rounded-md border-l-[3px] px-2 py-1 text-left overflow-hidden shadow-sm hover:brightness-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${colors.bg} ${colors.border} ${item.staffScheduleMatch ? "ring-1 ring-burnt" : ""}`}
                                     style={{
                                       top: `${top}px`,
                                       height: `${height - 4}px`,
@@ -1194,8 +1198,8 @@ export function AppointmentsView({
                     compact
                     title={
                       searchQuery || filterStatus !== "All"
-                        ? "No appointments match your search"
-                        : "No appointments scheduled"
+                        ? "No Appointments Match Your Search"
+                        : "No Appointments Scheduled"
                     }
                     description="Try adjusting your filter or navigate to another week."
                   />
@@ -1213,8 +1217,8 @@ export function AppointmentsView({
                       compact
                       title={
                         searchQuery || filterStatus !== "All"
-                          ? "No appointments match your search"
-                          : "No appointments scheduled"
+                          ? "No Appointments Match Your Search"
+                          : "No Appointments Scheduled"
                       }
                       description="Try a different name, service, staff member, or status."
                     />
@@ -1308,8 +1312,8 @@ export function AppointmentsView({
                               compact
                               title={
                                 searchQuery || filterStatus !== "All"
-                                  ? "No appointments match your search"
-                                  : "No appointments scheduled"
+                                  ? "No Appointments Match Your Search"
+                                  : "No Appointments Scheduled"
                               }
                               description="Try a different name, service, staff member, or status."
                             />
@@ -1353,7 +1357,7 @@ export function AppointmentsView({
                                 <button type="button" aria-haspopup="dialog"
                                   aria-label={`Appointment details for ${row.customer}`}
                                   onClick={() => setSelectedAppointmentId(row.id)}
-                                  className="mx-auto flex h-9 w-10 items-center justify-center rounded-lg text-glyph transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40">
+                                  className="mx-auto flex h-9 w-10 items-center justify-center rounded-lg text-glyph transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
                                   <Icon name="more" weight="fill" className="size-5" />
                                 </button>
                               </td>
@@ -1384,6 +1388,7 @@ export function AppointmentsView({
           key={detailAppointmentId}
           tenantId={tenantId}
           appointmentId={detailAppointmentId}
+          rules={bookingRules}
           demoDetails={demoBooking}
           onClose={() => {
             setSelectedAppointmentId(null);
@@ -1480,8 +1485,9 @@ export function AppointmentsView({
       {/* Cancel Confirmation Modal */}
       {cancelTarget && (
         <Modal open onClose={() => setCancelTarget(null)} unstyled className="w-[calc(100%-1rem)] max-w-sm rounded-[10px] bg-white p-6 shadow-2xl border border-line overflow-visible text-ink">
+            <WarningDialogIcon className="mx-auto mb-4 size-14" />
             <h3 className="font-display text-[22px] leading-tight text-ink">
-              Cancel appointment?
+              Cancel Appointment?
             </h3>
             <p className="mt-2 text-sm text-muted leading-relaxed">
               Are you sure you want to cancel the appointment for{" "}
@@ -1515,12 +1521,14 @@ export function AppointmentsView({
         tenantId={tenantId}
         services={services}
         staff={staff}
+        rules={bookingRules}
         onClose={() => setIsNewBookingOpen(false)}
         onCreated={() => router.refresh()}
       />
       <WalkInModal
         isOpen={isWalkInOpen}
         tenantId={tenantId}
+        rules={bookingRules}
         onClose={() => setIsWalkInOpen(false)}
         onCreated={() => router.refresh()}
       />

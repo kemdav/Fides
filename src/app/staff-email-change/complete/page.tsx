@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
 import { STAFF_EMAIL_CHANGE_RECEIPT } from "@/lib/merchant/staff-email-change";
+import { isWorkspaceSlug, tenantLoginPath } from "@/lib/tenant/login-path";
 import { ContinueToSignIn } from "./continue-to-sign-in";
 
 export default async function StaffEmailChangeCompletePage() {
@@ -10,9 +11,9 @@ export default async function StaffEmailChangeCompletePage() {
   if (!match) redirect("/login");
 
   const [, accountType, workspace] = match;
-  const signIn = accountType === "owner"
-    ? `/login?switch=1${workspace ? `&workspace=${workspace}` : ""}`
-    : `/staff-access${workspace ? `?workspace=${workspace}` : ""}`;
+  const signIn = isWorkspaceSlug(workspace)
+    ? tenantLoginPath(workspace)
+    : accountType === "owner" ? "/login?switch=1" : "/staff-access";
 
   return (
     <main className="grid min-h-dvh place-items-center bg-powder px-4 py-8 text-ink">

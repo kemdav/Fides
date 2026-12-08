@@ -111,7 +111,7 @@ export function CustomerProfileView({
     setShowEditModal(false);
     await refreshProfile();
     setStatusModal({
-      title: "Customer changes saved",
+      title: "Customer Changes Saved",
       description: "Contact details and account preferences were saved.",
     });
     return { ok: true };
@@ -133,7 +133,7 @@ export function CustomerProfileView({
       setShowArchiveModal(false);
       await refreshProfile();
       setStatusModal({
-        title: archive ? "Customer archived" : "Customer restored",
+        title: archive ? "Customer Archived" : "Customer Restored",
         description: archive
           ? "This record is hidden from the active registry. Visit history and notes remain preserved."
           : "This record is active in your customer registry again.",
@@ -155,7 +155,7 @@ export function CustomerProfileView({
       setShowResendModal(false);
       await refreshProfile();
       setStatusModal({
-        title: "Invitation sent",
+        title: "Invitation Sent",
         description: "The invite link has been sent successfully.",
         inviteUrl: res.data?.inviteUrl ?? null,
         deliveryWarning: res.data?.deliveryWarning ?? null,
@@ -177,7 +177,7 @@ export function CustomerProfileView({
       setShowCancelInviteModal(false);
       await refreshProfile();
       setStatusModal({
-        title: "Invitation canceled",
+        title: "Invitation Canceled",
         description: "The invite link has been canceled successfully.",
       });
     } finally {
@@ -249,7 +249,7 @@ export function CustomerProfileView({
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="font-display text-[28px] leading-[36px] text-ink sm:text-[32px] sm:leading-[40px]">
-              Customer profile
+              Customer Profile
             </h1>
             <p className="mt-1 text-sm text-subtle">
               View customer information, account access, notes, and visit
@@ -386,7 +386,7 @@ export function CustomerProfileView({
           <Surface className="rounded-xl border border-hairline bg-white p-5 sm:p-6 lg:col-span-5">
             <div className="flex items-center gap-2.5">
               <h3 className="text-base font-semibold text-ink">
-                Account status
+                Account Status
               </h3>
               <span
                 className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${inviteBadge.cls}`}
@@ -507,7 +507,7 @@ export function CustomerProfileView({
               {showInviteHistory && (
                 <div className="mt-3 space-y-2">
                   {customer.invitations.length === 0 ? (
-                    <EmptyState compact title="No invitations yet" description="Invitations you send show up here." />
+                    <EmptyState compact title="No Invitations Yet" description="Invitations you send show up here." />
                   ) : (
                     customer.invitations.map((inv) => (
                       <div
@@ -539,7 +539,7 @@ export function CustomerProfileView({
           {/* Internal Notes Card */}
           <Surface className="rounded-xl border border-hairline bg-white p-5 sm:p-6 lg:col-span-7">
             <h3 className="text-base font-semibold text-ink">
-              Internal notes
+              Internal Notes
             </h3>
             <p className="mt-1 text-xs text-subtle">
               Visible to staff only. Newest notes appear first.
@@ -594,7 +594,7 @@ export function CustomerProfileView({
         <Surface className="rounded-xl border border-hairline bg-white p-0">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-mist px-6 py-4">
             <h3 className="text-base font-semibold text-ink">
-              Visit history
+              Visit History
             </h3>
             {customer.visits.length > 5 && (
               <button
@@ -624,7 +624,7 @@ export function CustomerProfileView({
               <tbody className="divide-y divide-mist text-xs">
                 {visibleVisits.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-2"><div className="sticky left-0 w-[calc(100vw-5rem)] max-w-full"><EmptyState compact title="No visits yet" description="Appointments for this customer show up here." /></div></td>
+                    <td colSpan={6} className="px-6 py-2"><div className="sticky left-0 w-[calc(100vw-5rem)] max-w-full"><EmptyState compact title="No Visits Yet" description="Appointments for this customer show up here." /></div></td>
                   </tr>
                 ) : (
                   visibleVisits.map((visit) => (
@@ -683,7 +683,6 @@ export function CustomerProfileView({
 
       <ConfirmActionModal
         isOpen={showArchiveModal}
-        tone="danger"
         title="Archive customer record?"
         description="Hide this record from the active registry. Existing appointments, payments, and notes are kept. You can restore the record later."
         cancelLabel="Keep active"
@@ -696,7 +695,6 @@ export function CustomerProfileView({
 
       <ConfirmActionModal
         isOpen={showResendModal}
-        tone="warning"
         title="Resend invite link?"
         description="Send a new account setup link to the saved email. The previous link will stop working. The customer record is retained."
         cancelLabel="Cancel"
@@ -709,7 +707,6 @@ export function CustomerProfileView({
 
       <ConfirmActionModal
         isOpen={showCancelInviteModal}
-        tone="warning"
         title="Cancel this invitation?"
         description="The account setup link will stop working. This walk-in record, visit history, and internal notes will be kept."
         cancelLabel="Keep invite"

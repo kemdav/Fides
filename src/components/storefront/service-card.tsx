@@ -1,6 +1,9 @@
-import Image from "next/image";
+"use client";
+
+import { ServicePhoto } from "./service-photo";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui";
+import { useScrollAnimation } from "@/lib/hooks/use-scroll-animation";
 
 export interface ServiceCardData {
   /** Category label, e.g. "STYLE & CARE". */
@@ -13,10 +16,9 @@ export interface ServiceCardData {
   duration: string;
   /** Formatted price, e.g. "₱650". */
   price: string;
-  /** Card image path (public folder). */
-  imageSrc: string;
-  /** Image alt text. */
-  imageAlt: string;
+  categoryId?: string | null;
+  imageSrc: string | null;
+  fallbackImageSrc?: string | null;
   /** Booking href for the "Select service" button. */
   href: string;
 }
@@ -27,32 +29,42 @@ export function ServiceCard({
   duration,
   price,
   imageSrc,
-  imageAlt,
+  fallbackImageSrc,
   href,
 }: ServiceCardData) {
+  const { ref, isVisible } = useScrollAnimation({ threshold: 0.2 });
+
   return (
-    <div className="flex flex-col overflow-hidden rounded-lg border border-line bg-white shadow-sm transition-shadow duration-300 hover:shadow-md">
-      {/* Image */}
-      <div className="relative aspect-[2.4/1] w-full overflow-hidden">
-        <Image
+    <div
+      ref={ref as React.RefObject<HTMLDivElement>}
+      className="group flex flex-col overflow-hidden rounded-lg border border-line bg-white shadow-sm transition-all duration-500 hover:shadow-xl hover:scale-[1.02] hover:-translate-y-1"
+      style={{
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? "translateY(0)" : "translateY(20px)",
+        transition: "opacity 0.6s ease-out, transform 0.6s ease-out, box-shadow 0.3s ease, scale 0.3s ease",
+      }}
+    >
+      <div className="relative overflow-hidden">
+        <ServicePhoto
           src={imageSrc}
-          alt={imageAlt}
-          fill
-          className="object-cover"
+          fallbackSrc={fallbackImageSrc}
+          className="aspect-[2.4/1] w-full transition-transform duration-500 group-hover:scale-110"
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
         />
+        {/* Overlay gradient on hover */}
+        <div className="absolute inset-0 bg-gradient-to-t from-ink/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
       </div>
 
       {/* Content */}
       <div className="flex flex-1 flex-col gap-2 p-4">
         <p
-          className="text-xs font-bold uppercase tracking-wider text-burnt"
+          className="text-xs font-bold uppercase tracking-wider text-burnt transition-colors duration-300 group-hover:text-burnt/80"
         >
           {category}
         </p>
-        <h3 className="text-base font-semibold text-ink">{name}</h3>
+        <h3 className="text-base font-semibold text-ink transition-colors duration-300 group-hover:text-burnt">{name}</h3>
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted transition-colors duration-300 group-hover:text-ink">
             {duration} · {price}
           </p>
           <Link

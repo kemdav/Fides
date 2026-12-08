@@ -63,7 +63,7 @@ export function StepWebsiteAddress({ data, onChange, confirmedSubdomain, onConfi
     <div className="space-y-4">
       <div>
         <label htmlFor="website-setup-address" className="block text-sm font-semibold">Fides subdomain</label>
-        <div className="mt-1.5 flex items-center rounded-lg border border-outline bg-mist focus-within:border-burnt focus-within:ring-2 focus-within:ring-burnt/25">
+        <div className="mt-1.5 flex items-center rounded-lg border border-outline bg-mist focus-within:border-burnt focus-within:ring-2 focus-within:ring-focus">
           <input id="website-setup-address" aria-describedby="website-setup-availability" className="h-11 w-full min-w-0 rounded-l-lg bg-white px-3 text-sm outline-none" value={data.subdomain} maxLength={40} placeholder="your-business" onChange={(event) => {
             setChecked(undefined);
             setCopyStatus("");
@@ -99,7 +99,7 @@ export function StepWebsiteAddress({ data, onChange, confirmedSubdomain, onConfi
         </div>
       </details>
       {domainOpen && (
-        <SetupDialog title="Custom domain setup" onClose={() => setDomainOpen(false)} actions={
+        <SetupDialog title="Custom Domain Setup" onClose={() => setDomainOpen(false)} actions={
           <Button variant="brand" size="xs" onClick={() => setDomainOpen(false)}>Done</Button>
         }>
           <p className="break-all font-semibold">{data.customDomain}</p>

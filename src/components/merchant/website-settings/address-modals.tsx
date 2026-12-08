@@ -2,10 +2,12 @@
 
 import * as React from "react";
 import { subdomainSchema } from "@/lib/validations/website-settings";
-import { updateTenantSubdomainAction } from "@/app/actions/website-settings";
+import { checkTenantSubdomainAvailabilityAction } from "@/app/actions/website-settings";
 import { Modal } from "@/components/ui/modal";
-import { Icon } from "@/components/admin/icon";
+import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
+import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import { buttonClasses } from "@/components/ui/button";
+import { storefrontUrl, useStorefrontOrigin } from "@/lib/tenant/use-storefront-origin";
 
 interface ChangeAddressModalProps {
   isOpen: boolean;
@@ -40,58 +42,59 @@ function ChangeAddressDialogContent({
   onClose,
   onConfirm,
 }: Omit<ChangeAddressModalProps, "isOpen">) {
+  const origin = useStorefrontOrigin();
   const [subdomain, setSubdomain] = React.useState(currentSubdomain);
   const [error, setError] = React.useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [isChecking, setIsChecking] = React.useState(false);
+  const { requestClose, confirmation } = useDiscardChanges(subdomain.trim() !== currentSubdomain, onClose, isChecking);
 
   const handleConfirm = async () => {
     const cleaned = subdomain.trim().toLowerCase();
 
-    // 1. Local validation against format rules and reserved subdomains (QA #11)
     const parsed = subdomainSchema.safeParse(cleaned);
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Invalid website address.");
       return;
     }
 
-    // 2. Invoke and await the server action
-    setIsSubmitting(true);
+    setIsChecking(true);
     setError(null);
-
     try {
-      const res = await updateTenantSubdomainAction(cleaned, tenantId);
-      if (!res.success) {
-        setError(res.error || "Failed to update website address.");
+      const result = await checkTenantSubdomainAvailabilityAction(
+        parsed.data,
+        tenantId,
+      );
+      if (!result.success) {
+        setError(result.error || "Could not verify website address.");
         return;
       }
 
-      // 3. Only transition to address-updated state after server action succeeds
-      onConfirm(cleaned);
+      onConfirm(result.data?.subdomain ?? parsed.data);
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : "Failed to update address.",
+        err instanceof Error
+          ? err.message
+          : "Could not verify website address.",
       );
     } finally {
-      setIsSubmitting(false);
+      setIsChecking(false);
     }
   };
 
   return (
-    <Modal open onClose={onClose} labelledBy="change-address-title" unstyled className="w-[calc(100%-1rem)] max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-hairline overflow-visible text-ink">
-        {/* Centered Yellow Warning Icon */}
-        <div className="w-10 h-10 rounded-full bg-warn-bg text-warn-fg flex items-center justify-center mx-auto mb-3">
-          <Icon name="alert" className="w-6 h-6" />
-        </div>
+    <>
+    <Modal open onClose={requestClose} labelledBy="change-address-title" unstyled className="w-[calc(100%-1rem)] max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-hairline overflow-visible text-ink">
+        <WarningDialogIcon className="mx-auto mb-3 size-10" />
 
         <div className="text-center mb-5">
           <h3
             id="change-address-title"
             className="text-base font-semibold text-ink"
           >
-            Change your website address
+            Change Your Website Address
           </h3>
           <p className="mt-1 text-xs text-subtle leading-relaxed">
-            Change only your website name. The .fides.app suffix stays fixed.
+            Choose a new address to include with your other unpublished website changes.
           </p>
         </div>
 
@@ -100,10 +103,11 @@ function ChangeAddressDialogContent({
             <label className="block text-xs font-medium text-body mb-1.5">
               New Fides address
             </label>
-            <div className="flex items-center rounded-xl border border-line overflow-hidden focus-within:ring-1 focus-within:ring-burnt focus-within:border-burnt bg-mist">
+            <div className="flex items-center rounded-xl border border-line overflow-hidden focus-within:ring-1 focus-within:ring-focus focus-within:border-burnt bg-mist">
               <input
                 type="text"
                 value={subdomain}
+                disabled={isChecking}
                 onChange={(e) => {
                   setSubdomain(e.target.value.toLowerCase());
                   if (error) setError(null);
@@ -111,10 +115,9 @@ function ChangeAddressDialogContent({
                 placeholder="bellavita-studio"
                 className="w-full px-3 py-2 bg-white text-xs text-ink focus:outline-none"
               />
-              <span className="px-3 py-2 text-xs text-subtle font-medium bg-mist border-l border-hairline select-none">
-                .fides.app
-              </span>
+
             </div>
+            <p className="mt-1 wrap-anywhere font-mono text-xs text-muted">{storefrontUrl(origin, subdomain)}</p>
             {error && (
               <p className="mt-1 text-xs text-danger font-medium">{error}</p>
             )}
@@ -122,10 +125,10 @@ function ChangeAddressDialogContent({
 
           <div className="rounded-xl bg-warn-bg/80 border border-warn-bg/80 p-3.5 space-y-1">
             <span className="block text-xs font-semibold text-warn-fg">
-              Update your shared links
+              Publish to apply this address
             </span>
             <p className="text-xs text-warn-fg leading-relaxed">
-              The old address may stop working. Your saved bookmarks, QR codes, and social links need to use the new URL.
+              Availability is checked when you continue and again when you publish. The current address stays live until publishing; then update your saved bookmarks, QR codes, and social links.
             </p>
           </div>
         </div>
@@ -133,24 +136,25 @@ function ChangeAddressDialogContent({
         <div className="mt-6 flex items-center justify-center gap-3">
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             className={buttonClasses({ variant: "outline", size: "xs" })}
           >
             Close
           </button>
           <button
             type="button"
-            disabled={isSubmitting}
+            disabled={isChecking}
             onClick={handleConfirm}
             className={buttonClasses({ variant: "brand", size: "xs" })}
           >
-            {isSubmitting ? "Updating…" : "Confirm address"}
+            {isChecking ? "Checking…" : "Use this address"}
           </button>
         </div>
       </Modal>
+    {confirmation}
+    </>
   );
 }
-
 interface AddressUpdatedModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -171,7 +175,7 @@ export function AddressUpdatedModal({
             id="address-updated-title"
             className="text-base font-semibold text-ink"
           >
-            Website address updated
+            Website Address Updated
           </h3>
           <p className="mt-1 text-xs text-subtle leading-relaxed">
             Your new website address is ready. Remember to update your shared links and QR codes.

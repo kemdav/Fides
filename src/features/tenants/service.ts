@@ -7,7 +7,7 @@ import { logError } from "@/lib/log";
 import { countAppointmentsThisMonth } from "@/features/plans/limits";
 import { sendBillingReminderEmail } from "@/lib/mail/emails";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
-import type { AccountApplicationRow } from "@/types/database.types";
+import type { AccountApplicationRow } from "@/types/database.helpers";
 import { readPaged, type Paged } from "@/lib/paging";
 import { searchTerm } from "@/lib/search";
 import {
@@ -89,10 +89,10 @@ function planOptions(tiers: PlanTier[]): PlanOption[] {
 }
 
 function listFilter(filters: TenantFilters, now: string): ListFilter {
-  return { term: searchTerm(filters.query), status: filters.status, plan: filters.plan, renewal: renewalWindow(now) };
+  return { term: searchTerm(filters.query), status: filters.status, plan: filters.plan, sort: filters.sort, renewal: renewalWindow(now) };
 }
 
-const EVERYTHING: TenantFilters = { query: "", status: "all", plan: "all" };
+const EVERYTHING: TenantFilters = { query: "", status: "all", plan: "all", sort: "newest" };
 
 async function countByStatus(admin: AdminClient, now: string): Promise<TenantCounts> {
   const count = (status: TenantFilters["status"]) => countTenants(admin, listFilter({ ...EVERYTHING, status }, now));

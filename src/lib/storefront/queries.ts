@@ -1,9 +1,11 @@
+import type { ReviewDisplay } from "@/lib/validations/review-display";
+import { readReviewDisplay } from "@/lib/validations/review-display";
+import { readContactPageContent, type ContactPageContent } from "@/lib/validations/website-settings";
 import "server-only";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
-import { isSitePublic } from "./visibility";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -24,11 +26,14 @@ export interface StorefrontTenant {
   headline: string | null;
   supportingMessage: string | null;
   coverPhotoUrl: string | null;
+  homepageAboutPhotoUrl: string | null;
+  contactPage: ContactPageContent;
   hoursMonFri: string | null;
   hoursSat: string | null;
   hoursSun: string | null;
   showOpeningHours: boolean;
   showFeaturedServices: boolean;
+  reviewDisplay: ReviewDisplay;
   showContactDetails: boolean;
   instagram: string | null;
   tagline: string | null;
@@ -56,6 +61,8 @@ export interface StorefrontService {
   description: string | null;
   durationMinutes: number;
   priceCents: number;
+  imageUrl: string | null;
+  featured: boolean;
   categoryId: string | null;
   categoryName: string | null;
   categorySlug: string | null;
@@ -117,6 +124,8 @@ export async function getStorefrontTenant(
         headline,
         supporting_message,
         cover_photo_url,
+        homepage_about_photo_url,
+        contact_page,
         business_email,
         phone_number,
         street_address,
@@ -127,6 +136,7 @@ export async function getStorefrontTenant(
         hours_sun,
         show_opening_hours,
         show_featured_services,
+        review_display,
         show_contact_details,
         instagram,
         tagline,
@@ -177,11 +187,14 @@ export async function getStorefrontTenant(
     headline: settings?.headline ?? null,
     supportingMessage: settings?.supporting_message ?? null,
     coverPhotoUrl: settings?.cover_photo_url ?? null,
+    homepageAboutPhotoUrl: settings?.homepage_about_photo_url ?? null,
+    contactPage: readContactPageContent(settings?.contact_page),
     hoursMonFri: settings?.hours_mon_fri ?? null,
     hoursSat: settings?.hours_sat ?? null,
     hoursSun: settings?.hours_sun ?? null,
     showOpeningHours: settings?.show_opening_hours ?? true,
     showFeaturedServices: settings?.show_featured_services ?? true,
+    reviewDisplay: readReviewDisplay(settings?.review_display),
     showContactDetails: settings?.show_contact_details ?? true,
     instagram: settings?.instagram ?? null,
     tagline: settings?.tagline ?? null,
@@ -214,10 +227,13 @@ export async function getStorefrontServices(
       description,
       duration_minutes,
       price_cents,
+      image_url,
+      featured,
       category_id,
       service_categories (
         name,
-        slug
+        slug,
+        active
       )
     `)
     .eq("tenant_id", tenantId)
@@ -238,9 +254,11 @@ export async function getStorefrontServices(
       description: item.description,
       durationMinutes: item.duration_minutes,
       priceCents: item.price_cents,
-      categoryId: item.category_id,
-      categoryName: category?.name ?? null,
-      categorySlug: category?.slug ?? null,
+      imageUrl: item.image_url,
+      featured: item.featured,
+      categoryId: category?.active ? item.category_id : null,
+      categoryName: category?.active ? category.name : null,
+      categorySlug: category?.active ? category.slug : null,
     };
   });
 }
@@ -259,7 +277,8 @@ export async function getStorefrontCategories(
     .select("id, name, slug, sort_order")
     .eq("tenant_id", tenantId)
     .eq("active", true)
-    .order("sort_order", { ascending: true });
+    .order("sort_order", { ascending: true })
+    .order("id");
 
   if (error || !data) return [];
 
@@ -296,50 +315,4 @@ export async function getStorefrontStaff(
     bio: member.bio,
     imageUrl: member.image_url,
   }));
-}
-
-// ─── Composite Queries ──────────────────────────────────────────────────────
-
-/**
- * Fetches all data needed for the storefront home page in parallel:
- * tenant info, featured services (first 3), and staff members.
- */
-export async function getStorefrontHomeData(
-  slug: string
-): Promise<StorefrontHomeData | null> {
-  const tenant = await getStorefrontTenant(slug);
-  if (!tenant || !isSitePublic(tenant.status, tenant.isPublished)) return null;
-
-  const [services, staff] = await Promise.all([
-    getStorefrontServices(tenant.id),
-    getStorefrontStaff(tenant.id),
-  ]);
-
-  return {
-    tenant,
-    featuredServices: services.slice(0, 3),
-    staff,
-  };
-}
-
-/**
- * Fetches all data needed for the storefront services page in parallel:
- * tenant info, all active services, and service categories.
- */
-export async function getStorefrontServicesData(
-  slug: string
-): Promise<StorefrontServicesData | null> {
-  const tenant = await getStorefrontTenant(slug);
-  if (!tenant || !isSitePublic(tenant.status, tenant.isPublished)) return null;
-
-  const [services, categories] = await Promise.all([
-    getStorefrontServices(tenant.id),
-    getStorefrontCategories(tenant.id),
-  ]);
-
-  return {
-    tenant,
-    services,
-    categories,
-  };
 }

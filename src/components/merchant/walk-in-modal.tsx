@@ -7,6 +7,8 @@ import {
   getWalkInWorkspaceAction,
 } from "@/app/actions/walk-ins";
 import { buttonClasses, inputClasses } from "@/components/ui";
+import type { BookingRulesDto } from "@/lib/booking/dtos";
+import { getDateKeyInTimezone } from "@/lib/booking/availability";
 import type { WalkInServiceOption, WalkInStaffOption } from "@/types/walk-ins";
 import { getEligibleBookingStaff } from "@/lib/merchant/booking-staff-eligibility";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
@@ -31,6 +33,7 @@ interface WalkInModalProps {
   tenantId?: string;
   services?: WalkInServiceOption[];
   staff?: WalkInStaffOption[];
+  rules?: BookingRulesDto;
   defaultStaffId?: string;
   onClose: () => void;
   onCreated?: (result: WalkInResult) => void;
@@ -55,6 +58,7 @@ export function WalkInModal({
   tenantId,
   services: propServices,
   staff: propStaff,
+  rules: propRules,
   defaultStaffId,
   onClose,
   onCreated,
@@ -66,6 +70,7 @@ export function WalkInModal({
   const [staffList, setStaffList] = React.useState<WalkInStaffOption[]>(
     propStaff ?? [],
   );
+  const [rules, setRules] = React.useState<BookingRulesDto | undefined>(propRules);
   const [customer, setCustomer] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [phone, setPhone] = React.useState("");
@@ -93,6 +98,11 @@ export function WalkInModal({
     if (propStaff) setStaffList(propStaff);
   }, [propStaff]);
 
+  React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors the rules prop
+    if (propRules) setRules(propRules);
+  }, [propRules]);
+
   const wasOpenRef = React.useRef(false);
 
   React.useEffect(() => {
@@ -117,12 +127,14 @@ export function WalkInModal({
       !propServices ||
       propServices.length === 0 ||
       !propStaff ||
-      propStaff.length === 0
+      propStaff.length === 0 ||
+      !propRules
     ) {
       void getWalkInWorkspaceAction(tenantId).then((res) => {
         if (res.success && res.data) {
           setServices(res.data.services);
           setStaffList(res.data.staff);
+          setRules(res.data.rules);
           setServiceId(res.data.services[0]?.id ?? "");
         }
       });
@@ -130,22 +142,32 @@ export function WalkInModal({
       // eslint-disable-next-line react-hooks/set-state-in-effect -- default service for the freshly reset form
       setServiceId(propServices[0].id);
     }
-  }, [isOpen, tenantId, propServices, propStaff, defaultStaffId]);
+  }, [isOpen, tenantId, propServices, propStaff, propRules, defaultStaffId]);
 
   if (!isOpen) return null;
 
   const selectedService = services.find((service) => service.id === serviceId);
   const eligibleStaff = getEligibleBookingStaff(selectedService, staffList);
+  const allowAnyStaff =
+    (rules?.staffAssignmentMode ?? "any_available") === "any_available" ||
+    eligibleStaff.length === 0;
   const staffId = eligibleStaff.some((member) => member.id === requestedStaffId)
     ? requestedStaffId
-    : "any";
+    : allowAnyStaff
+      ? "any"
+      : (eligibleStaff[0]?.id ?? "");
   const noEligibleStaff = Boolean(selectedService) && eligibleStaff.length === 0;
 
   const handleServiceChange = (id: string) => {
     const nextService = services.find((service) => service.id === id);
+    const nextEligible = getEligibleBookingStaff(nextService, staffList);
     if (requestedStaffId !== "any"
-      && !getEligibleBookingStaff(nextService, staffList).some((member) => member.id === requestedStaffId)) {
-      setRequestedStaffId("any");
+      && !nextEligible.some((member) => member.id === requestedStaffId)) {
+      setRequestedStaffId(
+        (rules?.staffAssignmentMode ?? "any_available") === "any_available"
+          ? "any"
+          : (nextEligible[0]?.id ?? "")
+      );
     }
     setServiceId(id);
   };
@@ -159,8 +181,8 @@ export function WalkInModal({
           </div>
           <h3 className="mt-4 text-lg font-semibold text-ink">
             {isWaitlist
-              ? "Added to waiting list"
-              : "Walk-in appointment created"}
+              ? "Added to Waiting List"
+              : "Walk-In Appointment Created"}
           </h3>
           <p className="mt-2 text-xs leading-relaxed text-muted">
             {isWaitlist
@@ -276,7 +298,7 @@ export function WalkInModal({
   }));
 
   const staffOptions = [
-    { value: "any", label: "Any available" },
+    ...(allowAnyStaff ? [{ value: "any", label: "Any available" }] : []),
     ...eligibleStaff.map((s) => ({
       value: s.id,
       label: s.isAvailableNow ? `${s.fullName} (Available)` : s.fullName,
@@ -291,7 +313,7 @@ export function WalkInModal({
               id="walk-in-title"
               className="font-display text-[28px] leading-9 text-body"
             >
-              Add walk-in
+              Add Walk-In
             </h2>
             <p className="mt-1 text-xs tracking-wide text-muted">
               Create an immediate appointment or add the customer to the waiting
@@ -406,7 +428,7 @@ export function WalkInModal({
                 id="walk-in-date"
                 label="Appointment date"
                 required
-                min={getTodayManilaDate()}
+                min={rules ? getDateKeyInTimezone(new Date(), rules.timezone) : getTodayManilaDate()}
                 value={date}
                 onChange={setDate}
               />
@@ -415,6 +437,7 @@ export function WalkInModal({
                 <TimeListbox
                   id="walk-in-time"
                   label=""
+                  intervalMinutes={rules?.slotIntervalMinutes ?? 15}
                   value={time}
                   onChange={setTime}
                 />

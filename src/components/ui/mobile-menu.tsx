@@ -10,7 +10,7 @@ const breakpoints = {
 } as const;
 
 const iconButton =
-  "flex size-11 flex-col items-center justify-center gap-1.5 rounded-lg text-burnt transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40";
+  "flex size-11 flex-col items-center justify-center gap-1.5 rounded-lg text-burnt transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
 /**
  * The one small-screen navigation for admin and merchant: a top bar with the brand and a menu
@@ -44,14 +44,18 @@ export function MobileMenu({
       return;
     }
     wasOpen.current = true;
-    closeRef.current?.focus();
+    closeRef.current?.focus({ preventScroll: true });
 
-    const root = document.documentElement;
-    const previous = root.style.overflow;
-    root.style.overflow = "hidden";
+    // dialogs opened from the menu manage the document element's scroll lock
+    const body = document.body;
+    const previous = body.style.overflow;
+    body.style.overflow = "hidden";
 
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape" && !event.defaultPrevented &&
+        !document.querySelector("dialog[open], [popover]:popover-open")) {
+        setOpen(false);
+      }
     };
     const wide = window.matchMedia(size.query);
     const onChange = () => wide.matches && setOpen(false);
@@ -59,7 +63,7 @@ export function MobileMenu({
     wide.addEventListener("change", onChange);
 
     return () => {
-      root.style.overflow = previous;
+      body.style.overflow = previous;
       window.removeEventListener("keydown", onKey);
       wide.removeEventListener("change", onChange);
     };
@@ -97,9 +101,9 @@ export function MobileMenu({
         aria-label="Menu"
         inert={!open}
         className={cn(
-          "fixed inset-0 z-50 flex flex-col bg-white transition-[transform,visibility] duration-300 ease-out motion-reduce:transition-none",
+          "fixed inset-0 z-50 flex flex-col bg-white duration-300 ease-out motion-reduce:transition-none",
           size.panel,
-          open ? "visible translate-x-0" : "invisible translate-x-full"
+          open ? "visible translate-x-0 transition-transform" : "invisible translate-x-full transition-[transform,visibility]"
         )}
       >
         <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2 sm:px-6">

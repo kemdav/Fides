@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { buttonClasses } from "@/components/ui";
@@ -11,6 +12,7 @@ export type StorefrontNav = { label: string; href: string };
 export interface StorefrontHeaderProps {
   /** Tenant display name shown as the logo text. */
   businessName: string;
+  logoUrl?: string | null;
   /** Navigation links rendered in the header. */
   navLinks: StorefrontNav[];
   /** Currently-active nav href (used for underline indicator). */
@@ -22,6 +24,7 @@ export interface StorefrontHeaderProps {
 
 export function StorefrontHeader({
   businessName,
+  logoUrl,
   navLinks,
   activeHref,
   contactHref = "#contact",
@@ -71,9 +74,13 @@ export function StorefrontHeader({
         {/* Logo */}
         <Link
           href={homeHref}
-          className="font-display text-2xl leading-[normal] text-burnt lg:text-4xl"
+          className="flex min-w-0 items-center gap-2 rounded-sm font-display text-2xl leading-[normal] text-burnt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus lg:text-4xl"
         >
-          {businessName}
+          {logoUrl ? (
+            <Image src={logoUrl} alt={businessName} width={44} height={44} className="size-11 shrink-0 rounded object-contain" unoptimized />
+          ) : (
+            <span className="truncate">{businessName}</span>
+          )}
         </Link>
 
         {/* Desktop nav */}
@@ -100,7 +107,7 @@ export function StorefrontHeader({
                   <span
                     aria-hidden
                     className={cn(
-                      "absolute inset-x-4 -bottom-0.5 h-[3px] origin-center rounded-sm bg-burnt-dark transition-transform duration-300 ease-out",
+                      "absolute inset-x-4 -bottom-0.5 h-[3px] origin-center rounded-sm bg-focus transition-transform duration-300 ease-out",
                       isActive ? "scale-x-100" : "scale-x-0"
                     )}
                   />
@@ -135,7 +142,7 @@ export function StorefrontHeader({
           aria-expanded={open}
           aria-controls="storefront-mobile-menu"
           onClick={() => setOpen((v) => !v)}
-          className="flex size-10 flex-col items-center justify-center gap-1.5 rounded-lg text-burnt lg:hidden"
+          className="flex size-10 flex-col items-center justify-center gap-1.5 rounded-lg text-burnt focus-visible:outline-2 focus-visible:outline-focus lg:hidden"
         >
           <span
             className={cn(

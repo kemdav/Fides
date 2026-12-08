@@ -14,12 +14,17 @@ const inputClass = inputClasses;
 const primary = buttonClasses({ variant: "brand", size: "form" });
 const secondary = buttonClasses({ variant: "secondary", size: "form" });
 
-/**
- * Forgot-password flow shown as popups on the login page:
- * 1) "Did you really forget your password?" confirmation  2) enter the 4-character emailed code
- * 3) choose a new password  4) reload the login page.
- */
-export function ForgotPasswordFlow({ open, initialEmail, onClose }: { open: boolean; initialEmail: string; onClose: () => void }) {
+export function ForgotPasswordFlow({
+  open,
+  initialEmail,
+  onClose,
+  signInPath = "/login",
+}: {
+  open: boolean;
+  initialEmail: string;
+  onClose: () => void;
+  signInPath?: string;
+}) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("confirm");
   const [email, setEmail] = useState(initialEmail);
@@ -30,9 +35,8 @@ export function ForgotPasswordFlow({ open, initialEmail, onClose }: { open: bool
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [pending, startTransition] = useTransition();
-
-  // Fresh state each time the flow opens (adjusted during render, as React recommends).
   const [wasOpen, setWasOpen] = useState(open);
+
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
@@ -86,8 +90,7 @@ export function ForgotPasswordFlow({ open, initialEmail, onClose }: { open: bool
       const result = await resetPasswordAction(email, token, password, confirm);
       if (!result.ok) return setError(result.error);
       setStep("done");
-      // Reload the login page so the user can sign in with the new password.
-      window.setTimeout(() => router.push("/login?message=" + encodeURIComponent("Your password has been updated. Please log in with your new password.")), 1200);
+      window.setTimeout(() => router.push(`${signInPath}?message=` + encodeURIComponent("Your password has been updated. Please log in with your new password.")), 1200);
     });
   }
 
@@ -98,7 +101,13 @@ export function ForgotPasswordFlow({ open, initialEmail, onClose }: { open: bool
   ) : null;
 
   return (
-    <Modal open={open} onClose={pending || step === "done" ? () => {} : onClose} unstyled labelledBy="forgot-title" className="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl bg-white p-0 shadow-2xl">
+    <Modal
+      open={open}
+      onClose={pending || step === "done" ? () => {} : onClose}
+      unstyled
+      labelledBy="forgot-title"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl bg-white p-0 shadow-2xl"
+    >
       <div className="flex flex-col gap-5 p-6 sm:p-8">
         {step === "confirm" ? (
           <form
@@ -216,7 +225,14 @@ export function ForgotPasswordFlow({ open, initialEmail, onClose }: { open: bool
               <label htmlFor="new-password" className="text-sm font-semibold text-ink">
                 New password
               </label>
-              <PasswordInput id="new-password" fieldLabel="new password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} inputClassName={inputClass(false)} />
+              <PasswordInput
+                id="new-password"
+                fieldLabel="new password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                inputClassName={inputClass(false)}
+              />
               <ul className="mt-1 flex flex-col gap-1 text-xs">
                 {[
                   [checks.length, "More than 6 characters"],
@@ -233,7 +249,14 @@ export function ForgotPasswordFlow({ open, initialEmail, onClose }: { open: bool
               <label htmlFor="confirm-new-password" className="text-sm font-semibold text-ink">
                 Confirm new password
               </label>
-              <PasswordInput id="confirm-new-password" fieldLabel="confirm new password" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} inputClassName={inputClass(false)} />
+              <PasswordInput
+                id="confirm-new-password"
+                fieldLabel="confirm new password"
+                autoComplete="new-password"
+                value={confirm}
+                onChange={(event) => setConfirm(event.target.value)}
+                inputClassName={inputClass(false)}
+              />
             </div>
             {errorBox}
             <button type="submit" className={primary} disabled={pending}>

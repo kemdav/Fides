@@ -1,12 +1,15 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { logError } from "@/lib/log";
 import { manilaMidnight } from "@/lib/manila";
 import { readPaged } from "@/lib/paging";
 import { searchTerm } from "@/lib/search";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { AdminActivityRow } from "@/types/database.types";
+import type { AdminActivityRow } from "@/types/database.helpers";
 import {
   ACTIVITY_PAGE_SIZE,
   EXPORT_LIMIT,
+  parseActivityCategory,
   rangeBounds,
   weekActivity,
   type ActivityEvent,
@@ -22,7 +25,7 @@ function toEvent(row: AdminActivityRow): ActivityEvent {
     business: row.business_name,
     actor: row.actor,
     action: row.action,
-    category: row.category,
+    category: parseActivityCategory(row.category),
     at: row.created_at,
     before: row.before_value || "—",
     after: row.after_value || "—",
@@ -62,4 +65,21 @@ export async function loadOverviewActivity(): Promise<OverviewActivity> {
     countUsers(admin),
   ]);
   return { now, week: weekActivity(verification, now), recent: decisions.map(toEvent), users };
+}
+
+/** puts one line in the audit log for an administrator's own sign-in, sign-out or security change. it never blocks what the admin was doing */
+export async function logAdminEvent(userId: string, action: string, reason: string = ""): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const { data } = await admin.from("platform_admins").select("display_name").eq("user_id", userId).maybeSingle();
+    const { error } = await (admin as SupabaseClient).rpc("log_admin_event", {
+      p_actor_id: userId,
+      p_actor_name: data?.display_name ?? "Administrator",
+      p_action: action,
+      p_reason: reason,
+    });
+    if (error) logError("activity.event", error);
+  } catch (error) {
+    logError("activity.event", error);
+  }
 }

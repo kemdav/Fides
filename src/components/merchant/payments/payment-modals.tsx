@@ -3,6 +3,7 @@
 import * as React from "react";
 import { fieldOutlineClasses } from "@/components/admin/fields";
 import { Icon } from "@/components/admin/icon";
+import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import { StatusPill, type PillTone } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -18,7 +19,6 @@ import type {
   UnsettledAppointmentDTO,
 } from "@/types/payments";
 
-const feedbackColors = { success: "text-success", warning: "text-burnt", danger: "text-danger" };
 
 function PaymentDialog({
   open,
@@ -37,7 +37,7 @@ function PaymentDialog({
   description?: string;
   status?: PaymentRecordStatus | "unpaid";
   busy?: boolean;
-  feedback?: keyof typeof feedbackColors;
+  feedback?: "success" | "warning" | "danger";
   printable?: boolean;
   children: React.ReactNode;
 }) {
@@ -60,9 +60,11 @@ function PaymentDialog({
       <div className="flex max-h-[92dvh] flex-col print:max-h-none" aria-busy={busy}>
         {feedback ? (
           <header className="shrink-0 px-6 pt-6 text-center sm:px-7 sm:pt-8">
-            <div className={cn("mx-auto mb-5 flex size-14 items-center justify-center rounded-full border-[3px] border-current", feedbackColors[feedback])}>
-              <Icon name={feedback === "success" ? "check" : "alert"} weight="bold" className="size-7" />
-            </div>
+            {feedback === "success" ? (
+              <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full border-[3px] border-current text-success">
+                <Icon name="check" weight="bold" className="size-7" />
+              </div>
+            ) : <WarningDialogIcon className="mx-auto mb-5 size-14" />}
             <h2 id={titleId} className="text-xl font-semibold text-ink">{title}</h2>
             {description && <p className="mt-2.5 break-words text-sm leading-relaxed text-muted">{description}</p>}
           </header>
@@ -80,7 +82,7 @@ function PaymentDialog({
               onClick={onClose}
               disabled={busy}
               aria-label="Close dialog"
-              className="flex size-8 shrink-0 items-center justify-center rounded-lg text-glyph transition-colors hover:bg-mist hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 disabled:opacity-50"
+              className="flex size-8 shrink-0 items-center justify-center rounded-lg text-glyph transition-colors hover:bg-mist hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50"
             >
               <Icon name="close" className="size-5" />
             </button>
@@ -147,7 +149,7 @@ export function SelectAppointmentModal({
     <PaymentDialog
       open={isOpen}
       onClose={onClose}
-      title="Select appointment to settle"
+      title="Select Appointment to Settle"
       description="Choose an unsettled appointment to record payment."
     >
       <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6">
@@ -172,7 +174,7 @@ export function SelectAppointmentModal({
           {filtered.length === 0 ? (
             <EmptyState
               compact
-              title={search.trim() ? "No appointments match your search" : "No unsettled appointments"}
+              title={search.trim() ? "No Appointments Match Your Search" : "No Unsettled Appointments"}
               description={search.trim() ? "Try a different customer, service, or staff member." : "Appointments with an outstanding balance will appear here."}
             />
           ) : (
@@ -320,7 +322,7 @@ function RecordPaymentForm({
     <PaymentDialog
       open={isActive}
       onClose={onClose}
-      title="Record payment"
+      title="Record Payment"
       description="Settle appointment balance"
       busy={isSubmitting}
     >
@@ -378,7 +380,7 @@ function RecordPaymentForm({
                     type="button"
                     onClick={() => setMethod(m.id)}
                     aria-pressed={active}
-                    className={`h-11 rounded-lg border px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt/40 ${
+                    className={`h-11 rounded-lg border px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                       active
                         ? "border-burnt bg-burnt/10 text-burnt-dark shadow-xs"
                         : "border-hairline bg-white text-body hover:bg-mist"
@@ -540,7 +542,7 @@ export function ConfirmPartialPaymentModal({
     <PaymentDialog
       open={isOpen}
       onClose={onClose}
-      title="Record partial payment?"
+      title="Record Partial Payment?"
       description="The customer is settling a portion of the total due."
       busy={isSubmitting}
       feedback="warning"
@@ -616,7 +618,7 @@ export function PaymentRecordedSuccessModal({
     <PaymentDialog
       open={isOpen}
       onClose={onClose}
-      title={payment.status === "paid" ? "Payment recorded" : "Partial payment recorded"}
+      title={payment.status === "paid" ? "Payment Recorded" : "Partial Payment Recorded"}
       description={payment.status === "paid"
         ? "Appointment balance has been settled in full."
         : "Partial payment recorded. Remaining balance updated."}
@@ -709,7 +711,7 @@ export function PaymentReceiptModal({
     <PaymentDialog
       open={isOpen}
       onClose={onClose}
-      title="Payment receipt"
+      title="Payment Receipt"
       description={demo ? "Sample payment" : undefined}
       status={record.status}
       printable={!demo}
@@ -919,7 +921,7 @@ function VoidPaymentForm({
     <PaymentDialog
       open={isActive}
       onClose={onClose}
-      title="Void payment?"
+      title="Void Payment?"
       description="This action will void the financial record and reopen the balance."
       busy={isSubmitting}
       feedback="danger"
@@ -1024,7 +1026,7 @@ function RefundPaymentForm({
     <PaymentDialog
       open={isActive}
       onClose={onClose}
-      title="Issue refund"
+      title="Issue Refund"
       description="Process a refund for this settled payment."
       busy={isSubmitting}
       feedback="danger"

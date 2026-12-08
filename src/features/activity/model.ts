@@ -1,15 +1,31 @@
 import { toCsv } from "../../lib/csv.ts";
 import { manilaDateKey, manilaMidnight } from "../../lib/manila.ts";
+import type { ActivityCategory } from "@/types/database.helpers";
 
 export const ACTIVITY_PAGE_SIZE = 20;
 export const EXPORT_LIMIT = 5000;
 
 export const categoryOptions = [
   { value: "all", label: "All actions" },
-  { value: "verification", label: "Verification" },
-  { value: "account", label: "Account access" },
-  { value: "pricing", label: "Pricing" },
+  { value: "approvals", label: "Approvals" },
+  { value: "rejections", label: "Rejections" },
+  { value: "suspensions", label: "Suspensions" },
+  { value: "plans", label: "Plan changes" },
+  { value: "tiers", label: "Tier edits" },
+  { value: "billing", label: "Billing" },
+  { value: "security", label: "Security" },
 ] as const;
+
+/** what each filter matches: a whole category, or particular actions inside one */
+export const filterRules: Record<Exclude<(typeof categoryOptions)[number]["value"], "all">, { category?: "pricing" | "billing" | "security"; actions?: string[]; exceptActions?: string[] }> = {
+  approvals: { actions: ["Verification completed"] },
+  rejections: { actions: ["Application rejected"] },
+  suspensions: { actions: ["Account suspended", "Account reactivated"] },
+  plans: { actions: ["Plan changed"] },
+  tiers: { category: "pricing", exceptActions: ["Plan changed"] },
+  billing: { category: "billing" },
+  security: { category: "security" },
+};
 
 export const rangeOptions = [
   { value: "all", label: "All time" },
@@ -23,12 +39,19 @@ export type CategoryFilter = (typeof categoryOptions)[number]["value"];
 export type RangeFilter = (typeof rangeOptions)[number]["value"];
 export type ActivityFilters = { query: string; category: CategoryFilter; range: RangeFilter };
 
+export function parseActivityCategory(value: string): ActivityCategory {
+  if (value === "verification" || value === "account" || value === "pricing" || value === "billing" || value === "security") {
+    return value;
+  }
+  throw new Error(`Unknown admin activity category: ${value}`);
+}
+
 export type ActivityEvent = {
   id: string;
   business: string;
   actor: string;
   action: string;
-  category: "verification" | "account" | "pricing";
+  category: ActivityCategory;
   at: string;
   before: string;
   after: string;

@@ -1,11 +1,12 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Icon } from "@/components/admin/icon";
-import { SelectField } from "@/components/ui/select-field";
-import { AvailabilityDialog, DialogButtons, FormError, labelClass } from "./availability-ui";
+import { hasSelectionChanged, useDiscardChanges } from "@/components/ui/discard-changes-dialog";
+import { AvailabilityDialog, DialogButtons, FormError } from "./availability-ui";
 import { closingDay, defaultShift, weekdays } from "./availability-data";
 import type { Shift, StaffSchedule, Weekday } from "./availability-data";
 import { TimeField } from "./time-field";
+import { ShiftPatternFields } from "./shift-pattern-fields";
 
 const openDays = weekdays.filter(({ value }) => value !== closingDay.value);
 
@@ -49,6 +50,13 @@ function ShiftFields({ member, staff, onChangeStaff, onSave, onClose }: {
   const [shift, setShift] = useState(first?.shift ?? defaultShift);
   const [error, setError] = useState("");
   const pattern = patterns[Number(patternId)];
+  const initial = pattern?.shift ?? defaultShift;
+  const { requestClose, confirmation } = useDiscardChanges(
+    hasSelectionChanged(days, pattern?.days ?? []) ||
+    shift.start !== initial.start || shift.end !== initial.end ||
+    shift.breakStart !== initial.breakStart || shift.breakEnd !== initial.breakEnd,
+    onClose,
+  );
   const options = patterns.map(({ days: patternDays }, index) => ({ value: String(index), label: patternDays.join(", ") }));
   if (openDays.some(({ value }) => !member.shifts[value])) options.push({ value: "new", label: "Add working days" });
 
@@ -67,38 +75,21 @@ function ShiftFields({ member, staff, onChangeStaff, onSave, onClose }: {
   }
 
   return (
-    <AvailabilityDialog title="Edit recurring shift" description={`${member.name} · Weekly working hours`} onClose={onClose}
-      onSubmit={save} footer={<DialogButtons onCancel={onClose} submit="Save shift" />}>
+    <>
+    <AvailabilityDialog title="Edit Recurring Shift" description={`${member.name} · Weekly working hours`} onClose={requestClose}
+      onSubmit={save} footer={<DialogButtons onCancel={requestClose} submit="Save shift" />}>
       <FormError message={error} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="min-w-0">
-          <label className={labelClass} htmlFor="availability-shift-staff">Staff</label>
-          <SelectField id="availability-shift-staff" value={member.id} options={staff.map(({ id, name }) => ({ value: id, label: name }))} onChange={onChangeStaff} />
-        </div>
-        <div className="min-w-0">
-          <label className={labelClass} htmlFor="availability-shift-pattern">Weekly shift</label>
-          <SelectField id="availability-shift-pattern" value={patternId} options={options} onChange={(next) => {
+      <ShiftPatternFields staff={staff.map(({ id, name }) => ({ value: id, label: name }))} staffId={member.id} onStaffChange={onChangeStaff}
+        patterns={options} patternId={patternId} onPatternChange={(next) => {
             const nextPattern = patterns[Number(next)];
             setPatternId(next);
             setDays(nextPattern?.days ?? []);
             setShift(nextPattern?.shift ?? defaultShift);
             setError("");
-          }} />
-        </div>
-      </div>
-      <fieldset className="min-w-0">
-        <legend className={labelClass}>Working days</legend>
-        <div className="flex flex-wrap gap-2">
-          {openDays.map(({ value, label }) => (
-            <label key={value} className="flex min-h-10 min-w-12 items-center justify-center rounded-md border border-line px-2 text-sm has-checked:border-burnt has-checked:bg-blush has-checked:font-semibold has-focus-visible:ring-2 has-focus-visible:ring-burnt has-disabled:cursor-default has-disabled:opacity-50">
-              <input type="checkbox" className="sr-only" aria-label={label} checked={days.includes(value)}
-                disabled={Boolean(member.shifts[value] && !pattern?.days.includes(value))}
-                onChange={(event) => setDays((current) => event.target.checked ? [...current, value] : current.filter((day) => day !== value))} />
-              {value}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+        }}
+        days={openDays} selectedDays={days}
+        occupiedDays={openDays.filter(({ value }) => member.shifts[value] && !pattern?.days.includes(value)).map(({ value }) => value)}
+        onDayChange={(day, selected) => setDays((current) => selected ? [...current, day] : current.filter((value) => value !== day))} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {([
           ["start", "Shift starts"], ["end", "Shift ends"], ["breakStart", "Break starts"], ["breakEnd", "Break ends"],
@@ -112,5 +103,7 @@ function ShiftFields({ member, staff, onChangeStaff, onSave, onClose }: {
         <span>Repeats every week. Select No break in both break fields for a continuous shift. Use Add time off for dated leave.</span>
       </p>
     </AvailabilityDialog>
+    {confirmation}
+    </>
   );
 }

@@ -9,6 +9,7 @@ export interface ServiceCategoryDTO {
   id: string;
   name: string;
   slug: string;
+  active: boolean;
 }
 
 export interface ServiceDTO {
@@ -18,10 +19,12 @@ export interface ServiceDTO {
   slug: string;
   description: string | null;
   durationMinutes: number;
+  imageUrl: string | null;
   bufferMinutes: number;
   priceCents: number;
   priceFormatted: string;
   active: boolean;
+  featured: boolean;
   isArchived: boolean;
   categoryId: string | null;
   categoryName: string | null;
@@ -78,31 +81,6 @@ export interface ServiceManagementData {
   addons: AddonDTO[];
   staff: StaffOptionDTO[];
   categories: ServiceCategoryDTO[];
-}
-
-export interface CreateServiceInput {
-  tenantId: string;
-  name: string;
-  description?: string;
-  durationMinutes: number;
-  bufferMinutes?: number;
-  priceCents: number;
-  categoryId?: string | null;
-  staffIds?: string[];
-  active?: boolean;
-}
-
-export interface UpdateServiceInput {
-  id: string;
-  tenantId: string;
-  name: string;
-  description?: string;
-  durationMinutes: number;
-  bufferMinutes?: number;
-  priceCents: number;
-  categoryId?: string | null;
-  staffIds?: string[];
-  active?: boolean;
 }
 
 export interface CreatePackageInput {

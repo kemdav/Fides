@@ -4,7 +4,13 @@ import Image from "next/image";
 import { useId } from "react";
 import { Modal } from "./modal";
 
-export function MascotLoadingDialog({ label = "Please wait…" }: { label?: string }) {
+export function MascotLoadingDialog({
+  label = "Please wait…",
+  businessLogoUrl,
+}: {
+  label?: string;
+  businessLogoUrl?: string | null;
+}) {
   const labelId = useId();
 
   return (
@@ -16,7 +22,12 @@ export function MascotLoadingDialog({ label = "Please wait…" }: { label?: stri
       className="fixed inset-0 m-0 h-dvh w-dvw max-h-none max-w-none place-items-center bg-transparent p-4 open:grid"
     >
       <div role="status" className="flex w-full max-w-xs flex-col items-center gap-4 rounded-2xl border border-line bg-white px-6 py-7 text-center shadow-xl">
-        <Image src="/images/landing/fox-hero.svg" alt="" width={128} height={131} loading="eager" className="float-slow h-auto w-32" />
+        {businessLogoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={businessLogoUrl} alt="" className="size-20 rounded-2xl bg-white object-contain" />
+        ) : (
+          <Image src="/images/landing/fox-hero.svg" alt="" width={128} height={131} loading="eager" className="float-slow h-auto w-32" />
+        )}
         <span id={labelId} className="text-base font-semibold text-ink">{label}</span>
         <span aria-hidden="true" className="flex gap-1.5 text-burnt">
           <span className="size-1.5 rounded-full bg-current motion-safe:animate-pulse" />

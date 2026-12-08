@@ -31,6 +31,7 @@ export type OpeningHoursWindowDto =
   | null;
 
 export interface BookingServiceDto {
+  imageUrl?: string | null;
   id: string;
   name: string;
   category: string;
@@ -64,8 +65,32 @@ export interface BookingRulesDto {
   maxAdvanceDays: number;
   slotIntervalMinutes: number;
   defaultBufferMinutes: number;
+  cancellationWindowHours?: number;
+  rescheduleWindowHours?: number;
+  cancellationPolicyNotes?: string | null;
   staffAssignmentMode: "specific_staff" | "any_available";
   autoConfirm: boolean;
+}
+
+export interface PublicBookingResultDto {
+  appointmentId: string;
+  status: "confirmed" | "pending_approval";
+  startsAt: string;
+  endsAt: string;
+  assignedStaffId: string;
+  assignedStaffName: string;
+  totalDurationMinutes: number;
+  bufferMinutes: number;
+  totalPriceCents: number;
+  timezone: string;
+  autoConfirmed: boolean;
+}
+
+export interface CustomerAppointmentMutationResultDto {
+  appointmentId: string;
+  status: "cancelled" | "confirmed" | "pending_approval";
+  startsAt?: string;
+  endsAt?: string;
 }
 
 export interface BookingBootstrapDto {
@@ -78,6 +103,7 @@ export interface BookingBootstrapDto {
   rules: BookingRulesDto;
   weeklyHours: readonly OpeningHoursWindowDto[];
   todayDateKey: string;
+  branchId?: string | null;
 }
 
 export interface TimeSlotDto {

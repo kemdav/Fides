@@ -2,8 +2,8 @@ import { useId, useState } from "react";
 import type { JSX } from "react";
 import { useFormStatus } from "react-dom";
 import { logout } from "@/app/actions/auth";
-import { Icon } from "@/components/admin/icon";
 import { Button } from "@/components/ui/button";
+import { DashboardSidebarLogoutButton } from "@/components/ui/dashboard-sidebar-footer";
 import { Modal } from "@/components/ui/modal";
 
 function LogoutSubmit(): JSX.Element {
@@ -22,12 +22,9 @@ export function MerchantSidebarLogout({ workspace }: { workspace: string }): JSX
 
   return (
     <>
-      <Button variant="ghost" aria-label="Log out" aria-haspopup="dialog" title="Log out"
-        onClick={() => setOpen(true)} className="size-10 shrink-0 rounded-lg p-0! text-muted hover:text-burnt-dark">
-        <Icon name="logout" className="size-5 -scale-x-100" />
-      </Button>
+      <DashboardSidebarLogoutButton onClick={() => setOpen(true)} />
       <Modal open={open} onClose={() => setOpen(false)} labelledBy={titleId}
-        title={<span id={titleId}>Log out of your workspace?</span>}>
+        title={<span id={titleId}>Log Out of Your Workspace?</span>}>
         <form action={logout} className="flex justify-end gap-2">
           <input type="hidden" name="workspace" value={workspace} />
           <Button autoFocus variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>

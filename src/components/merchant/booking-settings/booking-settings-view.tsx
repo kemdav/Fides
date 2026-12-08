@@ -365,10 +365,10 @@ export function BookingSettingsView({
         basePath={basePath}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-clip lg:h-dvh lg:overflow-y-auto">
         <main className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 lg:p-8">
           <PageHeading
-            title="Booking settings"
+            title="Booking Settings"
             description="Set the rules that shape your customer booking experience."
           />
 
@@ -385,7 +385,7 @@ export function BookingSettingsView({
             </div>
             <Link
               href={websiteSettingsHref}
-              className="inline-flex min-h-10 w-fit shrink-0 items-center gap-1.5 rounded-md text-sm font-semibold text-ink underline decoration-burnt underline-offset-4 focus-visible:outline-2 focus-visible:outline-burnt"
+              className="inline-flex min-h-10 w-fit shrink-0 items-center gap-1.5 rounded-md text-sm font-semibold text-ink underline decoration-burnt underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus"
             >
               <span>Go to website settings</span>
               <Icon
@@ -421,7 +421,7 @@ export function BookingSettingsView({
               {/* Card 1: Workflow & Approvals */}
               <Surface className="rounded-xl border border-hairline bg-white p-5 sm:p-6">
                 <h2 className="text-base font-semibold text-ink">
-                  Workflow &amp; approvals
+                  Workflow &amp; Approvals
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-subtle">
                   Choose how new booking requests are confirmed.
@@ -471,7 +471,7 @@ export function BookingSettingsView({
               {/* Card 2: Staff & Capacity */}
               <Surface className="rounded-xl border border-hairline bg-white p-5 sm:p-6">
                 <h2 className="text-base font-semibold text-ink">
-                  Staff &amp; capacity
+                  Staff &amp; Capacity
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-subtle">
                   Choose how staff are assigned and reserve preparation time.
@@ -580,7 +580,7 @@ export function BookingSettingsView({
               {/* Card 3: Booking Windows & Cancellations */}
               <Surface className="rounded-xl border border-hairline bg-white p-5 sm:p-6">
                 <h2 className="text-base font-semibold text-ink">
-                  Booking windows &amp; cancellations
+                  Booking Windows &amp; Cancellations
                 </h2>
 
                 <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -761,7 +761,7 @@ export function BookingSettingsView({
         </main>
 
         {/* Sticky Footer Save Bar */}
-        <footer className="sticky bottom-0 z-20 border-t border-hairline bg-white/95 backdrop-blur-xs">
+        <footer className="sticky bottom-0 z-20 shrink-0 border-t border-hairline bg-white/95 backdrop-blur-xs">
           <div className="flex w-full flex-col gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
             <div className="rounded-lg bg-mist px-3.5 py-2 text-xs text-muted">
               Changes apply to new bookings after saving. Existing confirmed

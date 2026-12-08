@@ -1,5 +1,6 @@
 "use client";
 
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { loadStaffScheduleAction } from "@/app/actions/staff-schedule";
@@ -102,12 +103,13 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
   };
 
   return (
+    <>
     <Modal open unstyled onClose={onClose} labelledBy="staff-schedule-title"
       className="m-auto w-[calc(100%-1rem)] max-w-6xl overflow-hidden rounded-xl border border-hairline bg-white text-ink shadow-2xl sm:w-[calc(100%-2rem)]">
       <div className="flex max-h-[94dvh] flex-col">
         <header className="flex shrink-0 items-start justify-between gap-3 px-4 pb-3 pt-4 sm:px-6 sm:pt-6">
           <div>
-            <h2 id="staff-schedule-title" className="font-display text-2xl leading-tight sm:text-3xl">{name} · Assigned schedule</h2>
+            <h2 id="staff-schedule-title" className="font-display text-2xl leading-tight sm:text-3xl">{name} · Assigned Schedule</h2>
             <p className="mt-1 text-sm text-muted">{role} · Read-only appointment preview</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close schedule" className="rounded-md p-2 text-muted hover:bg-mist">
@@ -126,7 +128,7 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
             <div className="inline-flex w-full gap-1 rounded-full border border-hairline bg-mist p-1 sm:w-auto" role="group" aria-label="Schedule view">
               {views.map((mode) => (
                 <button key={mode} type="button" aria-pressed={view === mode}
-                  className={cn("flex min-h-9 flex-1 items-center justify-center rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burnt sm:min-w-16",
+                  className={cn("flex min-h-9 flex-1 items-center justify-center rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-w-16",
                     view === mode ? "bg-burnt text-on-burnt shadow-sm" : "text-body hover:bg-white")}
                   onClick={() => { setView(mode); setSelected(null); }}>{mode}</button>
               ))}
@@ -140,7 +142,7 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
                   <p className="font-semibold">Next appointment: {data.next.customer} · {time.format(new Date(data.next.start))}</p>
                   <p className="mt-1 text-xs text-muted">{[dateLabel.format(atDate(appointmentDate(data.next.start))), ...data.next.services, ...data.next.resources, statusLabel(data.next.status)].join(" · ")}</p>
                 </>
-              ) : <EmptyState compact title="Nothing coming up" description="No upcoming assigned appointments." />}
+              ) : <EmptyState compact title="Nothing Coming Up" description="No upcoming assigned appointments." />}
             </div>
           )}
 
@@ -157,7 +159,6 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
             </section>
           )}
 
-          {data === undefined && <p role="status" className="rounded-lg bg-mist p-5 text-sm text-muted">Loading schedule…</p>}
           {data === null && (
             <div className="rounded-lg bg-mist p-5 text-sm">
               <p role="alert">The schedule could not be loaded.</p>
@@ -179,7 +180,7 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
                   </li>
                 ))}
               </ul>
-            ) : <EmptyState compact title="A free week" description="No assigned appointments this week." />
+            ) : <EmptyState compact title="A Free Week" description="No assigned appointments this week." />
           )}
           {data && view !== "List" && (
             <div className="max-h-[54dvh] overflow-auto rounded-md border border-hairline" tabIndex={0} role="region" aria-label={`${view} appointment calendar`}>
@@ -224,5 +225,7 @@ function ScheduleDialog({ tenantId, staffId, name, role, timezone, today, onClos
         </div>
       </div>
     </Modal>
+    {data === undefined && <MascotLoadingDialog label="Loading staff schedule…" />}
+    </>
   );
 }

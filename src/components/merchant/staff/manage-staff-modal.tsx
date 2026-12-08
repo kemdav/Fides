@@ -1,16 +1,18 @@
 "use client";
 
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { Button } from "@/components/ui/button";
 import { buttonClasses } from "@/components/ui/button";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { hasSelectionChanged, useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import Image from "next/image";
 import { saveStaffProfileAction } from "@/app/actions/staff";
 import { fieldOutlineClasses, TextField } from "@/components/admin/fields";
 import { Icon } from "@/components/admin/icon";
 import { StatusPill } from "@/components/admin/primitives";
 import { Modal } from "@/components/ui/modal";
-import type { AppRole } from "@/types/database.types";
+import type { AppRole } from "@/types/database.helpers";
 import { Listbox } from "../new-appointment-modal";
 import { ServiceCheckboxDropdown } from "./service-checkbox-dropdown";
 import { StaffAvailabilityDialog, StaffEmailChangeDialog } from "./staff-edit-dialogs";
@@ -33,7 +35,6 @@ export interface ManagedStaff {
   commissionValue: number;
   earnings: string;
   availability: string;
-  availabilityHref?: string;
   upcomingCount: number;
 }
 
@@ -67,6 +68,12 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
   const [dialog, setDialog] = useState<"availability" | "email" | null>(null);
   const previewUrl = selectedPhoto?.url;
   const photoUrl = previewUrl ?? staff.imageUrl;
+  const dirty = name !== staff.fullName || title !== staff.title || phone !== editablePhone(staff.phone) ||
+    bio !== staff.bio || role !== staff.role || selectedPhoto !== null ||
+    (isServiceStaff && (hasSelectionChanged(selectedServices, staff.serviceIds) ||
+      commission !== (staff.commissionValue ? staff.commissionType : "none") ||
+      value !== (staff.commissionValue ? String(staff.commissionValue) : "")));
+  const { requestClose, confirmation } = useDiscardChanges(dirty, onClose, saving);
 
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
@@ -95,7 +102,7 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
 
   return (
     <>
-      <Modal open unstyled onClose={() => { if (!saving) onClose(); }} labelledBy="manage-staff-title"
+      <Modal open unstyled onClose={requestClose} labelledBy="manage-staff-title"
         className="m-auto w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-[14px] border border-line bg-white p-0 text-ink shadow-2xl backdrop:backdrop-blur-xs">
         <form onSubmit={(event) => {
           event.preventDefault();
@@ -103,11 +110,11 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
         }} className="flex max-h-[min(92dvh,calc(100dvh-2rem))] flex-col">
           <header className="flex shrink-0 items-start justify-between gap-3 px-4 py-4 sm:px-6">
             <div>
-              <h2 id="manage-staff-title" className="font-display text-[26px] leading-[34px] text-ink">Manage staff member</h2>
+              <h2 id="manage-staff-title" className="font-display text-[26px] leading-[34px] text-ink">Manage Staff Member</h2>
               <p className="mt-1 text-sm text-muted">{staff.fullName} · {staff.roleLabel}</p>
             </div>
-            <button type="button" aria-label="Close" disabled={saving} onClick={onClose}
-              className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-burnt/10 focus-visible:outline-burnt">
+            <button type="button" aria-label="Close" disabled={saving} onClick={requestClose}
+              className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-burnt/10 focus-visible:outline-focus">
               <Icon name="close" className="size-5" />
             </button>
           </header>
@@ -117,7 +124,7 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
               <StatusPill tone={staff.active ? "success" : "neutral"}>{staff.active ? "Active" : "Inactive"}</StatusPill>
               <p className="text-sm text-body">{staff.upcomingCount} upcoming {staff.upcomingCount === 1 ? "appointment" : "appointments"}</p>
             </div>
-            <h3 className="text-base font-semibold">Profile and access</h3>
+            <h3 className="text-base font-semibold">Profile and Access</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField label="Full name" name="fullName" required maxLength={150} value={name} onChange={setName} />
               <TextField label="Title" name="title" maxLength={150} value={title} onChange={setTitle} />
@@ -167,7 +174,7 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
             </label>
             <div className="space-y-2">
               <p className="text-sm font-semibold">Profile photo</p>
-              <label className="flex cursor-pointer flex-wrap items-center gap-4 rounded-lg border border-dashed border-outline bg-mist p-4 text-sm hover:bg-burnt/5 focus-within:ring-2 focus-within:ring-burnt/40">
+              <label className="flex cursor-pointer flex-wrap items-center gap-4 rounded-lg border border-dashed border-outline bg-mist p-4 text-sm hover:bg-burnt/5 focus-within:ring-2 focus-within:ring-focus">
                 <input type="file" name="image" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={saving}
                   aria-label={photoUrl ? "Change profile photo" : "Upload profile photo"}
                   onChange={(event) => {
@@ -190,7 +197,7 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
               <p className="text-xs text-muted">JPG, PNG, or WebP up to 750 KB.</p>
             </div>
             {isServiceStaff && <section className="space-y-4 border-t border-hairline pt-4" aria-labelledby="manage-staff-services-heading">
-              <h3 id="manage-staff-services-heading" className="text-base font-semibold">Services and commission</h3>
+              <h3 id="manage-staff-services-heading" className="text-base font-semibold">Services and Commission</h3>
               <div className="space-y-1.5">
                 {role === "staff" ? (
                   <ServiceCheckboxDropdown
@@ -250,13 +257,17 @@ export function ManageStaffModal({ staff, tenantId, basePath, onClose, onSaved }
 
           <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-hairline bg-mist px-4 py-4 sm:px-6">
             {error && <p role="alert" className="w-full rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-dark">{error}</p>}
-            <Button variant="secondary" size="xs" onClick={onClose} disabled={saving}>Cancel</Button>
+            <Button variant="secondary" size="xs" onClick={requestClose} disabled={saving}>Cancel</Button>
             <Button variant="brand" size="xs" type="submit" disabled={saving}>Save changes</Button>
           </footer>
         </form>
       </Modal>
+      {confirmation}
+      {saving && <MascotLoadingDialog label="Saving staff changes…" />}
       {dialog === "availability" && (
-        <StaffAvailabilityDialog name={staff.fullName} availability={staff.availability} href={staff.availabilityHref} onClose={() => setDialog(null)} />
+        <StaffAvailabilityDialog name={staff.fullName} availability={staff.availability}
+          href={`${basePath}/dashboard/availability?${new URLSearchParams({ staff: staff.id })}`}
+          onClose={() => setDialog(null)} />
       )}
       {dialog === "email" && (
         <StaffEmailChangeDialog name={staff.fullName} tenantId={tenantId} staffId={staff.id} currentEmail={staff.email} onClose={() => setDialog(null)} />

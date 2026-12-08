@@ -3,13 +3,16 @@
 import { useEffect, useState } from "react";
 import type { JSX } from "react";
 import { Icon } from "@/components/admin/icon";
+import { MetricCard } from "@/components/admin/metric-card";
 import { PageContent, PageHeading, Surface } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
+import { MetricGrid } from "@/components/ui/metric-grid";
 import { SearchField } from "@/components/ui/search-field";
 import { dashboardDetailParam } from "@/lib/merchant/dashboard-detail-links";
 import type { WorkspaceRole } from "@/lib/merchant/workspace-roles";
 import { cn } from "@/lib/utils";
 import { MerchantSidebar } from "../merchant-sidebar";
+import { StatusFilterToolbar } from "../status-filter-toolbar";
 import { useDashboardDetailLink } from "../use-dashboard-detail-link";
 import { InquiryDetail } from "./inquiry-detail";
 import { inquiryStatuses } from "./inquiry-fixtures";
@@ -19,6 +22,12 @@ import { markInquiryRead, useInquiries } from "./inquiry-state";
 
 const filters = ["All", ...inquiryStatuses] as const;
 type Filter = (typeof filters)[number];
+const summaryCards = [
+  { status: "All", label: "Total Inquiries", caption: "All storefront messages", icon: "letter" },
+  { status: "Unread", label: "Unread Inquiries", caption: "Waiting to be opened", icon: "bell" },
+  { status: "Read", label: "Read Inquiries", caption: "Opened and still unresolved", icon: "eye" },
+  { status: "Resolved", label: "Resolved Inquiries", caption: "Marked as resolved", icon: "check-circle" },
+] as const;
 
 function matchesSearch(inquiry: Inquiry, query: string): boolean {
   if (!query) return true;
@@ -64,6 +73,9 @@ export function InquiriesView({
     (filter === "All" || inquiry.status === filter) && matchesSearch(inquiry, query),
   );
   const noun = visible.length === 1 ? "inquiry" : "inquiries";
+  const counts: Record<Filter, number> = { All: inquiries.length, Unread: 0, Read: 0, Resolved: 0 };
+  for (const { status } of inquiries) counts[status] += 1;
+  const filterOptions = filters.map((option) => ({ value: option, label: option, count: counts[option] }));
 
   return (
     <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
@@ -72,6 +84,20 @@ export function InquiriesView({
         <PageContent>
           <PageHeading title="Inquiries" description="Manage contact messages submitted through your public storefront." />
 
+          <MetricGrid aria-label="Inquiry summary" className="*:border *:border-hairline *:tabular-nums [&>:first-child]:border-transparent">
+            {summaryCards.map(({ status, label, caption, icon }) => (
+              <MetricCard
+                key={status}
+                featured={status === "All"}
+                icon={icon}
+                label={label}
+                value={counts[status]}
+                caption={caption}
+                progress={counts.All ? counts[status] / counts.All * 100 : 0}
+              />
+            ))}
+          </MetricGrid>
+
           {recordId !== null && !selected && (
             <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline bg-white px-4 py-2 text-sm">
               This inquiry is unavailable.
@@ -79,33 +105,15 @@ export function InquiriesView({
             </div>
           )}
 
-          <Surface className="rounded-xl border border-hairline p-0!">
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-              <div role="group" aria-label="Filter inquiries by status" className="flex flex-wrap gap-1.5">
-                {filters.map((option) => {
-                  const count = option === "All" ? inquiries.length : inquiries.filter(({ status }) => status === option).length;
-                  return (
-                    <Button
-                      key={option}
-                      variant="outline"
-                      aria-pressed={filter === option}
-                      className="gap-1.5 rounded-full border-hairline px-2.5! text-xs! font-semibold text-body aria-pressed:border-burnt/30 aria-pressed:bg-blush aria-pressed:text-burnt-dark sm:px-3!"
-                      onClick={() => setFilter(option)}
-                    >
-                      {option}
-                      <span className="rounded-full bg-mist px-1.5 tabular-nums">{count}</span>
-                    </Button>
-                  );
-                })}
-              </div>
+          <Surface className="border border-hairline p-0!">
+            <StatusFilterToolbar label="Filter inquiries by status" options={filterOptions} value={filter} onChange={setFilter}>
               <SearchField
                 value={search}
                 onChange={(event) => setSearch(event.currentTarget.value)}
                 placeholder="Search inquiries"
                 aria-label="Search inquiries"
-                className="sm:w-64"
               />
-            </div>
+            </StatusFilterToolbar>
 
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-hairline px-4 py-2.5 text-xs text-muted sm:px-6">
               <span role="status" className="font-semibold">{visible.length} {noun}</span>
@@ -132,7 +140,7 @@ export function InquiriesView({
               </>
             ) : (
               <div className="flex flex-col items-center gap-2 border-t border-hairline px-4 py-12 text-center">
-                <span className="grid size-10 place-items-center rounded-full bg-blush text-burnt-dark">
+                <span className="grid size-10 place-items-center rounded-full bg-brand-tint text-burnt-dark">
                   <Icon name="letter" className="size-5" />
                 </span>
                 <p className="font-semibold">
@@ -141,7 +149,7 @@ export function InquiriesView({
                 {query && <p className="text-sm text-muted">Try a different name, contact, or keyword.</p>}
                 {(filter !== "All" || search) && (
                   <Button variant="ghost" className="mt-1 text-burnt-dark" onClick={() => { setFilter("All"); setSearch(""); }}>
-                    Clear filters
+                    Clear Filters
                   </Button>
                 )}
               </div>

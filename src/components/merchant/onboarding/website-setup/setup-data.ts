@@ -1,3 +1,4 @@
+import { normalizeWebsitePhone } from "@/lib/website-phone";
 import type { WebsiteSettingsData } from "@/components/merchant/website-settings/types";
 import { ALLOWED_COVER_MIME_TYPES, ALLOWED_LOGO_MIME_TYPES, MAX_FILE_SIZES, subdomainSchema, websiteSettingsSchema } from "@/lib/validations/website-settings";
 
@@ -18,9 +19,9 @@ export type SetupDraft = {
   searchReviewed: boolean;
 };
 
-export const STEP_LABELS = ["Welcome", "Brand identity", "Homepage content", "Business information", "Website address", "Search & sharing", "Preview & publish"] as const;
-export const FIELD_CLASS = "h-11 w-full min-w-0 rounded-lg border border-outline bg-white px-3 text-sm text-ink outline-none placeholder:text-muted focus:border-burnt focus:ring-2 focus:ring-burnt/25";
-export const TEXTAREA_CLASS = "w-full rounded-lg border border-outline bg-white px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-burnt focus:ring-2 focus:ring-burnt/25";
+export const STEP_LABELS = ["Welcome", "Brand Identity", "Homepage Content", "Business Information", "Website Address", "Search & Sharing", "Preview & Publish"] as const;
+export const FIELD_CLASS = "h-11 w-full min-w-0 rounded-lg border border-outline bg-white px-3 text-sm text-ink outline-none placeholder:text-muted focus:border-burnt focus:ring-2 focus:ring-focus";
+export const TEXTAREA_CLASS = "w-full rounded-lg border border-outline bg-white px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-burnt focus:ring-2 focus:ring-focus";
 
 export function createSetupData(initial: Partial<WebsiteSettingsData>): WebsiteSettingsData {
   return {
@@ -32,7 +33,7 @@ export function createSetupData(initial: Partial<WebsiteSettingsData>): WebsiteS
     streetAddress: "", cityProvince: "", postalCode: "",
     hoursMonFri: "9:00 AM – 6:00 PM", hoursSat: "10:00 AM – 5:00 PM", hoursSun: "Closed",
     timeZone: "Asia/Manila (UTC+08:00)", showOpeningHours: true,
-    subdomain: "", customDomain: "", isDomainVerified: false,
+    subdomain: "", customDomain: "", isDomainVerified: false, isPublished: true,
     pageTitle: "", metaDescription: "", allowIndexing: true, socialTitle: "", socialDescription: "",
     ...initial,
   };
@@ -49,7 +50,7 @@ export function settingsForPublish(data: WebsiteSettingsData) {
     logoInitials: initials,
     headline: data.headline.trim(),
     businessEmail: data.businessEmail.trim(),
-    phoneNumber: data.phoneNumber.trim(),
+    phoneNumber: normalizeWebsitePhone(data.phoneNumber),
     businessCategory: data.businessCategory.trim(),
     subdomain: data.subdomain.trim().toLowerCase(),
   };

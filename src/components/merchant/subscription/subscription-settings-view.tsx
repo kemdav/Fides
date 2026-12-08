@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { PageContent } from "@/components/admin/primitives";
 import { Icon } from "@/components/admin/icon";
+import { RowActions, type RowActionMenuItem } from "@/components/admin/row-action-menu";
 import { Button } from "@/components/ui/button";
 import {
   confirmTrialConversionAction,
@@ -82,96 +83,12 @@ function InvoiceRowActions({
   onDownload: () => void;
   onSubmitPayment?: () => void;
 }) {
-  const menuId = React.useId();
-  const triggerRef = React.useRef<HTMLButtonElement>(null);
-  const menuRef = React.useRef<HTMLDivElement>(null);
-  const [open, setOpen] = React.useState(false);
-
-  React.useLayoutEffect(() => {
-    const trigger = triggerRef.current;
-    const menu = menuRef.current;
-    if (!open || !trigger || !menu) return;
-
-    const positionMenu = () => {
-      const { top, right, bottom } = trigger.getBoundingClientRect();
-      const { clientWidth, clientHeight } = document.documentElement;
-      const gap = 6;
-      const edge = 8;
-      const left = Math.max(edge, Math.min(right, clientWidth - edge) - menu.offsetWidth);
-      const opensAbove = bottom + gap + menu.offsetHeight > clientHeight - edge;
-      const menuTop = opensAbove ? top - gap - menu.offsetHeight : bottom + gap;
-
-      menu.style.left = `${left}px`;
-      menu.style.top = `${Math.max(edge, menuTop)}px`;
-      menu.style.visibility = "visible";
-    };
-
-    positionMenu();
-    window.addEventListener("scroll", positionMenu, true);
-    window.addEventListener("resize", positionMenu);
-    return () => {
-      window.removeEventListener("scroll", positionMenu, true);
-      window.removeEventListener("resize", positionMenu);
-      menu.style.visibility = "hidden";
-    };
-  }, [open]);
-
-  const actionClass =
-    "block w-full px-3.5 py-2 text-left text-xs font-medium text-ink hover:bg-mist";
-
-  return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-label={`Actions for ${invoiceNumber}`}
-        popoverTarget={menuId}
-        className="inline-flex size-8 items-center justify-center rounded-lg text-body hover:bg-mist"
-      >
-        <Icon name="more" className="size-4" />
-      </button>
-      <div
-        ref={menuRef}
-        id={menuId}
-        popover="auto"
-        onToggle={(event) => setOpen(event.newState === "open")}
-        style={{ visibility: "hidden" }}
-        className="fixed inset-auto m-0 w-48 max-w-[calc(100vw-1rem)] rounded-[10px] border border-line bg-white px-0 py-1.5 shadow-lg"
-      >
-        <button
-          type="button"
-          popoverTarget={menuId}
-          popoverTargetAction="hide"
-          onClick={onView}
-          className={actionClass}
-        >
-          View invoice
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            menuRef.current?.hidePopover();
-            onDownload();
-          }}
-          disabled={downloading}
-          className={cn(actionClass, "disabled:opacity-50")}
-        >
-          Download PDF
-        </button>
-        {onSubmitPayment && (
-          <button
-            type="button"
-            popoverTarget={menuId}
-            popoverTargetAction="hide"
-            onClick={onSubmitPayment}
-            className="block w-full px-3.5 py-2 text-left text-xs font-semibold text-burnt hover:bg-warn-bg"
-          >
-            Submit payment details
-          </button>
-        )}
-      </div>
-    </>
-  );
+  const items: RowActionMenuItem[] = [
+    { label: "View invoice", onClick: onView },
+    { label: "Download PDF", onClick: onDownload, disabled: downloading },
+  ];
+  if (onSubmitPayment) items.push({ label: "Submit payment details", tone: "primary", onClick: onSubmitPayment });
+  return <RowActions label={`Actions for ${invoiceNumber}`} items={items} />;
 }
 
 export function SubscriptionSettingsView({
@@ -362,7 +279,7 @@ export function SubscriptionSettingsView({
     const priceLabel = formatPhp(result.data?.priceCents ?? nextPlanPriceCents);
 
     setOutcomeModal({
-      title: "Plan change scheduled",
+      title: "Plan Change Scheduled",
       description: `${targetName} starts ${effDate}. Your next invoice will be ${priceLabel}. No payment is due today.`,
     });
     router.refresh();
@@ -408,7 +325,7 @@ export function SubscriptionSettingsView({
     const trialEnd = subscription.trialEndsAt ?? subscription.currentPeriodEnd;
     const { nextStartIso: paidStart } = getNextCycleBounds(trialEnd, timezone);
     setOutcomeModal({
-      title: "Paid plan scheduled",
+      title: "Paid Plan Scheduled",
       description: `${subscription.tierName} billing starts ${formatLongDate(paidStart, timezone)}. Your trial remains active until ${formatMonthDay(trialEnd, timezone)}.`,
     });
     router.refresh();
@@ -453,7 +370,7 @@ export function SubscriptionSettingsView({
 
     setBillingDetailsOpen(false);
     setOutcomeModal({
-      title: "Billing details saved",
+      title: "Billing Details Saved",
       description:
         "Your billing contact and invoice preferences have been updated. Owner login details remain unchanged.",
     });
@@ -490,7 +407,7 @@ export function SubscriptionSettingsView({
 
     setDeliveryPrefsOpen(false);
     setOutcomeModal({
-      title: "Billing details saved",
+      title: "Billing Details Saved",
       description:
         "Your billing contact and invoice preferences have been updated. Owner login details remain unchanged.",
     });
@@ -522,7 +439,7 @@ export function SubscriptionSettingsView({
         flushSync(() => {
           setViewingInvoice((current) => current?.id === invoice.id ? null : current);
           setOutcomeModal({
-            title: "Invoice download",
+            title: "Invoice Download",
             description: "Your invoice PDF download will start automatically. If it doesn’t start, try again.",
           });
         });
@@ -537,7 +454,7 @@ export function SubscriptionSettingsView({
         window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 30_000);
       }
     } catch {
-      setOutcomeModal((current) => current?.title === "Invoice download" ? null : current);
+      setOutcomeModal((current) => current?.title === "Invoice Download" ? null : current);
       setInvoiceDownload({ ...download, status: "error" });
       return;
     }
@@ -583,13 +500,13 @@ export function SubscriptionSettingsView({
     setSubmitPaymentInvoice(null);
     if (result.data?.isPastDue) {
       setOutcomeModal({
-        title: "Payment verification pending",
+        title: "Payment Verification Pending",
         description:
           "Your payment report has been received. The subscription stays past due until billing verifies the transfer. Do not submit another transfer unless requested.",
       });
     } else {
       setOutcomeModal({
-        title: "Payment details submitted",
+        title: "Payment Details Submitted",
         description:
           "We’ll verify your bank transfer. Your invoice remains unpaid until verification is complete; no duplicate payment is needed.",
       });
@@ -633,7 +550,7 @@ export function SubscriptionSettingsView({
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <h1 className="font-display text-[28px] leading-[36px] text-ink sm:text-[32px] sm:leading-[40px]">
-                Subscription settings
+                Subscription Settings
               </h1>
               <p className="mt-2 text-[13px] leading-[20px] text-muted">
                 Manage your plan, usage, invoices, and billing preferences.
@@ -868,8 +785,8 @@ export function SubscriptionSettingsView({
             <section className={cardClass}>
               <h2 className="text-[17px] font-medium leading-[24px] text-ink">
                 {isCancelling || isEnded
-                  ? "Subscription ending"
-                  : "Next invoice"}
+                  ? "Subscription Ending"
+                  : "Next Invoice"}
               </h2>
               <p className="mt-3 text-[24px] font-medium leading-[30px] tracking-[-0.01em] text-ink">
                 {isCancelling || isEnded
@@ -983,7 +900,7 @@ export function SubscriptionSettingsView({
           </div>
 
           {/* Included Features Section */}
-          <PhoneCollapse title="What your plan includes"><section className={cardClass}>
+          <PhoneCollapse title="What Your Plan Includes"><section className={cardClass}>
             <h2 className="text-[17px] font-medium leading-[24px] text-ink">
               Included in {subscription.tierName}
             </h2>
@@ -1014,9 +931,9 @@ export function SubscriptionSettingsView({
           </section></PhoneCollapse>
 
           {/* Billing History Table */}
-          <PhoneCollapse title="Billing history"><section className={cardClass}>
+          <PhoneCollapse title="Billing History"><section className={cardClass}>
             <h2 className="text-[17px] font-medium leading-[24px] text-ink">
-              Billing history
+              Billing History
             </h2>
 
             {!viewingInvoice && (
@@ -1038,7 +955,7 @@ export function SubscriptionSettingsView({
               </p>
             ) : null}
             {invoiceList.total === 0 ? (
-              <EmptyState compact title="No invoices yet" description="Subscription invoices and bank transfer payment records will appear here once issued." />
+              <EmptyState compact title="No Invoices Yet" description="Subscription invoices and bank transfer payment records will appear here once issued." />
             ) : (
               <>
                 <div className="mt-4 overflow-x-auto overflow-y-hidden">
@@ -1065,6 +982,9 @@ export function SubscriptionSettingsView({
                           inv.status.slice(1);
                         const isPaid = inv.status === "paid";
                         const isOverdue = inv.status === "overdue";
+                        const proof = inv.latestPaymentSubmission;
+                        const underReview = proof?.status === "pending_verification";
+                        const turnedDown = !underReview && !isPaid && proof?.status === "rejected";
 
                         return (
                           <tr key={inv.id} className="text-ink">
@@ -1109,15 +1029,18 @@ export function SubscriptionSettingsView({
                               >
                                 {statusLabel}
                               </span>
+                              {underReview ? <p className="mt-1 text-[12px] text-muted">Payment under review</p> : null}
+                              {turnedDown ? <p className="mt-1 max-w-[220px] break-words text-[12px] text-danger">Payment not accepted{proof?.reviewerNotes ? `: ${proof.reviewerNotes}` : "."}</p> : null}
+                              {!isPaid && inv.amountPaidCents > 0 ? <p className="mt-1 text-[12px] text-muted">{formatPhp(inv.amountPaidCents)} paid</p> : null}
                             </td>
-                            <td className="py-4 pl-3 text-right">
+                            <td data-actions="" className="py-4 pl-3 text-right">
                               <InvoiceRowActions
                                 invoiceNumber={inv.invoiceNumber}
                                 downloading={downloadingInvoice}
                                 onView={() => setViewingInvoice(inv)}
                                 onDownload={() => handleDownloadInvoicePdf(inv)}
                                 onSubmitPayment={
-                                  canEdit && (inv.status === "unpaid" || isOverdue)
+                                  canEdit && (inv.status === "unpaid" || isOverdue) && !underReview
                                     ? () => handleOpenSubmitPayment(inv)
                                     : undefined
                                 }

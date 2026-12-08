@@ -12,7 +12,7 @@ export const inputClasses = (invalid = false, multiline = false, compact = false
     "w-full rounded-lg border font-semibold text-ink placeholder:font-semibold placeholder:text-ink/50 focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
     invalid
       ? "border-danger bg-danger-bg focus-visible:ring-danger/30"
-      : "border-glyph bg-white hover:border-muted focus-visible:border-muted focus-visible:ring-burnt/30"
+      : "border-glyph bg-white hover:border-muted focus-visible:border-muted focus-visible:ring-focus"
   );
 
 export type InputProps = React.InputHTMLAttributes<HTMLInputElement> & { unstyled?: boolean };
@@ -30,7 +30,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         !unstyled && [
         "flex h-10 w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink",
         "placeholder:text-glyph",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glyph focus-visible:ring-offset-2",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2",
         "disabled:cursor-not-allowed disabled:opacity-50",
         "aria-[invalid=true]:border-danger",
         ],

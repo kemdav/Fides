@@ -1,5 +1,6 @@
 "use client";
 
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { sendStaffInvitationAction } from "@/app/actions/staff-invitations";
@@ -8,7 +9,6 @@ import { Icon } from "@/components/admin/icon";
 import { Modal } from "@/components/ui/modal";
 import { Listbox } from "../new-appointment-modal";
 import { ServiceCheckboxDropdown, type StaffServiceOption } from "./service-checkbox-dropdown";
-import { Spinner } from "@/components/ui/spinner";
 
 interface InviteStaffModalProps {
   onClose: () => void;
@@ -54,6 +54,7 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
   }
 
   return (
+    <>
     <Modal
       open
       unstyled
@@ -65,7 +66,7 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
         <header className="flex shrink-0 items-start justify-between gap-3 px-4 py-4 sm:px-6">
           <div>
             <h2 id="invite-staff-title" className="font-display text-[26px] leading-[34px] text-ink">
-              Invite staff member
+              Invite Staff Member
             </h2>
             <p className="mt-1 text-sm text-muted">Invite a teammate to this workspace.</p>
           </div>
@@ -74,7 +75,7 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
             aria-label="Close"
             onClick={onClose}
             disabled={sending}
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-burnt/10 focus-visible:outline-burnt"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-burnt/10 focus-visible:outline-focus"
           >
             <Icon name="close" className="size-5" />
           </button>
@@ -93,7 +94,7 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
             </span>
           </div>
 
-          <h3 className="text-base font-semibold">Profile and access</h3>
+          <h3 className="text-base font-semibold">Profile and Access</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label="Full name" name="fullName" autoComplete="name" placeholder="Juan Dela Cruz" required value={name} onChange={setName} />
             <TextField label="Email address" name="email" type="email" autoComplete="email" placeholder="juan.delacruz@gmail.com" required value={email} onChange={setEmail} />
@@ -127,7 +128,7 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
           {isReceptionist ? (
             <p className="rounded-lg bg-mist px-3 py-3 text-sm text-muted">Services and commission do not apply to receptionists.</p>
           ) : <>
-          <h3 className="border-t border-hairline pt-4 text-base font-semibold">Services and commission</h3>
+          <h3 className="border-t border-hairline pt-4 text-base font-semibold">Services and Commission</h3>
           <div className="space-y-1.5">
             {role === "staff" ? (
               <ServiceCheckboxDropdown services={services} value={selectedServices} onChange={setSelectedServices} disabled={sending} />
@@ -190,15 +191,9 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
           <Button variant="secondary" size="xs" onClick={onClose} disabled={sending}>Cancel</Button>
           <Button variant="brand" size="xs" type="submit" disabled={sending || atCapacity}>Send invitation</Button>
         </footer>
-        {sending && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[14px] bg-white/80 backdrop-blur-xs">
-            <div role="status" className="flex items-center gap-3 text-sm font-semibold text-muted">
-              <Spinner className="text-burnt" />
-              Sending invitation…
-            </div>
-          </div>
-        )}
       </form>
     </Modal>
+    {sending && <MascotLoadingDialog label="Sending invitation…" />}
+    </>
   );
 }

@@ -22,9 +22,10 @@ export default async function InquiriesPage({ params }: { params: Promise<{ slug
   const tenant = await getTenantBySlug(slug);
   if (!tenant) notFound();
 
-  const access = await resolveTenantAccess(supabase, tenant.id);
+  const access = await resolveTenantAccess(supabase, tenant.id, { allowSuspended: true });
   const role = workspaceRoleFromLabel(access?.role);
   if (!role) notFound();
+  if (tenant.status === "suspended") redirect(`/${slug}/dashboard`);
 
   const fullName: unknown = user.user_metadata.full_name;
   return (

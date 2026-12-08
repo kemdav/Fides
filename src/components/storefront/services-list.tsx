@@ -4,29 +4,33 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ServiceCard, type ServiceCardData } from "./service-card";
 import { SearchInput } from "./search-input";
+import { Button } from "@/components/ui/button";
+import type { StorefrontServiceCategory } from "@/lib/storefront";
 import { EmptyState } from "@/components/ui/empty-state";
 
 export interface ServicesListProps {
   /** All services available for this tenant. */
   services: ServiceCardData[];
   contactHref?: string;
+  categories: StorefrontServiceCategory[];
 }
 
 export function ServicesList({
   services,
+  categories,
   contactHref = "#contact",
 }: ServicesListProps) {
   const [query, setQuery] = useState("");
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const selectedCategory = categories.find(({ id }) => id === categoryId);
 
   const filtered = useMemo(() => {
-    if (!query.trim()) return services;
-    const lower = query.toLowerCase();
-    return services.filter(
-      (s) =>
-        s.name.toLowerCase().includes(lower) ||
-        s.category.toLowerCase().includes(lower)
+    const lower = query.trim().toLowerCase();
+    return services.filter((service) =>
+      (!selectedCategory || service.categoryId === selectedCategory.id) &&
+      (service.name.toLowerCase().includes(lower) || service.category.toLowerCase().includes(lower))
     );
-  }, [services, query]);
+  }, [services, query, selectedCategory]);
 
   return (
     <section className="flex flex-1 flex-col bg-powder">
@@ -48,6 +52,18 @@ export function ServicesList({
           />
         </div>
 
+        {categories.length > 0 && (
+          <div role="group" aria-label="Service categories" className="mt-6 flex flex-wrap gap-2">
+            <Button variant={selectedCategory ? "secondary" : "brand"} size="sm" className="min-h-11"
+              aria-pressed={!selectedCategory} onClick={() => setCategoryId(null)}>All</Button>
+            {categories.map(({ id, name }) => (
+              <Button key={id} variant={selectedCategory?.id === id ? "brand" : "secondary"} size="sm"
+                aria-pressed={selectedCategory?.id === id} className="h-auto min-h-11 max-w-full whitespace-normal break-words py-2"
+                onClick={() => setCategoryId(id)}>{name}</Button>
+            ))}
+          </div>
+        )}
+
         {/* Count row */}
         <div className="mt-8 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-ink">All services</h2>
@@ -59,7 +75,7 @@ export function ServicesList({
         {/* Cards grid */}
         <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((service) => (
-            <ServiceCard key={service.name} {...service} />
+            <ServiceCard key={service.href} {...service} />
           ))}
         </div>
 

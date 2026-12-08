@@ -3,7 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import {
+  getDateKeyInTimezone,
+  zonedDateTimeToUtc,
+} from "@/lib/booking/availability";
+import {
+  hasBufferedIntervalOverlap,
+  resolveEffectiveBufferMinutes,
+} from "@/lib/booking/policies";
+import { getTenantBookingRules } from "@/lib/booking/queries";
+import {
   buildManilaIso,
+  buildTenantIso,
   computeAvailableSlotsForStaff,
   getManilaDateString,
   getWalkInWorkspaceData,
@@ -141,6 +151,7 @@ export async function getAssignableSlotsAction(input: {
   staffId: string;
   date: string;
   durationMinutes: number;
+  serviceBufferMinutes?: number;
 }): Promise<WalkInActionResult<AssignableSlotOption[]>> {
   const supabase = await createClient();
   const tenantId = await resolveMerchantTenantId(supabase, input.tenantId);
@@ -148,33 +159,51 @@ export async function getAssignableSlotsAction(input: {
     return { success: false, error: "Authentication required.", code: "AUTH" };
   }
 
-  const dayStartIso = new Date(`${input.date}T00:00:00${MANILA_OFFSET}`).toISOString();
-  const dayEndIso = new Date(`${input.date}T23:59:59${MANILA_OFFSET}`).toISOString();
+  const rules = await getTenantBookingRules(supabase, tenantId);
+  const effectiveBuffer = resolveEffectiveBufferMinutes(
+    input.serviceBufferMinutes,
+    rules.defaultBufferMinutes
+  );
+  const bufferMs = effectiveBuffer * 60_000;
+  const dayStartDate = zonedDateTimeToUtc(input.date, 0, rules.timezone);
+  const dayEndDate = zonedDateTimeToUtc(input.date, 24 * 60, rules.timezone);
+  const paddedStartIso = new Date(dayStartDate.getTime() - bufferMs).toISOString();
+  const paddedEndIso = new Date(dayEndDate.getTime() + bufferMs).toISOString();
 
   const { data: appts, error } = await supabase
     .from("appointments")
-    .select("staff_id, starts_at, ends_at, status")
+    .select("staff_id, starts_at, ends_at, appointment_services(staff_id)")
     .eq("tenant_id", tenantId)
-    .eq("staff_id", input.staffId)
     .in("status", ["pending_approval", "confirmed", "checked_in", "in_service"])
-    .lt("starts_at", dayEndIso)
-    .gt("ends_at", dayStartIso);
+    .lt("starts_at", paddedEndIso)
+    .gt("ends_at", paddedStartIso);
 
   if (error) {
     return { success: false, error: error.message, code: "UNKNOWN" };
   }
 
-  const busyIntervals = (appts ?? []).map((a) => ({
-    staffId: a.staff_id,
-    startMs: new Date(a.starts_at).getTime(),
-    endMs: new Date(a.ends_at).getTime(),
-  }));
+  const busyIntervals = (appts ?? [])
+    .filter(
+      (a) =>
+        a.staff_id === input.staffId ||
+        (a.appointment_services ?? []).some(
+          (line) => line.staff_id === input.staffId
+        )
+    )
+    .map((a) => ({
+      staffId: input.staffId,
+      startMs: new Date(a.starts_at).getTime(),
+      endMs: new Date(a.ends_at).getTime(),
+    }));
 
   const slots = computeAvailableSlotsForStaff({
     dateStr: input.date,
     staffId: input.staffId,
     durationMinutes: input.durationMinutes,
     busyIntervals,
+    slotIntervalMinutes: rules.slotIntervalMinutes,
+    bufferMinutes: effectiveBuffer,
+    timezone: rules.timezone,
   });
 
   return { success: true, message: "Slots loaded.", data: slots };
@@ -218,9 +247,14 @@ export async function createSafeWalkInAppointmentAction(input: {
     };
   }
 
+  const rules = await getTenantBookingRules(supabase, tenantId);
+  void buildManilaIso;
+  void getManilaDateString;
+  void MANILA_OFFSET;
+
   const { data: service } = await supabase
     .from("services")
-    .select("id, name, price_cents, duration_minutes")
+    .select("id, name, price_cents, duration_minutes, buffer_minutes")
     .eq("tenant_id", tenantId)
     .eq("id", input.serviceId)
     .single();
@@ -230,39 +264,46 @@ export async function createSafeWalkInAppointmentAction(input: {
   }
 
   const durationMinutes = service.duration_minutes ?? 60;
-  const startsAt = buildManilaIso(input.date || getManilaDateString(), input.time);
-  const endsAt = new Date(
-    new Date(startsAt).getTime() + durationMinutes * 60 * 1000
-  ).toISOString();
+  const effectiveBuffer = resolveEffectiveBufferMinutes(
+    service.buffer_minutes,
+    rules.defaultBufferMinutes
+  );
+  const targetDateKey =
+    input.date || getDateKeyInTimezone(new Date(), rules.timezone);
+  const startsAt = buildTenantIso(targetDateKey, input.time, rules.timezone);
+  const startMs = Date.parse(startsAt);
+  const endMs = startMs + durationMinutes * 60 * 1000;
+  const endsAt = new Date(endMs).toISOString();
+  const bufferMs = effectiveBuffer * 60_000;
+  const paddedStartIso = new Date(startMs - bufferMs).toISOString();
+  const paddedEndIso = new Date(endMs + bufferMs).toISOString();
 
-  // Resolve target staff (support "any" by finding first free staff member)
+  // Resolve target staff (support "any" by finding first free staff member honoring buffer & skills)
   let targetStaffId = input.staffId;
   let targetStaffName = "Specialist";
 
   if (input.staffId === "any") {
-    const { data: allStaff } = await supabase
-      .from("staff_members")
-      .select("id, full_name")
-      .eq("tenant_id", tenantId)
-      .eq("active", true)
-      .order("full_name", { ascending: true });
-
-    const { data: overlapping } = await supabase
-      .from("appointments")
-      .select("staff_id")
-      .eq("tenant_id", tenantId)
-      .in("status", ["pending_approval", "confirmed", "checked_in", "in_service"])
-      .lt("starts_at", endsAt)
-      .gt("ends_at", startsAt);
-
-    const busyIds = new Set((overlapping ?? []).map((o) => o.staff_id));
-
-    // Filter by staff_service_skills if restrictions are configured (QA #1)
-    const { data: skills } = await supabase
-      .from("staff_service_skills")
-      .select("staff_id")
-      .eq("tenant_id", tenantId)
-      .eq("service_id", service.id);
+    const [{ data: allStaff }, { data: overlapping }, { data: skills }] =
+      await Promise.all([
+        supabase
+          .from("staff_members")
+          .select("id, full_name")
+          .eq("tenant_id", tenantId)
+          .eq("active", true)
+          .order("full_name", { ascending: true }),
+        supabase
+          .from("appointments")
+          .select("staff_id, starts_at, ends_at, appointment_services(staff_id)")
+          .eq("tenant_id", tenantId)
+          .in("status", ["pending_approval", "confirmed", "checked_in", "in_service"])
+          .lt("starts_at", paddedEndIso)
+          .gt("ends_at", paddedStartIso),
+        supabase
+          .from("staff_service_skills")
+          .select("staff_id")
+          .eq("tenant_id", tenantId)
+          .eq("service_id", service.id),
+      ]);
 
     const eligibleStaffSet =
       skills && skills.length > 0 ? new Set(skills.map((s) => s.staff_id)) : null;
@@ -270,13 +311,39 @@ export async function createSafeWalkInAppointmentAction(input: {
       ? (allStaff ?? []).filter((s) => eligibleStaffSet.has(s.id))
       : (allStaff ?? []);
 
-    const freeStaff = candidates.find((s) => !busyIds.has(s.id));
+    if (rules.staffAssignmentMode === "specific_staff" && candidates.length > 0) {
+      return {
+        success: false,
+        error:
+          "Please select a specific staff member for this service (required by booking settings).",
+        code: "VALIDATION",
+      };
+    }
+
+    const freeStaff = candidates.find(
+      (candidate) =>
+        !(overlapping ?? []).some((appt) => {
+          const applies =
+            appt.staff_id === candidate.id ||
+            (appt.appointment_services ?? []).some(
+              (line) => line.staff_id === candidate.id
+            );
+          if (!applies) return false;
+          return hasBufferedIntervalOverlap(
+            startMs,
+            endMs,
+            Date.parse(appt.starts_at),
+            Date.parse(appt.ends_at),
+            effectiveBuffer
+          );
+        })
+    );
 
     if (!freeStaff) {
       return {
         success: false,
         error:
-          "All staff are occupied during this time slot. Add the customer to the waiting list instead.",
+          "All staff are occupied during this time slot (including cleanup buffer). Add the customer to the waiting list instead.",
         code: "SLOT_UNAVAILABLE",
       };
     }
@@ -343,7 +410,7 @@ export async function createSafeWalkInAppointmentAction(input: {
     p_total_cents: service.price_cents ?? 0,
     p_duration_minutes: durationMinutes,
     p_notes: input.notes?.trim() || null,
-    p_timezone: "Asia/Manila",
+    p_timezone: rules.timezone,
   });
 
   if (rpcError || !rpcRows?.[0]) {
@@ -495,6 +562,8 @@ export async function convertWaitlistEntryAction(input: {
     return { success: false, error: "Authentication required.", code: "AUTH" };
   }
 
+  const rules = await getTenantBookingRules(supabase, tenantId);
+
   const rpc = supabase.rpc.bind(supabase) as unknown as (
     fn: string,
     args: Record<string, unknown>
@@ -511,7 +580,7 @@ export async function convertWaitlistEntryAction(input: {
     p_ends_at: input.endsAt,
     p_notes: input.notes?.trim() || null,
     p_mark_notified: input.notifyCustomer ?? true,
-    p_timezone: "Asia/Manila",
+    p_timezone: rules.timezone,
   });
 
   if (error || !rows?.[0]) {

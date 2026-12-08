@@ -1204,7 +1204,9 @@ type DatabaseCore = {
           description: string | null;
           duration_minutes: number;
           embedding: string | null;
+          featured: boolean;
           id: string;
+          image_url: string | null;
           is_archived: boolean;
           name: string;
           price_cents: number;
@@ -1221,7 +1223,9 @@ type DatabaseCore = {
           description?: string | null;
           duration_minutes: number;
           embedding?: string | null;
+          featured?: boolean;
           id?: string;
+          image_url?: string | null;
           is_archived?: boolean;
           name: string;
           price_cents?: number;
@@ -1237,7 +1241,9 @@ type DatabaseCore = {
           description?: string | null;
           duration_minutes?: number;
           embedding?: string | null;
+          featured?: boolean;
           id?: string;
+          image_url?: string | null;
           is_archived?: boolean;
           name?: string;
           price_cents?: number;
@@ -1524,6 +1530,7 @@ type DatabaseCore = {
       };
       subscriptions: {
         Row: {
+          add_on_branches: number;
           created_at: string;
           current_period_end: string | null;
           current_period_start: string | null;
@@ -1538,10 +1545,16 @@ type DatabaseCore = {
           admin_scheduled_tier_id: string | null;
           admin_scheduled_at: string | null;
           cancel_at_period_end: boolean;
+          cancellation_reason: string | null;
+          cancelled_at: string | null;
           reactivation_requested_at: string | null;
+          renewal_reminder_days: number[];
+          renewal_reminders_enabled: boolean;
+          trial_conversion_scheduled: boolean;
         };
         ComputedFields: never;
         Insert: {
+          add_on_branches?: number;
           created_at?: string;
           current_period_end?: string | null;
           current_period_start?: string | null;
@@ -1556,9 +1569,15 @@ type DatabaseCore = {
           admin_scheduled_tier_id?: string | null;
           admin_scheduled_at?: string | null;
           cancel_at_period_end?: boolean;
+          cancellation_reason?: string | null;
+          cancelled_at?: string | null;
           reactivation_requested_at?: string | null;
+          renewal_reminder_days?: number[];
+          renewal_reminders_enabled?: boolean;
+          trial_conversion_scheduled?: boolean;
         };
         Update: {
+          add_on_branches?: number;
           created_at?: string;
           current_period_end?: string | null;
           current_period_start?: string | null;
@@ -1573,7 +1592,12 @@ type DatabaseCore = {
           admin_scheduled_tier_id?: string | null;
           admin_scheduled_at?: string | null;
           cancel_at_period_end?: boolean;
+          cancellation_reason?: string | null;
+          cancelled_at?: string | null;
           reactivation_requested_at?: string | null;
+          renewal_reminder_days?: number[];
+          renewal_reminders_enabled?: boolean;
+          trial_conversion_scheduled?: boolean;
         };
         Relationships: [
           {
@@ -1632,12 +1656,17 @@ type DatabaseCore = {
       tenant_settings: {
         Row: {
           about: string | null;
+          about_page: NonNullable<Json>;
+          contact_page: NonNullable<Json>;
           ai_concierge_enabled: boolean;
           allow_indexing: boolean;
           auto_confirm: boolean;
           booking_lead_time_minutes: number;
+          booking_settings_updated_at: string | null;
+          booking_settings_updated_by: string | null;
           business_category: string;
           business_email: string | null;
+          cancellation_policy_notes: string | null;
           cancellation_window_hours: number;
           city_province: string | null;
           cover_photo_name: string | null;
@@ -1648,16 +1677,19 @@ type DatabaseCore = {
           custom_domain_last_checked_at: string | null;
           custom_domain_status: string;
           custom_domain_token: string | null;
+          default_buffer_minutes: number;
           deposit_percent: number;
           display_name: string | null;
           draft_settings: Json | null;
           headline: string;
+          homepage_about_photo_url: string | null;
           hours_mon_fri: string;
           hours_sat: string;
           hours_sun: string;
           instagram: string | null;
           is_published: boolean;
           locale: string;
+          logo_initials: string | null;
           max_advance_days: number;
           meta_description: string | null;
           page_title: string | null;
@@ -1666,6 +1698,7 @@ type DatabaseCore = {
           published_at: string;
           require_deposit: boolean;
           reschedule_window_hours: number;
+          review_display: NonNullable<Json>;
           show_contact_details: boolean;
           show_featured_services: boolean;
           show_opening_hours: boolean;
@@ -1674,6 +1707,7 @@ type DatabaseCore = {
           social_image_name: string | null;
           social_image_url: string | null;
           social_title: string | null;
+          staff_assignment_mode: string;
           street_address: string | null;
           supporting_message: string | null;
           tagline: string | null;
@@ -1686,12 +1720,17 @@ type DatabaseCore = {
         ComputedFields: never;
         Insert: {
           about?: string | null;
+          about_page?: NonNullable<Json>;
+          contact_page?: NonNullable<Json>;
           ai_concierge_enabled?: boolean;
           allow_indexing?: boolean;
           auto_confirm?: boolean;
           booking_lead_time_minutes?: number;
+          booking_settings_updated_at?: string | null;
+          booking_settings_updated_by?: string | null;
           business_category?: string;
           business_email?: string | null;
+          cancellation_policy_notes?: string | null;
           cancellation_window_hours?: number;
           city_province?: string | null;
           cover_photo_name?: string | null;
@@ -1702,16 +1741,19 @@ type DatabaseCore = {
           custom_domain_last_checked_at?: string | null;
           custom_domain_status?: string;
           custom_domain_token?: string | null;
+          default_buffer_minutes?: number;
           deposit_percent?: number;
           display_name?: string | null;
           draft_settings?: Json | null;
           headline?: string;
+          homepage_about_photo_url?: string | null;
           hours_mon_fri?: string;
           hours_sat?: string;
           hours_sun?: string;
           instagram?: string | null;
           is_published?: boolean;
           locale?: string;
+          logo_initials?: string | null;
           max_advance_days?: number;
           meta_description?: string | null;
           page_title?: string | null;
@@ -1720,6 +1762,7 @@ type DatabaseCore = {
           published_at?: string;
           require_deposit?: boolean;
           reschedule_window_hours?: number;
+          review_display?: NonNullable<Json>;
           show_contact_details?: boolean;
           show_featured_services?: boolean;
           show_opening_hours?: boolean;
@@ -1728,6 +1771,7 @@ type DatabaseCore = {
           social_image_name?: string | null;
           social_image_url?: string | null;
           social_title?: string | null;
+          staff_assignment_mode?: string;
           street_address?: string | null;
           supporting_message?: string | null;
           tagline?: string | null;
@@ -1739,12 +1783,17 @@ type DatabaseCore = {
         };
         Update: {
           about?: string | null;
+          about_page?: NonNullable<Json>;
+          contact_page?: NonNullable<Json>;
           ai_concierge_enabled?: boolean;
           allow_indexing?: boolean;
           auto_confirm?: boolean;
           booking_lead_time_minutes?: number;
+          booking_settings_updated_at?: string | null;
+          booking_settings_updated_by?: string | null;
           business_category?: string;
           business_email?: string | null;
+          cancellation_policy_notes?: string | null;
           cancellation_window_hours?: number;
           city_province?: string | null;
           cover_photo_name?: string | null;
@@ -1755,16 +1804,19 @@ type DatabaseCore = {
           custom_domain_last_checked_at?: string | null;
           custom_domain_status?: string;
           custom_domain_token?: string | null;
+          default_buffer_minutes?: number;
           deposit_percent?: number;
           display_name?: string | null;
           draft_settings?: Json | null;
           headline?: string;
+          homepage_about_photo_url?: string | null;
           hours_mon_fri?: string;
           hours_sat?: string;
           hours_sun?: string;
           instagram?: string | null;
           is_published?: boolean;
           locale?: string;
+          logo_initials?: string | null;
           max_advance_days?: number;
           meta_description?: string | null;
           page_title?: string | null;
@@ -1773,6 +1825,7 @@ type DatabaseCore = {
           published_at?: string;
           require_deposit?: boolean;
           reschedule_window_hours?: number;
+          review_display?: NonNullable<Json>;
           show_contact_details?: boolean;
           show_featured_services?: boolean;
           show_opening_hours?: boolean;
@@ -1781,6 +1834,7 @@ type DatabaseCore = {
           social_image_name?: string | null;
           social_image_url?: string | null;
           social_title?: string | null;
+          staff_assignment_mode?: string;
           street_address?: string | null;
           supporting_message?: string | null;
           tagline?: string | null;
@@ -2096,6 +2150,32 @@ type DatabaseCore = {
       };
     };
     Functions: {
+      save_shared_resource: {
+        Args: {
+          p_capacity: number;
+          p_name: string;
+          p_resource_id?: string;
+          p_service_ids: string[];
+          p_tenant_id: string;
+          p_type: Database["public"]["Enums"]["resource_type"];
+        };
+        Returns: string;
+      };
+      save_staff_shift: {
+        Args: {
+          p_breaks: Json;
+          p_ends_at: string;
+          p_shift_id?: string;
+          p_staff_id: string;
+          p_starts_at: string;
+          p_tenant_id: string;
+        };
+        Returns: string;
+      };
+      save_weekly_staff_shifts: {
+        Args: { p_staff_id: string; p_tenant_id: string; p_shifts: Json };
+        Returns: string;
+      };
       missing_required_documents: {
         Args: { _application_id: string }
         Returns: { code: string; label: string }[]
@@ -2107,6 +2187,49 @@ type DatabaseCore = {
       reschedule_appointment: {
         Args: { p_tenant_id: string; p_appointment_id: string; p_date: string; p_time: string; p_expected_start: string }
         Returns: undefined
+      }
+      cancel_customer_appointment: {
+        Args: { p_tenant_id: string; p_appointment_id: string; p_reason?: string | null }
+        Returns: {
+          appointment_id: string;
+          status: Database["public"]["Enums"]["appointment_status"];
+        }[];
+      }
+      reschedule_customer_appointment: {
+        Args: { p_tenant_id: string; p_appointment_id: string; p_starts_at: string; p_expected_start: string }
+        Returns: {
+          appointment_id: string;
+          status: Database["public"]["Enums"]["appointment_status"];
+          starts_at: string;
+          ends_at: string;
+        }[];
+      }
+      create_public_booking: {
+        Args: {
+          p_tenant_id: string;
+          p_service_id: string;
+          p_extra_service_ids?: string[];
+          p_addon_ids?: string[];
+          p_staff_id?: string | null;
+          p_starts_at?: string;
+          p_customer_name?: string;
+          p_customer_email?: string;
+          p_customer_phone?: string;
+          p_notes?: string | null;
+          p_customer_profile_id?: string | null;
+        }
+        Returns: {
+          appointment_id: string;
+          status: Database["public"]["Enums"]["appointment_status"];
+          starts_at: string;
+          ends_at: string;
+          staff_id: string;
+          staff_name: string;
+          total_cents: number;
+          total_duration_minutes: number;
+          buffer_minutes: number;
+          timezone: string;
+        }[];
       }
       reserve_staff_invitation: {
         Args: {
@@ -2173,7 +2296,7 @@ type DatabaseCore = {
         Returns: string
       }
       request_application_changes: {
-        Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_document_types: string[]; p_note: string | null; p_token_hash: string; p_expires_at: string }
+        Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_document_types: string[]; p_business_fields: string[]; p_note: string | null; p_token_hash: string; p_expires_at: string }
         Returns: undefined
       }
       renew_change_link: {
@@ -2181,7 +2304,7 @@ type DatabaseCore = {
         Returns: boolean
       }
       submit_application_changes: {
-        Args: { p_token_hash: string; p_documents: Json }
+        Args: { p_token_hash: string; p_documents: Json; p_business: Json }
         Returns: string
       }
       change_tenant_plan: {
@@ -2198,6 +2321,48 @@ type DatabaseCore = {
         Returns: number
       }
       tenant_staff_seat_limit: { Args: { p_tenant_id: string }; Returns: number | null };
+      manage_service_category: {
+        Args: { p_tenant_id: string; p_operation: string; p_id?: string; p_name?: string };
+        Returns: undefined;
+      };
+      delete_service_category: {
+        Args: { p_id: string; p_tenant_id: string };
+        Returns: undefined;
+      };
+      move_service_category: {
+        Args: { p_before: boolean; p_id: string; p_target_id: string; p_tenant_id: string };
+        Returns: undefined;
+      };
+      reorder_service_categories: {
+        Args: { p_category_ids: string[]; p_tenant_id: string };
+        Returns: undefined;
+      };
+      save_service_category_changes: {
+        Args: { p_category_ids?: string[]; p_renames: Json; p_tenant_id: string };
+        Returns: undefined;
+      };
+      save_service_category_draft: {
+        Args: { p_category_ids?: string[] | null; p_deleted_ids: string[]; p_renames: Json; p_tenant_id: string };
+        Returns: undefined;
+      };
+      save_catalog_service: {
+        Args: {
+          p_tenant_id: string;
+          p_id: string | null;
+          p_name: string;
+          p_description: string | null;
+          p_duration_minutes: number;
+          p_buffer_minutes: number;
+          p_price_cents: number;
+          p_category_id: string | null;
+          p_active: boolean;
+          p_staff_ids: string[];
+          p_replace_image: boolean;
+          p_image_url: string | null;
+          p_featured?: boolean | null;
+        };
+        Returns: { id: string; slug: string; image_url: string | null; previous_image_url: string | null }[];
+      };
       match_services: {
         Args: { match_count: number; p_tenant_id: string; query_embedding: string };
         Returns: {
@@ -2208,6 +2373,53 @@ type DatabaseCore = {
           price_cents: number;
           similarity: number;
         }[];
+      };
+      ensure_tenant_subscription_workspace: {
+        Args: { p_tenant_id: string };
+        Returns: undefined;
+      };
+      save_plan: {
+        Args: {
+          p_actor_id: string;
+          p_actor_name: string;
+          p_appointment_limit: number | null;
+          p_branch_limit: number | null;
+          p_code: string | null;
+          p_commissions: boolean;
+          p_custom_domain: boolean;
+          p_description: string;
+          p_eyebrow: string;
+          p_features: string[];
+          p_name: string;
+          p_new_code: string | null;
+          p_price_cents: number;
+          p_staff_limit: number | null;
+        };
+        Returns: Json;
+      };
+      set_plan_active: {
+        Args: { p_active: boolean; p_actor_id: string; p_actor_name: string; p_code: string };
+        Returns: undefined;
+      };
+      tenant_appointments_in_month: {
+        Args: { p_at?: string; p_tenant_id: string };
+        Returns: number;
+      };
+      tenant_can_book_online: {
+        Args: { p_at?: string; p_tenant_id: string };
+        Returns: boolean;
+      };
+      tenant_has_feature: {
+        Args: { p_feature: string; p_tenant_id: string };
+        Returns: boolean;
+      };
+      tenant_plan_id: {
+        Args: { p_tenant_id: string };
+        Returns: string | null;
+      };
+      tenant_plan_limit: {
+        Args: { p_feature: string; p_tenant_id: string };
+        Returns: number | null;
       };
     };
     Enums: {
@@ -2244,7 +2456,7 @@ export type AppRole = DatabaseCore["public"]["Enums"]["app_role"];
 export type TenantStatus = DatabaseCore["public"]["Enums"]["tenant_status"];
 export type ApplicationStatus = "pending" | "changes_requested" | "approved" | "rejected" | "suspended";
 export type PlanCode = "starter" | "professional" | "business";
-export type ActivityCategory = "verification" | "account" | "pricing";
+export type ActivityCategory = "verification" | "account" | "pricing" | "billing" | "security";
 
 export type TenantRow = DatabaseCore["public"]["Tables"]["tenants"]["Row"];
 export type ProfileRow = DatabaseCore["public"]["Tables"]["profiles"]["Row"];
@@ -2278,6 +2490,7 @@ export type ApplicationChangeRequestRow = {
   id: string;
   application_id: string;
   document_types: string[];
+  business_fields: string[];
   note: string | null;
   token_hash: string;
   expires_at: string;
@@ -2445,9 +2658,211 @@ type AccountTables = {
   platform_admins: AccountTable<PlatformAdminRow>;
 };
 
+type WithBranchId<Table> = Table extends {
+  Row: infer Row;
+  Insert: infer Insert;
+  Update: infer Update;
+  Relationships: infer Relationships;
+}
+  ? {
+      Row: Row & { branch_id: string };
+      Insert: Insert & { branch_id?: string };
+      Update: Update & { branch_id?: string };
+      Relationships: Relationships;
+    }
+  : never;
+
+type BranchTables = {
+  branches: {
+    Row: {
+      id: string;
+      tenant_id: string;
+      name: string;
+      address: string | null;
+      phone: string | null;
+      email: string | null;
+      active: boolean;
+      is_default: boolean;
+      created_at: string;
+      updated_at: string;
+    };
+    Insert: {
+      id?: string;
+      tenant_id: string;
+      name: string;
+      address?: string | null;
+      phone?: string | null;
+      email?: string | null;
+      active?: boolean;
+      is_default?: boolean;
+      created_at?: string;
+      updated_at?: string;
+    };
+    Update: {
+      id?: string;
+      tenant_id?: string;
+      name?: string;
+      address?: string | null;
+      phone?: string | null;
+      email?: string | null;
+      active?: boolean;
+      is_default?: boolean;
+      created_at?: string;
+      updated_at?: string;
+    };
+    Relationships: [
+      {
+        foreignKeyName: "branches_tenant_id_fkey";
+        columns: ["tenant_id"];
+        isOneToOne: false;
+        referencedRelation: "tenants";
+        referencedColumns: ["id"];
+      },
+    ];
+  };
+  merchant_verification_documents: {
+    Row: {
+      id: string;
+      tenant_id: string;
+      document_type: string;
+      group_code: string;
+      file_name: string;
+      storage_path: string;
+      mime_type: string;
+      size_bytes: number;
+      status: string;
+      rejection_reason: string | null;
+      uploaded_by: string | null;
+      reviewed_by: string | null;
+      reviewed_at: string | null;
+      created_at: string;
+      updated_at: string;
+    };
+    Insert: {
+      id?: string;
+      tenant_id: string;
+      document_type: string;
+      group_code: string;
+      file_name: string;
+      storage_path: string;
+      mime_type: string;
+      size_bytes: number;
+      status?: string;
+      rejection_reason?: string | null;
+      uploaded_by?: string | null;
+      reviewed_by?: string | null;
+      reviewed_at?: string | null;
+      created_at?: string;
+      updated_at?: string;
+    };
+    Update: {
+      id?: string;
+      tenant_id?: string;
+      document_type?: string;
+      group_code?: string;
+      file_name?: string;
+      storage_path?: string;
+      mime_type?: string;
+      size_bytes?: number;
+      status?: string;
+      rejection_reason?: string | null;
+      uploaded_by?: string | null;
+      reviewed_by?: string | null;
+      reviewed_at?: string | null;
+      created_at?: string;
+      updated_at?: string;
+    };
+    Relationships: [
+      {
+        foreignKeyName: "merchant_verification_documents_tenant_id_fkey";
+        columns: ["tenant_id"];
+        isOneToOne: false;
+        referencedRelation: "tenants";
+        referencedColumns: ["id"];
+      },
+    ];
+  };
+  tenant_capabilities: {
+    Row: {
+      tenant_id: string;
+      capability: string;
+      enabled_by: string | null;
+      enabled_at: string;
+    };
+    Insert: {
+      tenant_id: string;
+      capability: string;
+      enabled_by?: string | null;
+      enabled_at?: string;
+    };
+    Update: {
+      tenant_id?: string;
+      capability?: string;
+      enabled_by?: string | null;
+      enabled_at?: string;
+    };
+    Relationships: [
+      {
+        foreignKeyName: "tenant_capabilities_tenant_id_fkey";
+        columns: ["tenant_id"];
+        isOneToOne: false;
+        referencedRelation: "tenants";
+        referencedColumns: ["id"];
+      },
+    ];
+  };
+  verification_document_types: {
+    Row: {
+      document_type: string;
+      group_code: string;
+      sort_order: number;
+    };
+    Insert: {
+      document_type: string;
+      group_code: string;
+      sort_order?: number;
+    };
+    Update: {
+      document_type?: string;
+      group_code?: string;
+      sort_order?: number;
+    };
+    Relationships: [];
+  };
+};
+
+type BranchViews = {
+  appointment_list: {
+    Row: DatabaseCore["public"]["Views"]["appointment_list"]["Row"] & {
+      branch_id: string | null;
+    };
+    Relationships: DatabaseCore["public"]["Views"]["appointment_list"]["Relationships"];
+  };
+};
+
+type BranchFunctions = {
+  tenant_branch_limit: {
+    Args: { p_tenant_id: string };
+    Returns: number | null;
+  };
+  tenant_add_on_branches: {
+    Args: { p_tenant_id: string };
+    Returns: number;
+  };
+};
+
+type BranchTableColumns = {
+  appointments: WithBranchId<DatabaseCore["public"]["Tables"]["appointments"]>;
+  business_hours: WithBranchId<DatabaseCore["public"]["Tables"]["business_hours"]>;
+  resources: WithBranchId<DatabaseCore["public"]["Tables"]["resources"]>;
+  staff_members: WithBranchId<DatabaseCore["public"]["Tables"]["staff_members"]>;
+};
+
 export type Database = Omit<DatabaseCore, "public"> & {
-  public: Omit<DatabaseCore["public"], "Tables" | "Enums"> & {
-    Tables: DatabaseCore["public"]["Tables"] & AccountTables;
+  public: Omit<DatabaseCore["public"], "Tables" | "Views" | "Functions" | "Enums"> & {
+    Tables: DatabaseCore["public"]["Tables"] & AccountTables & BranchTables & BranchTableColumns;
+    Views: DatabaseCore["public"]["Views"] & BranchViews;
+    Functions: DatabaseCore["public"]["Functions"] & BranchFunctions;
     Enums: DatabaseCore["public"]["Enums"] & {
       application_status: ApplicationStatus;
     };

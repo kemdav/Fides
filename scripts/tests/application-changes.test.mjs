@@ -56,12 +56,13 @@ async function application() {
   return row.id;
 }
 
-const request = (id, hash, { documents = ["mayors_permit"], days = 7, client = service } = {}) =>
+const request = (id, hash, { documents = ["mayors_permit"], fields = [], days = 7, client = service } = {}) =>
   client.rpc("request_application_changes", {
     p_application_id: id,
     p_actor_id: ACTOR,
     p_actor_name: "Changes Admin",
     p_document_types: documents,
+    p_business_fields: fields,
     p_note: "please send a readable copy",
     p_token_hash: hash,
     p_expires_at: new Date(Date.now() + days * 86_400_000).toISOString(),
@@ -71,7 +72,23 @@ const upload = (id, type = "mayors_permit") => [
   { document_type: type, file_name: "permit.pdf", storage_path: `${id}/${type}-${randomUUID()}.pdf`, mime_type: "application/pdf", size_bytes: 100 },
 ];
 
-const submit = (hash, documents, client = service) => client.rpc("submit_application_changes", { p_token_hash: hash, p_documents: documents });
+const submit = (hash, documents, client = service, business = {}) =>
+  client.rpc("submit_application_changes", { p_token_hash: hash, p_documents: documents, p_business: business });
+
+async function withBusiness(id) {
+  await must(
+    service.from("application_businesses").insert({
+      application_id: id,
+      business_name: "Old Name",
+      business_type: "Salon",
+      established_year: 2020,
+      street_address: "1 Old Street",
+      city: "Old City",
+      province: "Cebu",
+      zip_code: "6000",
+    })
+  );
+}
 
 const statusOf = async (id) => (await must(service.from("account_applications").select("status").eq("id", id).single())).status;
 
@@ -136,4 +153,38 @@ test("an application waiting on its applicant can be rejected, which kills the l
   assert.equal(rejected.error, null);
   assert.equal(await statusOf(id), "rejected");
   assert.equal((await submit(hash, upload(id))).error?.message, "LINK_INVALID");
+});
+
+test("an applicant can be asked to correct business details, and only those change", async () => {
+  const id = await application();
+  await withBusiness(id);
+  const hash = randomUUID();
+  assert.equal((await request(id, hash, { documents: [], fields: ["business_name", "city"] })).error, null);
+  assert.equal(await statusOf(id), "changes_requested");
+
+  assert.equal((await submit(hash, [], service, {})).error?.message, "DETAILS_MISMATCH", "every asked detail is needed");
+  assert.equal((await submit(hash, [], service, { business_name: "New Name" })).error?.message, "DETAILS_MISMATCH");
+  assert.equal((await submit(hash, [], service, { business_name: "New Name", city: "New City", province: "Bohol" })).error?.message, "DETAILS_MISMATCH", "nothing extra");
+  assert.equal(await statusOf(id), "changes_requested");
+
+  assert.equal((await submit(hash, [], service, { business_name: "New Name", city: "New City" })).error, null);
+  assert.equal(await statusOf(id), "pending");
+  const [row] = await must(service.from("application_businesses").select("business_name, city, province, street_address").eq("application_id", id));
+  assert.deepEqual(row, { business_name: "New Name", city: "New City", province: "Cebu", street_address: "1 Old Street" });
+  assert.equal((await submit(hash, [], service, { business_name: "Again", city: "Again" })).error?.message, "LINK_INVALID", "the link works once");
+});
+
+test("documents and details can be asked together, and a request must ask for something known", async () => {
+  const id = await application();
+  await withBusiness(id);
+  assert.equal((await request(id, randomUUID(), { documents: [], fields: [] })).error?.message, "NOTHING_REQUESTED");
+  assert.equal((await request(id, randomUUID(), { documents: [], fields: ["logo_path"] })).error?.message, "FIELD_UNKNOWN");
+
+  const hash = randomUUID();
+  assert.equal((await request(id, hash, { fields: ["established_year"] })).error, null);
+  assert.equal((await submit(hash, upload(id), service, {})).error?.message, "DETAILS_MISMATCH");
+  assert.equal((await submit(hash, [], service, { established_year: "2018" })).error?.message, "DOCUMENTS_MISMATCH");
+  assert.equal((await submit(hash, upload(id), service, { established_year: "2018" })).error, null);
+  const [row] = await must(service.from("application_businesses").select("established_year").eq("application_id", id));
+  assert.equal(row.established_year, 2018);
 });

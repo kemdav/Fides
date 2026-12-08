@@ -22,7 +22,7 @@ export async function generateMetadata({
   return {
     title: tenant?.name?.trim()
       ? `${tenant.name.trim()} · Subscription Settings`
-      : "Subscription settings · Merchant workspace",
+      : "Subscription Settings · Merchant Workspace",
     description:
       "Manage your subscription plan, usage limits, invoices, and billing preferences.",
   };

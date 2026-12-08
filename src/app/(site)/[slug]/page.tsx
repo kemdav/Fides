@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import type { CSSProperties } from "react";
-import { notFound } from "next/navigation";
+import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
+import { reviewsWorkspace } from "@/components/reviews/review-data";
+import { StorefrontReviews } from "@/components/storefront/storefront-reviews";
 import {
   StorefrontHeader,
   StorefrontHero,
@@ -9,46 +10,11 @@ import {
   StorefrontFooter,
   ConciergeLauncher,
 } from "@/components/storefront";
-import {
-  getStorefrontNav,
-  ALL_SERVICES,
-} from "@/components/storefront/storefront-data";
+import { getStorefrontNav } from "@/components/storefront/storefront-data";
 import {
   getStorefrontHomeData,
   toStorefrontServiceCard,
 } from "@/lib/storefront";
-import { tenantColorStyle } from "@/lib/brand-colors";
-
-const GOOGLE_FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Lora:wght@500;600;700&family=Montserrat:wght@400;500;600;700&family=Mulish:wght@400;500;600;700&family=Ovo&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap";
-
-const TYPOGRAPHY_FONT_MAP: Record<string, { display: string; body: string }> = {
-  "Ovo + Mulish": {
-    display: "'Ovo', Georgia, serif",
-    body: "'Mulish', system-ui, sans-serif",
-  },
-  "Playfair + Inter": {
-    display: "'Playfair Display', Georgia, serif",
-    body: "'Inter', system-ui, sans-serif",
-  },
-  "Cormorant + Plus Jakarta Sans": {
-    display: "'Cormorant Garamond', Georgia, serif",
-    body: "'Plus Jakarta Sans', system-ui, sans-serif",
-  },
-  "DM Serif + Montserrat": {
-    display: "'DM Serif Display', Georgia, serif",
-    body: "'Montserrat', system-ui, sans-serif",
-  },
-  "Lora + Source Sans 3": {
-    display: "'Lora', Georgia, serif",
-    body: "'Source Sans 3', system-ui, sans-serif",
-  },
-};
-
-function getTypographyFonts(typography?: string | null) {
-  if (!typography) return TYPOGRAPHY_FONT_MAP["Ovo + Mulish"];
-  return TYPOGRAPHY_FONT_MAP[typography] ?? TYPOGRAPHY_FONT_MAP["Ovo + Mulish"];
-}
 
 interface StorefrontPageProps {
   params: Promise<{ slug: string }>;
@@ -60,6 +26,8 @@ export async function generateMetadata({
   const { slug } = await params;
   const data = await getStorefrontHomeData(slug);
   const tenant = data?.tenant;
+  if (!data) return { robots: { index: false, follow: false } };
+
   const businessName =
     tenant?.displayName?.trim() || tenant?.name || "Storefront";
 
@@ -89,10 +57,10 @@ export async function generateMetadata({
 
 export default async function StorefrontPage({ params }: StorefrontPageProps) {
   const { slug } = await params;
-  const data = await getStorefrontHomeData(slug);
+  const data = await getStorefrontHomeData(slug, true);
 
   if (!data) {
-    notFound();
+    return null;
   }
 
   const { tenant, featuredServices } = data;
@@ -100,43 +68,20 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
   const businessName = tenant.displayName?.trim() || tenant.name;
   const nav = getStorefrontNav(slug);
 
-  // Map DB services to card format, fall back to demo data if no services exist
-  const services =
-    featuredServices.length > 0
-      ? featuredServices.map((s) => toStorefrontServiceCard(s, slug))
-      : ALL_SERVICES.slice(0, 3).map((service) => ({
-          ...service,
-          href: `/${slug}/book?service=${encodeURIComponent(service.name)}`,
-        }));
+  const services = featuredServices.map((service) => toStorefrontServiceCard(service, slug));
 
   const heroHeading = tenant.headline || "A little time for yourself.";
   const heroSubtitle =
     tenant.supportingMessage ||
     "Thoughtful care, experienced specialists, and easy online booking. Choose a service and find a time that works for you.";
-  const heroImageSrc =
-    tenant.coverPhotoUrl || "/images/storefront/hero Image.png";
+  const heroImageSrc = tenant.coverPhotoUrl?.trim();
 
   const aboutDescription =
     tenant.about ||
     "Our mission is simple: to create a warm, welcoming space where everyone can find a little time for themselves.";
 
-  const fonts = getTypographyFonts(tenant.typography);
-  const themeStyle = {
-    "--font-display": fonts.display,
-    "--font-ovo": fonts.display,
-    "--font-sans": fonts.body,
-    "--font-mulish": fonts.body,
-    fontFamily: fonts.body,
-    // the same readability rules as the rest of the tenant's pages
-    ...tenantColorStyle(null, tenant.brandColor, tenant.accentColor),
-  } as CSSProperties;
-
   return (
-    <div
-      className="flex min-h-dvh flex-col bg-powder text-ink"
-      style={themeStyle}
-    >
-      <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+    <div className="flex min-h-dvh flex-col bg-powder text-ink">
 
       <StorefrontHeader
         businessName={businessName}
@@ -144,7 +89,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
         activeHref={`/${slug}`}
         contactHref={`/${slug}/contact`}
         homeHref={`/${slug}`}
-        bookHref={`/${slug}/book`}
+        bookHref={storefrontBookingLoginPath(slug)}
       />
 
       <main className="flex-1">
@@ -152,12 +97,12 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
           heading={heroHeading}
           subtitle={heroSubtitle}
           ctaLabel="Book an appointment"
-          ctaHref={`/${slug}/book`}
+          ctaHref={storefrontBookingLoginPath(slug)}
           imageSrc={heroImageSrc}
-          imageAlt={`${businessName} booking on a mobile phone`}
+          imageAlt=""
         />
 
-        {tenant.showFeaturedServices && (
+        {tenant.showFeaturedServices && services.length > 0 && (
           <FeaturedServices
             services={services}
             viewAllHref={`/${slug}/services`}
@@ -168,9 +113,10 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
           businessName={businessName}
           description={aboutDescription}
           ctaHref={`/${slug}/about`}
-          imageSrc={heroImageSrc}
+          imageSrc={tenant.homepageAboutPhotoUrl || heroImageSrc}
           imageAlt={`About ${businessName}`}
         />
+        {slug === reviewsWorkspace && <StorefrontReviews businessName={businessName} display={tenant.reviewDisplay} />}
       </main>
 
       <StorefrontFooter
@@ -178,7 +124,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
         navLinks={nav}
         activeHref={`/${slug}`}
         contactHref={`/${slug}/contact`}
-        bookHref={`/${slug}/book`}
+        bookHref={storefrontBookingLoginPath(slug)}
       />
 
       <ConciergeLauncher

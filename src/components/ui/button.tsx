@@ -21,7 +21,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   solid: "bg-ink text-white hover:bg-ink",
   outline: "border border-line bg-transparent text-ink hover:bg-mist",
   ghost: "bg-transparent text-ink hover:bg-mist",
-  brand: "bg-burnt text-on-burnt hover:bg-burnt-dark",
+  brand: "bg-burnt text-main hover:bg-burnt-dark",
   "brand-outline":
     "bg-transparent text-burnt shadow-[inset_0_0_0_2px_var(--color-burnt)] hover:bg-burnt/10",
   accent: "bg-sky text-ink shadow-[0_2px_3px_rgb(9_16_29/0.22)] hover:brightness-95",
@@ -55,7 +55,7 @@ export function buttonClasses({
   return cn(
     "inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[color,background-color,box-shadow,scale,filter] duration-300 ease-out",
     "active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glyph focus-visible:ring-offset-2",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2",
     "disabled:pointer-events-none disabled:opacity-50",
     variantClasses[variant],
     sizeClasses[size],

@@ -7,9 +7,11 @@ import type {
   UpdateCustomerInput,
 } from "@/types/customers";
 import { Icon } from "@/components/admin/icon";
+import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
 import { DatePicker, inputClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { Modal } from "@/components/ui/modal";
+import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { buttonClasses } from "@/components/ui/button";
 
@@ -146,7 +148,6 @@ export function StatusFeedbackModal({
 
 interface ConfirmActionModalProps {
   isOpen: boolean;
-  tone: "warning" | "danger";
   title: string;
   description: string;
   cancelLabel: string;
@@ -160,7 +161,6 @@ interface ConfirmActionModalProps {
 
 export function ConfirmActionModal({
   isOpen,
-  tone,
   title,
   description,
   cancelLabel,
@@ -171,21 +171,16 @@ export function ConfirmActionModal({
   onCancel,
   onConfirm,
 }: ConfirmActionModalProps) {
-  const iconColor =
-    tone === "danger"
-      ? "border-danger text-danger"
-      : "border-warn-fg text-warn-fg";
-
   const confirmButtonClass =
     confirmTone === "danger"
       ? "bg-danger text-white hover:bg-danger-dark"
       : confirmTone === "outline"
         ? "border border-line bg-white text-body hover:bg-mist"
-        : "bg-burnt text-on-burnt hover:bg-burnt-dark";
+        : "bg-burnt text-main hover:bg-burnt-dark";
 
   const cancelButtonClass =
     cancelTone === "brand"
-      ? "bg-burnt text-on-burnt hover:bg-burnt-dark"
+      ? "bg-burnt text-main hover:bg-burnt-dark"
       : "border border-line bg-white text-body hover:bg-mist";
 
   return (
@@ -196,11 +191,7 @@ export function ConfirmActionModal({
       ariaLabelledBy="customer-confirm-modal-title"
     >
       <div className="px-7 py-8 text-center">
-        <div
-          className={`mx-auto mb-5 flex size-14 items-center justify-center rounded-full border-[3px] ${iconColor}`}
-        >
-          <Icon name="alert" className="size-7" />
-        </div>
+        <WarningDialogIcon className="mx-auto mb-5 size-14" />
 
         <h2
           id="customer-confirm-modal-title"
@@ -319,7 +310,7 @@ export function AddCustomerModal({
               id="add-customer-modal-title"
               className="font-display text-2xl text-ink"
             >
-              Add customer
+              Add Customer
             </h2>
             <p className="mt-0.5 text-xs text-subtle">
               Create a walk-in record without requiring an account.
@@ -604,7 +595,7 @@ export function EditCustomerModal({
                 id="edit-customer-modal-title"
                 className="font-display text-2xl text-ink"
               >
-                Edit customer
+                Edit Customer
               </h2>
               <p className="mt-0.5 text-xs text-subtle">
                 Update contact details and account preferences.
@@ -763,20 +754,13 @@ export function EditCustomerModal({
         </form>
       </ModalShell>
 
-      <ConfirmActionModal
-        isOpen={showDiscardConfirm}
-        tone="danger"
-        title="Discard unsaved changes?"
-        description="Your unsaved customer edits will be lost. This cannot be undone. The last saved details will remain in effect."
-        cancelLabel="Keep editing"
-        confirmLabel="Discard changes"
-        confirmTone="danger"
-        onCancel={() => setShowDiscardConfirm(false)}
-        onConfirm={() => {
+      {showDiscardConfirm && <DiscardChangesDialog
+        onKeepEditing={() => setShowDiscardConfirm(false)}
+        onDiscard={() => {
           setShowDiscardConfirm(false);
           onClose();
         }}
-      />
+      />}
     </>
   );
 }

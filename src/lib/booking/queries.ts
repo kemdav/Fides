@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  canViewStorefront,
   getStorefrontServices,
   getStorefrontStaff,
   getStorefrontTenant,
@@ -41,6 +42,10 @@ import {
 } from "./mappers";
 
 type BookingDbClient = SupabaseClient<Database>;
+type AvailabilityContextScope = {
+  branchId?: string;
+  excludeAppointmentId?: string;
+};
 
 const ACTIVE_APPOINTMENT_STATUSES: readonly Database["public"]["Enums"]["appointment_status"][] =
   ["pending_approval", "confirmed", "checked_in", "in_service"];
@@ -67,16 +72,48 @@ function isPermissionDeniedError(error: { code?: string } | null): boolean {
   return error?.code === "42501";
 }
 
-function parseTenantSettings(raw: unknown): TenantBookingSettingsRecord {
+export function parseTenantSettings(raw: unknown): TenantBookingSettingsRecord {
   const parsed = tenantBookingSettingsRowSchema.safeParse(raw ?? {});
   if (parsed.success) return parsed.data;
   return tenantBookingSettingsRowSchema.parse({});
+}
+
+/**
+ * Shared loader for normalized `BookingRulesDto` (defaults safely if settings row is absent).
+ */
+export async function getTenantBookingRules(
+  db: BookingDbClient,
+  tenantId: string
+): Promise<BookingRulesDto> {
+  const [tenantRes, settingsRes] = await Promise.all([
+    db.from("tenants").select("timezone").eq("id", tenantId).maybeSingle(),
+    db
+      .from("tenant_settings")
+      .select(
+        "auto_confirm, booking_lead_time_minutes, max_advance_days, slot_interval_minutes, default_buffer_minutes, cancellation_window_hours, reschedule_window_hours, cancellation_policy_notes, staff_assignment_mode, time_zone, hours_mon_fri, hours_sat, hours_sun"
+      )
+      .eq("tenant_id", tenantId)
+      .maybeSingle(),
+  ]);
+
+  if (tenantRes.error) {
+    throw new Error(`Failed to load business timezone: ${tenantRes.error.message}`);
+  }
+  if (settingsRes.error) {
+    throw new Error(`Failed to load booking rules: ${settingsRes.error.message}`);
+  }
+
+  return mapBookingRulesDto(
+    tenantRes.data?.timezone,
+    parseTenantSettings(settingsRes.data)
+  );
 }
 
 interface ResolvedTenantBookingMeta {
   tenantId: string;
   slug: string;
   tenantName: string;
+  isPublished: boolean | null;
   timezone: string;
   rules: BookingRulesDto;
   weeklyOpeningHoursFallback: WeeklyOpeningHoursFallback;
@@ -84,18 +121,19 @@ interface ResolvedTenantBookingMeta {
   hasPrivilegedAccess: boolean;
 }
 
-async function resolveActiveTenantMeta(
-  slug: string
+async function resolveActiveTenantMetaByFilter(
+  field: "slug" | "id",
+  value: string
 ): Promise<ResolvedTenantBookingMeta | null> {
-  const cleanSlug = slug.trim().toLowerCase();
-  if (!cleanSlug) return null;
+  const cleanValue = field === "slug" ? value.trim().toLowerCase() : value.trim();
+  if (!cleanValue) return null;
 
   const { db, hasPrivilegedAccess } = await getReadableClient();
 
   const { data: tenant, error: tenantError } = await db
     .from("tenants")
     .select("id, name, slug, status, timezone")
-    .eq("slug", cleanSlug)
+    .eq(field, cleanValue)
     .maybeSingle();
 
   if (tenantError) {
@@ -123,6 +161,7 @@ async function resolveActiveTenantMeta(
     tenantId: tenant.id,
     slug: tenant.slug,
     tenantName: tenant.name,
+    isPublished: settingsRow?.is_published ?? null,
     timezone: rules.timezone,
     rules,
     weeklyOpeningHoursFallback: {
@@ -135,16 +174,32 @@ async function resolveActiveTenantMeta(
   };
 }
 
+async function resolveActiveTenantMeta(
+  slug: string
+): Promise<ResolvedTenantBookingMeta | null> {
+  return resolveActiveTenantMetaByFilter("slug", slug);
+}
+
 /**
  * Loads initial booking portal DTOs for `/[slug]/book`, reusing the existing
  * storefront tenant/service/staff queries and safely validating `?service=`.
  */
 export async function getBookingBootstrapData(
   slug: string,
-  rawServiceParam?: string | string[]
+  rawServiceParam?: string | string[],
+  allowTeamPreview = false,
+  branchId?: string | null
 ): Promise<BookingBootstrapDto | null> {
   const tenant = await getStorefrontTenant(slug);
-  if (!tenant || tenant.status !== "active") {
+  if (
+    !tenant ||
+    !(await canViewStorefront(
+      tenant.id,
+      tenant.status,
+      tenant.isPublished,
+      allowTeamPreview
+    ))
+  ) {
     return null;
   }
 
@@ -159,6 +214,7 @@ export async function getBookingBootstrapData(
     serviceMetaRes,
     addonsRes,
     businessHoursRes,
+    branchStaffRes,
   ] = await Promise.all([
     getStorefrontServices(tenant.id),
     getStorefrontStaff(tenant.id),
@@ -190,8 +246,13 @@ export async function getBookingBootstrapData(
     db
       .from("business_hours")
       .select("day_of_week, opens_at, closes_at, is_closed")
-      .eq("tenant_id", tenant.id),
+      .eq("tenant_id", tenant.id)
+      .match(branchId ? { branch_id: branchId } : {}),
+    branchId
+      ? db.from("staff_members").select("id").eq("tenant_id", tenant.id).eq("branch_id", branchId)
+      : Promise.resolve(null),
   ]);
+  const branchStaffIds = branchStaffRes ? new Set((branchStaffRes.data ?? []).map((row) => row.id)) : null;
 
   if (tenantTzRes.error) {
     throw new Error(`Failed to read tenant timezone: ${tenantTzRes.error.message}`);
@@ -240,9 +301,9 @@ export async function getBookingBootstrapData(
     extrasByServiceId.set(row.id, {
       id: row.id,
       bufferMinutes: row.buffer_minutes ?? 0,
-      eligibleStaffIds: (row.staff_service_skills ?? []).map(
-        (skill) => skill.staff_id
-      ),
+      eligibleStaffIds: (row.staff_service_skills ?? [])
+        .map((skill) => skill.staff_id)
+        .filter((id) => !branchStaffIds || branchStaffIds.has(id)),
     });
   }
 
@@ -263,9 +324,9 @@ export async function getBookingBootstrapData(
     })
   );
 
-  const staff: BookableStaffDto[] = storefrontStaff.map(
-    mapStorefrontStaffToBookingDto
-  );
+  const staff: BookableStaffDto[] = storefrontStaff
+    .filter((member) => !branchStaffIds || branchStaffIds.has(member.id))
+    .map(mapStorefrontStaffToBookingDto);
 
   const parsedSettings = parseTenantSettings(settingsRes.data);
   const rules = mapBookingRulesDto(
@@ -282,7 +343,7 @@ export async function getBookingBootstrapData(
     })
   );
 
-  return mapBookingBootstrapDto({
+  const bootstrap = mapBookingBootstrapDto({
     slug: tenant.slug,
     tenantName: tenant.displayName?.trim() || tenant.name,
     candidateServiceId,
@@ -297,6 +358,7 @@ export async function getBookingBootstrapData(
       sun: tenant.hoursSun,
     },
   });
+  return { ...bootstrap, branchId: branchId ?? null };
 }
 
 /**
@@ -307,18 +369,35 @@ export async function getBookingAvailabilityContext(params: {
   slug: string;
   fromDate: string;
   toDate: string;
+  allowTeamPreview?: boolean;
+  branchId?: string;
 }): Promise<AvailabilityContext | null> {
   const meta = await resolveActiveTenantMeta(params.slug);
   if (!meta) return null;
-  return loadAvailabilityContextForMeta(meta, params.fromDate, params.toDate);
+  if (
+    !(await canViewStorefront(
+      meta.tenantId,
+      "active",
+      meta.isPublished,
+      Boolean(params.allowTeamPreview)
+    ))
+  ) {
+    return null;
+  }
+  return loadAvailabilityContextForMeta(meta, params.fromDate, params.toDate, {
+    branchId: params.branchId,
+  });
 }
 
 async function loadAvailabilityContextForMeta(
   meta: ResolvedTenantBookingMeta,
   fromDate: string,
-  toDate: string
+  toDate: string,
+  scope: AvailabilityContextScope = {}
 ): Promise<AvailabilityContext> {
   const { db, tenantId, timezone, rules, weeklyOpeningHoursFallback } = meta;
+  const { branchId, excludeAppointmentId } = scope;
+  const branchScope = branchId ? { branch_id: branchId } : {};
 
   const windowStartDate = zonedDateTimeToUtc(fromDate, 0, timezone);
   const windowEndDate = zonedDateTimeToUtc(
@@ -366,12 +445,14 @@ async function loadAvailabilityContextForMeta(
       .from("staff_members")
       .select("id, full_name, title, bio, image_url")
       .eq("tenant_id", tenantId)
+      .match(branchScope)
       .eq("active", true)
       .order("sort_order", { ascending: true }),
     db
       .from("business_hours")
       .select("day_of_week, opens_at, closes_at, is_closed")
-      .eq("tenant_id", tenantId),
+      .eq("tenant_id", tenantId)
+      .match(branchScope),
     db
       .from("business_closures")
       .select("starts_at, ends_at")
@@ -394,7 +475,7 @@ async function loadAvailabilityContextForMeta(
     // Minimal interval-only projection: zero customer PII or notes selected.
     db
       .from("appointments")
-      .select("staff_id, starts_at, ends_at, appointment_services(staff_id)")
+      .select("id, staff_id, starts_at, ends_at, appointment_services(staff_id)")
       .eq("tenant_id", tenantId)
       .in("status", [...ACTIVE_APPOINTMENT_STATUSES])
       .gt("ends_at", paddedStartIso)
@@ -484,14 +565,16 @@ async function loadAvailabilityContextForMeta(
     endsAt: row.ends_at,
   }));
 
-  const busyIntervals = (appointmentsRes.data ?? []).map((row) => ({
-    staffId: row.staff_id,
-    assignedStaffIds: (row.appointment_services ?? [])
-      .map((line) => line.staff_id)
-      .filter((id): id is string => typeof id === "string" && id.length > 0),
-    startsAt: row.starts_at,
-    endsAt: row.ends_at,
-  }));
+  const busyIntervals = (appointmentsRes.data ?? [])
+    .filter((row) => !excludeAppointmentId || row.id !== excludeAppointmentId)
+    .map((row) => ({
+      staffId: row.staff_id,
+      assignedStaffIds: (row.appointment_services ?? [])
+        .map((line) => line.staff_id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0),
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+    }));
 
   return {
     timezone,
@@ -516,11 +599,78 @@ async function loadAvailabilityContextForMeta(
 export async function getBookingConflictContextForTimestamp(params: {
   slug: string;
   startsAtIso: string;
+  allowTeamPreview?: boolean;
+  branchId?: string;
 }): Promise<AvailabilityContext | null> {
+  const withMeta = await getBookingConflictContextWithMeta(params);
+  return withMeta?.context ?? null;
+}
+
+export async function getBookingConflictContextWithMeta(params: {
+  slug: string;
+  startsAtIso: string;
+  allowTeamPreview?: boolean;
+  branchId?: string;
+}): Promise<{
+  tenantId: string;
+  slug: string;
+  isPublished: boolean | null;
+  context: AvailabilityContext;
+} | null> {
   const meta = await resolveActiveTenantMeta(params.slug);
   if (!meta) return null;
+  if (
+    !(await canViewStorefront(
+      meta.tenantId,
+      "active",
+      meta.isPublished,
+      Boolean(params.allowTeamPreview)
+    ))
+  ) {
+    return null;
+  }
+  const context = await loadContextAroundTimestamp(meta, params.startsAtIso, {
+    branchId: params.branchId,
+  });
+  if (!context) return null;
+  return {
+    tenantId: meta.tenantId,
+    slug: meta.slug,
+    isPublished: meta.isPublished,
+    context,
+  };
+}
 
-  const targetDate = new Date(params.startsAtIso);
+export async function getBookingConflictContextByTenantId(params: {
+  tenantId: string;
+  startsAtIso: string;
+  branchId?: string;
+  excludeAppointmentId?: string;
+}): Promise<{
+  tenantId: string;
+  slug: string;
+  context: AvailabilityContext;
+} | null> {
+  const meta = await resolveActiveTenantMetaByFilter("id", params.tenantId);
+  if (!meta) return null;
+  const context = await loadContextAroundTimestamp(
+    meta,
+    params.startsAtIso,
+    {
+      branchId: params.branchId,
+      excludeAppointmentId: params.excludeAppointmentId,
+    }
+  );
+  if (!context) return null;
+  return { tenantId: meta.tenantId, slug: meta.slug, context };
+}
+
+async function loadContextAroundTimestamp(
+  meta: ResolvedTenantBookingMeta,
+  startsAtIso: string,
+  scope: AvailabilityContextScope = {}
+): Promise<AvailabilityContext | null> {
+  const targetDate = new Date(startsAtIso);
   if (Number.isNaN(targetDate.getTime())) return null;
 
   const targetDateKey = getDateKeyInTimezone(
@@ -530,5 +680,5 @@ export async function getBookingConflictContextForTimestamp(params: {
   const fromDate = addDaysToDateKey(targetDateKey, -1);
   const toDate = addDaysToDateKey(targetDateKey, 1);
 
-  return loadAvailabilityContextForMeta(meta, fromDate, toDate);
+  return loadAvailabilityContextForMeta(meta, fromDate, toDate, scope);
 }

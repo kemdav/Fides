@@ -2,9 +2,11 @@
 
 import * as React from "react";
 import { Modal } from "@/components/ui/modal";
+import { useDiscardChanges } from "@/components/ui/discard-changes-dialog";
 import { normalizeBrandColor } from "@/lib/brand-colors";
 import { HEX_COLOR_REGEX } from "@/lib/validations/website-settings";
-import type { ColorType, ColorOption } from "./types";
+import type { ColorType } from "./types";
+import { WEBSITE_COLOR_PRESETS } from "./website-color-presets";
 import { buttonClasses } from "@/components/ui/button";
 
 const COLOR_CONFIG: Record<
@@ -12,41 +14,22 @@ const COLOR_CONFIG: Record<
   {
     title: string;
     description: string;
-    presets: ColorOption[];
   }
 > = {
   main: {
-    title: "Change main color",
+    title: "Change Main Color",
     description:
       "Main makes up about 60% of your website. Backgrounds use this color.",
-    presets: [
-      { name: "Powder white", hex: "#FFFFEB" },
-      { name: "Pure white", hex: "#FFFFFF" },
-      { name: "Warm ivory", hex: "#FDFBF7" },
-      { name: "Cool white", hex: "#F8FAFC" },
-    ],
   },
   secondary: {
-    title: "Change secondary color",
+    title: "Change Secondary Color",
     description:
       "Secondary makes up about 30% of your website. Sections & cards use this color.",
-    presets: [
-      { name: "Light blue", hex: "#ADD8E6" },
-      { name: "Soft sage", hex: "#D1E2D3" },
-      { name: "Warm sand", hex: "#F2E8DC" },
-      { name: "Soft rose", hex: "#FADCD9" },
-    ],
   },
   accent: {
-    title: "Change accent color",
+    title: "Change Accent Color",
     description:
       "Accent makes up about 10% of your website. Buttons & links use this color.",
-    presets: [
-      { name: "Burnt orange", hex: "#CC5000" },
-      { name: "Royal blue", hex: "#2E5BFF" },
-      { name: "Deep teal", hex: "#0D6E6E" },
-      { name: "Berry", hex: "#8B1E3F" },
-    ],
   },
 };
 
@@ -100,6 +83,9 @@ function ColorPickerContent({
   const hexId = React.useId();
   const hexHelpId = React.useId();
   const validHex = formatHex(selectedHex);
+  const { requestClose, confirmation } = useDiscardChanges(
+    (validHex ?? selectedHex) !== (formatHex(currentColor) ?? currentColor), onClose,
+  );
   const config = COLOR_CONFIG[type];
 
   const updateColor = (value: string) => {
@@ -109,10 +95,11 @@ function ColorPickerContent({
   };
 
   return (
+    <>
     <Modal
       open
       unstyled
-      onClose={onClose}
+      onClose={requestClose}
       labelledBy={titleId}
       className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-line bg-white p-6 text-ink shadow-2xl backdrop:backdrop-blur-xs"
     >
@@ -134,7 +121,7 @@ function ColorPickerContent({
         </div>
 
         <label
-          className="relative mb-4 flex h-10 w-full items-center justify-end rounded-lg border border-black/10 px-2 shadow-inner focus-within:ring-2 focus-within:ring-burnt/50"
+          className="relative mb-4 flex h-10 w-full items-center justify-end rounded-lg border border-black/10 px-2 shadow-inner focus-within:ring-2 focus-within:ring-focus"
           style={{ backgroundColor: pickerHex }}
         >
           <span className="rounded-md border border-black/10 bg-white px-2 py-1 text-xs font-medium text-ink">
@@ -169,7 +156,7 @@ function ColorPickerContent({
               spellCheck={false}
               maxLength={7}
               placeholder="#000000"
-              className="w-full rounded-lg border border-outline px-3 py-2.5 font-mono text-xs uppercase text-ink transition focus:border-burnt focus:outline-none focus:ring-2 focus:ring-burnt/25 aria-invalid:border-danger"
+              className="w-full rounded-lg border border-outline px-3 py-2.5 font-mono text-xs uppercase text-ink transition focus:border-burnt focus:outline-none focus:ring-2 focus:ring-focus aria-invalid:border-danger"
             />
             <p id={hexHelpId} className="mt-1 text-xs text-muted">
               Enter a 6-digit HEX value, such as #0D6E6E.
@@ -178,7 +165,7 @@ function ColorPickerContent({
 
           {/* Curated Preset Swatches (2x2 Grid) */}
           <div className="grid grid-cols-2 gap-2 pt-1">
-            {config.presets.map((preset) => {
+            {WEBSITE_COLOR_PRESETS[type].presets.map((preset) => {
               const isSelected = validHex === preset.hex;
               return (
                 <button
@@ -203,7 +190,7 @@ function ColorPickerContent({
         <div className="mt-6 flex items-center justify-end gap-3 pt-3 border-t border-mist">
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             className={buttonClasses({ variant: "outline", size: "md" })}
           >
             Cancel
@@ -218,5 +205,7 @@ function ColorPickerContent({
         </div>
       </form>
     </Modal>
+    {confirmation}
+    </>
   );
 }

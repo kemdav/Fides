@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { hasRecoveryPass } from "./recovery-pass";
 import type { AdminIdentity } from "./identity";
 
 /** The signed-in platform administrator, or null. Checked against the database, once per request. */
@@ -11,6 +12,11 @@ export const getAdmin = cache(async (): Promise<AdminIdentity | null> => {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
+
+  // an account with two-step verification is not signed in until the code has been entered
+  const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  // a sign-in made with a recovery code has no authenticator level, and carries a signed pass instead
+  if (assurance && assurance.nextLevel === "aal2" && assurance.currentLevel !== "aal2" && !(await hasRecoveryPass(supabase, user.id))) return null;
 
   const { data } = await supabase
     .from("platform_admins")
