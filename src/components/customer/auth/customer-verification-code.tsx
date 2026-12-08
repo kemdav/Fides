@@ -51,9 +51,9 @@ export function CustomerVerificationCode({ digits, onChange, disabled, error }: 
   }
 
   return (
-    <fieldset disabled={disabled} aria-describedby={error ? errorId : undefined} className="min-w-0 space-y-2">
-      <legend className="mb-2 text-sm font-semibold text-ink">Verification code</legend>
-      <div className="grid w-full max-w-sm grid-cols-6 gap-2 sm:gap-3">
+    <fieldset disabled={disabled} aria-describedby={error ? errorId : undefined} className="min-w-0 w-full space-y-2">
+      <legend className="mb-2 text-sm font-semibold text-ink">6-digit verification code</legend>
+      <div className="grid w-full grid-cols-6 gap-2 sm:gap-3">
         {digits.map((digit, index) => (
           <input
             key={index}
@@ -73,7 +73,7 @@ export function CustomerVerificationCode({ digits, onChange, disabled, error }: 
               const text = event.clipboardData.getData("text");
               if (text) enter(index, text);
             }}
-            className={cn(inputClasses(Boolean(error)), "min-w-0 px-0 text-center text-lg tabular-nums", !error && "border-burnt")}
+            className={cn(inputClasses(Boolean(error)), "h-12 min-w-0 px-0 text-center text-lg tabular-nums sm:h-14", digit && !error && "border-burnt")}
           />
         ))}
       </div>

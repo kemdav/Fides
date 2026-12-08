@@ -140,38 +140,43 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
   return (
     <CustomerAuthShell businessName={businessName} homeHref={`/${slug}`}>
       <div className="w-full max-w-md">
-        <AuthCard plain title={verifying ? "Verify your email" : "Create your account"}
+        <AuthCard plain={!verifying} title={verifying ? "Verify your email" : "Create your account"}
+          className={verifying ? "px-4 sm:px-9" : undefined}
+          headerClassName={verifying ? "text-center" : undefined}
           description={verifying ? undefined : `Book your next visit at ${businessName}.`}>
           {message && <AuthBanner title={message} />}
           {verifying ? (
-            <form key="verification" onSubmit={(event) => { void verify(event); }} noValidate aria-busy={busy !== null} className="flex flex-col gap-4">
-              <p className="break-words text-sm text-subtle">
-                {resent ? "A new code was sent to " : "We sent a six-digit code to "}
-                <strong className="text-ink">{details?.email}</strong>.
-              </p>
+            <form key="verification" onSubmit={(event) => { void verify(event); }} noValidate aria-busy={busy !== null} className="flex min-w-0 flex-col gap-5">
+              <div className="flex min-w-0 flex-col items-center text-center">
+                <p role={resent ? "status" : undefined} className="w-full text-sm leading-5 text-subtle">
+                  {resent ? "We sent a new code to" : "Enter the code we sent to"}
+                  <strong className="mt-1 block wrap-anywhere font-semibold text-ink">{details?.email}</strong>
+                </p>
+                <Button variant="ghost" type="button" disabled={busy !== null} onClick={() => {
+                  setVerifying(false);
+                  setMessage("");
+                  setErrors({});
+                }}>Change email</Button>
+              </div>
               <CustomerVerificationCode key={retryAt} digits={codeDigits} error={errors.code} disabled={busy !== null}
                 onChange={(digits) => {
                   setCodeDigits(digits);
                   clearError("code");
                 }} />
-              <AuthSubmit loading={busy === "verify"} loadingLabel="Creating account…" disabled={busy !== null || !codeComplete}>
-                Create account
+              <AuthSubmit loading={busy === "verify"} loadingLabel="Verifying email…" disabled={busy !== null || !codeComplete}>
+                Verify email
               </AuthSubmit>
-              <div className="flex flex-wrap justify-between gap-2">
-                <Button variant="ghost" type="button" disabled={busy !== null} onClick={() => {
-                  setVerifying(false);
-                  setMessage("");
-                  setErrors({});
-                }}>Edit details</Button>
+              <div className="flex flex-col items-center border-t border-hairline pt-3 text-center">
+                <p className="text-sm text-subtle">Didn’t get the code?</p>
                 <Button variant="ghost" type="button" disabled={busy !== null || secondsLeft > 0}
                   aria-describedby={secondsLeft > 0 ? "customer-code-cooldown" : undefined}
                   onClick={() => { if (details) void sendCode(details); }}>
                   Resend code
                 </Button>
+                {secondsLeft > 0 && <p id="customer-code-cooldown" className="text-xs tabular-nums text-muted">
+                  Resend available in {secondsLeft}s
+                </p>}
               </div>
-              {secondsLeft > 0 && <p id="customer-code-cooldown" className="text-right text-xs text-muted">
-                Resend available in {secondsLeft}s
-              </p>}
             </form>
           ) : (
             <form key="details" onSubmit={submitDetails} noValidate aria-busy={busy !== null} className="mt-1 flex flex-col gap-5">
@@ -223,7 +228,7 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
               <AuthSubmit disabled={busy !== null}>Continue</AuthSubmit>
             </form>
           )}
-          <AuthFootnote>Already have an account? <AuthTextLink href={loginHref}>Sign in</AuthTextLink></AuthFootnote>
+          {!verifying && <AuthFootnote>Already have an account? <AuthTextLink href={loginHref}>Sign in</AuthTextLink></AuthFootnote>}
         </AuthCard>
       </div>
     </CustomerAuthShell>
