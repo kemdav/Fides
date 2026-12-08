@@ -22,6 +22,7 @@ import {
 } from "@/lib/booking/availability";
 import { formatBookingPolicySummary } from "@/lib/booking/policies";
 import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
+import { getServicePhotoFallback } from "@/lib/service-photo-fallback";
 import type {
   AvailableDayDto,
   BookablePackageDto,
@@ -81,6 +82,7 @@ function SelectableOption({
   onToggle,
   eyebrow,
   servicePhoto,
+  servicePhotoFallback,
   title,
   description,
   meta,
@@ -89,6 +91,7 @@ function SelectableOption({
   onToggle: () => void;
   eyebrow?: string;
   servicePhoto?: string | null;
+  servicePhotoFallback?: string | null;
   title: string;
   description?: string | null;
   meta: string;
@@ -113,7 +116,7 @@ function SelectableOption({
           className="mt-0.5 size-5 shrink-0 rounded-full border border-outline bg-white"
         />
       )}
-      {servicePhoto !== undefined && <ServicePhoto src={servicePhoto} sizes="56px" className="size-14 rounded-lg" />}
+      {servicePhoto !== undefined && <ServicePhoto src={servicePhoto} fallbackSrc={servicePhotoFallback} sizes="56px" className="size-14 rounded-lg" />}
       <span className="min-w-0 flex-1">
         {eyebrow ? (
           <span className="block text-xs font-bold uppercase tracking-wide text-burnt">
@@ -997,7 +1000,12 @@ export function StorefrontServicePage({
                 </p>
                 {selectedService ? (
                   <div className="mt-6 rounded-xl border border-burnt/40 bg-burnt/5 p-5 sm:p-6">
-                    <ServicePhoto src={selectedService.imageUrl} sizes="(max-width: 640px) 100vw, 640px" className="mb-4 aspect-[3/1] w-full rounded-lg" />
+                    <ServicePhoto
+                      src={selectedService.imageUrl}
+                      fallbackSrc={getServicePhotoFallback(slug, selectedService.name)}
+                      sizes="(max-width: 640px) 100vw, 640px"
+                      className="mb-4 aspect-[3/1] w-full rounded-lg"
+                    />
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <p className="text-xs font-bold uppercase tracking-wide text-burnt">
@@ -1165,6 +1173,7 @@ export function StorefrontServicePage({
                           }}
                           eyebrow={service.category}
                           servicePhoto={service.imageUrl ?? null}
+                          servicePhotoFallback={getServicePhotoFallback(slug, service.name)}
                           title={service.name}
                           description={service.description}
                           meta={`${formatDuration(service.durationMinutes)} · ${formatPrice(service.priceCents)}`}

@@ -5,9 +5,9 @@ export {
   getStorefrontAddons,
   getStorefrontCategories,
   getStorefrontStaff,
-  getStorefrontHomeData,
-  getStorefrontServicesData,
 } from "./queries";
+
+export { canViewStorefront, getStorefrontHomeData, getStorefrontServicesData } from "./service";
 
 export type {
   StorefrontTenant,

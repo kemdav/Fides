@@ -1,4 +1,5 @@
 import type { ServiceCardData } from "@/components/storefront/service-card";
+import { getServicePhotoFallback } from "@/lib/service-photo-fallback";
 import type { StorefrontPackage, StorefrontService } from "./queries";
 
 /**
@@ -18,6 +19,7 @@ export function toStorefrontServiceCard(
     price: formattedPrice,
     categoryId: service.categoryId,
     imageSrc: service.imageUrl,
+    fallbackImageSrc: getServicePhotoFallback(slug, service.name),
     href: `/${slug}/book?service=${encodeURIComponent(service.id)}`,
   };
 }
