@@ -123,3 +123,14 @@ export const PRIVACY_ERRORS: readonly { code: string; message: string; status: n
   { code: "ERASED", message: "This customer record has already been erased.", status: 409 },
   { code: "UPCOMING", message: "Cancel or finish this customer's upcoming appointments and waitlist entries before erasing their data.", status: 409 },
 ];
+
+/** erasures are copied here, outside the database, so they can be repeated after a restore */
+export const LEDGER_BUCKET = "privacy-ledger";
+
+export const ledgerEntrySchema = z.object({ tenantId: z.uuid(), customerId: z.uuid(), erasedAt: z.string() });
+export type LedgerEntry = z.infer<typeof ledgerEntrySchema>;
+
+/** one small file per customer, so a retry simply overwrites the same file */
+export function ledgerPath(tenantId: string, customerId: string): string {
+  return `${tenantId}/${customerId}.json`;
+}

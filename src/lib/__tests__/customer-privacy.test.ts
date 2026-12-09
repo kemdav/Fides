@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { canDeleteNote, canEditNote } from "../../features/customer-notes/model.ts";
 import { deleteNoteInput, editNoteInput } from "../../features/customer-notes/schema.ts";
-import { buildExportFile, customerExportSchema, exportCsvRows, exportFileName, type CustomerExport } from "../../features/customer-privacy/model.ts";
+import { buildExportFile, customerExportSchema, erasureSummarySchema, exportCsvRows, exportFileName, ledgerEntrySchema, ledgerPath, type CustomerExport } from "../../features/customer-privacy/model.ts";
 import { eraseInput, exportInput } from "../../features/customer-privacy/schema.ts";
 
 const id = "11111111-1111-4111-8111-111111111111";
@@ -72,4 +72,16 @@ test("the csv export has one row per field and covers nested services", () => {
 
 test("an export that does not match the expected shape is rejected", () => {
   assert.equal(customerExportSchema.safeParse({ customer: {} }).success, false);
+});
+
+test("each erasure has one ledger file under its business and customer", () => {
+  assert.equal(ledgerPath(id, "22222222-2222-4222-8222-222222222222"), `${id}/22222222-2222-4222-8222-222222222222.json`);
+  assert.equal(ledgerEntrySchema.safeParse({ tenantId: id, customerId: id, erasedAt: "2026-12-10T00:00:00Z" }).success, true);
+  assert.equal(ledgerEntrySchema.safeParse({ tenantId: "x", customerId: id, erasedAt: "now" }).success, false);
+});
+
+test("the erasure summary has the counts and nothing else needed", () => {
+  const base = { notes_deleted: 0, invitations_deleted: 0, appointments_scrubbed: 0, payments_scrubbed: 0, reviews_scrubbed: 0, waitlist_scrubbed: 0, emails_scrubbed: 0, notifications_deleted: 0 };
+  assert.equal(erasureSummarySchema.safeParse(base).success, true);
+  assert.equal(erasureSummarySchema.safeParse({ ...base, notes_deleted: "3" }).success, false);
 });
