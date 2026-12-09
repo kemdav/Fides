@@ -19,9 +19,10 @@ import { formatPeso, MANILA_TIMEZONE } from "@/lib/payments";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerReceiptDialog } from "./customer-receipt-dialog";
-import { receiptDateTime, receiptHistory, receiptMethod, receiptStatuses } from "./customer-receipts-model";
-import type { CustomerReceipt } from "./customer-receipts-model";
+import { receiptDateTime, receiptHistory, receiptMethod, receiptStatuses } from "@/features/customer-appointments/receipts";
+import type { CustomerReceipt } from "@/features/customer-appointments/receipts";
 import { CustomerRowActions } from "./customer-row-actions";
+import { useReceiptDownload } from "./use-receipt-download";
 import styles from "./customer-receipt.module.css";
 
 const filters = ["All", "Paid", "Deposit Paid", "Refunded"] as const;
@@ -38,7 +39,8 @@ export function CustomerReceipts({ name, bookings, summary }: {
   const tour = useBookingTour();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ReceiptFilter>("All");
-  const [selection, setSelection] = useState<{ receipt: CustomerReceipt; print: boolean } | null>(null);
+  const [selection, setSelection] = useState<CustomerReceipt | null>(null);
+  const pdf = useReceiptDownload();
   const receipts = useMemo(() => receiptHistory(bookings), [bookings]);
   const query = search.trim().toLowerCase();
   const visible = receipts.filter(({ number, booking, payment, status: receiptStatus }) =>
@@ -73,6 +75,7 @@ export function CustomerReceipts({ name, bookings, summary }: {
             <ReceiptStatusFilter status={status} onChange={setStatus} />
           </div>
         </div>
+        {pdf.error && !selection && <p role="alert" className="border-b border-hairline px-4 py-3 text-sm text-danger-dark sm:px-5">{pdf.error}</p>}
         <p role="status" className="sr-only">{visible.length} {visible.length === 1 ? "receipt" : "receipts"} shown</p>
         {visible.length > 0 ? (
           <StackTable className={cn("w-full table-fixed text-left text-sm text-body", styles.receiptsTable)} aria-label="Payment History">
@@ -81,8 +84,9 @@ export function CustomerReceipts({ name, bookings, summary }: {
             </thead>
             <tbody className="divide-y divide-hairline">
               {visible.map((receipt) => (
-                <ReceiptRow key={receipt.payment.id} receipt={receipt}
-                  onView={() => setSelection({ receipt, print: false })} />
+                <ReceiptRow key={receipt.payment.id} receipt={receipt} downloading={pdf.pendingId === receipt.payment.id}
+                  onView={() => { pdf.clearError(); setSelection(receipt); }}
+                  onDownload={() => void pdf.download(receipt.payment.id, receipt.number)} />
               ))}
             </tbody>
           </StackTable>
@@ -104,8 +108,9 @@ export function CustomerReceipts({ name, bookings, summary }: {
           </div>
         )}
       </Surface>
-      <CustomerReceiptDialog selection={selection} customerName={name} onClose={() => setSelection(null)}
-        onPrint={() => setSelection((current) => current && { receipt: current.receipt, print: true })} />
+      <CustomerReceiptDialog receipt={selection} customerName={name} onClose={() => setSelection(null)}
+        downloading={selection !== null && pdf.pendingId === selection.payment.id} error={selection ? pdf.error : null}
+        onDownload={() => selection && void pdf.download(selection.payment.id, selection.number)} />
     </>
   );
 }
@@ -158,9 +163,11 @@ function ReceiptStatusFilter({ status, onChange }: { status: ReceiptFilter; onCh
   );
 }
 
-function ReceiptRow({ receipt, onView }: {
+function ReceiptRow({ receipt, downloading, onView, onDownload }: {
   receipt: CustomerReceipt;
+  downloading: boolean;
   onView: () => void;
+  onDownload: () => void;
 }): JSX.Element {
   const { booking, payment, number, status } = receipt;
   return (
@@ -181,7 +188,10 @@ function ReceiptRow({ receipt, onView }: {
       <td><span className="font-semibold text-ink tabular-nums">{formatPeso(payment.amountCents)}</span></td>
       <td data-actions>
         <div className="flex justify-end md:justify-center">
-          <CustomerRowActions menuLabel={`More actions for receipt ${number}`} items={[{ label: "View Receipt", onClick: onView }]} />
+          <CustomerRowActions menuLabel={`More actions for receipt ${number}`} items={[
+            { label: "View Receipt", onClick: onView },
+            { label: "Download as PDF", onClick: onDownload, disabled: downloading },
+          ]} />
         </div>
       </td>
     </tr>

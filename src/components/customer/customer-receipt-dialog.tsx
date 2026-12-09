@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef } from "react";
+import { useId } from "react";
 import type { JSX, ReactNode } from "react";
 import { StatusPill } from "@/components/admin/primitives";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -10,61 +10,38 @@ import { timezoneLabel } from "@/features/customer-appointments/model";
 import { formatPeso, MANILA_TIMEZONE } from "@/lib/payments";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerTenantLogo } from "./customer-tenant-logo";
-import { receiptDateTime, receiptMethod, receiptStatuses } from "./customer-receipts-model";
-import type { CustomerReceipt } from "./customer-receipts-model";
+import { receiptDateTime, receiptMethod, receiptStatuses } from "@/features/customer-appointments/receipts";
+import type { CustomerReceipt } from "@/features/customer-appointments/receipts";
 import styles from "./customer-receipt.module.css";
 
-type ReceiptSelection = { receipt: CustomerReceipt; print: boolean };
-
-export function CustomerReceiptDialog({ selection, customerName, onClose, onPrint }: {
-  selection: ReceiptSelection | null;
+export function CustomerReceiptDialog({ receipt, customerName, downloading, error, onClose, onDownload }: {
+  receipt: CustomerReceipt | null;
   customerName: string;
+  downloading: boolean;
+  error: string | null;
   onClose: () => void;
-  onPrint: () => void;
+  onDownload: () => void;
 }): JSX.Element {
   const titleId = useId();
-  const documentRef = useRef<HTMLDivElement>(null);
   const { slug } = useTenant();
 
-  useEffect(() => {
-    if (!selection?.print) return;
-    let frame = 0;
-    let cancelled = false;
-    let timeout = 0;
-    const print = (): void => {
-      if (cancelled || frame) return;
-      window.clearTimeout(timeout);
-      frame = window.requestAnimationFrame(() => window.print());
-    };
-    const logo = documentRef.current?.querySelector("img");
-    if (logo && !logo.complete) {
-      // give a cold logo load time to finish before the browser captures the receipt
-      timeout = window.setTimeout(print, 1500);
-      void logo.decode().then(print, print);
-    } else {
-      print();
-    }
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeout);
-      window.cancelAnimationFrame(frame);
-    };
-  }, [selection]);
-
   return (
-    <DashboardModal open={selection !== null} onClose={onClose} labelledBy={titleId}
+    <DashboardModal open={receipt !== null} onClose={onClose} labelledBy={titleId}
       closeOnBackdrop className={styles.receiptDialog}>
       <DashboardModalHeader titleId={titleId} title="Payment Receipt" onClose={onClose} />
-      {selection && (
+      {receipt && (
         <>
           <DashboardModalBody className="print:overflow-visible print:p-0">
-            <div ref={documentRef}><ReceiptDocument receipt={selection.receipt} customerName={customerName} /></div>
+            <ReceiptDocument receipt={receipt} customerName={customerName} />
+            {error && <p role="alert" className="mt-3 text-sm text-danger-dark">{error}</p>}
           </DashboardModalBody>
           <DashboardModalFooter className="max-sm:[&>*]:flex-1">
             <Link href={`/${slug}/customer/services`} onClick={onClose} className={buttonClasses({ variant: "outline", size: "dialog" })}>
               Book Again
             </Link>
-            <Button variant="brand" size="dialog" onClick={onPrint}>Print / Save as PDF</Button>
+            <Button variant="brand" size="dialog" disabled={downloading} onClick={onDownload}>
+              {downloading ? "Preparing PDF..." : "Download as PDF"}
+            </Button>
           </DashboardModalFooter>
         </>
       )}

@@ -331,3 +331,24 @@ export async function readReceiptSummaryRows(admin: AdminClient, tenantId: strin
     paidAmounts: row.payments.filter((payment) => payment.status === "paid").map((payment) => payment.amount_cents),
   }));
 }
+
+/** the booking a payment belongs to, only when that booking is the caller's own */
+export async function readOwnedPayment(admin: AdminClient, profileId: string, paymentId: string): Promise<{ tenantId: string; appointmentId: string } | null> {
+  const { data, error } = await admin
+    .from("payments")
+    .select("tenant_id, appointment_id, appointments!inner(customers!inner(profile_id))")
+    .eq("id", paymentId)
+    .eq("status", "paid")
+    .eq("appointments.customers.profile_id", profileId)
+    .maybeSingle();
+  check("payments", error);
+  return data?.appointment_id ? { tenantId: data.tenant_id, appointmentId: data.appointment_id } : null;
+}
+
+export async function readLetterhead(admin: AdminClient, tenantId: string): Promise<{ tenant: BookingTenant; name: string; address: string; phone: string } | null> {
+  const { data, error } = await admin.from("tenants").select("id, slug, status, name, address, phone").eq("id", tenantId).maybeSingle();
+  check("tenants", error);
+  return data
+    ? { tenant: { id: data.id, slug: data.slug, open: data.status === "active" }, name: data.name, address: data.address ?? "", phone: data.phone ?? "" }
+    : null;
+}

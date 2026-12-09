@@ -1,7 +1,7 @@
 import {
   bookingDate, bookingReference, bookingTime, paymentMethod,
-} from "@/features/customer-appointments/model";
-import type { CustomerBooking } from "@/features/customer-appointments/model";
+} from "./model";
+import type { CustomerBooking } from "./model";
 import { MANILA_TIMEZONE } from "@/lib/payments";
 
 export const receiptStatuses = {

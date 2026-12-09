@@ -7,6 +7,9 @@ import {
   type RawCustomerAppointmentRow,
 } from "../../features/customer-appointments/mappers.ts";
 import { summarizeReceipts } from "../../features/customer-appointments/model.ts";
+import { buildReceiptPdf } from "../../features/customer-appointments/receipt-pdf.ts";
+import { receiptHistory } from "../../features/customer-appointments/receipts.ts";
+import type { CustomerBooking } from "../../features/customer-appointments/model.ts";
 import {
   CUSTOMER_REVIEW_COMMENT_MAX,
   customerCancelAppointmentInputSchema,
@@ -357,5 +360,31 @@ describe("summarizeReceipts", () => {
   it("owes nothing on a closed booking even with a deposit", () => {
     const summary = summarizeReceipts([{ status: "cancelled", totalCents: 100000, paymentStatus: "partial", paidAmounts: [20000] }]);
     assert.deepEqual(summary, { visits: 0, spent: 20000, pending: 0 });
+  });
+});
+
+describe("receipt pdf", () => {
+  const booking = {
+    id: "77777777-7777-4777-8777-777777777713", reference: "77777777", totalCents: 245000, startsAt: "2026-11-20T02:00:00Z",
+    staffName: "Elena Cruz", branchName: null, address: null,
+    lines: [{ serviceId: "s1", name: "Balayage (color)", durationMinutes: 45, priceCents: 150000 }],
+    payments: [
+      { id: "aaaaaaaa-0000-4000-8000-000000000001", amountCents: 50000, method: "card", reference: "CARD-1", paidAt: "2026-11-18T02:00:00Z" },
+      { id: "aaaaaaaa-0000-4000-8000-000000000002", amountCents: 195000, method: "cash", reference: "CASH-1", paidAt: "2026-11-20T04:00:00Z" },
+    ],
+  } as unknown as CustomerBooking;
+
+  it("splits a deposit and balance into two receipts with the right balances", () => {
+    const receipts = receiptHistory([booking]);
+    assert.deepEqual(receipts.map((r) => [r.status, r.previouslyPaid, r.remaining]), [["Paid", 50000, 0], ["Deposit Paid", 0, 195000]]);
+  });
+
+  it("builds a pdf with the receipt details", () => {
+    const [receipt] = receiptHistory([booking]);
+    assert.ok(receipt);
+    const bytes = buildReceiptPdf({ receipt, customerName: "Servease", business: { name: "Bella Vita", address: "Cebu", phone: "" } });
+    const text = new TextDecoder().decode(bytes);
+    assert.ok(text.startsWith("%PDF-1.4"));
+    assert.ok(text.includes(receipt.number) && text.includes("Bella Vita") && text.includes("PHP 1,950.00"));
   });
 });
