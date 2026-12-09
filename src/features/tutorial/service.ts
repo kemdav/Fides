@@ -11,13 +11,14 @@ import type { SaveTourProgressInput } from "./schema";
 
 type Client = SupabaseClient<Database>;
 
-/** a signed-in customer's saved place. `saved` null means they have not started, a missing account means the tour stays in the browser only */
-export type TourState = { syncs: true; saved: TourProgress | null } | { syncs: false };
+/** a signed-in customer's saved place in each tutorial (null when not started). a visitor without a customer account keeps the tours in the browser only */
+export type TourState = { syncs: true; saved: Record<TourKey, TourProgress | null> } | { syncs: false };
 
-export async function loadTourState(supabase: Client, tenantId: string, tour: TourKey): Promise<TourState> {
+export async function loadTourState(supabase: Client, tenantId: string): Promise<TourState> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !(await isCustomerOf(supabase, tenantId, user.id))) return { syncs: false };
-  return { syncs: true, saved: await findProgress(supabase, tenantId, user.id, tour) };
+  const found = await findProgress(supabase, tenantId, user.id);
+  return { syncs: true, saved: { booking: found.booking ?? null, storefront: found.storefront ?? null } };
 }
 
 /** saves where the customer is. the business comes from the address, never from the browser */

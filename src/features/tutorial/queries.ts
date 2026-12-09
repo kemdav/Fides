@@ -17,12 +17,17 @@ export async function isCustomerOf(supabase: Client, tenantId: string, userId: s
   return (count ?? 0) > 0;
 }
 
-export async function findProgress(supabase: Client, tenantId: string, userId: string, tour: TourKey): Promise<TourProgress | null> {
-  const { data, error } = await supabase.from("customer_tutorial_progress").select("status, step")
-    .eq("tenant_id", tenantId).eq("profile_id", userId).eq("tour_key", tour).maybeSingle();
+/** where the customer is in each tutorial they have started at this business */
+export async function findProgress(supabase: Client, tenantId: string, userId: string): Promise<Partial<Record<TourKey, TourProgress>>> {
+  const { data, error } = await supabase.from("customer_tutorial_progress").select("tour_key, status, step")
+    .eq("tenant_id", tenantId).eq("profile_id", userId);
   if (error) throw error;
-  const status = TOUR_STATUSES.find((value) => value === data?.status);
-  return data && status ? { status, step: data.step } : null;
+  const found: Partial<Record<TourKey, TourProgress>> = {};
+  for (const row of data ?? []) {
+    const status = TOUR_STATUSES.find((value) => value === row.status);
+    if (status) found[row.tour_key] = { status, step: row.step };
+  }
+  return found;
 }
 
 export async function upsertProgress(supabase: Client, tenantId: string, userId: string, tour: TourKey, progress: TourProgress): Promise<void> {

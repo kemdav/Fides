@@ -435,7 +435,7 @@ type DatabaseCore = {
           status: "in_progress" | "completed" | "dismissed";
           step: number;
           tenant_id: string;
-          tour_key: "booking";
+          tour_key: "booking" | "storefront";
           updated_at: string;
         };
         ComputedFields: never;
@@ -446,7 +446,7 @@ type DatabaseCore = {
           status: "in_progress" | "completed" | "dismissed";
           step?: number;
           tenant_id: string;
-          tour_key: "booking";
+          tour_key: "booking" | "storefront";
           updated_at?: string;
         };
         Update: {
@@ -456,7 +456,7 @@ type DatabaseCore = {
           status?: "in_progress" | "completed" | "dismissed";
           step?: number;
           tenant_id?: string;
-          tour_key?: "booking";
+          tour_key?: "booking" | "storefront";
           updated_at?: string;
         };
         Relationships: [

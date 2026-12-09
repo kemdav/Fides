@@ -24,7 +24,8 @@ export function FeaturedServices({
   return (
     <section
       ref={ref}
-      id="services" 
+      id="services"
+      data-tour="featured-services"
       className="bg-white"
       style={{
         opacity: isVisible ? 1 : 0,

@@ -15,8 +15,15 @@ const SETTLE_MS = 450;
 
 type Box = { top: number; left: number; width: number; height: number };
 
+/** the first visible match. `target` may list alternatives, so a phone can point at something else than a desktop */
 function findTarget(target: string): HTMLElement | null {
-  return document.querySelector<HTMLElement>(`[data-tour="${target}"]`);
+  for (const name of target.split(",")) {
+    for (const element of document.querySelectorAll<HTMLElement>(`[data-tour="${name.trim()}"]`)) {
+      const rect = element.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) return element;
+    }
+  }
+  return null;
 }
 
 /** the real element a step points at. waits for the page to draw it, and gives up quietly so the guide never gets stuck */

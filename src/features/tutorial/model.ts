@@ -1,4 +1,4 @@
-export const TOUR_KEYS = ["booking"] as const;
+export const TOUR_KEYS = ["booking", "storefront"] as const;
 export type TourKey = (typeof TOUR_KEYS)[number];
 
 export const TOUR_STATUSES = ["in_progress", "completed", "dismissed"] as const;

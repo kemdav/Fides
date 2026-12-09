@@ -38,7 +38,7 @@ async function loadBookingTour(tenantId: string): Promise<BookingTourSync> {
   const signedIn = (await cookies()).getAll().some(({ name }) => /^sb-.+-auth-token/.test(name));
   if (!signedIn) return { syncs: false };
   try {
-    return await loadTourState(await createClient(), tenantId, "booking");
+    return await loadTourState(await createClient(), tenantId);
   } catch (error) {
     logError("tutorial.load", error);
     return { syncs: false };
