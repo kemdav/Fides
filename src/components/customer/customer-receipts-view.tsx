@@ -13,13 +13,13 @@ import { MetricGrid } from "@/components/ui/metric-grid";
 import { SearchField } from "@/components/ui/search-field";
 import { StackTable } from "@/components/ui/stack-table";
 import { bookingTitle, timezoneLabel } from "@/features/customer-appointments/model";
-import type { CustomerBooking } from "@/features/customer-appointments/model";
+import type { CustomerBooking, ReceiptSummary } from "@/features/customer-appointments/model";
 import { RECEIPTS_TOUR_TARGET, useBookingTour } from "@/features/tutorial/booking-tour";
 import { formatPeso, MANILA_TIMEZONE } from "@/lib/payments";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerReceiptDialog } from "./customer-receipt-dialog";
-import { receiptDateTime, receiptHistory, receiptMethod, receiptStatuses, receiptTotals } from "./customer-receipts-model";
+import { receiptDateTime, receiptHistory, receiptMethod, receiptStatuses } from "./customer-receipts-model";
 import type { CustomerReceipt } from "./customer-receipts-model";
 import { CustomerRowActions } from "./customer-row-actions";
 import styles from "./customer-receipt.module.css";
@@ -29,14 +29,17 @@ type ReceiptFilter = (typeof filters)[number];
 const columns = ["Receipt Number", "Payment Date & Time", "Services & Specialist", "Payment Method", "Status", "Total Amount", "Action"];
 const searchPlaceholder = "Search by receipt #, service, or branch...";
 
-export function CustomerReceipts({ name, bookings }: { name: string; bookings: readonly CustomerBooking[] }): JSX.Element {
+export function CustomerReceipts({ name, bookings, summary }: {
+  name: string;
+  bookings: readonly CustomerBooking[];
+  summary: ReceiptSummary;
+}): JSX.Element {
   const { slug } = useTenant();
   const tour = useBookingTour();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ReceiptFilter>("All");
   const [selection, setSelection] = useState<{ receipt: CustomerReceipt; print: boolean } | null>(null);
   const receipts = useMemo(() => receiptHistory(bookings), [bookings]);
-  const totals = useMemo(() => receiptTotals(bookings), [bookings]);
   const query = search.trim().toLowerCase();
   const visible = receipts.filter(({ number, booking, payment, status: receiptStatus }) =>
     (status === "All" || status === receiptStatus) &&
@@ -48,9 +51,9 @@ export function CustomerReceipts({ name, bookings }: { name: string; bookings: r
     <>
       <PageHeading title="Receipts" description="View and download official payment receipts for your studio visits" />
       <MetricGrid columns={3} className="sm:grid-cols-3" aria-label="Payment Summary">
-        <MetricCard compact featured icon="check-circle" label="Total Paid Visits" value={totals.visits} caption="Fully paid bookings" />
-        <MetricCard compact icon="card" label="Total Spent" value={formatPeso(totals.spent)} caption="Recorded payments" />
-        <MetricCard compact icon="clock" label="Pending Balances" value={formatPeso(totals.pending)} caption="Due across bookings" />
+        <MetricCard compact featured icon="check-circle" label="Total Paid Visits" value={summary.visits} caption="Fully paid bookings" />
+        <MetricCard compact icon="card" label="Total Spent" value={formatPeso(summary.spent)} caption="Recorded payments" />
+        <MetricCard compact icon="clock" label="Pending Balances" value={formatPeso(summary.pending)} caption="Due across bookings" />
       </MetricGrid>
       <Surface className="min-w-0 p-0!">
         <div data-tour-target={RECEIPTS_TOUR_TARGET} data-tour-active={tour?.activeTarget === RECEIPTS_TOUR_TARGET || undefined} className={cn(

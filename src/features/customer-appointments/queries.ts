@@ -7,7 +7,7 @@ import type {
   DbReviewStatus,
   RawCustomerAppointmentRow,
 } from "./mappers";
-import type { BookingStatus } from "./model";
+import type { BookingStatus, ReceiptSummaryRow } from "./model";
 
 export type AppSupabase = SupabaseClient<Database>;
 
@@ -314,4 +314,20 @@ export async function readCustomerRecord(admin: AdminClient, tenantId: string, p
     .maybeSingle();
   check("customers", error);
   return data ? { name: data.full_name, phone: data.phone ?? "" } : null;
+}
+
+/** every booking of this customer with only what the receipt cards need */
+export async function readReceiptSummaryRows(admin: AdminClient, tenantId: string, profileId: string): Promise<ReceiptSummaryRow[]> {
+  const { data, error } = await admin
+    .from("appointments")
+    .select("status, total_cents, payment_status, customers!inner(profile_id), payments(amount_cents, status)")
+    .eq("tenant_id", tenantId)
+    .eq("customers.profile_id", profileId);
+  check("appointments", error);
+  return (data ?? []).map((row) => ({
+    status: row.status,
+    totalCents: row.total_cents,
+    paymentStatus: row.payment_status,
+    paidAmounts: row.payments.filter((payment) => payment.status === "paid").map((payment) => payment.amount_cents),
+  }));
 }

@@ -7,9 +7,9 @@ import { fail, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { bookedMinutes, bookingGroupOf, bookingReference, selfServiceFor, withBookedDuration } from "./model";
-import type { CustomerBooking } from "./model";
-import { readBookingRows, readBookingTenant, readCustomerRecord, readManageLink } from "./queries";
+import { bookedMinutes, bookingGroupOf, bookingReference, selfServiceFor, summarizeReceipts, withBookedDuration } from "./model";
+import type { CustomerBooking, ReceiptSummary } from "./model";
+import { readBookingRows, readBookingTenant, readCustomerRecord, readManageLink, readReceiptSummaryRows } from "./queries";
 import type { BookingTenant } from "./queries";
 import type { BookingTarget } from "./schema";
 import { readOwnedAppointment } from "./service";
@@ -79,6 +79,14 @@ export async function readCustomerPortal(slug: string, userId: string): Promise<
   const customer = await readCustomerRecord(admin, tenant.id, userId);
   if (!customer) return null;
   return { ...customer, bookings: await toBookings(tenant, { profileId: userId }) };
+}
+
+/** the receipts page cards, worked out from the customer's own bookings and payments */
+export async function readReceiptSummary(slug: string, userId: string): Promise<ReceiptSummary> {
+  const admin = createAdminClient();
+  const tenant = await readBookingTenant(admin, slug);
+  if (!tenant) return { visits: 0, spent: 0, pending: 0 };
+  return summarizeReceipts(await readReceiptSummaryRows(admin, tenant.id, userId));
 }
 
 export type OpenTimes = { today: string; timezone: string; days: { date: string; times: { startsAt: string; label: string }[] }[] };

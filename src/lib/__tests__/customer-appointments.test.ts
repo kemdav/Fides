@@ -6,6 +6,7 @@ import {
   mapRawCustomerAppointment,
   type RawCustomerAppointmentRow,
 } from "../../features/customer-appointments/mappers.ts";
+import { summarizeReceipts } from "../../features/customer-appointments/model.ts";
 import {
   CUSTOMER_REVIEW_COMMENT_MAX,
   customerCancelAppointmentInputSchema,
@@ -338,5 +339,23 @@ describe("customer-appointments mappers", () => {
     assert.equal(mapDbAppointmentStatusToLabel("completed"), "Completed");
     assert.equal(mapDbAppointmentStatusToLabel("no_show"), "No-show");
     assert.equal(mapDbAppointmentStatusToLabel("cancelled"), "Cancelled");
+  });
+});
+
+describe("summarizeReceipts", () => {
+  it("counts paid visits, money paid and open balances", () => {
+    const summary = summarizeReceipts([
+      { status: "completed", totalCents: 150000, paymentStatus: "paid", paidAmounts: [150000] },
+      { status: "completed", totalCents: 245000, paymentStatus: "paid", paidAmounts: [50000, 195000] },
+      { status: "confirmed", totalCents: 150000, paymentStatus: "partial", paidAmounts: [30000] },
+      { status: "pending_approval", totalCents: 95000, paymentStatus: "unpaid", paidAmounts: [] },
+      { status: "cancelled", totalCents: 95000, paymentStatus: "unpaid", paidAmounts: [] },
+    ]);
+    assert.deepEqual(summary, { visits: 2, spent: 425000, pending: 215000 });
+  });
+
+  it("owes nothing on a closed booking even with a deposit", () => {
+    const summary = summarizeReceipts([{ status: "cancelled", totalCents: 100000, paymentStatus: "partial", paidAmounts: [20000] }]);
+    assert.deepEqual(summary, { visits: 0, spent: 20000, pending: 0 });
   });
 });

@@ -191,3 +191,27 @@ export function bookingHistory(booking: Pick<CustomerBooking, "createdAt" | "can
     ...(booking.cancelledAt ? [{ at: booking.cancelledAt, message: "Appointment cancelled" }] : []),
   ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
+
+export type ReceiptSummary = { visits: number; spent: number; pending: number };
+
+export type ReceiptSummaryRow = {
+  status: BookingStatus;
+  totalCents: number;
+  paymentStatus: CustomerBooking["paymentStatus"];
+  /** amounts of the payments recorded as paid, in cents */
+  paidAmounts: readonly number[];
+};
+
+/** the receipts page cards: fully paid visits, money paid so far, and what is still owed on open bookings */
+export function summarizeReceipts(rows: readonly ReceiptSummaryRow[]): ReceiptSummary {
+  return rows.reduce<ReceiptSummary>((summary, row) => {
+    const paid = row.paidAmounts.reduce((total, amount) => total + amount, 0);
+    const settled = row.paymentStatus === "paid" || (row.totalCents > 0 && paid >= row.totalCents);
+    // closed bookings owe nothing, whatever was or was not paid
+    const closed = BOOKING_STATUS[row.status].group === "closed" || row.status === "no_show";
+    if (paid > 0 && settled) summary.visits += 1;
+    summary.spent += paid;
+    if (!settled && !closed) summary.pending += Math.max(0, row.totalCents - paid);
+    return summary;
+  }, { visits: 0, spent: 0, pending: 0 });
+}

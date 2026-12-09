@@ -1,5 +1,5 @@
 import {
-  bookingDate, bookingPayment, bookingReference, bookingTime, paidCents, paymentMethod,
+  bookingDate, bookingReference, bookingTime, paymentMethod,
 } from "@/features/customer-appointments/model";
 import type { CustomerBooking } from "@/features/customer-appointments/model";
 import { MANILA_TIMEZONE } from "@/lib/payments";
@@ -36,16 +36,6 @@ export function receiptHistory(bookings: readonly CustomerBooking[]): CustomerRe
         };
       });
   }).sort((first, second) => Date.parse(second.payment.paidAt) - Date.parse(first.payment.paidAt));
-}
-
-export function receiptTotals(bookings: readonly CustomerBooking[]): { visits: number; spent: number; pending: number } {
-  return bookings.reduce((totals, booking) => {
-    const paid = paidCents(booking);
-    if (paid > 0 && (booking.paymentStatus === "paid" || paid >= booking.totalCents)) totals.visits += 1;
-    totals.spent += paid;
-    totals.pending += bookingPayment(booking).due;
-    return totals;
-  }, { visits: 0, spent: 0, pending: 0 });
 }
 
 export function receiptDateTime(iso: string): string {
