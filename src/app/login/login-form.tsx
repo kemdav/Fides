@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { login, type LoginState } from "@/app/actions/auth";
 import { ForgotPasswordFlow } from "@/components/auth/forgot-password-flow";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { LoginShell } from "./login-shell";
 import { statusFromResult, type LoginStatus } from "./login-status";
 import { SignInCard } from "./sign-in-card";
@@ -58,6 +59,7 @@ export function LoginForm({
           Create an account
         </Link>
       </p>
+      <LegalLinks className="justify-center" linkClassName="hover:text-ink" />
     </div>
   );
 
