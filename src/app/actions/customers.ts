@@ -14,6 +14,8 @@ import { resolveTenantAccess } from "@/lib/merchant/access";
 import { dbErrorMessage } from "@/lib/db-errors";
 import { id } from "@/lib/validations/fields";
 import { existingAccountId } from "@/features/customer-invites/service";
+import { canDeleteNote, canEditNote } from "@/features/customer-notes/model";
+import { canHandlePrivacy, loadPrivacyLog } from "@/features/customer-privacy/service";
 import { fail, ok, type ActionResult } from "@/lib/result";
 import { isTenantOpen, SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -56,6 +58,7 @@ interface RawCustomerRow {
   birthday: string | null;
   marketing_opt_in: boolean;
   archived_at: string | null;
+  erased_at: string | null;
   created_at: string;
 }
 
@@ -95,6 +98,7 @@ interface RawNoteRow {
   author_id: string;
   body: string;
   created_at: string;
+  edited_at: string | null;
 }
 
 interface RawAppointmentServiceRow {
@@ -176,6 +180,7 @@ async function resolveOperationalAccess(tenantIdParam?: string): Promise<
   | {
       success: true;
       userId: string;
+      role: string;
       meta: MerchantWorkspaceContext;
       supabase: Awaited<ReturnType<typeof createClient>>;
     }
@@ -251,6 +256,7 @@ async function resolveOperationalAccess(tenantIdParam?: string): Promise<
   return {
     success: true,
     userId: user.id,
+    role: effectiveRole,
     supabase,
     meta: {
       tenantId: tenant.id,
@@ -392,7 +398,7 @@ export async function getCustomerProfileAction(
   const { data: rawCustomer, error: customerError } = await db
     .from("customers")
     .select(
-      "id, tenant_id, profile_id, full_name, email, phone, birthday, marketing_opt_in, archived_at, created_at"
+      "id, tenant_id, profile_id, full_name, email, phone, birthday, marketing_opt_in, archived_at, erased_at, created_at"
     )
     .eq("tenant_id", meta.tenantId)
     .eq("id", customerId)
@@ -423,7 +429,7 @@ export async function getCustomerProfileAction(
         .eq("customer_id", customerId),
       db
         .from("customer_notes")
-        .select("id, customer_id, author_id, body, created_at")
+        .select("id, customer_id, author_id, body, created_at, edited_at")
         .eq("tenant_id", meta.tenantId)
         .eq("customer_id", customerId)
         .order("created_at", { ascending: false }),
@@ -567,7 +573,11 @@ export async function getCustomerProfileAction(
     id: n.id,
     body: n.body,
     createdAt: n.created_at,
+    editedAt: n.edited_at,
+    authorId: n.author_id,
     authorName: profileNameMap.get(n.author_id) ?? "Staff member",
+    canEdit: canEditNote({ authorId: n.author_id }, resolved.userId),
+    canDelete: canDeleteNote({ authorId: n.author_id }, resolved.userId, resolved.role),
   }));
 
   const detail: CustomerProfileDetail = {
@@ -584,6 +594,7 @@ export async function getCustomerProfileAction(
       nowMs
     ),
     archivedAt: rawCustomer.archived_at,
+    erasedAt: rawCustomer.erased_at,
     lastVisitAt: rawAppointments[0]?.starts_at ?? null,
     totalVisits: rawAppointments.length,
     lifetimeSpendCents,
@@ -596,7 +607,14 @@ export async function getCustomerProfileAction(
   return {
     success: true,
     message: "Customer profile loaded.",
-    data: { meta, customer: detail },
+    data: {
+      meta,
+      customer: detail,
+      privacy: {
+        canManage: canHandlePrivacy(resolved.role),
+        log: await loadPrivacyLog(supabase, { userId: resolved.userId, tenantId: meta.tenantId, role: resolved.role }, customerId),
+      },
+    },
   };
 }
 
@@ -836,7 +854,11 @@ export async function addCustomerNoteAction(
       id: created.id,
       body: created.body,
       createdAt: created.created_at,
+      editedAt: null,
+      authorId: userId,
       authorName: meta.userName,
+      canEdit: true,
+      canDelete: true,
     },
   };
 }
