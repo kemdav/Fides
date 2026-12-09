@@ -4,6 +4,7 @@ import { publicEnv } from "@/lib/env";
 import { normalizeSlugInput, slugSchema, type SlugValidationResult } from "@/lib/registration/slug";
 import { logError } from "@/lib/log";
 import { sendApprovalEmail, sendRejectionEmail, sendSubmissionEmail } from "@/lib/mail/emails";
+import { getTenantSlugById } from "@/lib/supabase/queries";
 import { formatRegistrationStreetAddress } from "@/lib/registration/address";
 import { readMissingApprovalDocuments } from "./document-queries";
 import { prepareDocument, safeFileName, type PreparedDocument } from "./documents";
@@ -388,7 +389,10 @@ async function dispatchApprovalEmail(admin: AdminClient, id: string): Promise<{ 
   try {
     const { app, identity, business } = await getJoined(admin, id);
     const plan = await findTier(admin, app.plan_code);
+    const workspace = app.tenant_id ? await getTenantSlugById(app.tenant_id) : null;
+    if (!workspace) throw new Error("the business workspace was not found");
     await sendApprovalEmail({
+      workspace,
       to: app.email,
       ownerName: identity?.owner_legal_name ?? app.full_name,
       businessName: business?.business_name ?? "your business",

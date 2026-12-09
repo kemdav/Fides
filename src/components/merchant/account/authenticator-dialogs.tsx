@@ -2,13 +2,13 @@
 
 import { useId, useState, useTransition, type FormEvent, type JSX } from "react";
 import Image from "next/image";
-import { confirmAuthenticatorAction, disableAuthenticatorAction } from "@/app/actions/merchant-account";
 import { AuthPasswordField } from "@/components/auth/auth-ui";
 import { CustomerVerificationCode } from "@/components/customer/auth/customer-verification-code";
 import { Button } from "@/components/ui/button";
 import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { SuccessFeedbackModal } from "@/components/merchant/services/confirmation-modals";
 import { confirmAuthenticatorSchema } from "@/features/merchant-account/schema";
+import type { ActionResult } from "@/lib/result";
 import type { AuthenticatorSetup } from "@/features/merchant-account/service";
 import { REGISTRATION_CODE_LENGTH } from "@/lib/registration/options";
 import { AccountPreviewDialog } from "./account-preview-dialog";
@@ -22,9 +22,9 @@ function StepIntro({ title, children }: { title: string; children: string }): JS
   );
 }
 
-export function AuthenticatorSetupDialog({ slug, setup, onClose }: {
-  slug: string;
+export function AuthenticatorSetupDialog({ setup, onConfirm, onClose }: {
   setup: AuthenticatorSetup;
+  onConfirm: (input: { factorId: string; code: string }) => Promise<ActionResult<null>>;
   onClose: () => void;
 }): JSX.Element {
   const [step, setStep] = useState<"scan" | "code">("scan");
@@ -52,7 +52,7 @@ export function AuthenticatorSetupDialog({ slug, setup, onClose }: {
     }
     startTransition(async () => {
       try {
-        const result = await confirmAuthenticatorAction(slug, parsed.data);
+        const result = await onConfirm(parsed.data);
         if (result.ok) setDone(true);
         else if (result.fieldErrors?.code) reject(result.fieldErrors.code);
         else {
@@ -124,8 +124,8 @@ export function AuthenticatorSetupDialog({ slug, setup, onClose }: {
   );
 }
 
-export function DisableAuthenticatorDialog({ slug, onClose, onDisabled }: {
-  slug: string;
+export function DisableAuthenticatorDialog({ onDisable, onClose, onDisabled }: {
+  onDisable: (currentPassword: string) => Promise<ActionResult<null>>;
   onClose: () => void;
   onDisabled: () => void;
 }): JSX.Element {
@@ -145,7 +145,7 @@ export function DisableAuthenticatorDialog({ slug, onClose, onDisabled }: {
     }
     startTransition(async () => {
       try {
-        const result = await disableAuthenticatorAction(slug, { currentPassword: password });
+        const result = await onDisable(password);
         if (result.ok) onDisabled();
         else if (result.fieldErrors?.currentPassword) setPasswordError(result.fieldErrors.currentPassword);
         else setError(result.error);

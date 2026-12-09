@@ -1,5 +1,6 @@
 import "server-only";
 import { normalizeBrandColor as emailColor, colorLuminance as emailLuminance, readableForeground as emailForeground } from "@/lib/brand-colors";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 import { publicEnv } from "@/lib/env";
 import { formatPeso, ID_TYPES } from "@/lib/registration/options";
 import { sendMail } from "./mailer";
@@ -399,8 +400,9 @@ export function renderActionEmail(input: ActionEmail) {
   };
 }
 
-export function loginUrl(): string {
-  return `${publicEnv.siteUrl.replace(/\/$/, "")}/login`;
+/** the sign-in page of one business: owners, staff and customers all sign in there */
+export function loginUrl(workspace: string): string {
+  return `${publicEnv.siteUrl.replace(/\/$/, "")}${tenantLoginPath(workspace)}`;
 }
 
 /** Sent after the application and verification documents have been saved. */
@@ -482,6 +484,8 @@ export async function sendSubmissionEmail(input: {
 
 /** Sent when the administrator approves the application. */
 export async function sendApprovalEmail(input: {
+  /** the business slug, for the sign-in link */
+  workspace: string;
   to: string;
   ownerName: string;
   businessName: string;
@@ -499,7 +503,7 @@ export async function sendApprovalEmail(input: {
       heading: "Account approved",
       preheader: "Your account has been approved. You can now sign in.",
       body: [`Your Fides account for ${input.businessName} has been approved.`],
-      action: { label: "Log in to Fides", url: loginUrl() },
+      action: { label: "Log in to Fides", url: loginUrl(input.workspace) },
       note: `Application reference: ${input.referenceCode}`,
       steps: [
         { text: "Sign in with the email address and password you used to apply." },
@@ -655,6 +659,8 @@ export async function sendPasswordResetCodeEmail(input: {
 }
 
 export async function sendBillingReminderEmail(input: {
+  /** the business slug, for the sign-in link */
+  workspace: string;
   to: string;
   ownerName: string;
   businessName: string;
@@ -671,7 +677,7 @@ export async function sendBillingReminderEmail(input: {
       heading: "Your subscription renews soon",
       preheader: `Your ${input.planName} subscription renews on ${input.billingDate}.`,
       body: [`The ${input.planName} subscription for ${input.businessName} renews on ${input.billingDate} at ${formatPeso(input.planPrice)} per month.`],
-      action: { label: "Log in to Fides", url: loginUrl() },
+      action: { label: "Log in to Fides", url: loginUrl(input.workspace) },
       steps: [{ text: "Sign in to view your Fides account." }],
       closing: "If you have any questions about your subscription, reply to this email.",
     }),
@@ -679,6 +685,8 @@ export async function sendBillingReminderEmail(input: {
 }
 
 export async function sendPlanPriceEmail(input: {
+  /** the business slug, for the sign-in link */
+  workspace: string;
   to: string;
   ownerName: string;
   businessName: string;
@@ -701,7 +709,7 @@ export async function sendPlanPriceEmail(input: {
         `The ${input.planName} plan for ${input.businessName} changes from ${input.oldPrice} to ${input.newPrice} per month.`,
         `The new price starts with ${start}. Invoices already issued stay as they are.`,
       ],
-      action: { label: "Log in to Fides", url: loginUrl() },
+      action: { label: "Log in to Fides", url: loginUrl(input.workspace) },
       steps: [{ text: "Sign in to view your plan or switch to another one." }],
       closing: "If you have any questions about your subscription, reply to this email.",
     }),

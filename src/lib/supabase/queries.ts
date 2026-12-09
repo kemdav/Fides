@@ -185,3 +185,11 @@ export function toServiceCardData(
     href: `/${slug}/book?service=${encodeURIComponent(service.id)}`,
   };
 }
+
+/** the slug of a business, for links that must name its sign-in page. server-side mail only */
+export async function getTenantSlugById(tenantId: string): Promise<string | null> {
+  const admin = getAdminClient();
+  if (!admin) return null;
+  const { data } = await admin.from("tenants").select("slug").eq("id", tenantId).maybeSingle();
+  return data?.slug ?? null;
+}

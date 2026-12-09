@@ -429,6 +429,7 @@ type DatabaseCore = {
       };
       customers: {
         Row: {
+          address: string | null;
           birthday: string | null;
           created_at: string;
           email: string | null;
@@ -442,6 +443,7 @@ type DatabaseCore = {
         };
         ComputedFields: never;
         Insert: {
+          address?: string | null;
           birthday?: string | null;
           created_at?: string;
           email?: string | null;
@@ -454,6 +456,7 @@ type DatabaseCore = {
           updated_at?: string;
         };
         Update: {
+          address?: string | null;
           birthday?: string | null;
           created_at?: string;
           email?: string | null;
@@ -2604,6 +2607,11 @@ type DatabaseCore = {
         }[];
       };
       get_my_tenant_id: { Args: Record<PropertyKey, never>; Returns: string };
+      list_own_sessions: {
+        Args: Record<PropertyKey, never>;
+        Returns: { id: string; created_at: string; updated_at: string; user_agent: string | null; is_current: boolean }[];
+      };
+      revoke_own_session: { Args: { p_session_id: string }; Returns: boolean };
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       approve_application: {
         Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_slug_base: string; p_trial_days: number }

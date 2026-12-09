@@ -5,6 +5,7 @@ import { appointmentAllowance } from "@/features/plans/limits";
 import { loadAppointmentCounts, loadAppointmentPage, resolveScope } from "@/features/appointments/service";
 import { createClient } from "@/lib/supabase/server";
 import { getAppointmentBookingOptions } from "@/lib/merchant/appointment-booking-options";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface MerchantAppointmentsPageProps {
   params: Promise<{ slug: string }>;
@@ -46,9 +47,7 @@ export default async function MerchantAppointmentsPage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect(
-      `/login?redirect=${encodeURIComponent(`/${slug}/dashboard/appointments${requestedStaffId ? `?staff=${requestedStaffId}` : ""}`)}`,
-    );
+    redirect(tenantLoginPath(slug, `/${slug}/dashboard/appointments${requestedStaffId ? `?staff=${requestedStaffId}` : ""}`));
   }
 
   const { data: tenant } = await supabase

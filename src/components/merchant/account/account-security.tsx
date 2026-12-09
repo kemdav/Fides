@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition, type JSX } from "react";
-import { startAuthenticatorAction } from "@/app/actions/merchant-account";
+import { confirmAuthenticatorAction, disableAuthenticatorAction, startAuthenticatorAction } from "@/app/actions/merchant-account";
 import { StatusPill, Surface } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
 import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
@@ -69,8 +69,8 @@ export function AccountSecurity({ slug, authenticatorEnabled, onNotify }: {
           {setupError && <p role="alert" className="mt-2 text-sm text-danger-dark">{setupError}</p>}
         </li>
       </ul>
-      {setup && <AuthenticatorSetupDialog slug={slug} setup={setup} onClose={() => setSetup(null)} />}
-      {dialog === "disable-authenticator" && <DisableAuthenticatorDialog slug={slug} onClose={close} onDisabled={() => {
+      {setup && <AuthenticatorSetupDialog setup={setup} onConfirm={(input) => confirmAuthenticatorAction(slug, input)} onClose={() => setSetup(null)} />}
+      {dialog === "disable-authenticator" && <DisableAuthenticatorDialog onDisable={(currentPassword) => disableAuthenticatorAction(slug, { currentPassword })} onClose={close} onDisabled={() => {
         close();
         onNotify("Authenticator App Turned Off", "Your account now relies on your password alone.");
       }} />}

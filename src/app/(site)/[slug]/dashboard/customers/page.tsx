@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCustomerRegistryAction } from "@/app/actions/customers";
 import { CustomersRegistryView } from "@/components/merchant/customers/customers-registry-view";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface MerchantCustomersPageProps {
   params: Promise<{ slug: string }>;
@@ -38,7 +39,7 @@ export default async function MerchantCustomersPage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect(`/login?redirect=/${slug}/dashboard/customers`);
+    redirect(tenantLoginPath(slug, `/${slug}/dashboard/customers`));
   }
 
   const { data: tenant } = await supabase
