@@ -29,13 +29,21 @@ type ReceiptFilter = (typeof filters)[number];
 const columns = ["Receipt Number", "Payment Date & Time", "Services & Specialist", "Payment Method", "Status", "Total Amount", "Action"];
 const searchPlaceholder = "Search by receipt #, service, or branch...";
 
-export function CustomerReceipts({ name, bookings }: { name: string; bookings: readonly CustomerBooking[] }): JSX.Element {
+export function CustomerReceipts({ name, bookings, openBookingId }: {
+  name: string;
+  bookings: readonly CustomerBooking[];
+  /** booking whose latest receipt opens straight away, set by the overview's View Receipt */
+  openBookingId?: string;
+}): JSX.Element {
   const { slug } = useTenant();
   const tour = useBookingTour();
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<ReceiptFilter>("All");
-  const [selection, setSelection] = useState<{ receipt: CustomerReceipt; print: boolean } | null>(null);
   const receipts = useMemo(() => receiptHistory(bookings), [bookings]);
+  // receipts are newest first, so the first match is that booking's latest payment
+  const linked = openBookingId ? receipts.find(({ booking }) => booking.id === openBookingId) : undefined;
+  const linkedBooking = openBookingId ? bookings.find((booking) => booking.id === openBookingId) : undefined;
+  const [search, setSearch] = useState(!linked && linkedBooking ? linkedBooking.reference : "");
+  const [status, setStatus] = useState<ReceiptFilter>("All");
+  const [selection, setSelection] = useState<{ receipt: CustomerReceipt; print: boolean } | null>(linked ? { receipt: linked, print: false } : null);
   const totals = useMemo(() => receiptTotals(bookings), [bookings]);
   const query = search.trim().toLowerCase();
   const visible = receipts.filter(({ number, booking, payment, status: receiptStatus }) =>

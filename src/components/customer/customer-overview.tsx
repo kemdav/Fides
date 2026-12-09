@@ -2,6 +2,7 @@
 
 import type { JSX, ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
 import { PageHeading, Surface } from "@/components/admin/primitives";
 import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
@@ -21,8 +22,11 @@ import {
 import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
 import type { PreviewBooking, PreviewService, PreviewVisit } from "./customer-preview-data";
 
+type RecentVisit = Pick<PreviewVisit, "id" | "service" | "startsAt">;
+
 export function CustomerOverview(): JSX.Element {
   const { businessName, slug } = useTenant();
+  const router = useRouter();
   const { dashboardData, dashboardMessage, customerName, openDialog } = useCustomerDashboard();
   const firstName = dashboardData?.customerName.trim().split(/\s+/)[0]
     || customerName.trim().split(/\s+/)[0]
@@ -90,7 +94,7 @@ export function CustomerOverview(): JSX.Element {
                     <CustomerRowActions
                       primary={{ label: "Book Again", variant: "outline", onClick: () => openDialog({ kind: "book", service: visit.service }) }}
                       menuLabel={`More actions for ${visit.service.name} visit`}
-                      items={[{ label: "View Receipt", onClick: () => openDialog({ kind: "receipt", visit }) }]}
+                      items={[{ label: "View Receipt", onClick: () => router.push(`/${slug}/customer/receipts?booking=${encodeURIComponent(visit.id)}`) }]}
                     />
                   </div>
                 </li>
@@ -131,15 +135,8 @@ function toPreviewBooking(appointment: CustomerDashboardAppointment): PreviewBoo
   };
 }
 
-function toPreviewVisit(appointment: CustomerDashboardAppointment): PreviewVisit {
-  return {
-    id: appointment.id,
-    service: toPreviewService(appointment),
-    startsAt: appointment.startsAt,
-    receiptNumber: `RC-${appointment.id.slice(0, 8).toUpperCase()}`,
-    reference: appointment.id,
-    method: "Card",
-  };
+function toPreviewVisit(appointment: CustomerDashboardAppointment): RecentVisit {
+  return { id: appointment.id, service: toPreviewService(appointment), startsAt: appointment.startsAt };
 }
 
 function OverviewSectionHeader({ id, title, description, href, linkLabel }: {
