@@ -747,7 +747,9 @@ type DatabaseCore = {
           audience: string;
           channel: Database["public"]["Enums"]["notification_channel"];
           created_at: string;
+          customer_recipient_id: string | null;
           id: string;
+          merchant_recipient_id: string | null;
           payload: NonNullable<Json>;
           read_at: string | null;
           recipient_id: string;
@@ -759,7 +761,9 @@ type DatabaseCore = {
           audience?: string;
           channel?: Database["public"]["Enums"]["notification_channel"];
           created_at?: string;
+          customer_recipient_id?: never;
           id?: string;
+          merchant_recipient_id?: never;
           payload?: NonNullable<Json>;
           read_at?: string | null;
           recipient_id: string;
@@ -770,7 +774,9 @@ type DatabaseCore = {
           audience?: string;
           channel?: Database["public"]["Enums"]["notification_channel"];
           created_at?: string;
+          customer_recipient_id?: never;
           id?: string;
+          merchant_recipient_id?: never;
           payload?: NonNullable<Json>;
           read_at?: string | null;
           recipient_id?: string;

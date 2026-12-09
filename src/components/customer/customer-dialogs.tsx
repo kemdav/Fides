@@ -1,21 +1,22 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId } from "react";
 import type { JSX } from "react";
 import { logout } from "@/app/actions/auth";
-import { cancelBookingAction } from "@/app/actions/customer-appointments";
-import { StatusPill } from "@/components/admin/primitives";
 import { AppointmentCheckInCode } from "@/components/merchant/appointments/appointment-check-in-code";
+import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
 import { Button } from "@/components/ui/button";
 import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
-import {
-  BOOKING_STATUS, bookedMinutes, bookingDate, bookingTime, bookingTitle, extrasCents, timezoneLabel,
-} from "@/features/customer-appointments/model";
-import type { CustomerBooking, PortalCatalog } from "@/features/customer-appointments/model";
-import { formatPeso } from "@/lib/payments";
+import { formatTimeManila } from "@/lib/date-utils";
 import { useTenant } from "@/providers/tenant-provider";
+import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
 import { CustomerBookingTimeForm } from "./customer-booking-time-form";
+import { CustomerLiveBookingForm } from "./customer-live-booking-form";
+import { CustomerLiveRescheduleForm } from "./customer-live-reschedule-form";
 import type { CustomerDialog } from "./customer-dashboard-shell";
+import type { PublicBookingResultDto } from "@/lib/booking/dtos";
+import { formatPreviewPrice, formatPreviewServices, getPreviewBookingEstimate, getPreviewEndTime, manilaTimeLabel } from "./customer-preview-data";
+import type { PreviewBooking } from "./customer-preview-data";
 import { CustomerReceiptDetails } from "./customer-receipt-details";
 import styles from "./customer-receipt.module.css";
 
@@ -33,17 +34,24 @@ const descriptions: Partial<Record<CustomerDialog["kind"], string>> = {
   receipt: "Payment details",
 };
 
-export function CustomerDialogs({ dialog, catalog, onClose, onOpen, onDone }: {
+export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpen, onBookingChange, onBookingRescheduled, onBookingCreated }: {
   dialog: CustomerDialog | null;
-  catalog: PortalCatalog | null;
+  referenceDay: string;
+  bookings: readonly PreviewBooking[];
   onClose: () => void;
   onOpen: (dialog: CustomerDialog) => void;
-  onDone: (message: string) => void;
+  onBookingChange: (booking: PreviewBooking, message: string) => void;
+  onBookingRescheduled: (booking: PreviewBooking, message: string) => void;
+  onBookingCreated: (
+    booking: PublicBookingResultDto,
+    serviceNames: string[],
+    serviceIds: string[],
+    branchId: string | null
+  ) => void;
 }): JSX.Element {
   const id = useId();
-  const { slug, businessName } = useTenant();
+  const { businessName, slug } = useTenant();
   const previous = dialog?.kind === "cancel" || dialog?.kind === "reschedule" ? dialog.returnTo : undefined;
-  const status = dialog?.kind === "booking" ? BOOKING_STATUS[dialog.booking.status] : null;
 
   function back(): void {
     if (previous) onOpen(previous);
@@ -57,7 +65,7 @@ export function CustomerDialogs({ dialog, catalog, onClose, onOpen, onDone }: {
         <>
           <DashboardModalHeader key={"header-" + dialog.kind} titleId={id} title={titles[dialog.kind]} onClose={onClose}
             className={dialog.kind === "receipt" ? "print:hidden" : undefined}
-            badge={status && <StatusPill tone={status.tone}>{status.label}</StatusPill>}
+            badge={dialog.kind === "booking" && <AppointmentStatusPill status={dialog.booking.status} />}
             description={descriptions[dialog.kind]}
           />
 
@@ -65,14 +73,14 @@ export function CustomerDialogs({ dialog, catalog, onClose, onOpen, onDone }: {
             <>
               <DashboardModalBody><BookingSummary booking={dialog.booking} /></DashboardModalBody>
               <DashboardModalFooter>
-                {dialog.booking.canCancel && (
+                {dialog.booking.status !== "Cancelled" && (
                   <Button variant="danger" className="order-last w-full sm:order-none sm:mr-auto sm:w-auto"
                     onClick={() => onOpen({ kind: "cancel", booking: dialog.booking, returnTo: dialog })}>
                     Cancel Booking
                   </Button>
                 )}
                 <Button variant="secondary" onClick={onClose}>Close</Button>
-                {dialog.booking.canReschedule && (
+                {dialog.booking.status !== "Cancelled" && (
                   <Button variant="secondary" onClick={() => onOpen({ kind: "reschedule", booking: dialog.booking, returnTo: dialog })}>
                     Reschedule
                   </Button>
@@ -84,28 +92,51 @@ export function CustomerDialogs({ dialog, catalog, onClose, onOpen, onDone }: {
           {dialog.kind === "receipt" && (
             <>
               <DashboardModalBody className="print:overflow-visible print:p-0">
-                <CustomerReceiptDetails booking={dialog.booking} />
+                <CustomerReceiptDetails visit={dialog.visit} />
               </DashboardModalBody>
               <DashboardModalFooter>
                 <Button variant="secondary" onClick={onClose}>Close</Button>
-                <Button variant="brand" onClick={() => window.print()}>Download / Print Receipt</Button>
+                <Button variant="brand" onClick={() => window.print()}>Download Receipt</Button>
               </DashboardModalFooter>
             </>
           )}
 
-          {(dialog.kind === "book" || dialog.kind === "reschedule") && (
-            <CustomerBookingTimeForm key={dialog.kind} slug={slug} catalog={catalog}
-              booking={dialog.kind === "reschedule" ? dialog.booking : undefined}
-              initialServiceIds={dialog.kind === "book" ? dialog.serviceIds : undefined}
-              dismissLabel={previous ? "Back" : "Close"} onDismiss={back} onDone={onDone} />
+          {dialog.kind === "book" && (
+            <CustomerLiveBookingForm key="book" initialServiceName={dialog.service?.name}
+              onDismiss={back} onSuccess={onBookingCreated} />
           )}
 
-          {dialog.kind === "cancel" && <CancelBooking slug={slug} booking={dialog.booking} onBack={back} onDone={onDone} />}
+          {dialog.kind === "reschedule" && (
+            dialog.booking.serviceIds?.length ? (
+              <CustomerLiveRescheduleForm key="live-reschedule" booking={dialog.booking}
+                dismissLabel={previous ? "Back" : "Close"} onDismiss={back} onRescheduled={onBookingRescheduled} />
+            ) : (
+              <CustomerBookingTimeForm key="preview-reschedule" referenceDay={referenceDay} bookings={bookings}
+                booking={dialog.booking} dismissLabel={previous ? "Back" : "Close"} onDismiss={back} onSave={onBookingChange} />
+            )
+          )}
+
+          {dialog.kind === "cancel" && (
+            <>
+              <DashboardModalBody>
+                <p className="rounded-lg bg-danger-bg p-3 text-sm leading-6 text-danger-dark">
+                  Cancel your appointment for {formatPreviewServices(dialog.booking.services).toLowerCase()} on <CustomerResponsiveDateTimeText value={dialog.booking.startsAt} includeTime />
+                  {" "}in {manilaTimeLabel}?
+                </p>
+              </DashboardModalBody>
+              <DashboardModalFooter>
+                <Button variant="secondary" onClick={back}>Keep booking</Button>
+                <Button variant="danger" onClick={() => onBookingChange({ ...dialog.booking, status: "Cancelled" }, "Appointment cancelled.")}>
+                  Confirm cancellation
+                </Button>
+              </DashboardModalFooter>
+            </>
+          )}
 
           {dialog.kind === "logout" && (
             <>
               <DashboardModalBody>
-                <p className="text-sm leading-6 text-body">You will need to sign in again to see your bookings with {businessName}.</p>
+                <p className="text-sm leading-6 text-body">You will need to sign in again to see your updates from {businessName}.</p>
               </DashboardModalBody>
               <DashboardModalFooter>
                 <Button variant="secondary" onClick={onClose}>Stay here</Button>
@@ -122,59 +153,27 @@ export function CustomerDialogs({ dialog, catalog, onClose, onOpen, onDone }: {
   );
 }
 
-function CancelBooking({ slug, booking, onBack, onDone }: {
-  slug: string;
-  booking: CustomerBooking;
-  onBack: () => void;
-  onDone: (message: string) => void;
-}): JSX.Element {
-  const [error, setError] = useState("");
-  const [saving, startSaving] = useTransition();
-
-  function cancel(): void {
-    startSaving(async () => {
-      const result = await cancelBookingAction({ slug, appointmentId: booking.id });
-      if (result.ok) onDone(result.message ?? "Appointment cancelled.");
-      else setError(result.error);
-    });
-  }
-
-  return (
-    <>
-      <DashboardModalBody>
-        <p className="rounded-lg bg-danger-bg p-3 text-sm leading-6 text-danger-dark">
-          Cancel your appointment for {bookingTitle(booking)} on {bookingDate(booking.startsAt, booking.timezone)} at {bookingTime(booking.startsAt, booking.timezone)}
-          {" "}in {timezoneLabel(booking.timezone)}?
-        </p>
-        {error && <p role="alert" className="text-sm font-semibold text-danger-dark">{error}</p>}
-      </DashboardModalBody>
-      <DashboardModalFooter>
-        <Button variant="secondary" onClick={onBack}>Keep booking</Button>
-        <Button variant="danger" disabled={saving} onClick={cancel}>{saving ? "Cancelling…" : "Confirm cancellation"}</Button>
-      </DashboardModalFooter>
-    </>
-  );
-}
-
-function BookingSummary({ booking }: { booking: CustomerBooking }): JSX.Element {
-  const extras = extrasCents(booking);
+function BookingSummary({ booking }: { booking: PreviewBooking }): JSX.Element {
+  const estimate = getPreviewBookingEstimate(booking.services, booking.addOns);
+  const addOnNames = booking.addOns?.map(({ name }) => name).join(", ");
   const fields = [
-    { label: "Booking reference", value: booking.reference },
-    { label: booking.services.length === 1 ? "Service" : "Services", value: bookingTitle(booking) },
-    { label: "Specialist", value: booking.staffName ?? "Staff to be assigned" },
-    ...(booking.branchName ? [{ label: "Branch", value: booking.branchName }] : []),
+    ...(booking.id.startsWith("AP-") ? [{ label: "Booking reference", value: booking.id }] : []),
+    { label: booking.services.length === 1 ? "Service" : "Services", value: formatPreviewServices(booking.services) },
+    { label: "Specialist", value: booking.specialist },
+    ...(booking.branch ? [{ label: "Branch", value: booking.branch }] : []),
     {
       label: "Schedule",
       value: (
-        <time dateTime={booking.startsAt}>
-          {bookingDate(booking.startsAt, booking.timezone)} · {bookingTime(booking.startsAt, booking.timezone)} – {bookingTime(booking.endsAt, booking.timezone)}
-        </time>
+        <>
+          <time dateTime={booking.startsAt}><CustomerResponsiveDateTimeText value={booking.startsAt} includeTime /></time>
+          {booking.branch && ` – ${formatTimeManila(getPreviewEndTime(booking.startsAt, estimate.duration))}`}
+        </>
       ),
-      detail: timezoneLabel(booking.timezone),
+      detail: manilaTimeLabel,
     },
-    { label: "Duration", value: `${bookedMinutes(booking.startsAt, booking.endsAt)} minutes` },
-    { label: "Total", value: formatPeso(booking.totalCents) },
-    ...(extras > 0 ? [{ label: "Add-ons", value: formatPeso(extras) }] : []),
+    { label: "Duration", value: `${estimate.duration} minutes` },
+    { label: "Total", value: formatPreviewPrice(estimate.price) },
+    ...(addOnNames ? [{ label: "Add-ons", value: addOnNames }] : []),
   ];
 
   return (
@@ -194,18 +193,17 @@ function BookingSummary({ booking }: { booking: CustomerBooking }): JSX.Element 
           <dd className="mt-1 wrap-anywhere whitespace-pre-wrap text-sm">{booking.notes}</dd>
         </dl>
       )}
-      {booking.status === "confirmed" && booking.group === "upcoming" && (
+      {booking.status === "Confirmed" && (
         <div className="space-y-2">
-          <AppointmentCheckInCode code={booking.id} />
-          <p className="text-xs text-muted">Show this at the front desk. It works for one check-in.</p>
+          <AppointmentCheckInCode code={"FIDES-PREVIEW-" + booking.id} />
+          <p className="text-xs text-muted">Sample QR pass for this preview.</p>
         </div>
       )}
-      {booking.status === "pending_approval" && (
+      {booking.status === "Pending approval" && (
         <p className="rounded-lg bg-warn-bg px-4 py-3 text-sm text-warn-fg">
           Your booking is awaiting approval. Your check-in pass will be available once the business confirms it.
         </p>
       )}
-      {booking.notice && <p className="rounded-lg bg-mist px-4 py-3 text-sm leading-6 text-body">{booking.notice}</p>}
     </>
   );
 }

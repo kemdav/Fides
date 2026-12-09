@@ -17,3 +17,18 @@ test("a queued email must carry what its template needs", () => {
   assert.ok(!mailPayloads.payment_rejected.safeParse({ invoice_number: "INV-1" }).success);
   assert.ok(mailPayloads.account_restored.safeParse({}).success);
 });
+
+test("an appointment email payload includes the recipient-facing appointment details", () => {
+  const valid = {
+    event: "rescheduled",
+    appointment_id: "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+    customer_name: "Customer",
+    staff_name: "Assigned staff",
+    starts_at: "2026-12-10T02:00:00.000Z",
+    ends_at: "2026-12-10T03:00:00.000Z",
+    timezone: "Asia/Manila",
+  };
+  assert.ok(mailPayloads.appointment_event.safeParse(valid).success);
+  assert.ok(!mailPayloads.appointment_event.safeParse({ ...valid, event: "confirmed" }).success);
+  assert.ok(!mailPayloads.appointment_event.safeParse({ ...valid, starts_at: "tomorrow" }).success);
+});

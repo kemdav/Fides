@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
   // cover photos allow up to 5 mb plus multipart/form-data overhead
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
 
+  // server action arguments can contain passwords and personal details
+  logging: { serverFunctions: false },
+
   // keep the floating dev badge off dashboard controls
   devIndicators: false,
 

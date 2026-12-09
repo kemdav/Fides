@@ -64,6 +64,7 @@ Login, admin login, password reset, staff access and email verification, custome
 | Who | Login | Password |
 | --- | --- | --- |
 | Bella Vita owner | `owner@bellavita.com` | `Password123!` |
+| Bella Vita customer | `hannah@example.com` | `Password123!` |
 | Platform administrator | `admin@fides.app` | `Password123!` |
 | Second administrator | `ops@fides.app` | `Password123!` |
 | Demo business owners | for example `katrina@luminailbar.ph`, `imelda@sunrisewellness.ph` | `Password123!` |

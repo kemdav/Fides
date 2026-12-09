@@ -6,7 +6,7 @@ import { interactiveRing } from "./primitives";
 
 type MetricCardProps = {
   label: string;
-  value: number | string;
+  value: ReactNode;
   caption: string;
   /** Adds the shared arrow after the caption, for cards that link somewhere. */
   captionArrow?: boolean;
@@ -96,7 +96,7 @@ export function MetricCard({
           )}
         >
           {valuePrefix}
-          {value.toLocaleString()}
+          {typeof value === "number" ? value.toLocaleString() : value}
           {valueSuffix}
           {valueDetail ? <span className="block text-base leading-6">{valueDetail}</span> : null}
         </p>

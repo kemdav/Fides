@@ -61,12 +61,12 @@ export function AuthBanner({ tone = "error", title, children }: { tone?: "error"
   );
 }
 
-function FieldShell({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
+function FieldShell({ id, label, error, optional, children }: { id: string; label: string; error?: string; optional?: boolean; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className="text-sm font-semibold text-ink">
         <span className="opacity-80">{label}</span>
-        <span aria-hidden className="text-danger-text opacity-80">*</span>
+        {!optional && <span aria-hidden className="text-danger-text opacity-80">*</span>}
       </label>
       {children}
       {error ? (
@@ -81,25 +81,39 @@ function FieldShell({ id, label, error, children }: { id: string; label: string;
 
 type AuthFieldProps = InputHTMLAttributes<HTMLInputElement> & { id: string; label: string; error?: string };
 
-export function AuthField({ id, label, error, className, ...props }: AuthFieldProps) {
+export function AuthField({ id, label, error, className, prefixText, ...props }: AuthFieldProps & { prefixText?: string }) {
+  const input = (
+    <input id={id} aria-invalid={!!error}
+      aria-describedby={[prefixText && `${id}-prefix`, error && `${id}-error`].filter(Boolean).join(" ") || undefined}
+      className={cn(inputClasses(!!error), className)} {...props} />
+  );
+
   return (
-    <FieldShell id={id} label={label} error={error}>
-      <input id={id} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} className={cn(inputClasses(!!error), className)} {...props} />
+    <FieldShell id={id} label={label} error={error} optional={props.required === false}>
+      {prefixText ? (
+        <div className="relative">
+          <span id={`${id}-prefix`} className="pointer-events-none absolute inset-y-0 left-3 flex items-center border-r border-hairline pr-2 text-sm font-semibold text-muted">
+            {prefixText}
+          </span>
+          {input}
+        </div>
+      ) : input}
     </FieldShell>
   );
 }
 
-export function AuthPasswordField({ id, label = "Password", error, ...props }: Omit<AuthFieldProps, "type" | "label"> & { label?: string }) {
+export function AuthPasswordField({ id, label = "Password", error, "aria-describedby": helpId, ...props }: Omit<AuthFieldProps, "type" | "label"> & { label?: string }) {
+  const description = [helpId, error ? `${id}-error` : undefined].filter(Boolean).join(" ") || undefined;
   return (
     <FieldShell id={id} label={label} error={error}>
-      <PasswordInput id={id} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} inputClassName={inputClasses(!!error)} {...props} />
+      <PasswordInput id={id} aria-invalid={!!error} aria-describedby={description} inputClassName={inputClasses(!!error)} {...props} />
     </FieldShell>
   );
 }
 
 export function AuthSubmit({ loading = false, loadingLabel = "Signing in…", children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean; loadingLabel?: string }) {
   return (
-    <button type="submit" disabled={loading || props.disabled} className={authButtonClass} {...props}>
+    <button type="submit" className={authButtonClass} {...props} disabled={loading || props.disabled}>
       {loading ? (
         <>
           <Spinner className="size-[18px]" />
