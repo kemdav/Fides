@@ -24,4 +24,6 @@ export const customerProfileSchema = z.object({
 
 export const customerPhotoSchema = z.file().min(1).max(FILE_LIMITS.logoBytes).mime([...FILE_LIMITS.logoTypes]);
 
+export const sessionIdSchema = z.object({ sessionId: z.uuid("Choose a device from the list.") });
+
 export type CustomerProfileInput = z.infer<typeof customerProfileSchema>;

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
-import { customerPhotoSchema, customerProfileSchema, requireCustomer, updatePhoto, updateProfile, workspaceSchema } from "@/features/customer-account";
+import { customerPhotoSchema, customerProfileSchema, requireCustomer, sessionIdSchema, signOutDevice, signOutOtherDevices, updatePhoto, updateProfile, workspaceSchema } from "@/features/customer-account";
 import { confirmAuthenticatorSchema, disableAuthenticatorSchema } from "@/features/merchant-account/schema";
 import type { AuthenticatorSetup } from "@/features/merchant-account/service";
 import { confirmAuthenticator, disableAuthenticator, startAuthenticatorSetup } from "@/features/merchant-account/service";
@@ -72,4 +72,12 @@ export async function disableCustomerAuthenticatorAction(slug: unknown, input: u
     if (await limitByClient("customer-account-password", { limit: 5, windowMs: 15 * MINUTES }, ctx.userId)) return tooMany;
     return disableAuthenticator(client, ctx.userId, values.currentPassword);
   });
+}
+
+export async function signOutCustomerDeviceAction(slug: unknown, input: unknown): Promise<ActionResult<null>> {
+  return accountAction(slug, sessionIdSchema, input, (client, _ctx, values) => signOutDevice(client, values.sessionId));
+}
+
+export async function signOutOtherCustomerDevicesAction(slug: unknown): Promise<ActionResult<null>> {
+  return accountAction(slug, workspaceSchema, slug, (client) => signOutOtherDevices(client));
 }

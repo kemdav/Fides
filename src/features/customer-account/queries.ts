@@ -54,3 +54,20 @@ export async function getAuthenticatorStatus(client: AccountClient): Promise<boo
   if (error) return null;
   return data.all.some((factor) => factor.factor_type === "totp" && factor.status === "verified");
 }
+
+export type SessionRow = { id: string; created_at: string; updated_at: string; user_agent: string | null; is_current: boolean };
+
+export async function listSessions(client: AccountClient): Promise<SessionRow[] | null> {
+  const { data, error } = await client.rpc("list_own_sessions");
+  return error ? null : data;
+}
+
+export async function revokeSession(client: AccountClient, sessionId: string): Promise<boolean> {
+  const { data, error } = await client.rpc("revoke_own_session", { p_session_id: sessionId });
+  return !error && data;
+}
+
+export async function signOutOtherSessions(client: AccountClient): Promise<boolean> {
+  const { error } = await client.auth.signOut({ scope: "others" });
+  return !error;
+}
