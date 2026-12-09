@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 import { Icon } from "@/components/admin/icon";
 import { MetricCard } from "@/components/admin/metric-card";
 import { PageHeading, StatusPill, Surface } from "@/components/admin/primitives";
@@ -10,7 +10,7 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterButton } from "@/components/ui/filter-button";
 import { MetricGrid } from "@/components/ui/metric-grid";
-import { Input, inputClasses } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { SearchField } from "@/components/ui/search-field";
 import { StackTable } from "@/components/ui/stack-table";
 import { timezoneLabel } from "@/features/customer-appointments/model";
@@ -80,26 +80,14 @@ export function CustomerReceipts({ name, receipts, summary, open }: {
               <Icon name="clock" className="size-4" /> {timezoneLabel(MANILA_TIMEZONE)}
             </p>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex items-center gap-3 sm:justify-between">
             <SearchField aria-label="Search Receipts" placeholder={searchPlaceholder}
               value={search} onChange={(event) => setSearch(event.target.value)}
-              inputClassName={cn("text-xs sm:text-sm", !search && "pr-3!")} className="sm:w-88" />
-            <ReceiptStatusFilter status={status} onChange={setStatus} />
+              inputClassName={cn("text-xs sm:text-sm", !search && "pr-3!")} className="min-w-0 flex-1 sm:w-88 sm:flex-none" />
+            <ReceiptFilterMenu status={status} onStatus={setStatus} from={from} to={to} onFrom={setFrom} onTo={setTo}
+              rangeInvalid={rangeInvalid} onReset={() => { setStatus("All"); setFrom(""); setTo(""); }} />
           </div>
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="min-w-0 flex-1 text-xs font-semibold text-muted sm:flex-none">From
-              <Input unstyled type="date" value={from} max={to || undefined} aria-invalid={rangeInvalid}
-                className={cn(inputClasses(rangeInvalid), "mt-1 h-11 sm:w-44")} onChange={(event) => setFrom(event.target.value)} />
-            </label>
-            <label className="min-w-0 flex-1 text-xs font-semibold text-muted sm:flex-none">To
-              <Input unstyled type="date" value={to} min={from || undefined} aria-invalid={rangeInvalid}
-                className={cn(inputClasses(rangeInvalid), "mt-1 h-11 sm:w-44")} onChange={(event) => setTo(event.target.value)} />
-            </label>
-            {(from || to) && <Button variant="ghost" size="sm" onClick={() => { setFrom(""); setTo(""); }}>Clear dates</Button>}
-          </div>
-          {rangeInvalid && <p role="alert" className="text-xs text-danger-dark">Choose an end date that is not before the start date.</p>}
         </div>
-        {pdf.error && !selection && !preview && <p role="alert" className="border-b border-hairline px-4 py-3 text-sm text-danger-dark sm:px-5">{pdf.error}</p>}
         <p role="status" className="sr-only">{visible.length} {visible.length === 1 ? "receipt" : "receipts"} shown</p>
         {visible.length > 0 ? (
           <StackTable className={cn("w-full table-fixed text-left text-sm text-body", styles.receiptsTable)} aria-label="Payment History">
@@ -108,10 +96,9 @@ export function CustomerReceipts({ name, receipts, summary, open }: {
             </thead>
             <tbody className="divide-y divide-hairline">
               {visible.map((receipt) => (
-                <ReceiptRow key={receipt.id} receipt={receipt} downloading={pdf.pendingId === receipt.id}
-                  onPreview={() => { pdf.clearError(); setPreview({ receipt, returnTo: null }); }}
-                  onView={() => { pdf.clearError(); setSelection(receipt); }}
-                  onDownload={() => void pdf.download(receipt.id, receipt.number)} />
+                <ReceiptRow key={receipt.id} receipt={receipt}
+                  onView={() => setSelection(receipt)}
+                  onDownload={() => { pdf.clearError(); setPreview({ receipt, returnTo: null }); }} />
               ))}
             </tbody>
           </StackTable>
@@ -132,21 +119,31 @@ export function CustomerReceipts({ name, receipts, summary, open }: {
         )}
       </Surface>
       <CustomerReceiptDialog receipt={selection} customerName={name} onClose={() => setSelection(null)}
-        downloading={selection !== null && pdf.pendingId === selection.id} error={selection ? pdf.error : null}
-        onDownload={() => selection && void pdf.download(selection.id, selection.number)}
-        onPreview={() => { if (!selection) return; pdf.clearError(); setPreview({ receipt: selection, returnTo: selection }); setSelection(null); }} />
-      <CustomerReceiptPreview receipt={preview?.receipt ?? null} downloading={preview !== null && pdf.pendingId === preview.receipt.id}
+        onDownloadPdf={() => { if (!selection) return; pdf.clearError(); setPreview({ receipt: selection, returnTo: selection }); setSelection(null); }} />
+      <CustomerReceiptPreview receipt={preview?.receipt ?? null} downloading={preview !== null && pdf.pendingId === preview.receipt.id} error={preview ? pdf.error : null}
         onClose={() => { setSelection(preview?.returnTo ?? null); setPreview(null); }}
         onDownload={() => preview && void pdf.download(preview.receipt.id, preview.receipt.number)} />
     </>
   );
 }
 
-function ReceiptStatusFilter({ status, onChange }: { status: ReceiptFilter; onChange: (status: ReceiptFilter) => void }): JSX.Element {
+function ReceiptFilterMenu({ status, onStatus, from, to, onFrom, onTo, rangeInvalid, onReset }: {
+  status: ReceiptFilter;
+  onStatus: (status: ReceiptFilter) => void;
+  from: string;
+  to: string;
+  onFrom: (value: string) => void;
+  onTo: (value: string) => void;
+  rangeInvalid: boolean;
+  onReset: () => void;
+}): JSX.Element {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
+  const fromId = useId();
+  const toId = useId();
+  const filtered = status !== "All" || Boolean(from || to);
 
   useEffect(() => {
     if (!open) return;
@@ -163,7 +160,7 @@ function ReceiptStatusFilter({ status, onChange }: { status: ReceiptFilter; onCh
   }
 
   return (
-    <div ref={rootRef} className="relative ml-auto shrink-0"
+    <div ref={rootRef} className="relative shrink-0"
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
       onKeyDown={(event) => {
         if (open && event.key === "Escape") {
@@ -171,30 +168,66 @@ function ReceiptStatusFilter({ status, onChange }: { status: ReceiptFilter; onCh
           closeFilter();
         }
       }}>
-      <FilterButton ref={triggerRef} open={open} filtered={status !== "All"} aria-controls={open ? panelId : undefined}
+      <FilterButton ref={triggerRef} open={open} filtered={filtered} aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((current) => !current)} />
       {open && (
-        <div id={panelId} role="group" aria-label="Payment Status"
-          className="absolute right-0 z-50 mt-1 max-h-[min(60dvh,24rem)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[10px] border border-hairline bg-white py-1 shadow-lg">
-          {filters.map((filter) => (
-            <Button key={filter} variant="ghost" size="sm" aria-pressed={status === filter}
-              className="w-full justify-between rounded-none px-4 font-semibold aria-pressed:bg-mist aria-pressed:text-burnt"
-              onClick={() => { onChange(filter); closeFilter(); }}>
-              {filter}
-              {status === filter && <Icon name="check" className="size-4" />}
-            </Button>
-          ))}
+        <div id={panelId} role="group" aria-label="Filter receipts"
+          className="absolute right-0 z-50 mt-1 max-h-[min(70dvh,32rem)] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[10px] border border-hairline bg-white shadow-lg">
+          <FilterSection title="Status">
+            <div className="pb-2" role="group" aria-label="Payment Status">
+              {filters.map((filter) => (
+                <button key={filter} type="button" aria-pressed={status === filter}
+                  className="block w-full break-words px-4 py-2 text-left text-sm text-body hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-pressed:font-semibold aria-pressed:text-burnt"
+                  onClick={() => onStatus(filter)}>
+                  {filter}
+                </button>
+              ))}
+            </div>
+          </FilterSection>
+          <FilterSection title="Payment date">
+            <div role="group" aria-label="Payment Date" className="space-y-3 px-4 pb-4">
+              <div className="space-y-1">
+                <label htmlFor={fromId} className="block text-xs font-semibold text-muted">From</label>
+                <DatePicker id={fromId} compact value={from} onChange={onFrom} max={to || undefined} invalid={rangeInvalid}
+                  placeholder="Any date" ariaLabel="Payments from date" />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor={toId} className="block text-xs font-semibold text-muted">To</label>
+                <DatePicker id={toId} compact value={to} onChange={onTo} min={from || undefined} invalid={rangeInvalid}
+                  placeholder="Any date" ariaLabel="Payments to date" />
+              </div>
+              {rangeInvalid && <p role="alert" className="text-xs text-danger-dark">Choose an end date that is not before the start date.</p>}
+            </div>
+          </FilterSection>
+          {filtered && (
+            <button type="button" className="block w-full border-t border-hairline px-4 py-2.5 text-left text-xs font-semibold text-burnt hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+              onClick={() => { onReset(); closeFilter(); }}>
+              Reset filters
+            </button>
+          )}
         </div>
       )}
     </div>
   );
 }
 
-function ReceiptRow({ receipt, downloading, onView, onPreview, onDownload }: {
+/** one collapsible group in the filter menu, like the payments filter in the merchant dashboard */
+function FilterSection({ title, children }: { title: string; children: ReactNode }): JSX.Element {
+  return (
+    <details className="group border-b border-hairline last:border-b-0">
+      <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-subtle hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
+        {title}
+        <span aria-hidden="true" className="group-open:hidden">+</span>
+        <span aria-hidden="true" className="hidden group-open:inline">−</span>
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+function ReceiptRow({ receipt, onView, onDownload }: {
   receipt: CustomerReceipt;
-  downloading: boolean;
   onView: () => void;
-  onPreview: () => void;
   onDownload: () => void;
 }): JSX.Element {
   const { booking, number, status } = receipt;
@@ -218,8 +251,7 @@ function ReceiptRow({ receipt, downloading, onView, onPreview, onDownload }: {
         <div className="flex justify-end md:justify-center">
           <CustomerRowActions menuLabel={`More actions for receipt ${number}`} items={[
             { label: "View Receipt", onClick: onView },
-            { label: "Preview PDF", onClick: onPreview },
-            { label: "Download as PDF", onClick: onDownload, disabled: downloading },
+            { label: "Download as PDF", onClick: onDownload },
           ]} />
         </div>
       </td>

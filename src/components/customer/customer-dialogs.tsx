@@ -121,7 +121,7 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
                 <p className="text-sm leading-6 text-body">You will need to sign in again to see your updates from {businessName}.</p>
               </DashboardModalBody>
               <DashboardModalFooter>
-                <Button variant="secondary" onClick={onClose}>Stay here</Button>
+                <Button variant="secondary" onClick={onClose}>Cancel</Button>
                 <form action={logout} className="flex">
                   <input type="hidden" name="workspace" value={slug} />
                   <Button type="submit" variant="brand">Log out</Button>

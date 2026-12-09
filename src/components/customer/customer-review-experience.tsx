@@ -2,7 +2,6 @@
 
 import { createContext, useContext, useEffect, useId, useState, useSyncExternalStore } from "react";
 import type { FormEvent, JSX, ReactNode } from "react";
-import { usePathname } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
 import { formatReviewDate, reviewLimit, reviewRatings, reviewsWorkspace } from "@/components/reviews/review-data";
 import type { ReviewRating, ReviewVisit } from "@/components/reviews/review-data";
@@ -20,30 +19,32 @@ import { previewCustomer } from "./customer-preview-data";
 
 type ReviewRequest = { visit: ReviewVisit; rating?: ReviewRating };
 const CustomerReviewContext = createContext<((visit: ReviewVisit, rating?: ReviewRating) => void) | null>(null);
-const dismissKey = `fides:${reviewsWorkspace}:review-nudge-dismissed`;
-let dismissedInMemory = false;
+const dismissEvent = `fides:${reviewsWorkspace}:review-nudge-dismissed`;
+const dismissKey = (visitId: string): string => `${dismissEvent}:${visitId}`;
+const dismissedInMemory = new Set<string>();
 
-function isNudgeDismissed(): boolean {
+/** the x remembers the visit in this browser, so the card stays on every page and after a reload until then */
+function isNudgeDismissed(visitId: string): boolean {
   try {
-    return dismissedInMemory || window.sessionStorage.getItem(dismissKey) === "true";
+    return dismissedInMemory.has(visitId) || window.localStorage.getItem(dismissKey(visitId)) === "true";
   } catch {
-    return dismissedInMemory;
+    return dismissedInMemory.has(visitId);
   }
 }
 
 function subscribeToNudge(listener: () => void): () => void {
-  window.addEventListener(dismissKey, listener);
-  return () => window.removeEventListener(dismissKey, listener);
+  window.addEventListener(dismissEvent, listener);
+  return () => window.removeEventListener(dismissEvent, listener);
 }
 
-function dismissNudge(): void {
-  dismissedInMemory = true;
+function dismissNudge(visitId: string): void {
+  dismissedInMemory.add(visitId);
   try {
-    window.sessionStorage.setItem(dismissKey, "true");
+    window.localStorage.setItem(dismissKey(visitId), "true");
   } catch {
     // keep the dismissal during this session when storage is unavailable
   }
-  window.dispatchEvent(new Event(dismissKey));
+  window.dispatchEvent(new Event(dismissEvent));
 }
 
 function RatingButtons({ rating, onChoose, variant = "modal" }: {
@@ -139,15 +140,14 @@ export function CustomerReviewExperience({ children, referenceDay, businessName,
   suppressNudge: boolean;
 }): JSX.Element {
   const store = useReviews();
-  const pathname = usePathname();
   const [request, setRequest] = useState<ReviewRequest | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  const dismissed = useSyncExternalStore(subscribeToNudge, isNudgeDismissed, () => true);
-  const showNudge = store && !dismissed && !request && !suppressNudge &&
-    (pathname.endsWith("/customer/dashboard") || pathname.endsWith("/customer/appointments"));
-  const booking = showNudge ? createPreviewBookings(referenceDay).find((item) => item.status === "Completed" &&
+  // the same visit is offered on every customer page until it is reviewed or its x is pressed
+  const booking = store ? createPreviewBookings(referenceDay).find((item) => item.status === "Completed" &&
     !store.reviews.some((review) => review.appointmentId === item.reference)) : undefined;
-  const nudge = booking ? toReviewVisit(booking) : undefined;
+  const visitId = booking?.reference ?? "";
+  const dismissed = useSyncExternalStore(subscribeToNudge, () => isNudgeDismissed(visitId), () => true);
+  const nudge = booking && !dismissed && !request && !suppressNudge ? toReviewVisit(booking) : undefined;
 
   useEffect(() => {
     if (!toast) return;
@@ -170,13 +170,12 @@ export function CustomerReviewExperience({ children, referenceDay, businessName,
               <span className="inline-flex rounded-full bg-white/70 px-2 py-0.5 text-xs font-medium text-muted">Completed visit</span>
               <h2 className="wrap-anywhere text-base font-semibold leading-6">How was your {nudge.service} with {nudge.specialist}?</h2>
             </div>
-            <Button variant="ghost" size="xs" aria-label="Dismiss review reminder" onClick={dismissNudge} className="-mr-2 -mt-2 size-11 shrink-0 p-0! text-muted">
+            <Button variant="ghost" size="xs" aria-label="Dismiss review reminder" onClick={() => dismissNudge(nudge.appointmentId)} className="-mr-2 -mt-2 size-11 shrink-0 p-0! text-muted">
               <Icon name="close" className="size-4" />
             </Button>
           </div>
           <RatingButtons rating={null} onChoose={(rating) => openReview(nudge, rating)} variant="reminder" />
           <div className="flex flex-wrap justify-end gap-2 border-t border-burnt/15 pt-3">
-            <Button variant="ghost" size="md" onClick={dismissNudge}>Not now</Button>
             <Button variant="brand" size="md" onClick={() => openReview(nudge)}>Rate visit</Button>
           </div>
         </section>

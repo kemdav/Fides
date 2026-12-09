@@ -14,14 +14,12 @@ import { receiptCharges, receiptDateTime, receiptMethod, receiptStatuses } from 
 import type { CustomerReceipt } from "@/features/customer-receipts/model";
 import styles from "./customer-receipt.module.css";
 
-export function CustomerReceiptDialog({ receipt, customerName, downloading, error, onClose, onDownload, onPreview }: {
+export function CustomerReceiptDialog({ receipt, customerName, onClose, onDownloadPdf }: {
   receipt: CustomerReceipt | null;
   customerName: string;
-  downloading: boolean;
-  error: string | null;
   onClose: () => void;
-  onDownload: () => void;
-  onPreview: () => void;
+  /** opens the PDF preview, where it can be saved */
+  onDownloadPdf: () => void;
 }): JSX.Element {
   const titleId = useId();
   const { slug } = useTenant();
@@ -34,16 +32,12 @@ export function CustomerReceiptDialog({ receipt, customerName, downloading, erro
         <>
           <DashboardModalBody className="print:overflow-visible print:p-0">
             <ReceiptDocument receipt={receipt} customerName={customerName} />
-            {error && <p role="alert" className="mt-3 text-sm text-danger-dark">{error}</p>}
           </DashboardModalBody>
           <DashboardModalFooter className="max-sm:[&>*]:flex-1">
             <Link href={`/${slug}/customer/services`} onClick={onClose} className={buttonClasses({ variant: "outline", size: "dialog" })}>
               Book Again
             </Link>
-            <Button variant="outline" size="dialog" onClick={onPreview}>Preview PDF</Button>
-            <Button variant="brand" size="dialog" disabled={downloading} onClick={onDownload}>
-              {downloading ? "Preparing PDF..." : "Download as PDF"}
-            </Button>
+            <Button variant="brand" size="dialog" aria-haspopup="dialog" onClick={onDownloadPdf}>Download as PDF</Button>
           </DashboardModalFooter>
         </>
       )}
