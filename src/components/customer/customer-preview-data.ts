@@ -19,7 +19,7 @@ export const previewAddOns = [
 
 export type PreviewTreatment = { name: string; duration: number; price: number };
 export type PreviewService = PreviewTreatment & { specialist: string };
-export type PreviewAddOn = (typeof previewAddOns)[number];
+export type PreviewAddOn = PreviewTreatment;
 export type PreviewBooking = {
   id: string;
   services: readonly PreviewTreatment[];

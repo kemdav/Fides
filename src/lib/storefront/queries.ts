@@ -109,6 +109,12 @@ export interface StorefrontStaff {
   imageUrl: string | null;
 }
 
+export interface StorefrontBranch {
+  id: string;
+  name: string;
+  isDefault: boolean;
+}
+
 export interface StorefrontHomeData {
   tenant: StorefrontTenant;
   featuredServices: StorefrontService[];
@@ -122,6 +128,16 @@ export interface StorefrontServicesData {
   packages: StorefrontPackage[];
   addons: StorefrontAddon[];
   categories: StorefrontServiceCategory[];
+}
+
+export interface CustomerServicesData {
+  tenant: StorefrontTenant;
+  services: StorefrontService[];
+  categories: StorefrontServiceCategory[];
+  packages: StorefrontPackage[];
+  addOns: StorefrontAddon[];
+  staff: StorefrontStaff[];
+  branches: StorefrontBranch[];
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -473,5 +489,31 @@ export async function getStorefrontStaff(
     title: member.title,
     bio: member.bio,
     imageUrl: member.image_url,
+  }));
+}
+
+// ─── Branches Query ─────────────────────────────────────────────────────────
+
+export async function getStorefrontBranches(
+  tenantId: string
+): Promise<StorefrontBranch[]> {
+  if (!tenantId) return [];
+
+  const supabase = await getClient();
+
+  const { data, error } = await supabase
+    .from("branches")
+    .select("id, name, is_default")
+    .eq("tenant_id", tenantId)
+    .eq("active", true)
+    .order("is_default", { ascending: false })
+    .order("name", { ascending: true });
+
+  if (error || !data) return [];
+
+  return data.map((branch) => ({
+    id: branch.id,
+    name: branch.name,
+    isDefault: branch.is_default,
   }));
 }

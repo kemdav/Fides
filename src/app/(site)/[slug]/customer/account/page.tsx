@@ -1,6 +1,6 @@
 import type { JSX } from "react";
-import { CustomerPlaceholder } from "@/components/customer/customer-placeholder";
+import { CustomerAccountView } from "@/components/customer/account/customer-account-view";
 
 export default function CustomerAccountPage(): JSX.Element {
-  return <CustomerPlaceholder section="account" />;
+  return <CustomerAccountView />;
 }

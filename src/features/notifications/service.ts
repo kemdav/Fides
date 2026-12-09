@@ -9,7 +9,9 @@ import {
   sendInvoiceIssuedEmail,
   sendPaymentRejectedEmail,
   sendPaymentVerifiedEmail,
+  sendRenewalReminderEmail,
   sendRestrictionWarningEmail,
+  sendTrialEndingEmail,
   type BillingMailTarget,
 } from "@/lib/mail/billing-emails";
 import { sendAppointmentEventEmail, sendPlanPriceEmail } from "@/lib/mail/emails";
@@ -23,6 +25,8 @@ const kindLabels: Record<OutboxRow["kind"], string> = {
   payment_verified: "Payment verified",
   payment_rejected: "Payment rejected",
   restriction_warning: "Restriction warning",
+  renewal_reminder: "Renewal reminder",
+  trial_ending: "Trial ending",
   account_restricted: "Account restricted",
   account_restored: "Account restored",
   plan_price: "Plan price notice",
@@ -47,6 +51,14 @@ function deliver(row: OutboxRow): Promise<unknown> {
     case "restriction_warning": {
       const p = mailPayloads.restriction_warning.parse(row.payload);
       return sendRestrictionWarningEmail(target, { invoiceNumber: p.invoice_number, balanceCents: p.balance_cents, restrictOn: p.restrict_on });
+    }
+    case "renewal_reminder": {
+      const p = mailPayloads.renewal_reminder.parse(row.payload);
+      return sendRenewalReminderEmail(target, { invoiceNumber: p.invoice_number, plan: p.plan, balanceCents: p.balance_cents, dueAt: p.due_at });
+    }
+    case "trial_ending": {
+      const p = mailPayloads.trial_ending.parse(row.payload);
+      return sendTrialEndingEmail(target, { plan: p.plan, endsAt: p.ends_at });
     }
     case "plan_price": {
       const p = mailPayloads.plan_price.parse(row.payload);

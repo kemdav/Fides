@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { ActionResult, PublicBookingResultDto } from "@/lib/booking/dtos";
+import { issueOneTimeQrPass } from "@/features/qr-passes/service";
 import { evaluateAppointmentConflict } from "@/lib/booking/availability";
 import { resolveOnlineBookingStatus } from "@/lib/booking/policies";
 import { getBookingConflictContextWithMeta } from "@/lib/booking/queries";
@@ -171,6 +172,11 @@ export async function submitPublicBookingData(
         ? created.status
         : resolveOnlineBookingStatus(resolved.context.rules.autoConfirm);
 
+    const qrPass =
+      status === "confirmed"
+        ? await issueOneTimeQrPass(resolved.tenantId, created.appointment_id, created.ends_at)
+        : null;
+
     return {
       ok: true,
       data: {
@@ -185,6 +191,8 @@ export async function submitPublicBookingData(
         totalPriceCents: created.total_cents,
         timezone: created.timezone,
         autoConfirmed: resolved.context.rules.autoConfirm,
+        qrPassToken: qrPass?.token ?? null,
+        qrPassExpiresAt: qrPass?.expiresAt ?? null,
       },
     };
   } catch (error) {
