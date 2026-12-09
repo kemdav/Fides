@@ -19,6 +19,7 @@ export function storefrontBookingReturnRedirect(value: unknown, slug: string): s
     : bookingBase;
 }
 
+/** sign-in for a returning customer, with the create account link shown for new ones */
 export function storefrontBookingLoginPath(slug: string, returnTo?: string): string {
   const params = new URLSearchParams({ audience: "customer" });
   if (returnTo) {
@@ -32,6 +33,15 @@ export function isStorefrontBookingPath(path: unknown, slug: string): boolean {
     return false;
   }
   return new URL(path, "https://workspace.invalid").pathname === `/${slug}/book`;
+}
+
+/** where Book now goes: the customer signs in, or creates an account, then lands in their dashboard */
+export function storefrontBookPath(slug: string): string {
+  return storefrontBookingLoginPath(slug);
+}
+
+export function customerDashboardPath(slug: string): string {
+  return `/${slug}/customer/dashboard`;
 }
 
 export function workspaceSlugFromDashboardPath(path: string): string | undefined {

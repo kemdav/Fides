@@ -8,6 +8,8 @@ import { preferencesInput, unsubscribeInput } from "../../features/user-notifica
 const queued: Delivery = {
   id: "d1", audience: "customer", type: "payment_received", payload: { amountCents: 145000 },
   attempts: 1, destination: "bea@example.test", recipient_name: "Bea", business_name: "Bella Vita", business_slug: "bella-vita",
+  guest: false,
+  tenant_id: "t1",
 };
 
 describe("notification settings", () => {

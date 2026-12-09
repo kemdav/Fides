@@ -2,12 +2,14 @@
 
 import { useEffect, useId, useState } from "react";
 import type { JSX } from "react";
+import Link from "next/link";
 import { openInquiryNoticeAction } from "@/app/actions/notifications";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
 import { Spinner } from "@/components/ui/spinner";
 import type { InquiryDetails } from "@/features/user-notifications/model";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
+import { dashboardDetailHref } from "@/lib/merchant/dashboard-detail-links";
 import type { ActionResult } from "@/lib/result";
 
 const received = new Intl.DateTimeFormat("en-US", { timeZone: MANILA_TIMEZONE, dateStyle: "medium", timeStyle: "short" });
@@ -54,6 +56,16 @@ export function InquiryNoticeDialog({ slug, inquiryId, onClose }: { slug: string
       </DashboardModalBody>
       <DashboardModalFooter>
         <Button variant="secondary" size="form" onClick={onClose}>Close</Button>
+        {inquiry && (
+          <Link
+            href={dashboardDetailHref(`/${slug}/dashboard`, "inquiry", inquiryId)}
+            prefetch={false}
+            onClick={onClose}
+            className={buttonClasses({ variant: "secondary", size: "form" })}
+          >
+            Open in inbox
+          </Link>
+        )}
         {inquiry && (
           <a href={`mailto:${encodeURIComponent(inquiry.email)}?subject=${encodeURIComponent(`Re: ${inquiry.topic}`)}`}
             className={buttonClasses({ variant: "brand", size: "form" })}>

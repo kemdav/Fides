@@ -197,25 +197,33 @@ export async function createAppointmentBookingAction(rawInput: {
   notes?: string;
   branchId?: string;
   tenantIdParam?: string;
-}): Promise<
-  ActionResult<{
-    id: string;
-    starts_at: string;
-    status: AppointmentStatusEnum;
-    customerName: string;
-    serviceName: string;
-    staffName: string;
-  }>
-> {
+}): Promise<ActionResult<CreatedBooking>> {
   const parsed = createDashboardAppointmentInputSchema.safeParse(rawInput);
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.issues[0]?.message || "Invalid booking details.",
+      error: firstIssue(parsed.error),
     };
   }
+  return safely<ActionResult<CreatedBooking>>(
+    "appointments.create",
+    { success: false, error: "The appointment could not be booked. Please try again." },
+    () => createBooking(parsed.data)
+  );
+}
 
-  const input = parsed.data;
+type CreatedBooking = {
+  id: string;
+  starts_at: string;
+  status: AppointmentStatusEnum;
+  customerName: string;
+  serviceName: string;
+  staffName: string;
+};
+
+async function createBooking(
+  input: z.output<typeof createDashboardAppointmentInputSchema>
+): Promise<ActionResult<CreatedBooking>> {
   const supabase = await createClient();
   const access = await resolveTenantAccess(supabase, input.tenantIdParam);
   if (!access) {
@@ -478,6 +486,10 @@ export async function createAppointmentBookingAction(rawInput: {
     }
   }
 
+  if (!staffId) {
+    return { success: false, error: "Could not assign a staff member for this booking." };
+  }
+
   // 7. Insert into public.appointments & persist normalized appointment_services lines
   const resolvedSource: BookingSourceEnum = input.source || "phone";
   const initialStatus: AppointmentStatusEnum =
@@ -505,14 +517,7 @@ export async function createAppointmentBookingAction(rawInput: {
     .single();
 
   if (apptErr || !apptRow) {
-    return {
-      success: false,
-      error: dbErrorMessage(
-        "appointments.create",
-        apptErr,
-        "Failed to create appointment. Please check your selection and try again."
-      ),
-    };
+    return { success: false, error: dbErrorMessage("appointments.create", apptErr, "The appointment could not be booked. Please try again.") };
   }
 
   const lineRows = buildAppointmentServiceInsertRows({
@@ -527,6 +532,7 @@ export async function createAppointmentBookingAction(rawInput: {
       .from("appointment_services")
       .insert(lineRows);
     if (lineErr) {
+      // a booking without its service is worse than none
       await supabase
         .from("appointments")
         .delete()
@@ -534,11 +540,7 @@ export async function createAppointmentBookingAction(rawInput: {
         .eq("tenant_id", tenantId);
       return {
         success: false,
-        error: dbErrorMessage(
-          "appointments.service-line",
-          lineErr,
-          "Failed to save appointment line items. Please try again."
-        ),
+        error: dbErrorMessage("appointments.service-line", lineErr, "Failed to save appointment line items. Please try again."),
       };
     }
   }

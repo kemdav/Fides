@@ -55,7 +55,7 @@ export async function getStorefrontHomeData(
 
 /**
  * Fetches all data needed for the storefront services page in parallel:
- * tenant info, all active services, and service categories.
+ * tenant info, all active services, packages, add-ons, and service categories.
  */
 export async function getStorefrontServicesData(
   slug: string,

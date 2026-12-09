@@ -4,7 +4,8 @@ import type { JSX } from "react";
 import { Icon } from "@/components/admin/icon";
 import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
 import { useCustomerDashboard } from "./customer-dashboard-shell";
-import { formatPreviewAppointment, formatPreviewPrice, formatPreviewServices, getPreviewBookingEstimate } from "./customer-preview-data";
+import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
+import { formatPreviewPrice, formatPreviewServices, getPreviewBookingEstimate } from "./customer-preview-data";
 import type { PreviewBooking } from "./customer-preview-data";
 import { CustomerRowActions } from "./customer-row-actions";
 
@@ -30,7 +31,7 @@ export function CustomerAppointmentRow({ booking }: { booking: PreviewBooking })
           <div className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm text-body">
             <time dateTime={booking.startsAt} className="flex items-start gap-1.5 font-semibold">
               <Icon name="calendar" className="mt-0.5 size-4 text-glyph" />
-              <span>{formatPreviewAppointment(booking.startsAt)}</span>
+              <CustomerResponsiveDateTimeText value={booking.startsAt} includeTime />
             </time>
             <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
               <span>{estimate.duration} min</span>

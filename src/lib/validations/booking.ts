@@ -188,49 +188,65 @@ export type PreviewAppointmentConflictInput = z.infer<
   typeof previewAppointmentConflictInputSchema
 >;
 
-export const createPublicBookingInputSchema = z
-  .object({
-    slug: tenantSlugSchema,
-    serviceId: z.uuid("Choose a valid service.").nullable().optional(),
-    extraServiceIds: uniqueUuidArraySchema(
-      10,
-      "Invalid additional service identifier.",
-      "You can select up to 10 additional services."
-    ).default([]),
-    packageIds: uniqueUuidArraySchema(
-      10,
-      "Invalid package identifier.",
-      "You can select up to 10 packages."
-    ).default([]),
-    addonIds: uniqueUuidArraySchema(
-      20,
-      "Invalid add-on identifier.",
-      "You can select up to 20 add-ons."
-    ).default([]),
-    staffId: staffSelectionSchema,
-    branchId: z.uuid("Choose a valid branch.").optional(),
-    startsAt: z.iso.datetime({
-      offset: true,
-      message: "Choose a valid ISO-8601 appointment time.",
-    }),
-    customerName: z.string().trim().min(1, "Full name is required.").max(120),
-    customerEmail: z.email("Enter a valid email address.").max(200),
-    customerPhone: z.string().trim().min(7, "Enter a valid phone number.").max(40),
-    notes: z.string().trim().max(500).optional(),
-  })
-  .superRefine((value, ctx) => {
-    const hasCatalogSelection =
-      Boolean(value.serviceId) ||
-      value.extraServiceIds.length > 0 ||
-      value.packageIds.length > 0;
-    if (!hasCatalogSelection) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["serviceId"],
-        message: "Choose at least one service or package.",
-      });
-    }
-  });
+const bookingContactShape = {
+  customerName: z.string().trim().min(1, "Full name is required.").max(120),
+  customerEmail: z.string().trim().max(200).pipe(z.email("Enter a valid email address.")),
+  customerPhone: z
+    .string()
+    .trim()
+    .min(7, "Enter a valid phone number.")
+    .max(30, "Phone number is too long.")
+    .regex(/^[0-9+() .-]+$/, "Enter a valid phone number."),
+  notes: z.string().trim().max(500, "Notes can be up to 500 characters.").optional(),
+};
+
+/** the booking fields before the "pick something to book" rule, so a variant can reshape them */
+export const publicBookingBaseSchema = z.object({
+  slug: tenantSlugSchema,
+  serviceId: z.uuid("Choose a valid service.").nullable().optional(),
+  extraServiceIds: uniqueUuidArraySchema(
+    10,
+    "Invalid additional service identifier.",
+    "You can select up to 10 additional services."
+  ).default([]),
+  packageIds: uniqueUuidArraySchema(
+    10,
+    "Invalid package identifier.",
+    "You can select up to 10 packages."
+  ).default([]),
+  addonIds: uniqueUuidArraySchema(
+    20,
+    "Invalid add-on identifier.",
+    "You can select up to 20 add-ons."
+  ).default([]),
+  staffId: staffSelectionSchema,
+  branchId: z.uuid("Choose a valid branch.").optional(),
+  startsAt: z.iso.datetime({
+    offset: true,
+    message: "Choose a valid ISO-8601 appointment time.",
+  }),
+  ...bookingContactShape,
+});
+
+/** a booking needs at least one service or package */
+export function requireCatalogSelection(
+  value: { serviceId?: string | null; extraServiceIds: string[]; packageIds: string[] },
+  ctx: z.RefinementCtx,
+): void {
+  const hasCatalogSelection =
+    Boolean(value.serviceId) || value.extraServiceIds.length > 0 || value.packageIds.length > 0;
+  if (!hasCatalogSelection) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["serviceId"],
+      message: "Choose at least one service or package.",
+    });
+  }
+}
+
+export const createPublicBookingInputSchema = publicBookingBaseSchema.superRefine(requireCatalogSelection);
+
+export const bookingContactSchema = z.object(bookingContactShape);
 
 export type CreatePublicBookingInput = z.infer<typeof createPublicBookingInputSchema>;
 

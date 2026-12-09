@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/admin/icon";
 import { buttonClasses } from "@/components/ui";
-import { useState, useEffect } from "react";
+import { useEntered } from "@/lib/hooks/use-scroll-animation";
 
 export interface StorefrontHeroProps {
   /** Main heading text. */
@@ -31,12 +31,7 @@ export function StorefrontHero({
   imageAlt,
   showImagePlaceholder = false,
 }: StorefrontHeroProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => setMounted(true));
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
+  const mounted = useEntered();
 
   const hasImageArea = Boolean(imageSrc) || showImagePlaceholder;
   

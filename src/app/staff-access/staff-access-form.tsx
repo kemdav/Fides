@@ -4,9 +4,9 @@ import { useState, type ReactElement } from "react";
 import { accessStaffWorkspaceAction } from "@/app/actions/staff-invitations";
 import { Icon } from "@/components/admin/icon";
 import { AuthCard, AuthPasswordField, AuthSubmit } from "@/components/auth/auth-ui";
+import { PasswordRequirements } from "@/components/auth/password-requirements";
 import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
-import { staffPasswordRequirements, staffPasswordSchema } from "@/lib/merchant/staff-password";
-import { cn } from "@/lib/utils";
+import { staffPasswordSchema } from "@/lib/merchant/staff-password";
 
 export function StaffAccessForm({ token, invitedEmail, staffName, roleLabel, expiration, businessLogoUrl }: {
   token: string;
@@ -20,8 +20,6 @@ export function StaffAccessForm({ token, invitedEmail, staffName, roleLabel, exp
   const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const showPasswordRequirements = password.length > 0;
-  const metPasswordRequirements = staffPasswordRequirements.filter(({ passes }) => passes(password)).length;
   const passwordsDoNotMatch = confirmation.length > 0 && password !== confirmation;
   const feedback = passwordsDoNotMatch ? "Passwords don’t match. Please try again." : error;
 
@@ -77,32 +75,9 @@ export function StaffAccessForm({ token, invitedEmail, staffName, roleLabel, exp
               setPassword(event.target.value);
               setError("");
             }}
-            aria-describedby={showPasswordRequirements ? "staff-password-help" : undefined}
+            aria-describedby={password ? "staff-password-help" : undefined}
             minLength={8} required disabled={busy} />
-          {showPasswordRequirements && (
-            <div className="space-y-2 rounded-lg bg-mist px-3 py-2.5">
-              <div className="flex items-center justify-between gap-3">
-                <p id="staff-password-rules-title" className="text-xs font-semibold text-ink">Password requirements</p>
-                <span className="shrink-0 text-xs text-muted">{metPasswordRequirements} of {staffPasswordRequirements.length} complete</span>
-              </div>
-              <ul id="staff-password-help" aria-labelledby="staff-password-rules-title" className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs leading-4">
-                {staffPasswordRequirements.map(({ label, passes }, index) => {
-                  const met = passes(password);
-                  return (
-                    <li key={label} className={cn("flex min-w-0 items-center gap-2", met ? "text-success" : "text-muted",
-                      index === staffPasswordRequirements.length - 1 && "col-span-2")}>
-                      <span role="img" aria-label={met ? "Requirement met" : "Requirement not met"}
-                        className={cn("grid size-4 shrink-0 place-items-center rounded-full",
-                        met ? "bg-success text-white" : "border border-outline/60")}>
-                        {met && <Icon name="check" className="size-2.5" />}
-                      </span>
-                      <span className="min-w-0">{label}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
+          <PasswordRequirements id="staff-password-help" password={password} />
         </div>
         <AuthPasswordField id="staff-password-confirmation" name="confirmPassword" label="Confirm password"
           autoComplete="new-password" placeholder="Enter your password again" value={confirmation}

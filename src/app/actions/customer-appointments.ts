@@ -2,23 +2,82 @@
 
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
+import { readOpenTimes, resolveBookingTarget } from "@/features/customer-appointments/bookings";
+import type { OpenTimes, ResolvedTarget } from "@/features/customer-appointments/bookings";
 import type { CustomerAppointmentReviewDto } from "@/features/customer-appointments/mappers";
 import {
+  bookingTargetSchema,
   customerCancelAppointmentInputSchema,
   customerRescheduleAppointmentInputSchema,
   getCustomerRescheduleSlotsInputSchema,
+  newTimeSchema,
   submitCustomerReviewInputSchema,
+  type BookingTarget,
+  type NewTime,
 } from "@/features/customer-appointments/schema";
-import { deliverSoon } from "@/features/user-notifications/delivery";
 import {
   cancelCustomerAppointment,
   getCustomerRescheduleSlots,
   rescheduleCustomerAppointment,
   submitCustomerReview,
 } from "@/features/customer-appointments/service";
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import type { CustomerAppointmentMutationResultDto } from "@/lib/booking/dtos";
-import { fail, fieldErrorsFrom, ok, type ActionResult } from "@/lib/result";
+import { logError } from "@/lib/log";
+import { limitByClient, MINUTES } from "@/lib/rate-limit";
+import { fail, fieldErrorsFrom, ok } from "@/lib/result";
+import type { ActionResult } from "@/lib/result";
 import { createClient } from "@/lib/supabase/server";
+
+async function resolve(raw: unknown, limit: { name: string; limit: number }): Promise<ActionResult<ResolvedTarget>> {
+  const parsed = bookingTargetSchema.safeParse(raw);
+  if (!parsed.success) return fail("VALIDATION", "That booking could not be read. Reload the page and try again.");
+  if (await limitByClient(limit.name, { limit: limit.limit, windowMs: MINUTES }, parsed.data.slug)) {
+    return fail("RATE_LIMITED", "Too many requests. Please wait a moment and try again.");
+  }
+  try {
+    return await resolveBookingTarget(parsed.data);
+  } catch (error) {
+    logError("booking.target", error);
+    return fail("INTERNAL", "Unable to open this booking right now. Please try again.");
+  }
+}
+
+function refresh(slug: string): void {
+  deliverSoon();
+  revalidatePath(`/${slug}/customer`, "layout");
+  revalidatePath(`/${slug}/dashboard`);
+  revalidatePath(`/${slug}/dashboard/appointments`);
+}
+
+export async function openTimesAction(target: BookingTarget): Promise<ActionResult<OpenTimes>> {
+  const found = await resolve(target, { name: "booking-open-times", limit: 30 });
+  return found.ok ? readOpenTimes(found.value) : found;
+}
+
+export async function cancelBookingAction(target: BookingTarget): Promise<ActionResult> {
+  const found = await resolve(target, { name: "booking-change", limit: 10 });
+  if (!found.ok) return found;
+  const { tenant, appointmentId, owner } = found.value;
+
+  const result = await cancelCustomerAppointment(owner, { tenantId: tenant.id, appointmentId });
+  if (!result.ok) return result;
+  refresh(tenant.slug);
+  return ok(undefined, "Appointment cancelled.");
+}
+
+export async function rescheduleBookingAction(target: BookingTarget, time: NewTime): Promise<ActionResult> {
+  const parsed = newTimeSchema.safeParse(time);
+  if (!parsed.success) return fail("VALIDATION", "Choose a new date and time.");
+  const found = await resolve(target, { name: "booking-change", limit: 10 });
+  if (!found.ok) return found;
+  const { tenant, appointmentId, owner } = found.value;
+
+  const result = await rescheduleCustomerAppointment(owner, { tenantId: tenant.id, appointmentId, ...parsed.data });
+  if (!result.ok) return result;
+  refresh(tenant.slug);
+  return ok(undefined, "Appointment moved.");
+}
 
 function revalidateCustomerPaths(slug: string | null): void {
   deliverSoon();
@@ -73,7 +132,7 @@ export async function cancelCustomerAppointmentAction(
     return fail("UNAUTHENTICATED", "Sign in to manage your bookings.");
   }
 
-  const result = await cancelCustomerAppointment(supabase, user.id, parsed.data);
+  const result = await cancelCustomerAppointment({ kind: "account", userId: user.id, supabase }, parsed.data);
   if (!result.ok) return result;
 
   revalidateCustomerPaths(result.value.tenantSlug);
@@ -106,7 +165,7 @@ export async function rescheduleCustomerAppointmentAction(
     return fail("UNAUTHENTICATED", "Sign in to manage your bookings.");
   }
 
-  const result = await rescheduleCustomerAppointment(supabase, user.id, parsed.data);
+  const result = await rescheduleCustomerAppointment({ kind: "account", userId: user.id, supabase }, parsed.data);
   if (!result.ok) return result;
 
   revalidateCustomerPaths(result.value.tenantSlug);

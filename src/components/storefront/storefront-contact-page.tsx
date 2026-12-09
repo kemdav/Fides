@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useState, useEffect } from "react";
+import { useActionState, useState } from "react";
 import { buttonClasses, inputClasses, SelectField } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import {
@@ -13,7 +13,7 @@ import {
   type ContactPageContent,
   type ContactWeekday,
 } from "@/lib/validations/website-settings";
-import { useScrollAnimation } from "@/lib/hooks/use-scroll-animation";
+import { useEntered, useScrollAnimation } from "@/lib/hooks/use-scroll-animation";
 
 const topicOptions = ["Services", "Booking", "General question"];
 const legacyWeekdayHours = (hours: string | null | undefined): string => hours?.trim() ?? "";
@@ -79,16 +79,11 @@ export function StorefrontContactPage({
 }: StorefrontContactPageProps) {
   const [topic, setTopic] = useState("");
   const [topicError, setTopicError] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useEntered();
 
-  const { ref: formRef, isVisible: isFormVisible } = useScrollAnimation({ threshold: 0.1 });
-  const { ref: detailsRef, isVisible: isDetailsVisible } = useScrollAnimation({ threshold: 0.1 });
-  const { ref: ctaRef, isVisible: isCtaVisible } = useScrollAnimation({ threshold: 0.2 });
-
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => setMounted(true));
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
+  const { ref: formRef, isVisible: formVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: detailsRef, isVisible: detailsVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: ctaRef, isVisible: ctaVisible } = useScrollAnimation({ threshold: 0.2 });
 
   const [state, formAction, isPending] = useActionState(
     submitContactForm,
@@ -204,8 +199,8 @@ export function StorefrontContactPage({
         ref={formRef}
         className="bg-white"
         style={{
-          opacity: isFormVisible ? 1 : 0,
-          transform: isFormVisible ? "translateY(0)" : "translateY(30px)",
+          opacity: formVisible ? 1 : 0,
+          transform: formVisible ? "translateY(0)" : "translateY(30px)",
           transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
         }}
       >
@@ -366,8 +361,8 @@ export function StorefrontContactPage({
         aria-labelledby="contact-direct-details"
         className="border-t border-line bg-powder"
         style={{
-          opacity: isDetailsVisible ? 1 : 0,
-          transform: isDetailsVisible ? "translateY(0)" : "translateY(30px)",
+          opacity: detailsVisible ? 1 : 0,
+          transform: detailsVisible ? "translateY(0)" : "translateY(30px)",
           transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
         }}
       >
@@ -689,8 +684,8 @@ export function StorefrontContactPage({
         ref={ctaRef}
         className="bg-white"
         style={{
-          opacity: isCtaVisible ? 1 : 0,
-          transform: isCtaVisible ? "translateY(0)" : "translateY(30px)",
+          opacity: ctaVisible ? 1 : 0,
+          transform: ctaVisible ? "translateY(0)" : "translateY(30px)",
           transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
         }}
       >

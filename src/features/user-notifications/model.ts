@@ -79,9 +79,7 @@ function formatWhen({ startsAt, timezone }: Payload): string {
 }
 
 function targetOf(audience: Audience, data: Payload): NotificationTarget | null {
-  // customers read the notice itself: their booking screens do not load live records yet
-  if (audience === "customer") return null;
-  if (data.inquiryId) return { kind: "inquiry", id: data.inquiryId };
+  if (audience === "team" && data.inquiryId) return { kind: "inquiry", id: data.inquiryId };
   return data.appointmentId ? { kind: "booking", id: data.appointmentId } : null;
 }
 

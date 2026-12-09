@@ -1,9 +1,9 @@
 import { ColorPalettePicker } from "./color-palette-picker";
-import { LogoUploader } from "./logo-uploader";
+import { LogoUploader, type SetupMediaUpload } from "./logo-uploader";
 import { TypographySelect } from "./typography-select";
 import { FIELD_CLASS, type StepFields } from "./setup-data";
 
-export function StepBrandIdentity({ data, onChange }: StepFields) {
+export function StepBrandIdentity({ data, onChange, uploadMedia }: StepFields & { uploadMedia?: SetupMediaUpload }) {
   return (
     <div className="space-y-5">
       <div className="@container grid gap-4">
@@ -14,7 +14,7 @@ export function StepBrandIdentity({ data, onChange }: StepFields) {
           </label>
           <TypographySelect value={data.typography} onChange={(typography) => onChange({ typography })} />
         </div>
-        <LogoUploader data={data} onChange={onChange} />
+        <LogoUploader data={data} onChange={onChange} uploadMedia={uploadMedia} />
       </div>
       <ColorPalettePicker data={data} onChange={onChange} />
     </div>

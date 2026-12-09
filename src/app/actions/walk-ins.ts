@@ -246,6 +246,14 @@ async function loadAssignableSlots(input: z.output<typeof assignableSlotsInput>)
 /**
  * Create an immediate walk-in appointment with strict overlap protection.
  */
+type CreatedWalkIn = {
+  id: string;
+  startsAt: string;
+  customerName: string;
+  serviceName: string;
+  staffName: string;
+};
+
 export async function createSafeWalkInAppointmentAction(rawInput: {
   tenantId?: string;
   customerName: string;
@@ -259,27 +267,13 @@ export async function createSafeWalkInAppointmentAction(rawInput: {
   date: string;
   time: string;
   notes?: string;
-}): Promise<
-  WalkInActionResult<{
-    id: string;
-    startsAt: string;
-    customerName: string;
-    serviceName: string;
-    staffName: string;
-  }>
-> {
-  const parsedInput = createWalkInAppointmentInputSchema.safeParse(rawInput);
-  if (!parsedInput.success) {
-    return {
-      success: false,
-      error:
-        parsedInput.error.issues[0]?.message ||
-        "Please check the walk-in booking details.",
-      code: "VALIDATION",
-    };
-  }
+}): Promise<WalkInActionResult<CreatedWalkIn>> {
+  return checked("walk-ins.create", createWalkInAppointmentInputSchema, rawInput, createWalkIn);
+}
 
-  const input = parsedInput.data;
+async function createWalkIn(
+  input: z.output<typeof createWalkInAppointmentInputSchema>
+): Promise<WalkInActionResult<CreatedWalkIn>> {
   const supabase = await createClient();
   const tenantId = await resolveMerchantTenantId(supabase, input.tenantId);
   if (!tenantId) {

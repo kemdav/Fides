@@ -336,8 +336,8 @@ export async function getBookingBootstrapData(
   slug: string,
   rawServiceParam?: string | string[],
   rawPackageParam?: string | string[],
-  branchId?: string | null,
-  allowTeamPreview = false
+  allowTeamPreview = false,
+  branchId?: string | null
 ): Promise<BookingBootstrapDto | null> {
   const tenant = await getStorefrontTenant(slug);
   if (
@@ -476,11 +476,15 @@ export async function getBookingAvailabilityContext(params: {
   toDate: string;
   allowTeamPreview?: boolean;
   branchId?: string;
+  /** a booking being moved must not block its own new time */
   excludeAppointmentId?: string;
+  /** only for moving a booking the caller has proved is theirs: that stays possible while the website is offline */
+  existingBooking?: boolean;
 }): Promise<AvailabilityContext | null> {
   const meta = await resolveActiveTenantMeta(params.slug);
   if (!meta) return null;
   if (
+    !params.existingBooking &&
     !(await canViewStorefront(
       meta.tenantId,
       "active",

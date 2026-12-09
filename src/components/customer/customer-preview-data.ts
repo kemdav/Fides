@@ -23,7 +23,10 @@ export type PreviewAddOn = (typeof previewAddOns)[number];
 export type PreviewBooking = {
   id: string;
   services: readonly PreviewTreatment[];
+  serviceIds?: string[];
   specialist: string;
+  staffId?: string | null;
+  branchId?: string | null;
   addOns?: readonly PreviewAddOn[];
   branch?: string;
   notes?: string;

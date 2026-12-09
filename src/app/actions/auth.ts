@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
+import { openOwnUpdatePath } from "@/features/application-updates/service";
 import { getAccountAccess } from "@/lib/applications/service";
 import { AUTH_ERROR_MESSAGES, mapAuthError } from "@/lib/auth/error-handler";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
@@ -51,6 +52,12 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
   let suspended = !access.ok && access.reason === "suspended";
   if (!access.ok && access.reason !== "suspended") {
     await supabase.auth.signOut();
+    // no session is kept: the update page works from its own private link
+    if (access.reason === "changes_requested") {
+      const path = await openOwnUpdatePath(access.applicationId);
+      if (path) redirect(path);
+      return { error: AUTH_ERROR_MESSAGES.CHANGES_REQUESTED, email };
+    }
     const message = {
       none: AUTH_ERROR_MESSAGES.NO_ACCOUNT,
       pending: AUTH_ERROR_MESSAGES.PENDING,

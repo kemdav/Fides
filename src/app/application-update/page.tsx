@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { linkToken } from "@/features/application-updates/schema";
 import { openUpdateRequest, type UpdateRequestView } from "@/features/application-updates/service";
 import { logError } from "@/lib/log";
+import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { ExpiredLink } from "./expired-link";
 import { UpdateForm } from "./update-form";
 
@@ -16,7 +17,9 @@ export default async function ApplicationUpdatePage({ searchParams }: { searchPa
   const { token: raw } = await searchParams;
   const token = linkToken.safeParse(raw);
   let view: UpdateRequestView | null = { state: "invalid" };
-  if (token.success) {
+  const limited = token.success && (await limitByClient("application-update-open", { limit: 30, windowMs: 15 * MINUTES }));
+  if (limited) view = null;
+  else if (token.success) {
     view = await openUpdateRequest(token.data).catch((error: unknown) => {
       logError("application-update.open", error);
       return null;
@@ -34,11 +37,13 @@ export default async function ApplicationUpdatePage({ searchParams }: { searchPa
           {view?.state === "expired" && token.success ? <ExpiredLink token={token.data} /> : null}
           {view?.state === "invalid" ? (
             <Notice title="This link is not available">
-              It may have been used already or replaced by a newer one. Open the latest email from Fides, or contact us if you
-              still need help.
+              It may have been used already or replaced by a newer one. Open the latest email from Fides, sign in with the email
+              and password you applied with, or contact us if you still need help.
             </Notice>
           ) : null}
-          {view === null ? <Notice title="Something went wrong">Please reload the page in a few minutes.</Notice> : null}
+          {view === null ? (
+            <Notice title={limited ? "Too many attempts" : "Something went wrong"}>Please reload the page in a few minutes.</Notice>
+          ) : null}
         </div>
       </section>
     </main>

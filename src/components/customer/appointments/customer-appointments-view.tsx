@@ -20,6 +20,7 @@ import type {
 import { getManilaDateKey } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
+import { CustomerBookAppointmentButton } from "../customer-book-appointment-button";
 import { CustomerAppointmentCalendar } from "./customer-appointment-calendar";
 import { CustomerAppointmentRow } from "./customer-appointment-row";
 import {
@@ -294,26 +295,11 @@ export function CustomerAppointmentsView({
     router.refresh();
   }
 
-  const book = (): void => setDialog({ kind: "book" });
-
   return (
     <>
       <div className="flex min-w-0 flex-col gap-5">
-        <PageHeading
-          title="My Bookings"
-          description="Manage your bookings, check-in passes, and receipts."
-          actions={
-            <Button
-              variant="brand"
-              size="form"
-              aria-haspopup="dialog"
-              onClick={book}
-            >
-              <Icon name="calendar" className="size-5" />
-              Book appointment
-            </Button>
-          }
-        />
+        <PageHeading title="My Bookings" description="Manage your bookings, check-in passes, and receipts."
+          actions={<CustomerBookAppointmentButton />} />
 
         <Surface className="min-w-0 border border-hairline p-0!">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 pt-2 sm:px-5">
@@ -519,18 +505,8 @@ export function CustomerAppointmentsView({
                       }
                     />
                     <div className="flex flex-wrap justify-center gap-2">
-                      {filtersActive && (
-                        <Button variant="outline" onClick={clearFilters}>
-                          Clear filters
-                        </Button>
-                      )}
-                      <Button
-                        variant="brand"
-                        aria-haspopup="dialog"
-                        onClick={book}
-                      >
-                        Book appointment
-                      </Button>
+                      {filtersActive && <Button variant="outline" onClick={clearFilters}>Clear filters</Button>}
+                      <CustomerBookAppointmentButton />
                     </div>
                   </Surface>
                 )}
