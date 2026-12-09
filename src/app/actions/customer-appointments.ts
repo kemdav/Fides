@@ -4,9 +4,23 @@ import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import { readOpenTimes, resolveBookingTarget } from "@/features/customer-appointments/bookings";
 import type { OpenTimes, ResolvedTarget } from "@/features/customer-appointments/bookings";
-import { bookingTargetSchema, newTimeSchema } from "@/features/customer-appointments/schema";
-import type { BookingTarget, NewTime } from "@/features/customer-appointments/schema";
-import { cancelCustomerAppointment, rescheduleCustomerAppointment } from "@/features/customer-appointments/service";
+import type { CustomerAppointmentReviewDto } from "@/features/customer-appointments/mappers";
+import {
+  bookingTargetSchema,
+  customerCancelAppointmentInputSchema,
+  customerRescheduleAppointmentInputSchema,
+  getCustomerRescheduleSlotsInputSchema,
+  newTimeSchema,
+  submitCustomerReviewInputSchema,
+  type BookingTarget,
+  type NewTime,
+} from "@/features/customer-appointments/schema";
+import {
+  cancelCustomerAppointment,
+  getCustomerRescheduleSlots,
+  rescheduleCustomerAppointment,
+  submitCustomerReview,
+} from "@/features/customer-appointments/service";
 import { deliverSoon } from "@/features/user-notifications/delivery";
 import type { CustomerAppointmentMutationResultDto } from "@/lib/booking/dtos";
 import { logError } from "@/lib/log";
@@ -14,10 +28,6 @@ import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { fail, fieldErrorsFrom, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import { createClient } from "@/lib/supabase/server";
-import {
-  customerCancelAppointmentInputSchema,
-  customerRescheduleAppointmentInputSchema,
-} from "@/lib/validations/booking";
 
 async function resolve(raw: unknown, limit: { name: string; limit: number }): Promise<ActionResult<ResolvedTarget>> {
   const parsed = bookingTargetSchema.safeParse(raw);
@@ -69,13 +79,37 @@ export async function rescheduleBookingAction(target: BookingTarget, time: NewTi
   return ok(undefined, "Appointment moved.");
 }
 
-function revalidateCustomerPaths(slug: string | null) {
+function revalidateCustomerPaths(slug: string | null): void {
   deliverSoon();
   if (!slug) return;
+  revalidatePath(`/${slug}/customer/appointments`);
   revalidatePath(`/${slug}/customer/dashboard`);
   revalidatePath(`/${slug}/customer/bookings`);
   revalidatePath(`/${slug}/dashboard`);
   revalidatePath(`/${slug}/dashboard/appointments`);
+}
+
+export async function getCustomerRescheduleSlotsAction(
+  rawInput: z.input<typeof getCustomerRescheduleSlotsInputSchema>
+): Promise<ActionResult<{ slots: Array<{ startsAt: string; label: string }> }>> {
+  const parsed = getCustomerRescheduleSlotsInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return fail(
+      "VALIDATION",
+      parsed.error.issues[0]?.message ?? "Invalid availability request.",
+      fieldErrorsFrom(parsed.error.issues)
+    );
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return fail("UNAUTHENTICATED", "Sign in to manage your bookings.");
+  }
+
+  return getCustomerRescheduleSlots(supabase, user.id, parsed.data);
 }
 
 export async function cancelCustomerAppointmentAction(
@@ -143,5 +177,42 @@ export async function rescheduleCustomerAppointmentAction(
       endsAt: result.value.endsAt,
     },
     "Appointment rescheduled."
+  );
+}
+
+export async function submitCustomerReviewAction(
+  rawInput: z.input<typeof submitCustomerReviewInputSchema>
+): Promise<ActionResult<CustomerAppointmentReviewDto>> {
+  const parsed = submitCustomerReviewInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return fail(
+      "VALIDATION",
+      parsed.error.issues[0]?.message ?? "Invalid review submission.",
+      fieldErrorsFrom(parsed.error.issues)
+    );
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return fail("UNAUTHENTICATED", "Sign in to leave a review.");
+  }
+
+  const result = await submitCustomerReview(supabase, user.id, parsed.data);
+  if (!result.ok) return result;
+
+  revalidateCustomerPaths(result.value.tenantSlug);
+  return ok(
+    {
+      id: result.value.id,
+      appointmentId: result.value.appointmentId,
+      rating: result.value.rating,
+      comment: result.value.comment,
+      status: result.value.status,
+      createdAt: result.value.createdAt,
+    },
+    "Review submitted."
   );
 }
