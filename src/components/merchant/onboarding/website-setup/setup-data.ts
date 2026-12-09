@@ -1,6 +1,7 @@
 import { normalizeWebsitePhone } from "@/lib/website-phone";
+import { validateSetupMediaFile } from "@/features/website-setup/model";
 import type { WebsiteSettingsData } from "@/components/merchant/website-settings/types";
-import { ALLOWED_COVER_MIME_TYPES, ALLOWED_LOGO_MIME_TYPES, MAX_FILE_SIZES, subdomainSchema, websiteSettingsSchema } from "@/lib/validations/website-settings";
+import { subdomainSchema, websiteSettingsSchema } from "@/lib/validations/website-settings";
 
 export type SetupStep = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type VerificationState = "ready" | "pending" | "suspended";
@@ -79,9 +80,8 @@ export function stepIssue(step: SetupStep, data: WebsiteSettingsData, confirmedS
 }
 
 export async function readSetupMedia(file: File, asset: "logo" | "cover") {
-  const allowed = asset === "logo" ? ALLOWED_LOGO_MIME_TYPES : ALLOWED_COVER_MIME_TYPES;
-  if (!allowed.has(file.type)) throw new Error(asset === "logo" ? "Choose a PNG, JPEG, WebP, or SVG logo." : "Choose a PNG, JPEG, or WebP photo.");
-  if (file.size > MAX_FILE_SIZES[asset]) throw new Error(`Choose a file up to ${MAX_FILE_SIZES[asset] / 1024 ** 2} MB.`);
+  const validationError = validateSetupMediaFile(file, asset);
+  if (validationError) throw new Error(validationError);
   const url = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));

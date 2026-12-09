@@ -48,6 +48,7 @@ export function DatePicker({
   describedBy,
   ariaLabel = "Choose date",
   dateFormat = "short",
+  mobileDateFormat,
   compact = false,
   disabled = false,
   className,
@@ -67,6 +68,7 @@ export function DatePicker({
   describedBy?: string;
   ariaLabel?: string;
   dateFormat?: "short" | "long";
+  mobileDateFormat?: "short" | "long";
   compact?: boolean;
   disabled?: boolean;
   className?: string;
@@ -164,7 +166,16 @@ export function DatePicker({
             : cn(inputClasses(invalid), "flex cursor-pointer items-center justify-between gap-2 text-left")
         }
       >
-        <span className={cn("truncate", !value && "text-subtle")}>{value ? formatDisplayDate(value, dateFormat) : placeholder}</span>
+        {value && mobileDateFormat ? (
+          <>
+            <span className="hidden truncate sm:inline">{formatDisplayDate(value, dateFormat)}</span>
+            <span className="truncate sm:hidden">{formatDisplayDate(value, mobileDateFormat)}</span>
+          </>
+        ) : (
+          <span className={cn("truncate", !value && "text-subtle")}>
+            {value ? formatDisplayDate(value, dateFormat) : placeholder}
+          </span>
+        )}
         <Icon name="calendar" className={cn("shrink-0 text-glyph", compact ? "size-4" : "size-5")} />
       </button>
 

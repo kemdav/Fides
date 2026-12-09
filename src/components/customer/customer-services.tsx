@@ -17,7 +17,6 @@ import { formatPeso } from "@/lib/payments";
 import { useTenant } from "@/providers/tenant-provider";
 import { BookingConfirmButton, BookingServiceCount, BookingSummaryDetails } from "./customer-booking-summary";
 import type { SummaryItem } from "./customer-booking-summary";
-import { useCustomerDashboard } from "./customer-dashboard-shell";
 import { BookingOptions, BookingSchedule, ServiceCatalog } from "./customer-service-selection";
 import { useNewBooking } from "./use-new-booking";
 
@@ -36,8 +35,7 @@ type Confirmation = {
   qrPassExpiresAt: string | null;
 };
 
-export function CustomerServices(): JSX.Element {
-  const { catalog } = useCustomerDashboard();
+export function CustomerServices({ catalog }: { catalog: PortalCatalog | null }): JSX.Element {
   if (catalog) return <ServiceBooking catalog={catalog} />;
   return (
     <>
@@ -53,6 +51,8 @@ function ServiceBooking({ catalog }: { catalog: PortalCatalog }): JSX.Element | 
   const { businessName, slug } = useTenant();
   const router = useRouter();
   const modalTitle = useId();
+  const nameId = useId();
+  const emailId = useId();
   const phoneId = useId();
   const draft = useNewBooking(slug, catalog);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -91,11 +91,29 @@ function ServiceBooking({ catalog }: { catalog: PortalCatalog }): JSX.Element | 
     setConfirmation(null);
   }
 
-  const phoneField = draft.needsPhone && hasServices && (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={phoneId} className="text-sm font-semibold">Phone number</label>
-      <input id={phoneId} type="tel" autoComplete="tel" maxLength={30} value={draft.phone}
-        onChange={(event) => draft.setPhone(event.target.value)} className={inputClasses(false)} />
+  const contactFields = hasServices && (draft.needsName || draft.needsEmail || draft.needsPhone) && (
+    <div className="space-y-3">
+      {draft.needsName && (
+        <div className="flex flex-col gap-2">
+          <label htmlFor={nameId} className="text-sm font-semibold">Full name</label>
+          <input id={nameId} type="text" autoComplete="name" maxLength={120} value={draft.name}
+            onChange={(event) => draft.setName(event.target.value)} className={inputClasses(false)} />
+        </div>
+      )}
+      {draft.needsEmail && (
+        <div className="flex flex-col gap-2">
+          <label htmlFor={emailId} className="text-sm font-semibold">Email address</label>
+          <input id={emailId} type="email" autoComplete="email" maxLength={200} value={draft.email}
+            onChange={(event) => draft.setEmail(event.target.value)} className={inputClasses(false)} />
+        </div>
+      )}
+      {draft.needsPhone && (
+        <div className="flex flex-col gap-2">
+          <label htmlFor={phoneId} className="text-sm font-semibold">Phone number</label>
+          <input id={phoneId} type="tel" autoComplete="tel" maxLength={30} value={draft.phone}
+            onChange={(event) => draft.setPhone(event.target.value)} className={inputClasses(false)} />
+        </div>
+      )}
     </div>
   );
 
@@ -122,7 +140,7 @@ function ServiceBooking({ catalog }: { catalog: PortalCatalog }): JSX.Element | 
           <Surface className="space-y-4 rounded-xl border border-hairline lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
             <h2 id="booking-summary-title" className="font-display text-2xl leading-tight">Booking Summary</h2>
             <BookingSummaryDetails {...summary} />
-            {phoneField}
+            {contactFields}
             {draft.error && <p role="alert" className="text-sm text-danger-dark">{draft.error}</p>}
             <BookingConfirmButton hint={draft.hint} pending={draft.pending} onConfirm={confirm} />
           </Surface>
@@ -200,7 +218,7 @@ function ServiceBooking({ catalog }: { catalog: PortalCatalog }): JSX.Element | 
             <DashboardModalHeader key="summary" titleId={modalTitle} title="Booking Summary" onClose={closeDialog} />
             <DashboardModalBody>
               <BookingSummaryDetails {...summary} />
-              {phoneField}
+              {contactFields}
               {draft.error && <p role="alert" className="text-sm text-danger-dark">{draft.error}</p>}
             </DashboardModalBody>
             <DashboardModalFooter>

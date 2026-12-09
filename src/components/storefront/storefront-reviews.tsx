@@ -28,7 +28,7 @@ export function StorefrontReviews({ businessName, display = defaultReviewDisplay
   const compactSelection = preview && display.selection === "selected";
 
   return (
-    <section 
+    <section
       ref={ref}
       id="reviews" 
       aria-labelledby="storefront-reviews-title" 
