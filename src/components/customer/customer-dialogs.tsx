@@ -17,21 +17,17 @@ import type { CustomerDialog } from "./customer-dashboard-shell";
 import type { PublicBookingResultDto } from "@/lib/booking/dtos";
 import { formatPreviewPrice, formatPreviewServices, getPreviewBookingEstimate, getPreviewEndTime, manilaTimeLabel } from "./customer-preview-data";
 import type { PreviewBooking } from "./customer-preview-data";
-import { CustomerReceiptDetails } from "./customer-receipt-details";
-import styles from "./customer-receipt.module.css";
 
 const titles: Record<CustomerDialog["kind"], string> = {
   booking: "Appointment Details",
   reschedule: "Reschedule Appointment",
   cancel: "Cancel Booking?",
-  receipt: "Receipt Details",
   book: "Book Appointment",
   logout: "Log Out?",
 };
 
 const descriptions: Partial<Record<CustomerDialog["kind"], string>> = {
   reschedule: "Choose a new time for this appointment.",
-  receipt: "Payment details",
 };
 
 export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpen, onBookingChange, onBookingRescheduled, onBookingCreated }: {
@@ -59,12 +55,10 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
   }
 
   return (
-    <DashboardModal open={Boolean(dialog)} onClose={onClose} labelledBy={id} closeOnBackdrop
-      className={dialog?.kind === "receipt" ? styles.receiptDialog : undefined}>
+    <DashboardModal open={Boolean(dialog)} onClose={onClose} labelledBy={id} closeOnBackdrop>
       {dialog && (
         <>
           <DashboardModalHeader key={"header-" + dialog.kind} titleId={id} title={titles[dialog.kind]} onClose={onClose}
-            className={dialog.kind === "receipt" ? "print:hidden" : undefined}
             badge={dialog.kind === "booking" && <AppointmentStatusPill status={dialog.booking.status} />}
             description={descriptions[dialog.kind]}
           />
@@ -85,18 +79,6 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
                     Reschedule
                   </Button>
                 )}
-              </DashboardModalFooter>
-            </>
-          )}
-
-          {dialog.kind === "receipt" && (
-            <>
-              <DashboardModalBody className="print:overflow-visible print:p-0">
-                <CustomerReceiptDetails visit={dialog.visit} />
-              </DashboardModalBody>
-              <DashboardModalFooter>
-                <Button variant="secondary" onClick={onClose}>Close</Button>
-                <Button variant="brand" onClick={() => window.print()}>Download Receipt</Button>
               </DashboardModalFooter>
             </>
           )}

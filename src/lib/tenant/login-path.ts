@@ -12,6 +12,11 @@ export function customerReceiptsPath(slug: string): string {
   return `/${slug}/customer/receipts`;
 }
 
+/** the receipt of a booking, opened on the receipts page */
+export function receiptHref(slug: string, bookingId: string): string {
+  return `${customerReceiptsPath(slug)}?${new URLSearchParams({ booking: bookingId })}`;
+}
+
 export function storefrontBookingReturnRedirect(value: unknown, slug: string): string {
   const bookingBase = `/${slug}/book`;
   if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || /[\\\r\n\t]/.test(value)) {

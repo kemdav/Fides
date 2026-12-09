@@ -71,7 +71,9 @@ describe("receipt params", () => {
   it("accepts a slug and payment id and ignores a malformed deep link", () => {
     assert.equal(receiptParamsSchema.safeParse({ slug: "bella-vita", paymentId: "aaaaaaaa-0000-4000-8000-000000000001" }).success, true);
     assert.equal(receiptParamsSchema.safeParse({ slug: "Bad Slug", paymentId: "x" }).success, false);
-    assert.deepEqual(receiptOpenSchema.parse({ payment: "nope", booking: "aaaaaaaa-0000-4000-8000-000000000001" }), { booking: "aaaaaaaa-0000-4000-8000-000000000001" });
+    const open = receiptOpenSchema.parse({ payment: "nope", booking: "aaaaaaaa-0000-4000-8000-000000000001" });
+    assert.equal(open.payment, undefined);
+    assert.equal(open.booking, "aaaaaaaa-0000-4000-8000-000000000001");
   });
 });
 
