@@ -1,11 +1,35 @@
 import "server-only";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { createWorkspaceLoginClient, findWorkspaceForLogin, hasCustomerAccess, readStaffLoginStatus } from "./queries";
+import type { WorkspaceLoginClient } from "./queries";
 import type { WorkspaceLoginInput } from "./schema";
 
 type WorkspaceSignInResult =
   | { ok: true; session: { access_token: string; refresh_token: string }; destination: "merchant" | "customer" }
   | { ok: false; code: "invalid-credentials" | "unverified-email" | "error"; error: string };
+
+type Workspace = { id: string; status: string };
+type Db = WorkspaceLoginClient;
+
+/** an owner or admin, or staff whose account is still active, may use the business dashboard */
+async function hasMerchantAccess(db: Db, workspace: Workspace): Promise<boolean> {
+  const access = await resolveTenantAccess(db, workspace.id, { allowSuspended: true });
+  if (!access) return false;
+  const active = await readStaffLoginStatus(db, access.tenantId, access.userId);
+  return active === true || (active === null && (access.role === "owner" || access.role === "admin"));
+}
+
+export type SignedInDestination = "merchant" | "customer" | null;
+
+/** where someone who is already signed in belongs at this workspace, so the sign-in page can forward them */
+export async function findSignedInDestination(db: Db, slug: string): Promise<SignedInDestination> {
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return null;
+  const workspace = await findWorkspaceForLogin(db, slug);
+  if (!workspace) return null;
+  if (await hasMerchantAccess(db, workspace)) return "merchant";
+  return workspace.status === "active" && (await hasCustomerAccess(db, workspace.id, user.id)) ? "customer" : null;
+}
 
 export async function signInToWorkspace(input: WorkspaceLoginInput, preferCustomer = false): Promise<WorkspaceSignInResult> {
   const db = createWorkspaceLoginClient();
@@ -20,12 +44,7 @@ export async function signInToWorkspace(input: WorkspaceLoginInput, preferCustom
   let accepted = false;
   try {
     const workspace = await findWorkspaceForLogin(db, input.slug);
-    const access = workspace ? await resolveTenantAccess(db, workspace.id, { allowSuspended: true }) : null;
-    let merchant = false;
-    if (access) {
-      const active = await readStaffLoginStatus(db, access.tenantId, access.userId);
-      merchant = active === true || (active === null && (access.role === "owner" || access.role === "admin"));
-    }
+    const merchant = workspace ? await hasMerchantAccess(db, workspace) : false;
     const customer = workspace?.status === "active" && (preferCustomer || !merchant)
       ? await hasCustomerAccess(db, workspace.id, data.user.id)
       : false;

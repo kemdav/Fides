@@ -7,7 +7,7 @@ import { sendMail } from "./mailer";
 const day = new Intl.DateTimeFormat("en-PH", { timeZone: MANILA_TIMEZONE, month: "long", day: "numeric", year: "numeric" });
 const when = (iso: string) => day.format(new Date(iso));
 
-export type BillingMailTarget = { to: string; ownerName: string | null; businessName: string };
+export type BillingMailTarget = { to: string; ownerName: string | null; businessName: string; /** the business slug, for the sign-in link */ workspace: string };
 
 type Content = {
   subject: string;
@@ -28,7 +28,7 @@ function send(target: BillingMailTarget, content: Content) {
       heading: content.heading,
       preheader: content.preheader,
       body: content.body,
-      action: { label: "Open your billing", url: loginUrl() },
+      action: { label: "Open your billing", url: loginUrl(target.workspace) },
       steps: [{ text: content.step }],
       closing: content.closing ?? "If you have any questions about your subscription, reply to this email.",
     }),

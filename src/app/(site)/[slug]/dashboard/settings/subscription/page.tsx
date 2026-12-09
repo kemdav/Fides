@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSubscriptionWorkspaceAction } from "@/app/actions/subscription";
 import { SubscriptionSettingsView } from "@/components/merchant/subscription/subscription-settings-view";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface MerchantSubscriptionSettingsPageProps {
   params: Promise<{ slug: string }>;
@@ -38,7 +39,7 @@ export default async function MerchantSubscriptionSettingsPage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect(`/login?redirect=/${slug}/dashboard/settings/subscription`);
+    redirect(tenantLoginPath(slug, `/${slug}/dashboard/settings/subscription`));
   }
 
   const { data: tenant } = await supabase

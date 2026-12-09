@@ -323,7 +323,7 @@ Audit snapshot (honest, so we can measure progress):
 | Data access | 11 `page.tsx` files and many actions call Supabase directly; `walk-ins-view.tsx` creates the browser client in a component | Queries only in `queries.ts` |
 | Supabase clients | Two server client factories (`lib/supabase/server.ts`, `utils/supabase/server.ts`), admin client, browser client | One factory per kind |
 | Feature code location | Spread over `lib/merchant`, `lib/storefront`, `lib/admin`, `lib/applications`, `lib/validations` and `components/*` | `features/<name>` |
-| Legacy routes | `/dashboard/*` and `/tenant-dashboard` are redirect stubs next to `/[slug]/dashboard/*` | Remove once nothing links to them |
+| Sign-in pages | Two only: `/[slug]/login` (owner, staff, customer) and `/admin/login`. Old `/login`, `/dashboard/*` and `/tenant-dashboard` links are forwarded by the proxy (`legacyDestination`) | Remove the forwarding once no old email or bookmark can still use it |
 | Database | RLS on every table, guarded walk-in RPCs, `assert_tenant_operator`, 24 migrations, edge function for email | Good. Add RLS tests and an index review |
 | Security controls | Rate limiter (Redis), admins on Supabase Auth (`platform_admins`), no unauthenticated legacy APIs, 0 audit findings | Keep; add request ids and structured logs |
 | Tests | 21 unit tests (date utils only) | No service, RLS or e2e tests |

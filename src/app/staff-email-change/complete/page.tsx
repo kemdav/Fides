@@ -8,12 +8,12 @@ import { ContinueToSignIn } from "./continue-to-sign-in";
 export default async function StaffEmailChangeCompletePage() {
   const receipt = (await cookies()).get(STAFF_EMAIL_CHANGE_RECEIPT)?.value;
   const match = receipt?.match(/^(owner|staff):([a-z0-9-]{0,80})$/);
-  if (!match) redirect("/login");
+  if (!match) redirect("/");
 
-  const [, accountType, workspace] = match;
-  const signIn = isWorkspaceSlug(workspace)
-    ? tenantLoginPath(workspace)
-    : accountType === "owner" ? "/login?switch=1" : "/staff-access";
+  const [, , workspace] = match;
+  // the receipt always names the workspace the person belongs to
+  if (!isWorkspaceSlug(workspace)) redirect("/");
+  const signIn = tenantLoginPath(workspace);
 
   return (
     <main className="grid min-h-dvh place-items-center bg-powder px-4 py-8 text-ink">

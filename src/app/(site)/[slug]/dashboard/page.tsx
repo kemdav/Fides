@@ -11,6 +11,7 @@ import { getWebsitePublished } from "@/lib/merchant/website-workspace";
 import { canManageBookings, workspaceRoleFromLabel, workspaceRole } from "@/lib/merchant/workspace-roles";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface MerchantDashboardPageProps {
   params: Promise<{ slug: string }>;
@@ -51,7 +52,7 @@ export default async function MerchantDashboardPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect(`/login?redirect=/${slug}/dashboard`);
+  if (!user) redirect(tenantLoginPath(slug, `/${slug}/dashboard`));
 
   const { data: tenant, error: tenantError } = await supabase
     .from("tenants")
