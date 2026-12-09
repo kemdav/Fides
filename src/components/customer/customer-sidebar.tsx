@@ -20,8 +20,9 @@ const navigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/receipts", label: "Receipts", icon: "document" },
 ];
 
-export function CustomerSidebar({ name, onLogout }: {
-  name: string;
+export function CustomerSidebar({ customerName, onLogout, onOpenBooking }: {
+  customerName: string;
+  onOpenBooking: (id: string) => void;
   onLogout: () => void;
 }): JSX.Element {
   const tenant = useTenant();
@@ -34,12 +35,12 @@ export function CustomerSidebar({ name, onLogout }: {
     <DashboardSidebar
       mobileBrand={<TenantBrand mobile />}
       brand={<TenantBrand />}
-      mobileHeaderExtra={<div className="ml-auto flex shrink-0 items-center gap-1"><BookingTourTrigger className="px-1.5 text-xs" /><NotificationBell compact /></div>}
+      mobileHeaderExtra={<div className="ml-auto flex shrink-0 items-center gap-1"><BookingTourTrigger className="px-1.5 text-xs" /><NotificationBell compact onOpenBooking={onOpenBooking} /></div>}
       footer={(closeMenu, mobile) => (
         <DashboardSidebarFooter
-          profile={{ href: accountHref, active: pathname === accountHref, name, subtitle: "Customer" }}
+          profile={{ href: accountHref, active: pathname === accountHref, name: customerName, subtitle: "Customer" }}
           onNavigate={closeMenu}
-          notifications={mobile ? null : <NotificationBell onNavigate={closeMenu} />}
+          notifications={mobile ? null : <NotificationBell onNavigate={closeMenu} onOpenBooking={onOpenBooking} />}
           logout={<DashboardSidebarLogoutButton onClick={() => {
             closeMenu();
             onLogout();

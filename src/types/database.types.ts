@@ -747,7 +747,9 @@ type DatabaseCore = {
           audience: string;
           channel: Database["public"]["Enums"]["notification_channel"];
           created_at: string;
+          customer_recipient_id: string | null;
           id: string;
+          merchant_recipient_id: string | null;
           payload: NonNullable<Json>;
           read_at: string | null;
           recipient_id: string;
@@ -759,7 +761,9 @@ type DatabaseCore = {
           audience?: string;
           channel?: Database["public"]["Enums"]["notification_channel"];
           created_at?: string;
+          customer_recipient_id?: never;
           id?: string;
+          merchant_recipient_id?: never;
           payload?: NonNullable<Json>;
           read_at?: string | null;
           recipient_id: string;
@@ -770,7 +774,9 @@ type DatabaseCore = {
           audience?: string;
           channel?: Database["public"]["Enums"]["notification_channel"];
           created_at?: string;
+          customer_recipient_id?: never;
           id?: string;
+          merchant_recipient_id?: never;
           payload?: NonNullable<Json>;
           read_at?: string | null;
           recipient_id?: string;
@@ -1938,6 +1944,8 @@ type DatabaseCore = {
           require_deposit: boolean;
           reschedule_window_hours: number;
           review_display: NonNullable<Json>;
+          setup_completed_at: string | null;
+          setup_dismissed_at: string | null;
           show_contact_details: boolean;
           show_featured_services: boolean;
           show_opening_hours: boolean;
@@ -2002,6 +2010,8 @@ type DatabaseCore = {
           require_deposit?: boolean;
           reschedule_window_hours?: number;
           review_display?: NonNullable<Json>;
+          setup_completed_at?: string | null;
+          setup_dismissed_at?: string | null;
           show_contact_details?: boolean;
           show_featured_services?: boolean;
           show_opening_hours?: boolean;
@@ -2065,6 +2075,8 @@ type DatabaseCore = {
           require_deposit?: boolean;
           reschedule_window_hours?: number;
           review_display?: NonNullable<Json>;
+          setup_completed_at?: string | null;
+          setup_dismissed_at?: string | null;
           show_contact_details?: boolean;
           show_featured_services?: boolean;
           show_opening_hours?: boolean;

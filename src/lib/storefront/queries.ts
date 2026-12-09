@@ -17,7 +17,9 @@ export interface StorefrontTenant {
   status: string;
   isPublished: boolean | null;
   logoUrl: string | null;
+  logoInitials: string | null;
   brandColor: string | null;
+  secondaryColor: string | null;
   accentColor: string | null;
   address: string | null;
   phone: string | null;
@@ -146,11 +148,16 @@ export async function getStorefrontTenant(
       status,
       logo_url,
       brand_color,
+      secondary_color,
       accent_color,
       address,
       phone,
       tenant_settings (
         is_published,
+        logo_initials,
+        dominant_color,
+        secondary_color,
+        accent_color,
         display_name,
         about,
         headline,
@@ -209,8 +216,10 @@ export async function getStorefrontTenant(
     status: data.status,
     isPublished: settings?.is_published ?? null,
     logoUrl: data.logo_url ?? null,
-    brandColor: data.brand_color ?? null,
-    accentColor: data.accent_color ?? null,
+    logoInitials: settings?.logo_initials ?? null,
+    brandColor: data.brand_color ?? settings?.dominant_color ?? null,
+    secondaryColor: data.secondary_color ?? settings?.secondary_color ?? null,
+    accentColor: data.accent_color ?? settings?.accent_color ?? null,
     address: fullAddress,
     phone: settings?.phone_number || data.phone || null,
     email: settings?.business_email || null,

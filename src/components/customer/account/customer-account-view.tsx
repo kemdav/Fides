@@ -1,9 +1,7 @@
 "use client";
 
 import type { JSX } from "react";
-import { PageHeading } from "@/components/admin/primitives";
-import { AccountSecurity } from "@/components/merchant/account/account-security";
-import { AccountSessions } from "@/components/merchant/account/account-sessions";
+import { PageHeading, Surface } from "@/components/admin/primitives";
 import { useCustomerDashboard } from "@/components/customer/customer-dashboard-shell";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerProfileCard } from "./customer-profile-card";
@@ -16,14 +14,14 @@ export function CustomerAccountView(): JSX.Element {
   return (
     <>
       <PageHeading title="My Account" description={`Manage your profile and sign-in details for ${businessName}.`} />
-      <div className="grid w-full min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div className="grid min-w-0 gap-6 lg:col-span-7">
-          <CustomerProfileCard onNotify={notify} />
-          <AccountSessions onNotify={notify} />
-        </div>
-        <div className="grid min-w-0 gap-6 lg:col-span-5">
-          <AccountSecurity onNotify={notify} />
-        </div>
+      <div className="grid w-full min-w-0 max-w-3xl gap-6">
+        <CustomerProfileCard onNotify={notify} />
+        <Surface className="border border-hairline">
+          <h2 className="text-xl font-semibold">Sign-in &amp; Security</h2>
+          <p className="mt-2 text-sm leading-6 text-muted">
+            Password, authenticator, and device-management controls are not available in the customer portal yet.
+          </p>
+        </Surface>
       </div>
     </>
   );
