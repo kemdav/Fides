@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getManilaTodayKey } from "@/lib/date-utils";
 import { FILE_LIMITS } from "@/lib/registration/options";
 import { normalizeWebsitePhone } from "@/lib/website-phone";
 import { isWorkspaceSlug } from "@/lib/tenant/login-path";
@@ -7,11 +8,14 @@ import { isWorkspaceSlug } from "@/lib/tenant/login-path";
 const phone = z.string().trim().max(40).transform(normalizeWebsitePhone)
   .refine((value) => !value || /^\+63[0-9]{10}$/.test(value), "Enter 10 digits after +63.");
 
-const birthday = z.string().trim().refine((value) => {
-  if (!value) return true;
-  const date = new Date(`${value}T00:00:00Z`);
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-}, "Choose a valid date.");
+const birthday = z.string().trim()
+  .refine((value) => {
+    if (!value) return true;
+    const date = new Date(`${value}T00:00:00Z`);
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+  }, "Choose a valid date.")
+  // keys are yyyy-mm-dd, so they compare as text. the picker also stops at today, but the server must not rely on it
+  .refine((value) => !value || value <= getManilaTodayKey(), "Choose a date that is not in the future.");
 
 export const workspaceSchema = z.string().max(100).refine(isWorkspaceSlug);
 
