@@ -364,7 +364,8 @@ export function InvoiceDeliveryPreferencesModal({
           />
           <p className="mt-1.5 pl-6 text-xs leading-[18px] text-muted">
             Sent automatically {renewalReminderDays.join(", ")} days before your
-            upcoming renewal date to your billing email and CC recipient.
+            upcoming renewal date, or before your free trial ends, to your billing
+            email and CC recipient.
           </p>
         </div>
       </div>

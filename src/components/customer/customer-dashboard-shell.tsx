@@ -1,11 +1,13 @@
 "use client";
 
-import { createContext, useContext, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { Icon } from "@/components/admin/icon";
 import { useInbox } from "@/components/notifications/inbox-provider";
 import { PageContent } from "@/components/admin/primitives";
 import { StaffSuccessDialog } from "@/components/merchant/staff/staff-confirmation-dialog";
+import { Button } from "@/components/ui/button";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerDialogs } from "./customer-dialogs";
 import { CustomerReviewExperience } from "./customer-review-experience";
@@ -35,6 +37,7 @@ type CustomerDashboard = {
   dashboardMessage: string | null;
   createBooking: (draft: BookingDraft) => PreviewBooking;
   openDialog: (dialog: CustomerDialog) => void;
+  notify: (message: string) => void;
 };
 
 type BookingDraft = Omit<PreviewBooking, "id" | "status">;
@@ -59,7 +62,14 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
   const nextBookingReference = useRef(1052);
   const [dialog, setDialog] = useState<CustomerDialog | null>(null);
   const [bookingSuccess, setBookingSuccess] = useState<{ title: string; description: string } | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const { refresh: refreshInbox } = useInbox();
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   function openNotificationBooking(id: string): void {
     const appointment = dashboardData?.upcomingAppointments.find((item) => item.id === id);
@@ -141,6 +151,7 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
       dashboardMessage,
       createBooking,
       openDialog: setDialog,
+      notify: setToast,
     }}>
       <CustomerReviewExperience referenceDay={referenceDay} businessName={tenant.businessName} suppressNudge={dialog !== null}>
         <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
@@ -154,6 +165,18 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
             onBookingCreated={handleCustomerBookingCreated} />
           {bookingSuccess && (
             <StaffSuccessDialog {...bookingSuccess} onClose={() => setBookingSuccess(null)} />
+          )}
+        </div>
+        <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-end">
+          {toast && (
+            <div className="pointer-events-auto flex max-w-sm items-center gap-3 rounded-xl border border-hairline bg-ink py-1.5 pr-1.5 pl-4 text-sm font-semibold text-white shadow-popover">
+              <Icon name="check-circle" className="size-5" />
+              <p>{toast}</p>
+              <Button variant="ghost" aria-label="Dismiss message" onClick={() => setToast(null)}
+                className="size-10 shrink-0 p-0! text-white! hover:bg-white/15!">
+                <Icon name="close" className="size-4" />
+              </Button>
+            </div>
           )}
         </div>
       </CustomerReviewExperience>

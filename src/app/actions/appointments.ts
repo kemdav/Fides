@@ -4,6 +4,11 @@ import { revalidatePath } from "next/cache";
 import { deliverSoon } from "@/features/user-notifications/delivery";
 import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { createClient } from "@/lib/supabase/server";
+import {
+  issueOneTimeQrPass,
+  markAppointmentQrPassesUsed,
+  revokeOneTimeQrPasses,
+} from "@/features/qr-passes/service";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { resolveCustomerName } from "@/lib/date-utils";
@@ -162,12 +167,20 @@ async function updateStatus(
   query = query.eq("tenant_id", targetTenantId);
   if (expectedStatus) query = query.eq("status", expectedStatus);
 
-  const { data: updated, error } = await query.select("id").maybeSingle();
+  const { data: updated, error } = await query.select("id, ends_at").maybeSingle();
 
   if (error) {
     return { success: false, error: dbErrorMessage("appointments.status", error, "The appointment could not be updated. Please try again.") };
   }
   if (!updated) return { success: false, error: expectedStatus ? "This appointment changed. Reopen its details and try again." : "Appointment not found." };
+
+  if (dbStatus === "confirmed") {
+    await issueOneTimeQrPass(targetTenantId, updated.id, updated.ends_at);
+  } else if (dbStatus === "checked_in") {
+    await markAppointmentQrPassesUsed(supabase, targetTenantId, updated.id);
+  } else if (dbStatus === "cancelled" || dbStatus === "no_show") {
+    await revokeOneTimeQrPasses(targetTenantId, updated.id);
+  }
 
   await revalidateTenantDashboard(tenant?.slug);
 

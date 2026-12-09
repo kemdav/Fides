@@ -209,7 +209,8 @@ export function SubscriptionSettingsView({
   // Usage bar calculations
   // null means unlimited
   const staffLimit = currentTier?.limits.staffAccounts ?? null;
-  const branchLimit = currentTier?.limits.branches ?? null;
+  const planBranches = currentTier?.limits.branches ?? null;
+  const branchLimit = planBranches === null ? null : planBranches + subscription.addOnBranches;
   const apptLimit = currentTier?.limits.appointmentsPerMonth ?? null;
 
   const percentOf = (used: number, limit: number | null) => (limit ? Math.min(100, Math.round((used / limit) * 100)) : 0);
@@ -219,7 +220,7 @@ export function SubscriptionSettingsView({
   const branchAtLimit = branchLimit !== null && usage.branchesCount >= branchLimit;
   const offered = tiers.filter((t) => t.active && t.code !== subscription.tierCode);
   // offered plans are listed cheapest first
-  const branchUpgrade = offered.find((t) => branchLimit !== null && (t.limits.branches === null || t.limits.branches > branchLimit));
+  const branchUpgrade = offered.find((t) => planBranches !== null && (t.limits.branches === null || t.limits.branches > planBranches));
   const lowerTier = offered.find((t) => currentTier !== undefined && t.priceCents < currentTier.priceCents);
   const atAppointmentLimit = apptLimit !== null && usage.appointmentsThisPeriod >= apptLimit;
 

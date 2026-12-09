@@ -40,7 +40,7 @@ import type {
 } from "@/lib/booking/dtos";
 import { useTenant } from "@/providers/tenant-provider";
 
-const BOOKING_STEPS = ["Service", "Staff", "Date & time", "Review"] as const;
+const BOOKING_STEPS = ["Service", "Staff", "Date & time", "Review & confirm"] as const;
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 function formatPrice(priceCents: number): string {
@@ -704,6 +704,7 @@ export function StorefrontServicePage({
     }
 
     setIsBooking(true);
+    setContactErrors({});
     setError(null);
     try {
       const response = await submitPublicBooking({
@@ -725,6 +726,14 @@ export function StorefrontServicePage({
         return;
       }
 
+      if (response.error.fieldErrors) {
+        setContactErrors({
+          customerName: response.error.fieldErrors.customerName?.[0],
+          customerEmail: response.error.fieldErrors.customerEmail?.[0],
+          customerPhone: response.error.fieldErrors.customerPhone?.[0],
+          notes: response.error.fieldErrors.notes?.[0],
+        });
+      }
       setError(response.error.message);
       // someone else got there first, so pick another time
       if (response.error.code === "CONFLICT") {
@@ -759,23 +768,26 @@ export function StorefrontServicePage({
               Book an appointment
             </h1>
             <p className="mt-2 max-w-2xl text-sm/6 text-muted">
-              Choose a service, a team member, and an available time. You can
-              review everything before you confirm.
+              Choose a service, a team member, and an available time. Review
+              your details to receive your confirmation and one-time check-in QR pass.
             </p>
           </div>
 
-          {isBooking ? <MascotLoadingDialog label="Booking your appointment…" /> : null}
+          {isBooking ? <MascotLoadingDialog label="Confirming your booking…" /> : null}
 
           {booked ? (
             <BookingConfirmation
               slug={slug}
+              businessName={bootstrap.tenantName}
               result={booked}
-              services={[
+              serviceNames={[
                 ...selectedPackagesList,
                 ...selectedServicesList,
-                ...selectedAddons,
               ].map((item) => item.name)}
-              email={contact.customerEmail.trim()}
+              addonNames={selectedAddons.map((item) => item.name)}
+              customerName={contact.customerName.trim()}
+              customerEmail={contact.customerEmail.trim()}
+              notes={contact.notes}
             />
           ) : (
           <>
@@ -795,7 +807,7 @@ export function StorefrontServicePage({
                   <button
                     type="button"
                     aria-current={isCurrent ? "step" : undefined}
-                    disabled={!isReachable || isCheckingConflict}
+                    disabled={!isReachable || isCheckingConflict || isBooking}
                     onClick={() => goToStep(index)}
                     className={`flex w-full items-center gap-2 rounded-lg border px-3 py-3 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                       isCurrent
@@ -1211,7 +1223,7 @@ export function StorefrontServicePage({
                   Review your appointment
                 </h2>
                 <p className="mt-1 text-sm text-muted">
-                  Check your selections, then add your details.
+                  Check your selections and add your contact details to confirm your booking.
                 </p>
                 <dl className="mt-6 divide-y divide-line rounded-xl border border-line px-4">
                   <ReviewRow label="Services" onEdit={() => goToStep(0)}>
@@ -1323,7 +1335,7 @@ export function StorefrontServicePage({
                 <Button
                   variant="brand-outline"
                   size="md"
-                  disabled={isCheckingConflict}
+                  disabled={isCheckingConflict || isBooking}
                   onClick={() => goToStep(step - 1)}
                 >
                   Back
@@ -1356,7 +1368,7 @@ export function StorefrontServicePage({
                   onClick={() => void confirmBooking()}
                   disabled={!hasPrimarySelection || !hasDateAndTime || isCheckingConflict || isBooking}
                 >
-                  {isBooking ? "Booking…" : "Confirm booking"}
+                  {isBooking ? "Confirming…" : "Confirm booking"}
                   <Icon name="arrow-right" className="size-4" />
                 </Button>
               )}
