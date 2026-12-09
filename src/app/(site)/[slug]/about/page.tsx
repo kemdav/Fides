@@ -8,8 +8,8 @@ import {
 } from "@/components/storefront";
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
 import { getTenantBySlug } from "@/lib/supabase/queries";
-import { canViewStorefront } from "@/lib/storefront";
-import { isSitePublic } from "@/lib/storefront/visibility";
+import { canViewStorefront, getStorefrontTenant } from "@/lib/storefront";
+import { isSitePublic, storefrontRobots } from "@/lib/storefront/visibility";
 
 interface AboutPageProps {
   params: Promise<{ slug: string }>;
@@ -19,16 +19,17 @@ export async function generateMetadata({
   params,
 }: AboutPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const tenant = await getTenantBySlug(slug);
-  if (!tenant || !isSitePublic(tenant.status, tenant.is_published)) {
+  const tenant = await getStorefrontTenant(slug);
+  if (!tenant || !isSitePublic(tenant.status, tenant.isPublished)) {
     return { robots: { index: false, follow: false } };
   }
 
   const businessName =
-    tenant?.display_name?.trim() || tenant?.name || "Storefront";
+    tenant.displayName?.trim() || tenant.name || "Storefront";
 
   return {
     title: `${businessName} – About`,
+    robots: storefrontRobots(tenant.allowIndexing),
     description: tenant?.about || `Learn more about ${businessName}`,
     openGraph: {
       title: `${businessName} – About`,
