@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import type { JSX, ReactNode } from "react";
 import { saveTourProgressAction } from "@/app/actions/tutorial";
 import { Button } from "@/components/ui/button";
@@ -72,6 +72,8 @@ export function BookingTourProvider({ slug, sync, children }: { slug: string; sy
   const index = steps.findIndex((_, position) => String(position) === stored);
   const step: TourStep | undefined = steps[index];
   const titleId = useId();
+  // set while a step is moving to another page, so the guide stays on screen instead of flashing away
+  const [heading, setHeading] = useState<{ key: string; from: string } | null>(null);
   const syncs = sync.syncs;
   const savedStatus = sync.syncs ? sync.saved?.status : undefined;
   const savedStep = sync.syncs ? sync.saved?.step : undefined;
@@ -86,7 +88,10 @@ export function BookingTourProvider({ slug, sync, children }: { slug: string; sy
     storage.save(String(position));
     persist({ status: "in_progress", step: position });
     const next = steps[position];
-    if (next && !onStepPage(path, next)) router.push(`${base}${next.path}`);
+    if (next && !onStepPage(path, next)) {
+      setHeading({ key: next.key, from: path });
+      router.push(`${base}${next.path}`);
+    }
   }
 
   function finish(status: Exclude<TourStatus, "in_progress">): void {
@@ -109,12 +114,13 @@ export function BookingTourProvider({ slug, sync, children }: { slug: string; sy
 
   const active = inPortal ? step : undefined;
   const onPage = active ? onStepPage(path, active) : false;
+  const travelling = active !== undefined && heading?.key === active.key && heading.from === path;
 
   return (
     <BookingTourContext.Provider value={eligible ? { start: () => goTo(0) } : null}>
       {children}
-      {active && onPage && (
-        <TourSpotlight key={active.key} target={active.target} titleId={titleId} title={active.title}
+      {active && (onPage || travelling) && (
+        <TourSpotlight target={active.target} titleId={titleId} title={active.title}
           progress={`Step ${index + 1} of ${steps.length}`} onClose={() => finish("dismissed")}
           footer={
             <>
@@ -137,7 +143,7 @@ export function BookingTourProvider({ slug, sync, children }: { slug: string; sy
           </ol>
         </TourSpotlight>
       )}
-      {active && !onPage && (
+      {active && !onPage && !travelling && (
         <section aria-label="Booking guide" className="fixed inset-x-3 bottom-3 z-40 flex items-center gap-2 rounded-2xl border border-hairline bg-white p-3 shadow-popover print:hidden sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-96">
           <p className="min-w-0 flex-1 text-sm text-body">
             <span className="block text-xs font-semibold text-muted">How booking works · Step {index + 1} of {steps.length}</span>

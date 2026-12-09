@@ -4,12 +4,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { Icon } from "@/components/admin/icon";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const PAD = 6;
 const GAP = 12;
 const EDGE = 12;
 const WIDTH = 384;
 const WAIT_MS = 4000;
+const SETTLE_MS = 450;
 
 type Box = { top: number; left: number; width: number; height: number };
 
@@ -18,14 +20,17 @@ function findTarget(target: string): HTMLElement | null {
 }
 
 /** the real element a step points at. waits for the page to draw it, and gives up quietly so the guide never gets stuck */
-function useTargetBox(target: string): { box: Box | null; missing: boolean } {
+function useTargetBox(target: string): { box: Box | null; missing: boolean; settling: boolean } {
+  // the last box stays while the next target is found, so the highlight glides from one step to the next
   const [box, setBox] = useState<Box | null>(null);
   const [missing, setMissing] = useState(false);
+  const [settling, setSettling] = useState(false);
 
   useEffect(() => {
     let element: HTMLElement | null = null;
     let frame = 0;
     let observer: ResizeObserver | undefined;
+    let settle = 0;
     const measure = (): void => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
@@ -41,6 +46,9 @@ function useTargetBox(target: string): { box: Box | null; missing: boolean } {
       found.scrollIntoView({ block: narrow ? "start" : "center", behavior: "auto" });
       if (narrow) window.scrollBy(0, -88);
       setMissing(false);
+      // glide to the new spot, then follow the page exactly while it scrolls
+      setSettling(true);
+      settle = window.setTimeout(() => setSettling(false), SETTLE_MS);
       measure();
       observer = new ResizeObserver(measure);
       observer.observe(found);
@@ -66,16 +74,16 @@ function useTargetBox(target: string): { box: Box | null; missing: boolean } {
     return () => {
       window.clearInterval(poll);
       window.clearTimeout(giveUp);
+      window.clearTimeout(settle);
       cancelAnimationFrame(frame);
       observer?.disconnect();
       window.removeEventListener("scroll", measure, true);
       window.removeEventListener("resize", measure);
-      setBox(null);
       setMissing(false);
     };
   }, [target]);
 
-  return { box, missing };
+  return { box, missing, settling };
 }
 
 type Place = { top: number; left: number } | "sheet";
@@ -104,7 +112,7 @@ export function TourSpotlight({ target, titleId, title, progress, onClose, child
   children: ReactNode;
   footer: ReactNode;
 }): JSX.Element {
-  const { box, missing } = useTargetBox(target);
+  const { box, missing, settling } = useTargetBox(target);
   const panel = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(240);
   const [, redraw] = useState(0);
@@ -132,17 +140,18 @@ export function TourSpotlight({ target, titleId, title, progress, onClose, child
       {/* stops clicks reaching the page while the guide points at it */}
       <div aria-hidden className="fixed inset-0 z-60" />
       {box && !missing ? (
-        <div aria-hidden className="pointer-events-none fixed z-60 rounded-xl outline-2 outline-burnt transition-[top,left,width,height] duration-200 shadow-[0_0_0_9999px_color-mix(in_srgb,var(--color-ink)_55%,transparent)]"
+        <div aria-hidden className={`pointer-events-none fixed z-60 rounded-xl outline-2 outline-burnt shadow-[0_0_0_9999px_color-mix(in_srgb,var(--color-ink)_55%,transparent)] ${settling ? "motion-safe:transition-[top,left,width,height] motion-safe:duration-300 motion-safe:ease-out" : ""}`}
           style={{ top: box.top - PAD, left: box.left - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 }} />
       ) : (
-        <div aria-hidden className="pointer-events-none fixed inset-0 z-60 bg-ink/55" />
+        <div aria-hidden className="pointer-events-none fixed inset-0 z-60 bg-ink/55 motion-safe:animate-[rise-in_250ms_ease-out_both]" />
       )}
       <div ref={panel} role="dialog" aria-labelledby={titleId} tabIndex={-1} style={style}
         className={placement === "sheet" || missing
           ? "fixed inset-x-3 bottom-3 z-61 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-2xl border border-hairline bg-white p-4 shadow-popover outline-none sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-96"
-          : "fixed z-61 max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-hairline bg-white p-4 shadow-popover outline-none"}>
+          : cn("fixed z-61 max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-hairline bg-white p-4 shadow-popover outline-none",
+            settling && "motion-safe:transition-[top,left] motion-safe:duration-300 motion-safe:ease-out")}>
         <div className="flex items-start justify-between gap-3">
-          <div role="status" aria-atomic="true" className="min-w-0">
+          <div role="status" aria-atomic="true" key={title} className="min-w-0 motion-safe:animate-[rise-in_250ms_ease-out_both]">
             <p className="text-xs font-semibold text-muted">{progress}</p>
             <h2 id={titleId} className="font-display text-xl text-ink">{title}</h2>
           </div>
@@ -150,7 +159,7 @@ export function TourSpotlight({ target, titleId, title, progress, onClose, child
             <Icon name="close" className="size-4" />
           </Button>
         </div>
-        <div className="mt-2 space-y-3">{children}</div>
+        <div key={title} className="mt-2 space-y-3 motion-safe:animate-[rise-in_250ms_ease-out_both]">{children}</div>
         <div className="mt-4 flex flex-wrap items-center gap-1.5">{footer}</div>
       </div>
     </div>
