@@ -8,6 +8,7 @@ import { StatusPill, Surface } from "@/components/admin/primitives";
 import { AuthField } from "@/components/auth/auth-ui";
 import { AccountPreviewDialog, useAccountPreviewDialog } from "@/components/merchant/account/account-preview-dialog";
 import { Button } from "@/components/ui/button";
+import { notifyAccountPhotoChanged } from "@/components/ui/sidebar-avatar";
 import { DatePicker, formatDisplayDate } from "@/components/ui/date-picker";
 import { inputClasses } from "@/components/ui/input";
 import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
@@ -43,7 +44,10 @@ export function CustomerProfileCard({ account, onNotify }: {
     startUpload(async () => {
       try {
         const result = await updateCustomerPhotoAction(account.slug, data);
-        if (result.ok) onNotify("Photo Updated", "Your profile photo has been changed.");
+        if (result.ok) {
+          notifyAccountPhotoChanged();
+          onNotify("Photo Updated", "Your profile photo has been changed.");
+        }
         else setPhotoError(result.error);
       } catch {
         setPhotoError("Could not save your photo. Try again.");
@@ -64,7 +68,7 @@ export function CustomerProfileCard({ account, onNotify }: {
         <Button
           variant="ghost"
           size="xs"
-          className="relative size-16! shrink-0 rounded-full! bg-burnt/10! p-0! text-lg! text-burnt-dark! hover:bg-burnt/15!"
+          className="relative size-16! shrink-0 rounded-full! bg-burnt! p-0! text-lg! text-on-burnt! hover:bg-burnt-dark!"
           aria-label="Change profile photo"
           title="Change profile photo"
           disabled={uploading}
