@@ -26,5 +26,5 @@ export default async function ReportsPage({
   const defaults = { operational: presetRange("week"), business: presetRange("month") };
   const initial = await loadReportSummary(access.supabase, access.tenantId, { ...defaults[mode], source: "all", mode });
 
-  return <ReportsView slug={slug} tenantId={access.tenantId} initialMode={mode} initial={initial} defaults={defaults} />;
+  return <ReportsView slug={slug} tenantId={access.tenantId} canChangePlan={access.role === "owner"} initialMode={mode} initial={initial} defaults={defaults} />;
 }
