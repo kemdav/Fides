@@ -128,10 +128,10 @@ export function SetupWizard({
   const activeServiceCount = serviceCount ?? services.length;
 
   React.useEffect(() => {
-    if (!ready || setupFinished || draft === savedDraft) return;
+    if (!ready || setupFinished || busy || draft === savedDraft) return;
     const timer = window.setTimeout(() => void persist(draft).catch(() => undefined), 500);
     return () => window.clearTimeout(timer);
-  }, [draft, persist, ready, savedDraft, setupFinished]);
+  }, [busy, draft, persist, ready, savedDraft, setupFinished]);
 
   React.useEffect(() => {
     if (!ready || setupFinished) return;
@@ -285,6 +285,14 @@ export function SetupWizard({
 
   const stepProps = { data, onChange: patch };
   const preview = () => setModal("preview");
+  const exitPublished = () => {
+    if (simulated) {
+      router.replace(dashboardPath);
+      return;
+    }
+    // full navigation replaces old-slug history and refreshes tenant layout branding
+    window.location.replace(dashboardPath);
+  };
 
   return (
     <div className="flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden">
@@ -364,7 +372,7 @@ export function SetupWizard({
         isOpen={modal === "preview"}
         onClose={() => setModal(null)}
         data={data}
-        slug={tenant.slug}
+        slug={activeSlug}
         services={services}
       />
       {modal === "exit" && (
@@ -390,14 +398,14 @@ export function SetupWizard({
         </SetupDialog>
       )}
       {modal === "published" && (
-        <SetupDialog title={simulated ? "Publish Preview Complete" : "Your Website Is Live"} onClose={() => router.replace(dashboardPath)} actions={
+        <SetupDialog title={simulated ? "Publish Preview Complete" : "Your Website Is Live"} onClose={exitPublished} actions={
           <>
             {!simulated && (
               <Link href={`/${activeSlug}`} target="_blank" rel="noopener noreferrer" className={buttonClasses({ variant: "secondary", size: "xs" })}>
                 View site
               </Link>
             )}
-            <Button variant="brand" size="xs" onClick={() => router.replace(dashboardPath)}>Back to dashboard</Button>
+            <Button variant="brand" size="xs" onClick={exitPublished}>Back to dashboard</Button>
           </>
         }>
           <p>{simulated ? "Your website setup is saved in this browser." : websiteAddress(activeSlug)}</p>

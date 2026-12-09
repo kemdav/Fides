@@ -28,17 +28,14 @@ import { createClient } from "@/lib/supabase/server";
 
 const SUBDOMAIN_CHECK_LIMIT = { limit: 60, windowMs: 5 * MINUTES };
 
-function revalidateSetupPaths(slug: string, previousSlug?: string): void {
-  const slugs = new Set([slug, previousSlug].filter((value): value is string => Boolean(value)));
-  for (const target of slugs) {
-    revalidatePath(`/${target}`);
-    revalidatePath(`/${target}/services`);
-    revalidatePath(`/${target}/about`);
-    revalidatePath(`/${target}/contact`);
-    revalidatePath(`/${target}/dashboard`);
-    revalidatePath(`/${target}/dashboard/onboarding`);
-    revalidatePath(`/${target}/dashboard/settings/website`);
-  }
+function revalidateSetupPaths(slug: string): void {
+  revalidatePath(`/${slug}`);
+  revalidatePath(`/${slug}/services`);
+  revalidatePath(`/${slug}/about`);
+  revalidatePath(`/${slug}/contact`);
+  revalidatePath(`/${slug}/dashboard`);
+  revalidatePath(`/${slug}/dashboard/onboarding`);
+  revalidatePath(`/${slug}/dashboard/settings/website`);
 }
 
 async function runSetupAction<S extends z.ZodType, T>(
@@ -112,13 +109,10 @@ export async function uploadWebsiteSetupMediaAction(
 export async function publishWebsiteSetupAction(
   input: unknown
 ): Promise<ActionResult<{ subdomain: string; previousSlug: string; publishedAt: string }>> {
-  return runSetupAction("publish", publishSetupInput, input, async (payload) => {
-    const result = await publishWebsiteSetup(await createClient(), payload);
-    if (result.ok) {
-      revalidateSetupPaths(result.value.subdomain, result.value.previousSlug);
-    }
-    return result;
-  });
+  return runSetupAction("publish", publishSetupInput, input, async (payload) =>
+    // skip revalidatePath here so next does not immediately re-render /[old-slug]/dashboard/onboarding into a 404 or redirect before the live dialog opens; all /[slug] routes are dynamic
+    publishWebsiteSetup(await createClient(), payload)
+  );
 }
 
 export async function dismissWebsiteSetupAction(

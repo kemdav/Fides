@@ -4,6 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/admin/icon";
+import { validateSetupMediaFile } from "@/features/website-setup/model";
 import { FIELD_CLASS, readSetupMedia, type StepFields } from "./setup-data";
 
 export type SetupMediaUpload = (file: File, asset: "logo" | "cover") => Promise<{ url: string; filename: string }>;
@@ -27,6 +28,11 @@ export function WebsiteMediaUploader({ label, asset, url, filename, required = f
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!file) return;
+    const validationError = validateSetupMediaFile(file, asset);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
     setReading(true);
     setError("");
     try {

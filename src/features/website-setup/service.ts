@@ -7,11 +7,6 @@ import { fail, ok, type ActionResult } from "@/lib/result";
 import type { createClient } from "@/lib/supabase/server";
 import { RESERVED_SUBDOMAINS } from "@/lib/tenant/constants";
 import {
-  ALLOWED_COVER_MIME_TYPES,
-  ALLOWED_LOGO_MIME_TYPES,
-  MAX_FILE_SIZES,
-} from "@/lib/validations/website-settings";
-import {
   computeSetupCompletion,
   deriveDefaultHeadline,
   deriveInitials,
@@ -26,6 +21,7 @@ import {
   SETUP_SERVICE_REQUIRED,
   setupMediaExtension,
   stripSetupMeta,
+  validateSetupMediaFile,
   type WebsiteSetupAssetType,
   type WebsiteSetupBootstrap,
   type WebsiteSetupFields,
@@ -105,7 +101,11 @@ function buildLiveFields(snapshot: TenantSetupSnapshot): Partial<WebsiteSetupFie
     businessEmail: settings?.business_email || application?.email || "",
     phoneNumber: normalizeSetupPhone(settings?.phone_number || tenant.phone || application?.phone || ""),
     instagram: settings?.instagram || "",
-    streetAddress: settings?.street_address || tenant.address || application?.streetAddress || "",
+    streetAddress:
+      settings?.street_address ||
+      (isUnpublishedBare && application?.streetAddress
+        ? application.streetAddress
+        : tenant.address || application?.streetAddress || ""),
     cityProvince: settings?.city_province || formatCityProvince(application?.city, application?.province),
     postalCode: settings?.postal_code || application?.zipCode || "",
     hoursMonFri: settings?.hours_mon_fri || "9:00 AM – 6:00 PM",
@@ -276,18 +276,8 @@ export async function uploadWebsiteSetupMedia(
   const access = await resolveOwnerSetupAccess(supabase, tenantId);
   if (!access) return fail("FORBIDDEN", "Only the business owner can upload website media.");
 
-  const allowed = assetType === "logo" ? ALLOWED_LOGO_MIME_TYPES : ALLOWED_COVER_MIME_TYPES;
-  if (!allowed.has(file.type)) {
-    return fail(
-      "VALIDATION",
-      assetType === "logo"
-        ? "Choose a PNG, JPEG, WebP, or SVG logo."
-        : "Choose a PNG, JPEG, or WebP cover photo."
-    );
-  }
-  if (file.size <= 0 || file.size > MAX_FILE_SIZES[assetType]) {
-    return fail("VALIDATION", `Choose a file up to ${MAX_FILE_SIZES[assetType] / (1024 * 1024)} MB.`);
-  }
+  const validationError = validateSetupMediaFile(file, assetType);
+  if (validationError) return fail("VALIDATION", validationError);
 
   const ext = setupMediaExtension(file.type);
   if (!ext) return fail("VALIDATION", "Unsupported image file type.");

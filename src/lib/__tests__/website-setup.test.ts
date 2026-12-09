@@ -15,6 +15,7 @@ import {
   normalizeSetupPhone,
   setupMediaExtension,
   stripSetupMeta,
+  validateSetupMediaFile,
 } from "../../features/website-setup/model.ts";
 import {
   checkSubdomainInput,
@@ -161,6 +162,21 @@ describe("website setup model helpers", () => {
       false
     );
     assert.equal(isTenantSetupAssetUrl("javascript:alert(1)", supabaseUrl, TENANT_ID, "logo"), false);
+  });
+
+  it("validates logo and cover media types, empty files, and 2 MB / 5 MB size limits", () => {
+    const mb = 1024 * 1024;
+    assert.equal(validateSetupMediaFile({ type: "image/png", size: 2 * mb }, "logo"), null);
+    assert.equal(validateSetupMediaFile({ type: "image/svg+xml", size: 50_000 }, "logo"), null);
+    assert.equal(validateSetupMediaFile({ type: "image/png", size: 2 * mb + 1 }, "logo"), "Choose a file up to 2 MB.");
+    assert.equal(validateSetupMediaFile({ type: "application/pdf", size: 1024 }, "logo"), "Choose a PNG, JPEG, WebP, or SVG logo.");
+    assert.equal(validateSetupMediaFile({ type: "image/png", size: 0 }, "logo"), "Choose an image file that is not empty.");
+
+    assert.equal(validateSetupMediaFile({ type: "image/jpeg", size: Math.round(4.5 * mb) }, "cover"), null);
+    assert.equal(validateSetupMediaFile({ type: "image/webp", size: 5 * mb }, "cover"), null);
+    assert.equal(validateSetupMediaFile({ type: "image/png", size: Math.round(5.2 * mb) }, "cover"), "Choose a file up to 5 MB.");
+    assert.equal(validateSetupMediaFile({ type: "image/svg+xml", size: 1024 }, "cover"), "Choose a PNG, JPEG, or WebP cover photo.");
+    assert.equal(validateSetupMediaFile({ type: "image/jpeg", size: 0 }, "cover"), "Choose an image file that is not empty.");
   });
 });
 

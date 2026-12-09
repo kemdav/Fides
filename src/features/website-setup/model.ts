@@ -1,4 +1,9 @@
 // shared by the website setup wizard and server code. no server imports here.
+import {
+  ALLOWED_COVER_MIME_TYPES,
+  ALLOWED_LOGO_MIME_TYPES,
+  MAX_FILE_SIZES,
+} from "../../lib/validations/website-settings.ts";
 import { isWebsitePhone, normalizeWebsitePhone, WEBSITE_PHONE_MAX_DIGITS, WEBSITE_PHONE_PREFIX } from "../../lib/website-phone.ts";
 
 export type WebsiteSetupStep = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -151,6 +156,25 @@ export function deriveInitials(name: string): string {
   if (parts.length === 0) return "";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
+}
+
+export function validateSetupMediaFile(
+  file: { type: string; size: number },
+  assetType: WebsiteSetupAssetType
+): string | null {
+  const allowed = assetType === "logo" ? ALLOWED_LOGO_MIME_TYPES : ALLOWED_COVER_MIME_TYPES;
+  if (!allowed.has(file.type)) {
+    return assetType === "logo"
+      ? "Choose a PNG, JPEG, WebP, or SVG logo."
+      : "Choose a PNG, JPEG, or WebP cover photo.";
+  }
+  if (file.size <= 0) {
+    return "Choose an image file that is not empty.";
+  }
+  if (file.size > MAX_FILE_SIZES[assetType]) {
+    return `Choose a file up to ${MAX_FILE_SIZES[assetType] / (1024 * 1024)} MB.`;
+  }
+  return null;
 }
 
 export function setupMediaExtension(mimeType: string): string | null {
