@@ -59,7 +59,7 @@ function readableAttachments(items: MailMessage["attachments"]) {
   const result: { filename: string; content: Buffer; cid: string }[] = [];
   for (const item of items ?? []) {
     try {
-      result.push({ filename: item.filename, content: fs.readFileSync(item.path), cid: item.cid });
+      result.push({ filename: item.filename, content: item.content ?? fs.readFileSync(item.path), cid: item.cid });
     } catch (error) {
       console.warn(`[mail] Skipping attachment ${item.filename}:`, error instanceof Error ? error.message : error);
     }
@@ -146,7 +146,7 @@ async function sendWithEdgeFunction(message: MailMessage): Promise<MailResult> {
       headers: message.headers,
       attachments: message.attachments?.map((item) => ({
         filename: item.filename,
-        contentBase64: fs.readFileSync(item.path).toString("base64"),
+        contentBase64: (item.content ?? fs.readFileSync(item.path)).toString("base64"),
         contentId: item.cid,
       })),
     }),

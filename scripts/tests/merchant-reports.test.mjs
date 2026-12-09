@@ -354,3 +354,139 @@ test("bir books keep historical vat, walk-in names, manila quarter cutoffs, sour
   assert.equal(phoneOnly.daily[0].source, "phone");
   assert.equal(phoneOnly.staff[0].commission, 15000);
 });
+
+test("paid active appointments with packages and add-ons appear in reports without double-counting", async () => {
+  const mine = await business();
+  const staff = await must(
+    service
+      .from("staff_members")
+      .insert({ tenant_id: mine.tenantId, full_name: "WalkIn Staff", commission_type: "percentage", commission_value: 10 })
+      .select("id")
+      .single()
+  );
+  const pkg = await must(
+    service
+      .from("packages")
+      .insert({ tenant_id: mine.tenantId, name: "Glow Package", slug: `pkg-${randomUUID().slice(0, 8)}`, price_cents: 350000 })
+      .select("id")
+      .single()
+  );
+  const addon = await must(
+    service
+      .from("service_addons")
+      .insert({ tenant_id: mine.tenantId, name: "Scalp Ritual", price_cents: 75000, duration_minutes: 15 })
+      .select("id")
+      .single()
+  );
+  const walkin = await must(
+    service
+      .from("appointments")
+      .insert({
+        tenant_id: mine.tenantId,
+        staff_id: staff.id,
+        source: "walk_in",
+        status: "confirmed",
+        starts_at: "2026-03-15T11:00:00+08:00",
+        ends_at: "2026-03-15T12:15:00+08:00",
+        total_cents: 425000,
+      })
+      .select("id")
+      .single()
+  );
+  await must(
+    service.from("appointment_services").insert([
+      {
+        tenant_id: mine.tenantId,
+        appointment_id: walkin.id,
+        line_type: "package",
+        package_id: pkg.id,
+        item_name: "Glow Package",
+        staff_id: staff.id,
+        price_cents: 350000,
+        duration_minutes: 60,
+      },
+      {
+        tenant_id: mine.tenantId,
+        appointment_id: walkin.id,
+        line_type: "addon",
+        addon_id: addon.id,
+        item_name: "Scalp Ritual",
+        staff_id: staff.id,
+        price_cents: 75000,
+        duration_minutes: 15,
+      },
+    ])
+  );
+  await must(
+    service.from("payments").insert({
+      tenant_id: mine.tenantId,
+      appointment_id: walkin.id,
+      amount_cents: 425000,
+      net_cents: 379464,
+      vat_cents: 45536,
+      method: "cash",
+      status: "paid",
+      paid_at: "2026-03-15T12:15:00+08:00",
+    })
+  );
+
+  const salesTotals = (await must(mine.client.rpc("report_ledger_totals", { p_tenant_id: mine.tenantId, p_book: "sales", ...RANGE })))[0];
+  assert.deepEqual(salesTotals, { records: 1, gross_cents: 425000, vat_cents: 45536 });
+  const cashTotals = (await must(mine.client.rpc("report_ledger_totals", { p_tenant_id: mine.tenantId, p_book: "cash", ...RANGE })))[0];
+  assert.deepEqual(cashTotals, { records: 1, gross_cents: 425000, vat_cents: 45536 });
+
+  const summary = await must(mine.client.rpc("report_summary", { p_tenant_id: mine.tenantId, ...RANGE }));
+  assert.deepEqual(summary.daily, [{ day: "2026-03-15", source: "walk_in", count: 1, gross: 425000 }]);
+  assert.deepEqual(summary.staff, [{ staff_id: staff.id, services: 2, revenue: 425000, commission: 42500 }]);
+  const shared = await must(
+    service.rpc("get_staff_commission_totals", { p_tenant_id: mine.tenantId, p_period_start: "2026-03-01T00:00:00+08:00", p_period_end: "2026-04-01T00:00:00+08:00" })
+  );
+  assert.equal(shared[0].commission_cents, 42500);
+
+  // Payment recorded inside period for an appointment scheduled in a later month (e.g. pending_approval)
+  // still appears under the payment date in reports and falls back to appointment_services.staff_id when a.staff_id is null
+  const futureBooked = await must(
+    service
+      .from("appointments")
+      .insert({
+        tenant_id: mine.tenantId,
+        staff_id: null,
+        source: "online",
+        status: "pending_approval",
+        starts_at: "2026-04-05T10:00:00+08:00",
+        ends_at: "2026-04-05T11:00:00+08:00",
+        total_cents: 350000,
+      })
+      .select("id")
+      .single()
+  );
+  await must(
+    service.from("appointment_services").insert({
+      tenant_id: mine.tenantId,
+      appointment_id: futureBooked.id,
+      line_type: "package",
+      package_id: pkg.id,
+      item_name: "Glow Package",
+      staff_id: staff.id,
+      price_cents: 350000,
+      duration_minutes: 60,
+    })
+  );
+  await must(
+    service.from("payments").insert({
+      tenant_id: mine.tenantId,
+      appointment_id: futureBooked.id,
+      amount_cents: 350000,
+      net_cents: 312500,
+      vat_cents: 37500,
+      method: "cash",
+      status: "paid",
+      paid_at: "2026-03-20T14:00:00+08:00",
+    })
+  );
+
+  const afterPrepay = await must(mine.client.rpc("report_summary", { p_tenant_id: mine.tenantId, ...RANGE }));
+  assert.deepEqual(afterPrepay.staff, [{ staff_id: staff.id, services: 3, revenue: 775000, commission: 77500 }]);
+  const marchSalesAfter = (await must(mine.client.rpc("report_ledger_totals", { p_tenant_id: mine.tenantId, p_book: "sales", ...RANGE })))[0];
+  assert.deepEqual(marchSalesAfter, { records: 2, gross_cents: 775000, vat_cents: 83036 });
+});

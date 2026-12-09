@@ -29,7 +29,11 @@ import {
 } from "@/components/merchant/walk-in-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { WebsiteSetupPrompt } from "@/components/merchant/onboarding/website-setup/website-setup-prompt";
-import type { BookingRulesDto } from "@/lib/booking/dtos";
+import type {
+  BookableAddonDto,
+  BookablePackageDto,
+  BookingRulesDto,
+} from "@/lib/booking/dtos";
 import type { AppointmentServiceOption, AppointmentStaffOption } from "@/types/appointments";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectField, type SelectOption } from "@/components/ui/select-field";
@@ -72,6 +76,8 @@ export interface OverviewViewProps {
   websiteSetupUserId?: string;
   bookingOptions?: {
     services: AppointmentServiceOption[];
+    packages?: BookablePackageDto[];
+    addons?: BookableAddonDto[];
     staff: AppointmentStaffOption[];
     rules?: BookingRulesDto;
   };
@@ -1333,6 +1339,8 @@ export function OverviewView({
         isOpen={isNewBookingOpen}
         tenantId={tenantId}
         services={bookingOptions?.services}
+        packages={bookingOptions?.packages}
+        addons={bookingOptions?.addons}
         staff={bookingOptions?.staff}
         rules={bookingOptions?.rules}
         onClose={() => setIsNewBookingOpen(false)}
@@ -1355,6 +1363,9 @@ export function OverviewView({
       <WalkInModal
         isOpen={isWalkInOpen}
         tenantId={tenantId}
+        services={bookingOptions?.services}
+        packages={bookingOptions?.packages}
+        addons={bookingOptions?.addons}
         rules={bookingOptions?.rules}
         onClose={() => setIsWalkInOpen(false)}
         onCreated={(result: WalkInResult) => {

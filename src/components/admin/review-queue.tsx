@@ -103,7 +103,7 @@ function QueueRow({
           </>
         ) : (
           <>
-            <StatusPill tone={statusTones[entry.status]} className="max-w-[110px] whitespace-normal text-center">
+            <StatusPill tone={statusTones[entry.status]}>
               {statusLabels[entry.status]}
             </StatusPill>
             {entry.decidedAt ? <span className="text-xs leading-[18px] text-muted">{formatReviewDate(entry.decidedAt)}</span> : null}

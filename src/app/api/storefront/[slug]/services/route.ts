@@ -61,6 +61,8 @@ export async function GET(
       {
         tenant: data.tenant,
         services,
+        packages: data.packages,
+        addons: data.addons,
         categories: data.categories,
         total: services.length,
       },

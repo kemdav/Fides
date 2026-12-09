@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import type { Inquiry } from "./inquiry-fixtures";
-import { toggleInquiryResolution } from "./inquiry-state";
 
 const receivedFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: MANILA_TIMEZONE,
@@ -26,7 +25,15 @@ export function InquiryTimestamp({ receivedAt }: { receivedAt: string }): JSX.El
   return <time dateTime={receivedAt}>{receivedFormatter.format(new Date(receivedAt))}</time>;
 }
 
-export function InquiryRow({ inquiry, onView }: { inquiry: Inquiry; onView: () => void }): JSX.Element {
+export function InquiryRow({
+  inquiry,
+  onView,
+  onToggleResolution,
+}: {
+  inquiry: Inquiry;
+  onView: () => void;
+  onToggleResolution: () => void;
+}): JSX.Element {
   const [menuAnchor, setMenuAnchor] = useState<HTMLButtonElement | null>(null);
   const unread = inquiry.status === "Unread";
   const resolved = inquiry.status === "Resolved";
@@ -34,11 +41,15 @@ export function InquiryRow({ inquiry, onView }: { inquiry: Inquiry; onView: () =
     { label: "View", onClick: onView },
     {
       label: resolved ? "Reopen" : "Mark Resolved",
-      onClick: () => toggleInquiryResolution(inquiry),
+      onClick: onToggleResolution,
     },
   ];
   if (inquiry.email) {
-    menuItems.push({ label: "Reply by email", href: `mailto:${inquiry.email}`, dividerBefore: true });
+    menuItems.push({
+      label: "Reply by email",
+      href: `mailto:${encodeURIComponent(inquiry.email)}?subject=${encodeURIComponent(`Re: ${inquiry.subject}`)}`,
+      dividerBefore: true,
+    });
   }
   if (inquiry.phone) {
     menuItems.push({ label: "Call", href: `tel:${inquiry.phone.replace(/\s/g, "")}`, dividerBefore: !inquiry.email });

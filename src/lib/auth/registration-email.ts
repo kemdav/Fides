@@ -35,7 +35,10 @@ function equalHash(a: string, b: string) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-export async function sendRegistrationCode(rawEmail: unknown) {
+type CodeMail = { to: string; code: string; minutesValid: number };
+
+/** `deliver` lets another sign-up word the email its own way */
+export async function sendRegistrationCode(rawEmail: unknown, deliver: (mail: CodeMail) => Promise<unknown> = sendRegistrationCodeEmail) {
   const email = normalizeEmail(rawEmail);
   if (!isMailConfigured()) throw new RegistrationEmailError("Email delivery is temporarily unavailable.");
 
@@ -69,7 +72,7 @@ export async function sendRegistrationCode(rawEmail: unknown) {
   if (!data) throw new RegistrationEmailError("A code was just requested. Please wait before trying again.");
 
   try {
-    await sendRegistrationCodeEmail({ to: email, code, minutesValid: CODE_MINUTES });
+    await deliver({ to: email, code, minutesValid: CODE_MINUTES });
   } catch {
     throw new RegistrationEmailError("We couldn’t send the code. Please try again in a moment.");
   }

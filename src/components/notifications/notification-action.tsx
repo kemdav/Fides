@@ -19,6 +19,11 @@ export function NotificationAction({ item, className, children, onDone }: {
     onDone?.();
   };
 
+  if (item.target?.kind === "own-booking") {
+    const href = dashboardDetailHref(`/${slug}/customer`, "booking", item.target.id);
+    return <Link href={href} prefetch={false} onClick={choose} className={className}>{children}</Link>;
+  }
+
   if (item.target?.kind === "booking") {
     const dashboardPath = `/${slug}/dashboard`;
     // service staff see their schedule, the booking dialog is for the desk
