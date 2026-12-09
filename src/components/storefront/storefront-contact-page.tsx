@@ -195,7 +195,7 @@ export function StorefrontContactPage({
         </div>
       </section>
 
-      <section 
+      <section
         ref={formRef}
         className="bg-white"
         style={{
@@ -356,9 +356,9 @@ export function StorefrontContactPage({
         </div>
       </section>
 
-      <section 
+      <section
         ref={detailsRef}
-        aria-labelledby="contact-direct-details" 
+        aria-labelledby="contact-direct-details"
         className="border-t border-line bg-powder"
         style={{
           opacity: detailsVisible ? 1 : 0,
@@ -680,7 +680,7 @@ export function StorefrontContactPage({
         </div>
       </section>
 
-      <section 
+      <section
         ref={ctaRef}
         className="bg-white"
         style={{

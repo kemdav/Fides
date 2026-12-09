@@ -68,11 +68,11 @@ export function StorefrontAboutPage({
   showOpeningHours = true,
   showPlaceholders = false,
 }: StorefrontAboutPageProps): JSX.Element {
-  const { ref: storyRef, isVisible: storyVisible } = useScrollAnimation({ threshold: 0.1 });
-  const { ref: missionRef, isVisible: missionVisible } = useScrollAnimation({ threshold: 0.1 });
-  const { ref: expectationsRef, isVisible: expectationsVisible } = useScrollAnimation({ threshold: 0.1 });
-  const { ref: locationRef, isVisible: locationVisible } = useScrollAnimation({ threshold: 0.1 });
-  const { ref: closingRef, isVisible: closingVisible } = useScrollAnimation({ threshold: 0.2 });
+  const { ref: storyRef, isVisible: isStoryVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: missionRef, isVisible: isMissionVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: expectationsRef, isVisible: isExpectationsVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: locationRef, isVisible: isLocationVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: closingRef, isVisible: isClosingVisible } = useScrollAnimation({ threshold: 0.2 });
 
   const missionPhoto = content?.missionPhotoUrl;
   const cards = Array.from({ length: ABOUT_EXPECTATION_COUNT }, (_, index) => {
@@ -94,12 +94,12 @@ export function StorefrontAboutPage({
       />
 
       {(showPlaceholders || content?.storyHeading || content?.story) && (
-        <section 
+        <section
           ref={storyRef}
           className="bg-white"
           style={{
-            opacity: storyVisible ? 1 : 0,
-            transform: storyVisible ? "translateY(0)" : "translateY(30px)",
+            opacity: isStoryVisible ? 1 : 0,
+            transform: isStoryVisible ? "translateY(0)" : "translateY(30px)",
             transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
           }}
         >
@@ -113,12 +113,12 @@ export function StorefrontAboutPage({
       )}
 
       {(showPlaceholders || content?.missionHeading || content?.mission || missionPhoto) && (
-        <section 
+        <section
           ref={missionRef}
           className="bg-powder"
           style={{
-            opacity: missionVisible ? 1 : 0,
-            transform: missionVisible ? "translateY(0)" : "translateY(30px)",
+            opacity: isMissionVisible ? 1 : 0,
+            transform: isMissionVisible ? "translateY(0)" : "translateY(30px)",
             transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
           }}
         >
@@ -147,12 +147,12 @@ export function StorefrontAboutPage({
       )}
 
       {(content?.expectationsHeading || content?.expectations || cards.length > 0) && (
-        <section 
+        <section
           ref={expectationsRef}
           className="bg-white"
           style={{
-            opacity: expectationsVisible ? 1 : 0,
-            transform: expectationsVisible ? "translateY(0)" : "translateY(30px)",
+            opacity: isExpectationsVisible ? 1 : 0,
+            transform: isExpectationsVisible ? "translateY(0)" : "translateY(30px)",
             transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
           }}
         >
@@ -181,12 +181,12 @@ export function StorefrontAboutPage({
       )}
 
       {(showPlaceholders || address || hasHours) && (
-        <section 
+        <section
           ref={locationRef}
           className="border-t border-hairline bg-powder"
           style={{
-            opacity: locationVisible ? 1 : 0,
-            transform: locationVisible ? "translateY(0)" : "translateY(30px)",
+            opacity: isLocationVisible ? 1 : 0,
+            transform: isLocationVisible ? "translateY(0)" : "translateY(30px)",
             transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
           }}
         >
@@ -245,12 +245,12 @@ export function StorefrontAboutPage({
         </section>
       )}
 
-      <section 
+      <section
         ref={closingRef}
         className="bg-white"
         style={{
-          opacity: closingVisible ? 1 : 0,
-          transform: closingVisible ? "translateY(0)" : "translateY(30px)",
+          opacity: isClosingVisible ? 1 : 0,
+          transform: isClosingVisible ? "translateY(0)" : "translateY(30px)",
           transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
         }}
       >

@@ -12,7 +12,7 @@ import {
   sendRestrictionWarningEmail,
   type BillingMailTarget,
 } from "@/lib/mail/billing-emails";
-import { sendPlanPriceEmail } from "@/lib/mail/emails";
+import { sendAppointmentEventEmail, sendPlanPriceEmail } from "@/lib/mail/emails";
 import { isMailConfigured } from "@/lib/mail/mailer";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { attentionFrom, DRAIN_LIMIT, mailPayloads, MAX_ATTEMPTS, type AdminAttention, type OutboxRow, type QueuedMail } from "./model";
@@ -26,6 +26,7 @@ const kindLabels: Record<OutboxRow["kind"], string> = {
   account_restricted: "Account restricted",
   account_restored: "Account restored",
   plan_price: "Plan price notice",
+  appointment_event: "Appointment update",
 };
 
 function deliver(row: OutboxRow): Promise<unknown> {
@@ -55,6 +56,20 @@ function deliver(row: OutboxRow): Promise<unknown> {
       return sendAccountRestrictedEmail(target);
     case "account_restored":
       return sendAccountRestoredEmail(target);
+    case "appointment_event": {
+      const p = mailPayloads.appointment_event.parse(row.payload);
+      return sendAppointmentEventEmail({
+        to: target.to,
+        recipientName: target.ownerName,
+        businessName: target.businessName,
+        event: p.event,
+        customerName: p.customer_name,
+        staffName: p.staff_name,
+        startsAt: p.starts_at,
+        endsAt: p.ends_at,
+        timezone: p.timezone,
+      });
+    }
   }
 }
 
