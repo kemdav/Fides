@@ -1,88 +1,290 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import type { JSX } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { getAvailableSlots, submitPublicBooking } from "@/app/(site)/[slug]/book/actions";
 import { Icon } from "@/components/admin/icon";
-import { PageHeading, StatusPill, Surface } from "@/components/admin/primitives";
+import { PageHeading, Surface } from "@/components/admin/primitives";
 import { AppointmentCheckInCode } from "@/components/merchant/appointments/appointment-check-in-code";
+import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
-import { EmptyState } from "@/components/ui/empty-state";
 import { inputClasses } from "@/components/ui/input";
-import { BOOKING_STATUS, bookingDayKey, bookingReference, timezoneLabel } from "@/features/customer-appointments/model";
-import type { PortalCatalog } from "@/features/customer-appointments/model";
-import { formatPeso } from "@/lib/payments";
+import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
+import { addDaysToDateKey } from "@/lib/booking/availability";
+import type { AvailableDayDto } from "@/lib/booking/dtos";
+import { getManilaDateKey, MANILA_TIMEZONE } from "@/lib/date-utils";
+import { bookingContactSchema } from "@/lib/validations/booking";
 import { useTenant } from "@/providers/tenant-provider";
 import { BookingConfirmButton, BookingServiceCount, BookingSummaryDetails } from "./customer-booking-summary";
-import type { SummaryItem } from "./customer-booking-summary";
+import { formatPreviewPrice, getPreviewBookingEstimate, manilaTimeLabel } from "./customer-preview-data";
+import type { PreviewTreatment } from "./customer-preview-data";
+import { defaultSpecialist, getCompatibleAddOns } from "./customer-service-catalog";
+import type { CatalogAddOn, CatalogService, CatalogSlot, StudioSpecialist } from "./customer-service-catalog";
 import { BookingOptions, BookingSchedule, ServiceCatalog } from "./customer-service-selection";
-import { useNewBooking } from "./use-new-booking";
 
-type Confirmation = {
+const SHOWN_DAYS = 60;
+// one availability request covers at most 31 days
+const CHUNK_DAYS = 31;
+
+type LoadedSlots = {
+  key: string;
+  days: AvailableDayDto[];
+  error: string;
+};
+
+type PortalConfirmation = {
   appointmentId: string;
   reference: string;
   status: "confirmed" | "pending_approval";
-  services: SummaryItem[];
-  addOns: SummaryItem[];
+  services: readonly PreviewTreatment[];
+  addOns: readonly CatalogAddOn[];
   branch: string;
   specialist: string;
-  day: string;
   startsAt: string;
   timezone: string;
   qrPassToken: string | null;
   qrPassExpiresAt: string | null;
 };
 
-export function CustomerServices({ catalog }: { catalog: PortalCatalog | null }): JSX.Element {
-  if (catalog) return <ServiceBooking catalog={catalog} />;
-  return (
-    <>
-      <PageHeading title="Services & Booking" />
-      <Surface className="border border-hairline">
-        <EmptyState compact title="Online booking is unavailable" description="This business is not taking online bookings right now. Please contact them directly." />
-      </Surface>
-    </>
-  );
+export interface CustomerServicesProps {
+  initialServices: readonly CatalogService[];
+  categories: readonly string[];
+  branches: readonly string[];
+  branchOptions?: readonly { id: string; name: string }[];
+  specialists: readonly StudioSpecialist[];
+  initialContact?: { name: string; email: string; phone: string };
 }
 
-function ServiceBooking({ catalog }: { catalog: PortalCatalog }): JSX.Element | null {
+export function CustomerServices({
+  initialServices,
+  categories,
+  branches,
+  branchOptions = [],
+  specialists,
+  initialContact,
+}: CustomerServicesProps): JSX.Element {
   const { businessName, slug } = useTenant();
   const router = useRouter();
   const modalTitle = useId();
   const nameId = useId();
   const emailId = useId();
   const phoneId = useId();
-  const draft = useNewBooking(slug, catalog);
-  const [summaryOpen, setSummaryOpen] = useState(false);
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  if (!draft) return null;
+  const defaultBranch = branches[0] ?? "Main";
+  const initialSpecialist = specialists[0] ?? defaultSpecialist;
+  const availableBranches = branches.length > 0 ? branches : [defaultBranch];
+  const availableSpecialists = specialists.length > 0 ? specialists : [defaultSpecialist];
 
-  const hasServices = draft.services.length > 0;
-  const summary = {
-    services: draft.services, addOns: draft.addons, branch: draft.branch.name, specialist: draft.staffName,
-    day: draft.day, startsAt: draft.startsAt, timezone: draft.timezone,
-  };
+  const [services, setServices] = useState<CatalogService[]>([]);
+  const [addOns, setAddOns] = useState<CatalogAddOn[]>([]);
+  const [branch, setBranch] = useState(defaultBranch);
+  const [specialist, setSpecialist] = useState<StudioSpecialist>(initialSpecialist);
+  const [day, setDay] = useState("");
+  const [requestedTime, setRequestedTime] = useState("");
+  const [notes, setNotes] = useState("");
+  const [customerName, setCustomerName] = useState(initialContact?.name ?? "");
+  const [customerEmail, setCustomerEmail] = useState(initialContact?.email ?? "");
+  const [customerPhone, setCustomerPhone] = useState(initialContact?.phone ?? "");
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState<PortalConfirmation | null>(null);
+  const [bookingError, setBookingError] = useState("");
+  const [slotReloads, setSlotReloads] = useState(0);
+  const [loadedSlots, setLoadedSlots] = useState<LoadedSlots | null>(null);
+  const [isSubmitting, startSubmit] = useTransition();
+
+  const today = getManilaDateKey(new Date());
+  const lastDay = addDaysToDateKey(today, SHOWN_DAYS);
+  const hasServices = services.length > 0;
+  const compatibleAddOns = getCompatibleAddOns(services);
+  const estimate = getPreviewBookingEstimate(services, addOns);
+
+  const selectedServiceIds = services.filter((item) => item.kind === "service").map((item) => item.id);
+  const selectedPackageIds = services.filter((item) => item.kind === "package").map((item) => item.id);
+  // single-branch tenants match the public booking page by not scoping queries to a branch_id
+  const selectedBranchId = branchOptions.length > 1
+    ? branchOptions.find((item) => item.name === branch)?.id
+    : undefined;
+
+  const availabilityRequest = hasServices
+    ? {
+        slug,
+        serviceId: selectedServiceIds[0] ?? null,
+        extraServiceIds: selectedServiceIds.slice(1),
+        packageIds: selectedPackageIds,
+        addonIds: addOns.map((item) => item.id),
+        staffId: specialist.id === "any" ? "any" : specialist.id,
+        branchId: selectedBranchId,
+      }
+    : null;
+  const availabilityKey = availabilityRequest ? JSON.stringify([availabilityRequest, slotReloads]) : "";
+
+  useEffect(() => {
+    if (!availabilityKey) return;
+    let live = true;
+    const [request] = JSON.parse(availabilityKey) as [NonNullable<typeof availabilityRequest>, number];
+    const ranges: { fromDate: string; toDate: string }[] = [];
+    for (let from = today; from <= lastDay; from = addDaysToDateKey(from, CHUNK_DAYS)) {
+      const to = addDaysToDateKey(from, CHUNK_DAYS - 1);
+      ranges.push({ fromDate: from, toDate: to < lastDay ? to : lastDay });
+    }
+    void Promise.all(ranges.map((range) => getAvailableSlots({ ...request, ...range })))
+      .then((results) => {
+        if (!live) return;
+        const failed = results.find((result) => !result.ok);
+        setLoadedSlots({
+          key: availabilityKey,
+          days: results.flatMap((result) => (result.ok ? result.data.days : [])),
+          error: failed && !failed.ok ? failed.error.message : "",
+        });
+      })
+      .catch(() => {
+        if (live) {
+          setLoadedSlots({
+            key: availabilityKey,
+            days: [],
+            error: "Unable to load available times. Please try again.",
+          });
+        }
+      });
+    return () => {
+      live = false;
+    };
+  }, [availabilityKey, today, lastDay]);
+
+  const activeLoaded = loadedSlots?.key === availabilityKey ? loadedSlots : null;
+  const isLoadingSlots = Boolean(availabilityKey) && !activeLoaded;
+  const slots: CatalogSlot[] = (activeLoaded?.days.find((item) => item.date === day)?.slots ?? []).map(
+    (slot) => ({
+      startsAt: slot.startsAt,
+      label: slot.startTimeLabel,
+      available: slot.available,
+    }),
+  );
+  const startsAt = day && slots.some((slot) => slot.startsAt === requestedTime && slot.available)
+    ? requestedTime
+    : "";
+  const summary = { services, addOns, branch, specialist: specialist.name, day, startsAt };
+
+  const needsName = !initialContact?.name;
+  const needsEmail = !initialContact?.email;
+  const needsPhone = !initialContact?.phone;
+  const nameValid = bookingContactSchema.shape.customerName.safeParse(customerName).success;
+  const emailValid = bookingContactSchema.shape.customerEmail.safeParse(customerEmail).success;
+  const phoneValid = bookingContactSchema.shape.customerPhone.safeParse(customerPhone).success;
+
+  let hint = "";
+  if (isSubmitting) hint = "Confirming your booking…";
+  else if (!hasServices) hint = "Select a service or package to get started.";
+  else if (isLoadingSlots) hint = "Loading available times…";
+  else if (!day) hint = "Choose an appointment date to continue.";
+  else if (!startsAt) hint = "Choose an available time to continue.";
+  else if (!nameValid) hint = "Add your full name to continue.";
+  else if (!emailValid) hint = "Add a valid email address for your confirmation.";
+  else if (!phoneValid) hint = "Add a phone number so the business can reach you.";
+
+  function updateSelection(nextServices: CatalogService[], nextAddOns: CatalogAddOn[]): void {
+    setServices(nextServices);
+    setAddOns(nextAddOns);
+    setRequestedTime("");
+    setBookingError("");
+    if (!nextServices.length) setDay("");
+  }
+
+  function toggleService(item: CatalogService): void {
+    const isSelected = services.some((service) => service.id === item.id);
+    const next = isSelected
+      ? services.filter((service) => service.id !== item.id)
+      : [...services, item];
+    const compatible = getCompatibleAddOns(next);
+    const compatibleIds = new Set(compatible.map((addOn) => addOn.id));
+    updateSelection(next, addOns.filter((addOn) => compatibleIds.has(addOn.id)));
+  }
+
+  function changeAddOn(addOn: CatalogAddOn, checked: boolean): void {
+    const next = checked
+      ? (addOns.some((item) => item.id === addOn.id) ? addOns : [...addOns, addOn])
+      : addOns.filter((item) => item.id !== addOn.id);
+    updateSelection(services, next);
+  }
+
+  function selectBranch(value: string): void {
+    if (value === branch) return;
+    setBranch(value);
+    setDay("");
+    setRequestedTime("");
+    setBookingError("");
+  }
+
+  function selectSpecialist(value: StudioSpecialist): void {
+    if (value.id === specialist.id) return;
+    setSpecialist(value);
+    setRequestedTime("");
+    setBookingError("");
+  }
+
+  function selectDay(value: string): void {
+    if (value === day) return;
+    setDay(value);
+    setRequestedTime("");
+    setBookingError("");
+  }
+
+  function resetDraft(): void {
+    setServices([]);
+    setAddOns([]);
+    setBranch(defaultBranch);
+    setSpecialist(initialSpecialist);
+    setDay("");
+    setRequestedTime("");
+    setNotes("");
+    setBookingError("");
+  }
 
   function confirm(): void {
-    if (!draft) return;
-    const booked = summary;
-    draft.submit((result) => {
-      setConfirmation({
-        ...booked,
-        appointmentId: result.appointmentId,
-        reference: bookingReference(result.appointmentId),
-        status: result.status,
-        specialist: result.assignedStaffName || booked.specialist,
-        day: bookingDayKey(result.startsAt, result.timezone),
-        startsAt: result.startsAt,
-        timezone: result.timezone,
-        qrPassToken: result.qrPassToken ?? null,
-        qrPassExpiresAt: result.qrPassExpiresAt ?? null,
-      });
-      setSummaryOpen(false);
-      router.refresh();
+    if (hint || !availabilityRequest || !startsAt || isSubmitting) return;
+    const bookedServices = services.map(({ name, price, duration }) => ({ name, price, duration }));
+    const bookedAddOns = [...addOns];
+    const bookedBranch = branch;
+    const bookedSpecialist = specialist.name;
+    const requestPayload = {
+      ...availabilityRequest,
+      startsAt,
+      customerName: customerName.trim(),
+      customerEmail: customerEmail.trim(),
+      customerPhone: customerPhone.trim(),
+      notes: notes.trim() || undefined,
+    };
+
+    setBookingError("");
+    startSubmit(async () => {
+      const result = await submitPublicBooking(requestPayload);
+      if (result.ok) {
+        setConfirmation({
+          appointmentId: result.data.appointmentId,
+          reference: result.data.appointmentId.slice(0, 8).toUpperCase(),
+          status: result.data.status,
+          services: bookedServices,
+          addOns: bookedAddOns,
+          branch: bookedBranch,
+          specialist: result.data.assignedStaffName || bookedSpecialist,
+          startsAt: result.data.startsAt,
+          timezone: result.data.timezone || MANILA_TIMEZONE,
+          qrPassToken: result.data.qrPassToken ?? null,
+          qrPassExpiresAt: result.data.qrPassExpiresAt ?? null,
+        });
+        setSummaryOpen(false);
+        resetDraft();
+        router.refresh();
+        return;
+      }
+
+      setBookingError(result.error.message);
+      if (result.error.code === "CONFLICT") {
+        setRequestedTime("");
+        setSlotReloads((count) => count + 1);
+      }
     });
   }
 
@@ -91,27 +293,31 @@ function ServiceBooking({ catalog }: { catalog: PortalCatalog }): JSX.Element | 
     setConfirmation(null);
   }
 
-  const contactFields = hasServices && (draft.needsName || draft.needsEmail || draft.needsPhone) && (
+  const displayedError = bookingError || activeLoaded?.error || "";
+  const contactFields = hasServices && (needsName || needsEmail || needsPhone) && (
     <div className="space-y-3">
-      {draft.needsName && (
+      {needsName && (
         <div className="flex flex-col gap-2">
           <label htmlFor={nameId} className="text-sm font-semibold">Full name</label>
-          <input id={nameId} type="text" autoComplete="name" maxLength={120} value={draft.name}
-            onChange={(event) => draft.setName(event.target.value)} className={inputClasses(false)} />
+          <input id={nameId} type="text" autoComplete="name" maxLength={120} value={customerName}
+            onChange={(event) => { setCustomerName(event.target.value); setBookingError(""); }}
+            className={inputClasses(false)} />
         </div>
       )}
-      {draft.needsEmail && (
+      {needsEmail && (
         <div className="flex flex-col gap-2">
           <label htmlFor={emailId} className="text-sm font-semibold">Email address</label>
-          <input id={emailId} type="email" autoComplete="email" maxLength={200} value={draft.email}
-            onChange={(event) => draft.setEmail(event.target.value)} className={inputClasses(false)} />
+          <input id={emailId} type="email" autoComplete="email" maxLength={200} value={customerEmail}
+            onChange={(event) => { setCustomerEmail(event.target.value); setBookingError(""); }}
+            className={inputClasses(false)} />
         </div>
       )}
-      {draft.needsPhone && (
+      {needsPhone && (
         <div className="flex flex-col gap-2">
           <label htmlFor={phoneId} className="text-sm font-semibold">Phone number</label>
-          <input id={phoneId} type="tel" autoComplete="tel" maxLength={30} value={draft.phone}
-            onChange={(event) => draft.setPhone(event.target.value)} className={inputClasses(false)} />
+          <input id={phoneId} type="tel" autoComplete="tel" maxLength={30} value={customerPhone}
+            onChange={(event) => { setCustomerPhone(event.target.value); setBookingError(""); }}
+            className={inputClasses(false)} />
         </div>
       )}
     </div>
@@ -119,20 +325,43 @@ function ServiceBooking({ catalog }: { catalog: PortalCatalog }): JSX.Element | 
 
   return (
     <>
+      {isSubmitting && <MascotLoadingDialog label="Confirming your booking…" />}
       <PageHeading title="Services & Booking"
         description={`Browse treatments, customize add-ons, and reserve your visit at ${businessName}`}
-        actions={<span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted"><Icon name="clock" className="size-4" />{timezoneLabel(draft.timezone)}</span>} />
+        actions={<span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted"><Icon name="clock" className="size-4" />{manilaTimeLabel}</span>} />
       <div className="grid min-w-0 items-start gap-5 lg:grid-cols-12">
         <div className="grid min-w-0 gap-5 lg:col-span-8">
-          <ServiceCatalog catalog={draft.branch.bootstrap.services} selectedServices={draft.services} onToggle={draft.toggleService} />
+          <ServiceCatalog catalog={initialServices} categories={categories} selectedServices={services} onToggle={toggleService} />
           {hasServices && (
             <div className="grid min-w-0 gap-5 motion-safe:animate-[rise-in_250ms_ease-out_both]">
-              <BookingOptions compatibleAddOns={draft.compatibleAddons} addOns={draft.addons} onToggleAddOn={draft.toggleAddon}
-                branches={catalog.branches} branchIndex={draft.branchIndex} onSelectBranch={draft.setBranchIndex}
-                specialists={draft.staff} specialistId={draft.staffId} onSelectSpecialist={draft.setStaffId} />
-              <BookingSchedule day={draft.day} today={draft.today} timezone={draft.timezone} loading={draft.loading}
-                startsAt={draft.startsAt} slots={draft.slots} notes={draft.notes} isDayAvailable={draft.isDayAvailable}
-                onDayChange={draft.setDay} onTimeChange={draft.setStartsAt} onNotesChange={draft.setNotes} />
+              <BookingOptions
+                compatibleAddOns={compatibleAddOns}
+                addOns={addOns}
+                onToggleAddOn={changeAddOn}
+                branches={availableBranches}
+                branch={branch}
+                onSelectBranch={selectBranch}
+                specialists={availableSpecialists}
+                specialist={specialist}
+                onSelectSpecialist={selectSpecialist}
+              />
+              <BookingSchedule
+                step={compatibleAddOns.length > 0 ? 4 : 3}
+                day={day}
+                today={today}
+                startsAt={startsAt}
+                slots={slots}
+                notes={notes}
+                isDayAvailable={(date) =>
+                  activeLoaded?.days.some((item) => item.date === date && item.hasAvailability) ?? false
+                }
+                onDayChange={selectDay}
+                onTimeChange={(value) => {
+                  setRequestedTime(value);
+                  setBookingError("");
+                }}
+                onNotesChange={setNotes}
+              />
             </div>
           )}
         </div>
@@ -141,8 +370,8 @@ function ServiceBooking({ catalog }: { catalog: PortalCatalog }): JSX.Element | 
             <h2 id="booking-summary-title" className="font-display text-2xl leading-tight">Booking Summary</h2>
             <BookingSummaryDetails {...summary} />
             {contactFields}
-            {draft.error && <p role="alert" className="text-sm text-danger-dark">{draft.error}</p>}
-            <BookingConfirmButton hint={draft.hint} pending={draft.pending} onConfirm={confirm} />
+            {displayedError && <p role="alert" className="text-sm text-danger-dark">{displayedError}</p>}
+            <BookingConfirmButton hint={hint} onConfirm={confirm} />
           </Surface>
         </aside>
       </div>
@@ -151,10 +380,10 @@ function ServiceBooking({ catalog }: { catalog: PortalCatalog }): JSX.Element | 
         <div className="min-w-0 flex-1">
           <div className="mb-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
             <p className="text-xs font-semibold text-muted">Booking Summary</p>
-            {hasServices && <BookingServiceCount count={draft.services.length} />}
+            {hasServices && <BookingServiceCount count={services.length} />}
           </div>
           <p aria-live="polite" className="text-sm font-semibold tabular-nums">
-            {hasServices ? `${formatPeso(draft.cents)} · ${draft.minutes} min` : "No service selected"}
+            {hasServices ? `${formatPreviewPrice(estimate.price)} · ${estimate.duration} min` : "No service selected"}
           </p>
         </div>
         <Button variant={hasServices ? "brand" : "outline"} size="dialog" aria-haspopup="dialog"
@@ -179,10 +408,15 @@ function ServiceBooking({ catalog }: { catalog: PortalCatalog }): JSX.Element | 
                     <dt className="text-xs text-muted">Booking Reference</dt>
                     <dd className="font-semibold tabular-nums">{confirmation.reference}</dd>
                   </dl>
-                  <StatusPill tone={BOOKING_STATUS[confirmation.status].tone} className="rounded-full!">{BOOKING_STATUS[confirmation.status].label}</StatusPill>
+                  <AppointmentStatusPill
+                    status={confirmation.status === "confirmed" ? "Confirmed" : "Pending approval"}
+                    className="rounded-full!"
+                  />
                 </header>
                 <div className="p-4">
-                  <BookingSummaryDetails {...confirmation} />
+                  <BookingSummaryDetails services={confirmation.services} addOns={confirmation.addOns}
+                    branch={confirmation.branch} specialist={confirmation.specialist}
+                    day={getManilaDateKey(confirmation.startsAt)} startsAt={confirmation.startsAt} />
                 </div>
               </div>
               {confirmation.status === "confirmed" ? (
@@ -219,10 +453,10 @@ function ServiceBooking({ catalog }: { catalog: PortalCatalog }): JSX.Element | 
             <DashboardModalBody>
               <BookingSummaryDetails {...summary} />
               {contactFields}
-              {draft.error && <p role="alert" className="text-sm text-danger-dark">{draft.error}</p>}
+              {displayedError && <p role="alert" className="text-sm text-danger-dark">{displayedError}</p>}
             </DashboardModalBody>
             <DashboardModalFooter>
-              <BookingConfirmButton hint={draft.hint} pending={draft.pending} onConfirm={confirm} onCancel={closeDialog} />
+              <BookingConfirmButton hint={hint} onConfirm={confirm} onCancel={closeDialog} />
             </DashboardModalFooter>
           </>
         )}

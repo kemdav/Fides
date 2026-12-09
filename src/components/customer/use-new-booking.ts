@@ -23,11 +23,7 @@ export type NewBookingDraft = {
   day: string;
   startsAt: string;
   notes: string;
-  name: string;
-  email: string;
   phone: string;
-  needsName: boolean;
-  needsEmail: boolean;
   needsPhone: boolean;
   today: string;
   lastDay: string;
@@ -49,8 +45,6 @@ export type NewBookingDraft = {
   setDay: (date: string) => void;
   setStartsAt: (iso: string) => void;
   setNotes: (value: string) => void;
-  setName: (value: string) => void;
-  setEmail: (value: string) => void;
   setPhone: (value: string) => void;
   reset: () => void;
   submit: (onBooked: (result: PublicBookingResultDto) => void) => void;
@@ -67,8 +61,6 @@ export function useNewBooking(slug: string, catalog: PortalCatalog, initialServi
   const [day, setDayValue] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [notes, setNotes] = useState("");
-  const [name, setName] = useState(catalog.contact.name);
-  const [email, setEmail] = useState(catalog.contact.email);
   const [phone, setPhone] = useState(catalog.contact.phone);
   const [error, setError] = useState("");
   const [reloads, setReloads] = useState(0);
@@ -125,11 +117,7 @@ export function useNewBooking(slug: string, catalog: PortalCatalog, initialServi
   const current = loaded?.key === key ? loaded : null;
   const slots = current?.days.find((item) => item.date === day)?.slots.filter((slot) => slot.available) ?? [];
   const chosen = slots.some((slot) => slot.startsAt === startsAt) ? startsAt : "";
-  const needsName = !catalog.contact.name;
-  const needsEmail = !catalog.contact.email;
   const needsPhone = !catalog.contact.phone;
-  const nameValid = bookingContactSchema.shape.customerName.safeParse(name).success;
-  const emailValid = bookingContactSchema.shape.customerEmail.safeParse(email).success;
   const phoneValid = bookingContactSchema.shape.customerPhone.safeParse(phone).success;
 
   let hint = "";
@@ -137,8 +125,6 @@ export function useNewBooking(slug: string, catalog: PortalCatalog, initialServi
   else if (!primary) hint = "Select a service to get started.";
   else if (!day) hint = "Choose an appointment date to continue.";
   else if (!chosen) hint = "Choose an available time to continue.";
-  else if (!nameValid) hint = "Add your full name to continue.";
-  else if (!emailValid) hint = "Add a valid email address for your booking confirmation.";
   else if (!phoneValid) hint = "Add a phone number so the business can reach you.";
 
   function change(apply: () => void): void {
@@ -169,11 +155,7 @@ export function useNewBooking(slug: string, catalog: PortalCatalog, initialServi
     day,
     startsAt: chosen,
     notes,
-    name,
-    email,
     phone,
-    needsName,
-    needsEmail,
     needsPhone,
     today,
     lastDay,
@@ -197,8 +179,6 @@ export function useNewBooking(slug: string, catalog: PortalCatalog, initialServi
     setDay: (date) => change(() => setDayValue(date)),
     setStartsAt: (iso) => { setStartsAt(iso); setError(""); },
     setNotes,
-    setName: (value) => { setName(value); setError(""); },
-    setEmail: (value) => { setEmail(value); setError(""); },
     setPhone: (value) => { setPhone(value); setError(""); },
     reset,
     submit: (onBooked) => {
@@ -207,9 +187,9 @@ export function useNewBooking(slug: string, catalog: PortalCatalog, initialServi
         const result = await submitPublicBooking({
           ...request,
           startsAt: chosen,
-          customerName: name.trim(),
-          customerEmail: email.trim(),
-          customerPhone: phone.trim(),
+          customerName: catalog.contact.name,
+          customerEmail: catalog.contact.email,
+          customerPhone: phone,
           notes: notes.trim() || undefined,
         });
         if (result.ok) {
