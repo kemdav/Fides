@@ -70,6 +70,20 @@ export const Clip07EndCard: React.FC<ClipProps> = () => {
         >
           <MaskedLine delay={24}>A smarter way to manage and grow your business.</MaskedLine>
         </h2>
+
+        <MaskedLine delay={320} style={{ marginTop: 26 }}>
+          <div
+            style={{
+              fontFamily: FONTS.sans,
+              fontSize: 28,
+              fontWeight: 700,
+              color: COLORS.burnt,
+              letterSpacing: "0.02em",
+            }}
+          >
+            Built on trust. Ready to scale.
+          </div>
+        </MaskedLine>
       </div>
     </BrandBackground>
   );

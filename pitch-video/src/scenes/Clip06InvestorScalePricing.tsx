@@ -43,7 +43,7 @@ export const Clip06InvestorScalePricing: React.FC<ClipProps> = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const footerOpacity = interpolate(frame, [130, 165], [0, 1], {
+  const footerOpacity = interpolate(frame, [45, 85], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -92,7 +92,7 @@ export const Clip06InvestorScalePricing: React.FC<ClipProps> = () => {
         >
           {PLANS.map((plan, idx) => {
             const p = spring({
-              frame: Math.max(0, frame - (28 + idx * 16)),
+              frame: Math.max(0, frame - (90 + idx * 24)),
               fps,
               config: { damping: 18, stiffness: 150 },
             });

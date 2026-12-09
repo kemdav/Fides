@@ -62,14 +62,15 @@ const BRAND_MORPHS = [
 ] as const;
 
 const SIDEBAR_ITEMS = ["Overview", "Appointments", "Walk-ins", "Staff", "Website", "Reports"] as const;
+const CHAPTER_STARTS = [0, 240, 393, 531] as const;
 
 export const Clip05DashboardFeatureTour: React.FC<ClipProps> = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const chapterIndex = frame < 180 ? 0 : frame < 360 ? 1 : frame < 540 ? 2 : 3;
+  const chapterIndex = frame < 240 ? 0 : frame < 393 ? 1 : frame < 531 ? 2 : 3;
   const chapter = CHAPTERS[chapterIndex];
-  const localFrame = frame - chapterIndex * 180;
+  const localFrame = frame - CHAPTER_STARTS[chapterIndex];
 
   const chapterIn = spring({
     frame: localFrame,
@@ -77,9 +78,9 @@ export const Clip05DashboardFeatureTour: React.FC<ClipProps> = () => {
     config: { damping: 20, stiffness: 160 },
   });
 
-  const brandIndex = Math.min(2, Math.floor(Math.max(0, localFrame) / 60));
+  const brandIndex = Math.min(2, Math.floor(Math.max(0, localFrame) / 46));
   const brand = BRAND_MORPHS[brandIndex];
-  const overallProgress = interpolate(frame, [0, 720], [0, 100], {
+  const overallProgress = interpolate(frame, [0, 780], [0, 100], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });

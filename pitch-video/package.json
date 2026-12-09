@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "render:clip": "remotion render src/index.ts",
     "render:master": "remotion render src/index.ts FidesPitchMaster out/FidesPitchMaster.mp4",
-    "render:all": "node scripts/render-all.mjs"
+    "render:all": "node scripts/render-all.mjs",
+    "prop": "node scripts/serve-prop.mjs"
   },
   "dependencies": {
     "@remotion/cli": "4.0.548",

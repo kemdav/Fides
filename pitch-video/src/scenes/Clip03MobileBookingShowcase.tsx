@@ -16,7 +16,7 @@ export const Clip03MobileBookingShowcase: React.FC<ClipProps> = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const activeStep = frame < 150 ? 0 : frame < 300 ? 1 : frame < 450 ? 2 : 3;
+  const activeStep = frame < 430 ? 0 : frame < 565 ? 1 : frame < 740 ? 2 : 3;
 
   const phoneIn = spring({
     frame: Math.max(0, frame - 6),
@@ -24,13 +24,13 @@ export const Clip03MobileBookingShowcase: React.FC<ClipProps> = () => {
     config: { damping: 18, stiffness: 135 },
   });
 
-  const serviceSelected = frame >= 88;
-  const staffSelected = frame >= 238;
-  const slotSelected = frame >= 388;
-  const confirmed = frame >= 482;
+  const serviceSelected = frame >= 365;
+  const staffSelected = frame >= 490;
+  const slotSelected = frame >= 645;
+  const confirmed = frame >= 796;
 
   const confirmPop = spring({
-    frame: Math.max(0, frame - 482),
+    frame: Math.max(0, frame - 796),
     fps,
     config: { damping: 16, stiffness: 170 },
   });
@@ -242,7 +242,7 @@ export const Clip03MobileBookingShowcase: React.FC<ClipProps> = () => {
                     Select a service
                   </div>
 
-                  <TapTarget tapFrame={88} borderRadius={16}>
+                  <TapTarget tapFrame={365} borderRadius={16}>
                     <div
                       style={{
                         padding: 14,
@@ -332,7 +332,7 @@ export const Clip03MobileBookingShowcase: React.FC<ClipProps> = () => {
                     Showing staff qualified for Signature haircut
                   </div>
 
-                  <TapTarget tapFrame={238} borderRadius={16}>
+                  <TapTarget tapFrame={490} borderRadius={16}>
                     <div
                       style={{
                         padding: 16,
@@ -497,7 +497,7 @@ export const Clip03MobileBookingShowcase: React.FC<ClipProps> = () => {
                     </div>
 
                     {/* Wrapped directly in TapTarget so ripple hits dead-center on 2:00 PM */}
-                    <TapTarget tapFrame={388} borderRadius={12}>
+                    <TapTarget tapFrame={645} borderRadius={12}>
                       <div
                         style={{
                           padding: "13px 12px",
@@ -687,7 +687,7 @@ export const Clip03MobileBookingShowcase: React.FC<ClipProps> = () => {
                   {stickySummary}
                 </div>
                 {activeStep === 3 ? (
-                  <TapTarget tapFrame={476} borderRadius={12}>
+                  <TapTarget tapFrame={790} borderRadius={12}>
                     <div
                       style={{
                         padding: "12px 20px",

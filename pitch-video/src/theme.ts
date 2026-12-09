@@ -43,16 +43,19 @@ export const COLORS = {
 
 export type ClipProps = {
   showLabels?: boolean;
+  showSubtitles?: boolean;
+  withAudio?: boolean;
+  bgmFile?: string;
 };
 
 export const CLIP_DURATIONS = {
-  clip01: 450,
-  clip02: 450,
-  clip03: 600,
-  clip04: 540,
-  clip05: 720,
-  clip06: 540,
-  clip07: 300,
+  clip01: 705,
+  clip02: 510,
+  clip03: 1035,
+  clip04: 225,
+  clip05: 780,
+  clip06: 735,
+  clip07: 450,
 } as const;
 
 export const TRANSITION_FRAMES = 15;

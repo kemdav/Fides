@@ -1,0 +1,1592 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Messages" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#ffffff" id="theme-color-meta" />
+    <link rel="manifest" href="/manifest.json" />
+    <title>Messages</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --subtle-surface: #f0f2f5;
+        --input-bg: #f0f2f5;
+        --border: rgba(0, 0, 0, 0.08);
+        --ink: #050505;
+        --muted: #65676b;
+        --blue: #0084ff;
+        --blue-press: #0073e6;
+        --incoming-bg: #f0f2f5;
+        --incoming-ink: #050505;
+        --outgoing-bg: #0084ff;
+        --outgoing-ink: #ffffff;
+        --danger: #e41e3f;
+        --banner-bg: rgba(255, 255, 255, 0.96);
+        --banner-border: rgba(0, 0, 0, 0.08);
+        --sheet-bg: #ffffff;
+        --avatar-bg: #eef1f5;
+        --avatar-ink: #2c3a4b;
+      }
+
+      body.dark {
+        --bg: #000000;
+        --surface: #0b0b0c;
+        --subtle-surface: #1c1d20;
+        --input-bg: #26272b;
+        --border: rgba(255, 255, 255, 0.1);
+        --ink: #f2f3f5;
+        --muted: #a0a4ab;
+        --blue: #0084ff;
+        --blue-press: #2294ff;
+        --incoming-bg: #26272b;
+        --incoming-ink: #f2f3f5;
+        --outgoing-bg: #0084ff;
+        --outgoing-ink: #ffffff;
+        --danger: #ff4d67;
+        --banner-bg: rgba(34, 35, 38, 0.96);
+        --banner-border: rgba(255, 255, 255, 0.12);
+        --sheet-bg: #18191b;
+        --avatar-bg: #2a2c32;
+        --avatar-ink: #e4e6eb;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        position: fixed;
+        inset: 0;
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        overscroll-behavior: none;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .app {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 480px;
+        height: 100dvh;
+        margin: 0 auto;
+        background: var(--bg);
+        overflow: hidden;
+      }
+
+      .app.keyboard-open .composer {
+        padding-bottom: 8px;
+      }
+
+      /* Drop-down push notification banner */
+      .push-banner {
+        position: absolute;
+        top: calc(env(safe-area-inset-top, 0px) + 8px);
+        left: 12px;
+        right: 12px;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 14px;
+        border-radius: 18px;
+        background: var(--banner-bg);
+        border: 1px solid var(--banner-border);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        transform: translateY(-140%);
+        opacity: 0;
+        pointer-events: none;
+        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      }
+
+      .push-banner.visible {
+        transform: translateY(0);
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .push-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: rgba(228, 30, 63, 0.12);
+        color: var(--danger);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .push-copy {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .push-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .push-title {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .push-time {
+        font-size: 11.5px;
+        color: var(--muted);
+        flex-shrink: 0;
+      }
+
+      .push-sub {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 1px;
+      }
+
+      /* Top Messenger Header */
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px 6px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+        z-index: 10;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .icon-btn {
+        width: 36px;
+        height: 36px;
+        border: none;
+        background: transparent;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--blue);
+        cursor: pointer;
+        padding: 0;
+        flex-shrink: 0;
+      }
+
+      .icon-btn:active {
+        background: var(--subtle-surface);
+      }
+
+      .avatar-btn {
+        position: relative;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: var(--avatar-bg);
+        color: var(--avatar-ink);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 700;
+        flex-shrink: 0;
+        cursor: pointer;
+        padding: 0;
+      }
+
+      .page-meta {
+        min-width: 0;
+        margin-left: 4px;
+      }
+
+      .page-name {
+        font-size: 15.5px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .page-sub {
+        font-size: 12px;
+        line-height: 1.25;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        flex-shrink: 0;
+      }
+
+      /* Chat Thread */
+      .thread {
+        flex: 1;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        padding: 14px 12px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .page-intro {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 18px 20px 26px;
+      }
+
+      .intro-avatar {
+        width: 74px;
+        height: 74px;
+        border-radius: 50%;
+        background: var(--avatar-bg);
+        color: var(--avatar-ink);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 25px;
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+
+      .intro-name {
+        font-size: 19px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .intro-category {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+
+      .intro-note {
+        font-size: 12.5px;
+        color: var(--muted);
+        margin-top: 6px;
+        max-width: 260px;
+        line-height: 1.35;
+      }
+
+      .time-divider {
+        align-self: center;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: var(--muted);
+        margin: 10px 0 8px;
+      }
+
+      .msg-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        margin-top: 4px;
+        animation: bubbleIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      .msg-row.outgoing {
+        justify-content: flex-end;
+      }
+
+      .msg-row.incoming {
+        justify-content: flex-start;
+      }
+
+      .mini-avatar {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--avatar-bg);
+        color: var(--avatar-ink);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: 700;
+        flex-shrink: 0;
+        margin-bottom: 2px;
+      }
+
+      .bubble {
+        max-width: 76%;
+        padding: 9px 14px;
+        font-size: 15px;
+        line-height: 1.35;
+        word-wrap: break-word;
+        overflow-wrap: anywhere;
+      }
+
+      .msg-row.outgoing .bubble {
+        background: var(--outgoing-bg);
+        color: var(--outgoing-ink);
+        border-radius: 18px 18px 6px 18px;
+      }
+
+      .msg-row.incoming .bubble {
+        background: var(--incoming-bg);
+        color: var(--incoming-ink);
+        border-radius: 18px 18px 18px 6px;
+      }
+
+      .status-line {
+        align-self: flex-end;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: var(--muted);
+        margin: 2px 4px 6px;
+      }
+
+      .seen-dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--avatar-bg);
+        color: var(--avatar-ink);
+        border: 1px solid var(--border);
+        font-size: 7px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Typing indicator */
+      .typing-bubble {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 12px 14px;
+        background: var(--incoming-bg);
+        border-radius: 18px 18px 18px 6px;
+      }
+
+      .typing-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--muted);
+        opacity: 0.55;
+        animation: typingBounce 1.15s infinite ease-in-out;
+      }
+
+      .typing-dot:nth-child(2) {
+        animation-delay: 0.16s;
+      }
+
+      .typing-dot:nth-child(3) {
+        animation-delay: 0.32s;
+      }
+
+      /* Missed call card inside thread */
+      .call-card {
+        align-self: flex-start;
+        margin: 8px 0 6px 34px;
+        max-width: 245px;
+        background: var(--incoming-bg);
+        border-radius: 16px;
+        padding: 11px 13px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        animation: bubbleIn 0.22s ease both;
+      }
+
+      .call-card-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .call-card-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: rgba(228, 30, 63, 0.12);
+        color: var(--danger);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .call-card-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .call-card-sub {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 1px;
+      }
+
+      .call-back-btn {
+        width: 100%;
+        border: none;
+        border-radius: 10px;
+        padding: 7px 10px;
+        font-size: 13px;
+        font-weight: 600;
+        background: var(--surface);
+        color: var(--ink);
+        cursor: pointer;
+      }
+
+      /* Bottom Composer Bar */
+      .composer {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        padding: 8px 10px calc(env(safe-area-inset-bottom, 0px) + 8px);
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+
+      .composer-tools {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        overflow: hidden;
+        transition: width 0.18s ease, opacity 0.18s ease;
+        width: 116px;
+        flex-shrink: 0;
+      }
+
+      .composer.typing .composer-tools {
+        width: 34px;
+      }
+
+      .composer.typing .tool-hide-on-type {
+        display: none;
+      }
+
+      .tool-btn {
+        width: 34px;
+        height: 36px;
+        border: none;
+        background: transparent;
+        color: var(--blue);
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+        flex-shrink: 0;
+      }
+
+      .input-wrap {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        background: var(--input-bg);
+        border-radius: 20px;
+        padding: 0 12px;
+        min-height: 36px;
+      }
+
+      .msg-input {
+        width: 100%;
+        border: none;
+        outline: none;
+        background: transparent;
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 16px;
+        line-height: 20px;
+        padding: 8px 0;
+      }
+
+      .msg-input::placeholder {
+        color: var(--muted);
+      }
+
+      .send-btn {
+        width: 36px;
+        height: 36px;
+        border: none;
+        background: transparent;
+        color: var(--blue);
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+        flex-shrink: 0;
+      }
+
+      .send-btn:active {
+        transform: scale(0.92);
+      }
+
+      /* Calling Overlay */
+      .call-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 60;
+        background: linear-gradient(175deg, #1b2230 0%, #0d1119 100%);
+        color: #ffffff;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: calc(env(safe-area-inset-top, 0px) + 56px) 28px calc(env(safe-area-inset-bottom, 0px) + 46px);
+      }
+
+      .call-overlay.open {
+        display: flex;
+      }
+
+      .call-target {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+
+      .call-avatar-lg {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.14);
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 32px;
+        font-weight: 700;
+        margin-bottom: 18px;
+        animation: callPulse 1.8s infinite ease-in-out;
+      }
+
+      .call-name-lg {
+        font-size: 24px;
+        font-weight: 700;
+      }
+
+      .call-state {
+        margin-top: 6px;
+        font-size: 15px;
+        color: rgba(255, 255, 255, 0.72);
+      }
+
+      .call-controls {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+      }
+
+      .call-ctrl-btn {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .call-ctrl-btn.end {
+        width: 64px;
+        height: 64px;
+        background: #e41e3f;
+      }
+
+      /* Hidden Director Controls Sheet */
+      .sheet-backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 80;
+        background: rgba(0, 0, 0, 0.45);
+        display: none;
+        align-items: flex-end;
+        justify-content: center;
+      }
+
+      .sheet-backdrop.open {
+        display: flex;
+      }
+
+      .sheet {
+        width: 100%;
+        max-height: 86dvh;
+        overflow-y: auto;
+        background: var(--sheet-bg);
+        color: var(--ink);
+        border-radius: 22px 22px 0 0;
+        padding: 12px 18px calc(env(safe-area-inset-bottom, 0px) + 22px);
+        box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.24);
+      }
+
+      .sheet-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--border);
+        margin: 0 auto 12px;
+      }
+
+      .sheet-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+
+      .sheet-title {
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .sheet-close {
+        border: none;
+        background: var(--subtle-surface);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .sheet-section {
+        margin-top: 14px;
+      }
+
+      .sheet-label {
+        font-size: 11.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+
+      .btn-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .btn-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+
+      .ctrl-btn {
+        border: 1px solid var(--border);
+        background: var(--subtle-surface);
+        color: var(--ink);
+        border-radius: 12px;
+        padding: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: center;
+      }
+
+      .ctrl-btn.active {
+        background: rgba(0, 132, 255, 0.14);
+        border-color: var(--blue);
+        color: var(--blue);
+      }
+
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border);
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      .toggle-row input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--blue);
+      }
+
+      .name-input {
+        width: 100%;
+        border: 1px solid var(--border);
+        background: var(--subtle-surface);
+        color: var(--ink);
+        border-radius: 10px;
+        padding: 9px 12px;
+        font-size: 14px;
+        font-family: inherit;
+      }
+
+      .tip-box {
+        margin-top: 14px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: var(--subtle-surface);
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+
+      @keyframes bubbleIn {
+        from {
+          opacity: 0;
+          transform: translateY(8px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      @keyframes typingBounce {
+        0%,
+        60%,
+        100% {
+          transform: translateY(0);
+          opacity: 0.45;
+        }
+        30% {
+          transform: translateY(-4px);
+          opacity: 1;
+        }
+      }
+
+      @keyframes callPulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.24);
+        }
+        50% {
+          box-shadow: 0 0 0 18px rgba(255, 255, 255, 0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app" id="app">
+      <!-- Top Push Notification Banner -->
+      <div class="push-banner" id="push-banner" role="status" aria-live="polite">
+        <div class="push-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2Z"
+            />
+          </svg>
+        </div>
+        <div class="push-copy">
+          <div class="push-top">
+            <span class="push-title">Studio Front Desk</span>
+            <span class="push-time">now</span>
+          </div>
+          <div class="push-sub">Missed call · 11:20 AM</div>
+        </div>
+      </div>
+
+      <!-- Messenger Top Header -->
+      <header class="header">
+        <div class="header-left">
+          <button class="icon-btn" id="back-btn" type="button" aria-label="Back">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+
+          <button class="avatar-btn" id="header-avatar" type="button" aria-label="Salon avatar">
+            BS
+          </button>
+
+          <div class="page-meta" id="header-meta">
+            <div class="page-name" id="header-name">Local Salon Page</div>
+            <div class="page-sub">Typically replies in a few hours</div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button class="icon-btn" id="call-btn" type="button" aria-label="Audio call">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2Z"
+              />
+            </svg>
+          </button>
+          <button class="icon-btn" id="video-btn" type="button" aria-label="Video call">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M15 8v8H5V8h10m1-2H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4V7a1 1 0 0 0-1-1Z"
+              />
+            </svg>
+          </button>
+          <button class="icon-btn" id="info-btn" type="button" aria-label="Conversation info">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 15h-2v-6h2Zm0-8h-2V7h2Z"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Thread -->
+      <section class="thread" id="thread" aria-live="polite"></section>
+
+      <!-- Bottom Composer -->
+      <form class="composer" id="composer" autocomplete="off">
+        <div class="composer-tools">
+          <button class="tool-btn" type="button" aria-label="More actions" id="plus-btn">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4Z" />
+            </svg>
+          </button>
+          <button class="tool-btn tool-hide-on-type" type="button" aria-label="Camera">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 4.5-4.5A4.5 4.5 0 0 1 12 17Z"
+              />
+            </svg>
+          </button>
+          <button class="tool-btn tool-hide-on-type" type="button" aria-label="Gallery">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm-9 5.5A1.5 1.5 0 1 1 8.5 7 1.5 1.5 0 0 1 10 8.5ZM5 18l4.5-6 3.5 4.5 2.5-3L19 18H5Z"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <div class="input-wrap">
+          <input
+            class="msg-input"
+            id="msg-input"
+            type="text"
+            placeholder="Message"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="send"
+          />
+        </div>
+
+        <button class="send-btn" id="send-btn" type="submit" aria-label="Send message">
+          <span id="send-icon"></span>
+        </button>
+      </form>
+
+      <!-- Outgoing Call Overlay -->
+      <div class="call-overlay" id="call-overlay" aria-hidden="true">
+        <div class="call-target">
+          <div class="call-avatar-lg" id="call-avatar">BS</div>
+          <div class="call-name-lg" id="call-name">Local Salon Page</div>
+          <div class="call-state" id="call-state">Calling...</div>
+        </div>
+
+        <div class="call-controls">
+          <button class="call-ctrl-btn" type="button" aria-label="Mute">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11Z" />
+            </svg>
+          </button>
+          <button class="call-ctrl-btn end" id="end-call-btn" type="button" aria-label="End call">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.996.996 0 0 1 0-1.41C2.96 9.17 7.21 7.5 12 7.5s9.04 1.67 11.71 4.17c.39.39.39 1.02 0 1.41l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 0 0-2.67-1.85.996.996 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9Z" />
+            </svg>
+          </button>
+          <button class="call-ctrl-btn" type="button" aria-label="Speaker">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02ZM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hidden Director Controls Bottom Sheet -->
+      <div class="sheet-backdrop" id="sheet-backdrop" aria-hidden="true">
+        <div class="sheet" id="director-sheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <div class="sheet-title">Director Controls (Off-Camera)</div>
+            <button class="sheet-close" id="close-sheet-btn" type="button">Done</button>
+          </div>
+
+          <div class="sheet-section">
+            <div class="sheet-label">Scene Preset / Reset</div>
+            <div class="btn-grid">
+              <button class="ctrl-btn" data-take="1" type="button">Take 1<br />Type &amp; Wait</button>
+              <button class="ctrl-btn" data-take="2" type="button">Take 2<br />Ghosted</button>
+              <button class="ctrl-btn" data-take="3" type="button">Take 3<br />Double-Booked</button>
+            </div>
+          </div>
+
+          <div class="sheet-section">
+            <div class="sheet-label">Manual Beat Cues (or tap i icon)</div>
+            <div class="btn-grid-2">
+              <button class="ctrl-btn" id="cue-seen-btn" type="button">Mark Seen · 2h ago</button>
+              <button class="ctrl-btn" id="cue-missed-btn" type="button">Drop Missed Call</button>
+              <button class="ctrl-btn" id="cue-reply1-btn" type="button">Reply 1: Notebook</button>
+              <button class="ctrl-btn" id="cue-reply2-btn" type="button">Reply 2: Walk-in</button>
+            </div>
+          </div>
+
+          <div class="sheet-section">
+            <label class="toggle-row">
+              <span>Magic Typing (typo-free script)</span>
+              <input type="checkbox" id="toggle-magic" checked />
+            </label>
+            <label class="toggle-row">
+              <span>Auto-play salon replies (Take 1)</span>
+              <input type="checkbox" id="toggle-autoplay" />
+            </label>
+            <label class="toggle-row">
+              <span>Dark Mode</span>
+              <input type="checkbox" id="toggle-dark" />
+            </label>
+          </div>
+
+          <div class="sheet-section">
+            <div class="sheet-label">Page Name</div>
+            <input class="name-input" id="page-name-input" type="text" value="Local Salon Page" />
+          </div>
+
+          <div class="tip-box">
+            <strong>Filming tips:</strong> Double-tap the salon avatar (or hold the header title) to open/close these controls. Single-tap the top-right <strong>i</strong> icon to silently trigger the next beat on cue. On iOS/Android, use <strong>Add to Home Screen</strong> to hide the browser URL bar.
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      (() => {
+        const SCRIPTED_OUTGOING = [
+          "Hi! Are you open tomorrow at 2:00 PM for a haircut?",
+          "Hello? Still available po?",
+          "Hi?? Just checking if 2pm is open",
+        ];
+
+        const REPLY_1 = "Wait po, let me check the notebook at the front desk.";
+        const REPLY_2 = "Sorry, 2:00 PM was already taken by a walk-in 😅";
+
+        const SEND_SVG =
+          '<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg>';
+        const THUMBS_SVG =
+          '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M1 21h4V9H1v12Zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2Z"/></svg>';
+
+        const params = new URLSearchParams(window.location.search);
+        const initialTake = Number(params.get("take")) || 1;
+
+        const state = {
+          take: [1, 2, 3].includes(initialTake) ? initialTake : 1,
+          pageName: "Local Salon Page",
+          magicTyping: true,
+          autoPlayReplies: false,
+          darkMode: false,
+          scriptIndex: 0,
+          magicIndex: 0,
+          lastRenderedInput: "",
+          cueStep: 0,
+          isTypingReply: false,
+          items: [],
+          timers: [],
+        };
+
+        const els = {
+          app: document.getElementById("app"),
+          thread: document.getElementById("thread"),
+          composer: document.getElementById("composer"),
+          input: document.getElementById("msg-input"),
+          sendBtn: document.getElementById("send-btn"),
+          sendIcon: document.getElementById("send-icon"),
+          headerAvatar: document.getElementById("header-avatar"),
+          headerMeta: document.getElementById("header-meta"),
+          headerName: document.getElementById("header-name"),
+          pushBanner: document.getElementById("push-banner"),
+          callBtn: document.getElementById("call-btn"),
+          videoBtn: document.getElementById("video-btn"),
+          infoBtn: document.getElementById("info-btn"),
+          callOverlay: document.getElementById("call-overlay"),
+          callAvatar: document.getElementById("call-avatar"),
+          callName: document.getElementById("call-name"),
+          callState: document.getElementById("call-state"),
+          endCallBtn: document.getElementById("end-call-btn"),
+          sheetBackdrop: document.getElementById("sheet-backdrop"),
+          closeSheetBtn: document.getElementById("close-sheet-btn"),
+          toggleMagic: document.getElementById("toggle-magic"),
+          toggleAutoplay: document.getElementById("toggle-autoplay"),
+          toggleDark: document.getElementById("toggle-dark"),
+          pageNameInput: document.getElementById("page-name-input"),
+          themeColorMeta: document.getElementById("theme-color-meta"),
+          cueSeenBtn: document.getElementById("cue-seen-btn"),
+          cueMissedBtn: document.getElementById("cue-missed-btn"),
+          cueReply1Btn: document.getElementById("cue-reply1-btn"),
+          cueReply2Btn: document.getElementById("cue-reply2-btn"),
+        };
+
+        function getInitials(name) {
+          const words = name.trim().split(/\s+/).filter(Boolean);
+          if (words.length === 0) return "LS";
+          if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+          return (words[0][0] + words[1][0]).toUpperCase();
+        }
+
+        function clearTimers() {
+          while (state.timers.length) {
+            clearTimeout(state.timers.pop());
+          }
+        }
+
+        function schedule(fn, ms) {
+          const id = setTimeout(fn, ms);
+          state.timers.push(id);
+          return id;
+        }
+
+        function updateComposerChrome() {
+          const hasText = els.input.value.trim().length > 0;
+          els.composer.classList.toggle("typing", hasText || els.input.value.length > 0);
+          els.sendIcon.innerHTML = hasText ? SEND_SVG : THUMBS_SVG;
+        }
+
+        function syncBranding() {
+          const initials = state.pageName === "Local Salon Page" ? "BS" : getInitials(state.pageName);
+          els.headerName.textContent = state.pageName;
+          els.headerAvatar.textContent = initials;
+          els.callAvatar.textContent = initials;
+          els.callName.textContent = state.pageName;
+        }
+
+        function syncTheme() {
+          document.body.classList.toggle("dark", state.darkMode);
+          els.themeColorMeta.setAttribute("content", state.darkMode ? "#000000" : "#ffffff");
+        }
+
+        function scrollToBottom() {
+          requestAnimationFrame(() => {
+            els.thread.scrollTop = els.thread.scrollHeight;
+          });
+        }
+
+        function showMissedCallBanner() {
+          els.pushBanner.classList.add("visible");
+          schedule(() => {
+            els.pushBanner.classList.remove("visible");
+          }, 4500);
+        }
+
+        function renderThread() {
+          const initials = state.pageName === "Local Salon Page" ? "BS" : getInitials(state.pageName);
+          const frag = document.createDocumentFragment();
+
+          const intro = document.createElement("div");
+          intro.className = "page-intro";
+          intro.innerHTML = `
+            <div class="intro-avatar">${initials}</div>
+            <div class="intro-name"></div>
+            <div class="intro-category">Hair Salon · Makati</div>
+            <div class="intro-note">Typically replies in a few hours · You're messaging this Page</div>
+          `;
+          intro.querySelector(".intro-name").textContent = state.pageName;
+          frag.appendChild(intro);
+
+          let lastOutgoingIdx = -1;
+          state.items.forEach((item, idx) => {
+            if (item.type === "outgoing") lastOutgoingIdx = idx;
+          });
+
+          state.items.forEach((item, idx) => {
+            if (item.type === "time") {
+              const div = document.createElement("div");
+              div.className = "time-divider";
+              div.textContent = item.text;
+              frag.appendChild(div);
+              return;
+            }
+
+            if (item.type === "missed_call") {
+              const card = document.createElement("div");
+              card.className = "call-card";
+              card.innerHTML = `
+                <div class="call-card-top">
+                  <div class="call-card-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2Z"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="call-card-title">Audio call · No answer</div>
+                    <div class="call-card-sub">${item.time || "11:20 AM"}</div>
+                  </div>
+                </div>
+                <button class="call-back-btn" type="button">Call back</button>
+              `;
+              card.querySelector(".call-back-btn").addEventListener("click", startOutgoingCall);
+              frag.appendChild(card);
+              return;
+            }
+
+            const row = document.createElement("div");
+            row.className = `msg-row ${item.type}`;
+
+            if (item.type === "incoming") {
+              const av = document.createElement("div");
+              av.className = "mini-avatar";
+              av.textContent = initials;
+              row.appendChild(av);
+            }
+
+            const bubble = document.createElement("div");
+            bubble.className = "bubble";
+            bubble.textContent = item.text;
+            row.appendChild(bubble);
+            frag.appendChild(row);
+
+            if (item.type === "outgoing" && idx === lastOutgoingIdx && item.status) {
+              const status = document.createElement("div");
+              status.className = "status-line";
+              if (item.status.startsWith("Seen")) {
+                const dot = document.createElement("span");
+                dot.className = "seen-dot";
+                dot.textContent = initials;
+                status.appendChild(dot);
+              }
+              const txt = document.createElement("span");
+              txt.textContent = item.status;
+              status.appendChild(txt);
+              frag.appendChild(status);
+            }
+          });
+
+          if (state.isTypingReply) {
+            const typingRow = document.createElement("div");
+            typingRow.className = "msg-row incoming";
+            typingRow.innerHTML = `
+              <div class="mini-avatar">${initials}</div>
+              <div class="typing-bubble" aria-label="Typing">
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+              </div>
+            `;
+            frag.appendChild(typingRow);
+          }
+
+          els.thread.innerHTML = "";
+          els.thread.appendChild(frag);
+          scrollToBottom();
+        }
+
+        function setLatestOutgoingStatus(statusText) {
+          for (let i = state.items.length - 1; i >= 0; i -= 1) {
+            if (state.items[i].type === "outgoing") {
+              state.items[i].status = statusText;
+              break;
+            }
+          }
+          renderThread();
+        }
+
+        function triggerIncomingReply(text, delayMs = 1250) {
+          state.isTypingReply = true;
+          renderThread();
+          schedule(() => {
+            state.isTypingReply = false;
+            state.items.push({ type: "incoming", text });
+            renderThread();
+          }, delayMs);
+        }
+
+        function triggerMissedCallBeat() {
+          const alreadyHasMissed = state.items.some((i) => i.type === "missed_call");
+          if (!alreadyHasMissed) {
+            state.items.push({ type: "missed_call", time: "11:20 AM" });
+            renderThread();
+          }
+          showMissedCallBanner();
+        }
+
+        function sendOutgoingMessage(rawText) {
+          const text = rawText.trim();
+          if (!text) return;
+
+          if (state.items.length === 0) {
+            state.items.push({ type: "time", text: "TODAY 11:18 AM" });
+          }
+
+          state.items.push({ type: "outgoing", text, status: "Sent" });
+          state.magicIndex = 0;
+          state.lastRenderedInput = "";
+          els.input.value = "";
+          if (state.scriptIndex < SCRIPTED_OUTGOING.length - 1) {
+            state.scriptIndex += 1;
+          }
+          updateComposerChrome();
+          renderThread();
+
+          schedule(() => setLatestOutgoingStatus("Delivered"), 850);
+          schedule(() => {
+            setLatestOutgoingStatus("Seen · 2h ago");
+            if (state.autoPlayReplies && state.take === 1) {
+              schedule(() => advanceManualCue(), 1500);
+              schedule(() => advanceManualCue(), 3600);
+              schedule(() => advanceManualCue(), 7000);
+            }
+          }, 2100);
+        }
+
+        function advanceManualCue() {
+          const hasOutgoing = state.items.some((i) => i.type === "outgoing");
+          if (!hasOutgoing) {
+            sendOutgoingMessage(SCRIPTED_OUTGOING[0]);
+            state.cueStep = 0;
+            return;
+          }
+
+          if (state.cueStep === 0) {
+            state.cueStep = 1;
+            triggerMissedCallBeat();
+          } else if (state.cueStep === 1) {
+            state.cueStep = 2;
+            triggerIncomingReply(REPLY_1, 1200);
+          } else if (state.cueStep === 2) {
+            state.cueStep = 3;
+            triggerIncomingReply(REPLY_2, 1300);
+          } else {
+            showMissedCallBanner();
+          }
+        }
+
+        function loadTake(takeNum) {
+          clearTimers();
+          state.take = takeNum;
+          state.isTypingReply = false;
+          state.magicIndex = 0;
+          state.lastRenderedInput = "";
+          els.input.value = "";
+          els.pushBanner.classList.remove("visible");
+
+          document.querySelectorAll("[data-take]").forEach((btn) => {
+            btn.classList.toggle("active", Number(btn.dataset.take) === takeNum);
+          });
+
+          if (takeNum === 1) {
+            state.scriptIndex = 0;
+            state.cueStep = 0;
+            state.items = [];
+          } else if (takeNum === 2) {
+            state.scriptIndex = 2;
+            state.cueStep = 1;
+            state.items = [
+              { type: "time", text: "TODAY 9:14 AM" },
+              {
+                type: "outgoing",
+                text: SCRIPTED_OUTGOING[0],
+                status: "Seen · 2h ago",
+              },
+              { type: "missed_call", time: "11:20 AM" },
+              {
+                type: "outgoing",
+                text: SCRIPTED_OUTGOING[1],
+                status: "Delivered",
+              },
+            ];
+          } else if (takeNum === 3) {
+            state.scriptIndex = 1;
+            state.cueStep = 2;
+            state.items = [
+              { type: "time", text: "TODAY 11:18 AM" },
+              {
+                type: "outgoing",
+                text: SCRIPTED_OUTGOING[0],
+                status: "Seen · 2h ago",
+              },
+              { type: "incoming", text: REPLY_1 },
+            ];
+            schedule(() => {
+              state.cueStep = 3;
+              triggerIncomingReply(REPLY_2, 1400);
+            }, 1400);
+          }
+
+          updateComposerChrome();
+          renderThread();
+        }
+
+        /* Outgoing Call Overlay */
+        let callTimers = [];
+        function clearCallTimers() {
+          while (callTimers.length) {
+            clearTimeout(callTimers.pop());
+          }
+        }
+
+        function startOutgoingCall() {
+          clearCallTimers();
+          els.input.blur();
+          els.callState.textContent = "Calling...";
+          els.callOverlay.classList.add("open");
+          els.callOverlay.setAttribute("aria-hidden", "false");
+
+          callTimers.push(
+            setTimeout(() => {
+              els.callState.textContent = "Ringing...";
+            }, 1300),
+          );
+          callTimers.push(
+            setTimeout(() => {
+              els.callState.textContent = "No answer";
+            }, 4600),
+          );
+          callTimers.push(
+            setTimeout(() => {
+              endOutgoingCall(true);
+            }, 5800),
+          );
+        }
+
+        function endOutgoingCall(addMissedCard = true) {
+          clearCallTimers();
+          els.callOverlay.classList.remove("open");
+          els.callOverlay.setAttribute("aria-hidden", "true");
+          if (addMissedCard) {
+            state.items.push({ type: "missed_call", time: "Just now" });
+            renderThread();
+          }
+        }
+
+        /* Magic Typing Handler */
+        els.input.addEventListener("input", (event) => {
+          if (!state.magicTyping) {
+            state.lastRenderedInput = els.input.value;
+            updateComposerChrome();
+            return;
+          }
+
+          const target = SCRIPTED_OUTGOING[state.scriptIndex] || SCRIPTED_OUTGOING[0];
+          const inputType = event.inputType || "";
+          const rawVal = els.input.value;
+
+          if (inputType.startsWith("delete") || rawVal.length < state.lastRenderedInput.length) {
+            const deleted = Math.max(1, state.lastRenderedInput.length - rawVal.length);
+            state.magicIndex = Math.max(0, state.magicIndex - deleted);
+          } else {
+            const added = Math.max(1, rawVal.length - state.lastRenderedInput.length);
+            state.magicIndex = Math.min(target.length, state.magicIndex + added);
+          }
+
+          const nextText = target.slice(0, state.magicIndex);
+          state.lastRenderedInput = nextText;
+          els.input.value = nextText;
+          if (typeof els.input.setSelectionRange === "function") {
+            els.input.setSelectionRange(nextText.length, nextText.length);
+          }
+          updateComposerChrome();
+        });
+
+        els.composer.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const val = els.input.value.trim();
+          if (!val) {
+            sendOutgoingMessage("👍");
+            return;
+          }
+          sendOutgoingMessage(val);
+        });
+
+        /* Hidden Director Controls Trigger (double-tap avatar or long-press title) */
+        function openSheet() {
+          els.input.blur();
+          els.sheetBackdrop.classList.add("open");
+          els.sheetBackdrop.setAttribute("aria-hidden", "false");
+        }
+
+        function closeSheet() {
+          els.sheetBackdrop.classList.remove("open");
+          els.sheetBackdrop.setAttribute("aria-hidden", "true");
+        }
+
+        let lastAvatarTap = 0;
+        els.headerAvatar.addEventListener("click", () => {
+          const now = Date.now();
+          if (now - lastAvatarTap < 360) {
+            openSheet();
+            lastAvatarTap = 0;
+          } else {
+            lastAvatarTap = now;
+          }
+        });
+
+        let holdTimer = null;
+        const startHold = () => {
+          holdTimer = setTimeout(openSheet, 650);
+        };
+        const cancelHold = () => {
+          if (holdTimer) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+          }
+        };
+        els.headerMeta.addEventListener("touchstart", startHold, { passive: true });
+        els.headerMeta.addEventListener("touchend", cancelHold);
+        els.headerMeta.addEventListener("mousedown", startHold);
+        els.headerMeta.addEventListener("mouseup", cancelHold);
+        els.headerMeta.addEventListener("mouseleave", cancelHold);
+
+        els.closeSheetBtn.addEventListener("click", closeSheet);
+        els.sheetBackdrop.addEventListener("click", (e) => {
+          if (e.target === els.sheetBackdrop) closeSheet();
+        });
+
+        document.querySelectorAll("[data-take]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            loadTake(Number(btn.dataset.take));
+            closeSheet();
+          });
+        });
+
+        els.cueSeenBtn.addEventListener("click", () => {
+          setLatestOutgoingStatus("Seen · 2h ago");
+          closeSheet();
+        });
+        els.cueMissedBtn.addEventListener("click", () => {
+          triggerMissedCallBeat();
+          closeSheet();
+        });
+        els.cueReply1Btn.addEventListener("click", () => {
+          triggerIncomingReply(REPLY_1, 1000);
+          closeSheet();
+        });
+        els.cueReply2Btn.addEventListener("click", () => {
+          triggerIncomingReply(REPLY_2, 1000);
+          closeSheet();
+        });
+
+        els.toggleMagic.addEventListener("change", (e) => {
+          state.magicTyping = e.target.checked;
+        });
+        els.toggleAutoplay.addEventListener("change", (e) => {
+          state.autoPlayReplies = e.target.checked;
+        });
+        els.toggleDark.addEventListener("change", (e) => {
+          state.darkMode = e.target.checked;
+          syncTheme();
+        });
+        els.pageNameInput.addEventListener("input", (e) => {
+          state.pageName = e.target.value.trim() || "Local Salon Page";
+          syncBranding();
+          renderThread();
+        });
+
+        /* Discreet filming actions on header chrome */
+        els.infoBtn.addEventListener("click", advanceManualCue);
+        els.callBtn.addEventListener("click", startOutgoingCall);
+        els.videoBtn.addEventListener("click", startOutgoingCall);
+        els.endCallBtn.addEventListener("click", () => endOutgoingCall(true));
+        els.pushBanner.addEventListener("click", () => {
+          els.pushBanner.classList.remove("visible");
+        });
+
+        /* Keep header pinned at top and composer flush above mobile keyboard */
+        function syncViewport() {
+          const vv = window.visualViewport;
+          if (vv) {
+            els.app.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
+            els.app.style.height = `${Math.round(vv.height)}px`;
+            els.app.classList.toggle("keyboard-open", window.innerHeight - vv.height > 120);
+          } else {
+            els.app.style.top = "0px";
+            els.app.style.height = `${window.innerHeight}px`;
+            els.app.classList.remove("keyboard-open");
+          }
+          if (window.scrollY !== 0) {
+            window.scrollTo(0, 0);
+          }
+          scrollToBottom();
+        }
+
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener("resize", syncViewport);
+          window.visualViewport.addEventListener("scroll", syncViewport);
+        }
+        window.addEventListener("scroll", syncViewport, { passive: true });
+        els.input.addEventListener("focus", () => {
+          syncViewport();
+          setTimeout(syncViewport, 60);
+          setTimeout(syncViewport, 220);
+          setTimeout(syncViewport, 400);
+        });
+        els.input.addEventListener("blur", () => {
+          syncViewport();
+          setTimeout(syncViewport, 60);
+          setTimeout(syncViewport, 220);
+          setTimeout(syncViewport, 400);
+        });
+
+        syncBranding();
+        syncTheme();
+        loadTake(state.take);
+        syncViewport();
+      })();
+    </script>
+  </body>
+</html>

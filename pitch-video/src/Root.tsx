@@ -29,7 +29,12 @@ export const RemotionRoot: React.FC = () => {
         fps={FPS}
         width={WIDTH}
         height={HEIGHT}
-        defaultProps={{ showLabels: true }}
+        defaultProps={{
+          showLabels: true,
+          showSubtitles: true,
+          withAudio: true,
+          bgmFile: "footage/bgm.mp3",
+        }}
       />
       <Composition
         id="Clip01-ProblemChaos"
@@ -38,7 +43,7 @@ export const RemotionRoot: React.FC = () => {
         fps={FPS}
         width={WIDTH}
         height={HEIGHT}
-        defaultProps={{ showLabels: true }}
+        defaultProps={{ showLabels: true, showSubtitles: true, withAudio: true }}
       />
       <Composition
         id="Clip02-FidesReveal"
@@ -47,7 +52,7 @@ export const RemotionRoot: React.FC = () => {
         fps={FPS}
         width={WIDTH}
         height={HEIGHT}
-        defaultProps={{ showLabels: true }}
+        defaultProps={{ showLabels: true, showSubtitles: true, withAudio: true }}
       />
       <Composition
         id="Clip03-MobileBookingShowcase"
@@ -56,7 +61,7 @@ export const RemotionRoot: React.FC = () => {
         fps={FPS}
         width={WIDTH}
         height={HEIGHT}
-        defaultProps={{ showLabels: true }}
+        defaultProps={{ showLabels: true, showSubtitles: true, withAudio: true }}
       />
       <Composition
         id="Clip04-PhoneToDashboardHandoff"
@@ -65,7 +70,7 @@ export const RemotionRoot: React.FC = () => {
         fps={FPS}
         width={WIDTH}
         height={HEIGHT}
-        defaultProps={{ showLabels: true }}
+        defaultProps={{ showLabels: true, showSubtitles: true, withAudio: true }}
       />
       <Composition
         id="Clip05-DashboardFeatureTour"
@@ -74,7 +79,7 @@ export const RemotionRoot: React.FC = () => {
         fps={FPS}
         width={WIDTH}
         height={HEIGHT}
-        defaultProps={{ showLabels: true }}
+        defaultProps={{ showLabels: true, showSubtitles: true, withAudio: true }}
       />
       <Composition
         id="Clip06-InvestorScalePricing"
@@ -83,7 +88,7 @@ export const RemotionRoot: React.FC = () => {
         fps={FPS}
         width={WIDTH}
         height={HEIGHT}
-        defaultProps={{ showLabels: true }}
+        defaultProps={{ showLabels: true, showSubtitles: true, withAudio: true }}
       />
       <Composition
         id="Clip07-EndCard"
@@ -92,7 +97,7 @@ export const RemotionRoot: React.FC = () => {
         fps={FPS}
         width={WIDTH}
         height={HEIGHT}
-        defaultProps={{ showLabels: true }}
+        defaultProps={{ showLabels: true, showSubtitles: true, withAudio: true }}
       />
     </>
   );

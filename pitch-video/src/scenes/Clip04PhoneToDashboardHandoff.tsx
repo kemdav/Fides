@@ -45,28 +45,28 @@ export const Clip04PhoneToDashboardHandoff: React.FC<ClipProps> = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const phoneConfirmed = frame >= 95;
-  const arrived = frame >= 135;
+  const phoneConfirmed = frame >= 66;
+  const arrived = frame >= 92;
 
   const phoneConfirmP = spring({
-    frame: Math.max(0, frame - 95),
+    frame: Math.max(0, frame - 66),
     fps,
     config: { damping: 16, stiffness: 170 },
   });
 
   const rowArriveP = spring({
-    frame: Math.max(0, frame - 135),
+    frame: Math.max(0, frame - 92),
     fps,
     config: { damping: 18, stiffness: 150 },
   });
 
   const toastP = spring({
-    frame: Math.max(0, frame - 135),
+    frame: Math.max(0, frame - 92),
     fps,
     config: { damping: 16, stiffness: 160 },
   });
 
-  const toastFadeOut = interpolate(frame, [320, 355], [1, 0], {
+  const toastFadeOut = interpolate(frame, [205, 222], [1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -170,7 +170,7 @@ export const Clip04PhoneToDashboardHandoff: React.FC<ClipProps> = () => {
                   </div>
                 </div>
 
-                <TapTarget tapFrame={85} borderRadius={14}>
+                <TapTarget tapFrame={58} borderRadius={14}>
                   <div
                     style={{
                       padding: "15px 18px",
