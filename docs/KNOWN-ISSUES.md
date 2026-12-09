@@ -18,7 +18,7 @@ How to read this:
 | --- | --- |
 | `npm run typecheck` | Clean (with `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride` on) |
 | `npm run lint` | 0 errors, 0 warnings, and now type-aware: no floating or misused promises, no unnecessary assertions, no non-null `!`, no `any`, no `@ts-ignore`, `import type` enforced |
-| `npm test` | 248 passing. `npm run test:db`: 115 of 116 passing; the failure is S14 |
+| `npm test` | 250 passing. `npm run test:db`: 120 of 121 passing; the failure is S14 |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run typecheck:strict` (adds `noUncheckedIndexedAccess`) | 130 errors, tracked in issue T1 |
 
@@ -108,8 +108,6 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | O4 | Migrations are applied by hand. Staging and production pipelines are not defined. | P1 | M |
 | O5 | Backup and restore drill not documented or tested. | P1 | S |
 | O7 | Lint is type-aware now, so `npm run lint` is slower. Cache it in CI. | P3 | S |
-| O10 | Erasing a customer unlinks their sign-in account from the business but does not delete the account itself, and a customer cannot yet ask to delete their own account. | P3 | M |
-| O11 | Erased customer data stays in database backups until they rotate out. The backup retention period is not documented (see O5). | P3 | S |
 
 ## 6. Frontend and UX
 

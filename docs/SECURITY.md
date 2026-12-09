@@ -59,7 +59,8 @@ Owners and admins handle these from the customer profile, under "Data privacy". 
 - Each request is recorded in `customer_privacy_log` (who, when, counts only, no personal data). Only owners and admins can read it.
 - An erased record is final: a trigger blocks further changes and new notes.
 - Notes: only the author edits a note; the author, an owner or an admin deletes it. Row level security enforces this, not just the screen.
-- Backups keep erased data until they rotate out (see O11 in KNOWN-ISSUES).
+- Erasure ledger: after each erasure the id pair is written to the private `privacy-ledger` bucket (ids only). After any database restore, run `node --env-file=.env.local scripts/replay-erasures.mjs` (dry run) then with `--apply` so erased people stay erased. Set Supabase backup retention to 30 days; the privacy policy says so.
+- Customers can delete their own account from My Account (password re-check). It erases their data at every business and removes the login. Erasing from the merchant side queues the unlinked login for removal; the mail cron (`CRON_SECRET`) removes it only if no other business still uses it.
 
 ## Before going to production
 
