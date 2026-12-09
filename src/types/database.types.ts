@@ -429,6 +429,7 @@ type DatabaseCore = {
       };
       customers: {
         Row: {
+          address: string | null;
           birthday: string | null;
           created_at: string;
           email: string | null;
@@ -442,6 +443,7 @@ type DatabaseCore = {
         };
         ComputedFields: never;
         Insert: {
+          address?: string | null;
           birthday?: string | null;
           created_at?: string;
           email?: string | null;
@@ -454,6 +456,7 @@ type DatabaseCore = {
           updated_at?: string;
         };
         Update: {
+          address?: string | null;
           birthday?: string | null;
           created_at?: string;
           email?: string | null;
