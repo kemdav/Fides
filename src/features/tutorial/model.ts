@@ -1,0 +1,18 @@
+export const TOUR_KEYS = ["booking"] as const;
+export type TourKey = (typeof TOUR_KEYS)[number];
+
+export const TOUR_STATUSES = ["in_progress", "completed", "dismissed"] as const;
+export type TourStatus = (typeof TOUR_STATUSES)[number];
+
+/** where a customer is in a tutorial. step counts from 0 */
+export type TourProgress = { status: TourStatus; step: number };
+
+/** the value the browser keeps for the tour: the step number while it runs, "done" once it is over */
+export function toLocalValue(progress: TourProgress): string {
+  return progress.status === "in_progress" ? String(progress.step) : "done";
+}
+
+/** a closed tour is never reopened by a saved step that is out of range */
+export function clampStep(step: number, stepCount: number): number {
+  return Math.min(Math.max(0, Math.trunc(step)), Math.max(0, stepCount - 1));
+}

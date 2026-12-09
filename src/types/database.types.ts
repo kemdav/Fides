@@ -427,6 +427,55 @@ type DatabaseCore = {
           },
         ];
       };
+      customer_tutorial_progress: {
+        Row: {
+          finished_at: string | null;
+          profile_id: string;
+          started_at: string;
+          status: "in_progress" | "completed" | "dismissed";
+          step: number;
+          tenant_id: string;
+          tour_key: "booking";
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          finished_at?: string | null;
+          profile_id: string;
+          started_at?: string;
+          status: "in_progress" | "completed" | "dismissed";
+          step?: number;
+          tenant_id: string;
+          tour_key: "booking";
+          updated_at?: string;
+        };
+        Update: {
+          finished_at?: string | null;
+          profile_id?: string;
+          started_at?: string;
+          status?: "in_progress" | "completed" | "dismissed";
+          step?: number;
+          tenant_id?: string;
+          tour_key?: "booking";
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customer_tutorial_progress_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "customer_tutorial_progress_tenant_id_fkey";
+            columns: ["tenant_id"];
+            isOneToOne: false;
+            referencedRelation: "tenants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       customers: {
         Row: {
           birthday: string | null;

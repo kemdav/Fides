@@ -1,24 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useSyncExternalStore } from "react";
 import type { JSX, ReactNode } from "react";
-import { Icon } from "@/components/admin/icon";
-import { Button, buttonClasses } from "@/components/ui/button";
+import { saveTourProgressAction } from "@/app/actions/tutorial";
+import { Button } from "@/components/ui/button";
+import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
 import { cn } from "@/lib/utils";
+import { TourScene } from "./booking-tour-scenes";
+import { TOUR_STEPS } from "./booking-tour-sample";
+import { clampStep, toLocalValue } from "./model";
+import type { TourProgress, TourStatus } from "./model";
 
-export const RECEIPTS_TOUR_TARGET = "customer-receipts";
-const receiptsPath = "/customer/receipts";
+const steps = TOUR_STEPS;
 
-const steps = [
-  { title: "Browse Services", text: "Find a service and review its price and duration before booking.", path: "/services", link: "Browse Services" },
-  { title: "Book a Visit", text: "Choose a service, branch, and available time. You can book as a guest.", path: "/book", link: "Open Booking" },
-  { title: "Receipts", text: "Sign in to your customer account to find payment receipts, check balances, and save a PDF.",
-    path: receiptsPath, link: "Open Receipts", target: RECEIPTS_TOUR_TARGET },
-] as const;
-
-type TourContext = { start: () => void; activeTarget?: typeof RECEIPTS_TOUR_TARGET };
+type TourContext = { start: () => void };
 const BookingTourContext = createContext<TourContext | null>(null);
 
 function tourStorage(key: string) {
@@ -60,7 +56,10 @@ export function useBookingTour(): TourContext | null {
   return useContext(BookingTourContext);
 }
 
-export function BookingTourProvider({ slug, children }: { slug: string; children: ReactNode }): JSX.Element {
+/** what the server knows about this visitor: a customer whose place is kept in their account, or someone whose guide stays in the browser */
+export type BookingTourSync = { syncs: true; saved: TourProgress | null } | { syncs: false };
+
+export function BookingTourProvider({ slug, sync, children }: { slug: string; sync: BookingTourSync; children: ReactNode }): JSX.Element {
   const pathname = usePathname();
   const base = `/${slug}`;
   const path = pathname === base ? "/" : pathname.startsWith(`${base}/`) ? pathname.slice(base.length) : pathname;
@@ -70,64 +69,66 @@ export function BookingTourProvider({ slug, children }: { slug: string; children
   const stored = useSyncExternalStore(storage.subscribe, storage.snapshot, serverSnapshot);
   const index = steps.findIndex((_, position) => String(position) === stored);
   const step = eligible ? steps[index] : undefined;
-  const stepPath = inPortal && step && step.path !== receiptsPath ? "/customer/services" : step?.path;
-  const current = stepPath === path;
   const titleId = useId();
-  const panel = useRef<HTMLElement>(null);
-  const spacer = useRef<HTMLDivElement>(null);
-  const done = (): void => storage.save("done");
-  const showing = step !== undefined;
+  const syncs = sync.syncs;
+  const savedStatus = sync.syncs ? sync.saved?.status : undefined;
+  const savedStep = sync.syncs ? sync.saved?.step : undefined;
 
+  // the account keeps the place for customers. a failed save is not worth interrupting the guide for
+  const persist = useCallback((progress: TourProgress): void => {
+    if (syncs) void saveTourProgressAction({ slug, tour: "booking", ...progress });
+  }, [slug, syncs]);
+
+  function goTo(position: number): void {
+    storage.save(String(position));
+    persist({ status: "in_progress", step: position });
+  }
+
+  function finish(status: Exclude<TourStatus, "in_progress">): void {
+    storage.save("done");
+    persist({ status, step: Math.max(0, index) });
+  }
+
+  // a customer's saved place wins over this browser's. a place only kept in this browser moves to their account
   useEffect(() => {
-    const element = panel.current;
-    const space = spacer.current;
-    if (!showing || !element || !space) return;
-    const update = (): void => { space.style.height = `${element.offsetHeight + 20}px`; };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [showing]);
+    if (!syncs) return;
+    if (savedStatus !== undefined && savedStep !== undefined) {
+      const value = toLocalValue({ status: savedStatus, step: clampStep(savedStep, steps.length) });
+      if (storage.snapshot() !== value) storage.save(value);
+      return;
+    }
+    const local = storage.snapshot();
+    if (local === "done") persist({ status: "completed", step: steps.length - 1 });
+    else if (local !== null && /^\d+$/.test(local)) persist({ status: "in_progress", step: clampStep(Number(local), steps.length) });
+  }, [syncs, savedStatus, savedStep, storage, persist]);
 
   return (
-    <BookingTourContext.Provider value={eligible ? {
-      start: () => storage.save("0"),
-      activeTarget: current && step && "target" in step ? step.target : undefined,
-    } : null}>
+    <BookingTourContext.Provider value={eligible ? { start: () => goTo(0) } : null}>
       {children}
-      {step && stepPath && (
-        <>
-          <div ref={spacer} className="print:hidden" aria-hidden />
-          <section ref={panel} aria-labelledby={titleId}
-            className="fixed inset-x-0 bottom-0 z-40 max-h-[50dvh] min-w-0 overflow-y-auto overscroll-contain rounded-t-2xl border border-hairline bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-popover print:hidden sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-96 sm:rounded-2xl sm:p-4">
-            <div className="flex items-start justify-between gap-2">
-              <div role="status" aria-atomic="true">
-                <p className="text-xs font-semibold text-muted">Step {index + 1} of {steps.length}</p>
-                <h2 id={titleId} className="font-display text-xl text-ink">{step.title}</h2>
-              </div>
-              <Button variant="ghost" size="sm" className="size-9 shrink-0 p-0!" aria-label="Close Booking Guide" onClick={done}>
-                <Icon name="close" className="size-4" />
-              </Button>
-            </div>
-            <p className="mt-1 text-sm leading-5 text-muted">{current && "target" in step
-              ? "Search or filter your payment history, then open a receipt to view or print it."
-              : step.text}</p>
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              {!current && (
-                <Link href={`${base}${stepPath}`}
-                  className={buttonClasses({ variant: "outline", size: "sm", className: "max-md:h-11" })}>
-                  {step.link}
-                </Link>
-              )}
-              <div className="ml-auto flex gap-1">
-                {index > 0 && <Button variant="ghost" size="sm" onClick={() => storage.save(String(index - 1))}>Back</Button>}
-                {index + 1 < steps.length
-                  ? <Button variant="brand" size="sm" onClick={() => storage.save(String(index + 1))}>Next</Button>
-                  : <Button variant="brand" size="sm" onClick={done}>Done</Button>}
-              </div>
-            </div>
-          </section>
-        </>
+      {step && (
+        <DashboardModal open onClose={() => finish("dismissed")} labelledBy={titleId} closeOnBackdrop className="max-w-xl!">
+          <DashboardModalHeader titleId={titleId} title={step.title} description={`Step ${index + 1} of ${steps.length} · How booking works`}
+            closeLabel="Close Booking Guide" onClose={() => finish("dismissed")} />
+          <DashboardModalBody>
+            <TourScene step={step.key} />
+            <p role="status" aria-atomic="true" className="text-sm leading-6 text-body">{step.text}</p>
+            <ol className="flex items-center justify-center gap-1.5" aria-label="Progress">
+              {steps.map((item, position) => (
+                <li key={item.key} aria-current={position === index ? "step" : undefined}
+                  className={cn("h-1.5 rounded-full transition-all", position === index ? "w-6 bg-burnt" : "w-1.5 bg-hairline")}>
+                  <span className="sr-only">{item.title}</span>
+                </li>
+              ))}
+            </ol>
+          </DashboardModalBody>
+          <DashboardModalFooter className="max-sm:[&>*]:flex-1">
+            <Button variant="ghost" size="dialog" className="sm:mr-auto" onClick={() => finish("dismissed")}>Skip</Button>
+            {index > 0 && <Button variant="secondary" size="dialog" onClick={() => goTo(index - 1)}>Back</Button>}
+            {index + 1 < steps.length
+              ? <Button variant="brand" size="dialog" onClick={() => goTo(index + 1)}>Next</Button>
+              : <Button variant="brand" size="dialog" onClick={() => finish("completed")}>Done</Button>}
+          </DashboardModalFooter>
+        </DashboardModal>
       )}
     </BookingTourContext.Provider>
   );

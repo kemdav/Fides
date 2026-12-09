@@ -14,7 +14,6 @@ import { SearchField } from "@/components/ui/search-field";
 import { StackTable } from "@/components/ui/stack-table";
 import { bookingTitle, timezoneLabel } from "@/features/customer-appointments/model";
 import type { CustomerBooking } from "@/features/customer-appointments/model";
-import { RECEIPTS_TOUR_TARGET, useBookingTour } from "@/features/tutorial/booking-tour";
 import { formatPeso, MANILA_TIMEZONE } from "@/lib/payments";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
@@ -31,7 +30,6 @@ const searchPlaceholder = "Search by receipt #, service, or branch...";
 
 export function CustomerReceipts({ name, bookings }: { name: string; bookings: readonly CustomerBooking[] }): JSX.Element {
   const { slug } = useTenant();
-  const tour = useBookingTour();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ReceiptFilter>("All");
   const [selection, setSelection] = useState<{ receipt: CustomerReceipt; print: boolean } | null>(null);
@@ -53,10 +51,7 @@ export function CustomerReceipts({ name, bookings }: { name: string; bookings: r
         <MetricCard compact icon="clock" label="Pending Balances" value={formatPeso(totals.pending)} caption="Due across bookings" />
       </MetricGrid>
       <Surface className="min-w-0 p-0!">
-        <div data-tour-target={RECEIPTS_TOUR_TARGET} data-tour-active={tour?.activeTarget === RECEIPTS_TOUR_TARGET || undefined} className={cn(
-          "relative space-y-3 rounded-t-[10px] border-b border-hairline p-4 sm:p-5",
-          tour?.activeTarget === RECEIPTS_TOUR_TARGET && "outline-2 outline-offset-2 outline-burnt",
-        )}>
+        <div className="relative space-y-3 rounded-t-[10px] border-b border-hairline p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-xl">Payment History</h2>
             <p className="inline-flex items-center gap-1.5 text-xs text-muted">

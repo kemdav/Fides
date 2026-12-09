@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { reviewsWorkspace } from "@/components/reviews/review-data";
 import { ReviewsProvider } from "@/components/reviews/reviews-context";
 import { BookingTourProvider } from "@/features/tutorial/booking-tour";
+import type { BookingTourSync } from "@/features/tutorial/booking-tour";
+import { loadTourState } from "@/features/tutorial/service";
+import { logError } from "@/lib/log";
 import {
   DEFAULT_BRAND_COLORS,
   getStorefrontTypographyStyle,
@@ -29,6 +32,18 @@ import {
   TenantProvider,
   type TenantContextValue,
 } from "@/providers/tenant-provider";
+
+/** a customer's place in the booking guide. guests, who have no sign-in cookie, cost no database call */
+async function loadBookingTour(tenantId: string): Promise<BookingTourSync> {
+  const signedIn = (await cookies()).getAll().some(({ name }) => /^sb-.+-auth-token/.test(name));
+  if (!signedIn) return { syncs: false };
+  try {
+    return await loadTourState(await createClient(), tenantId, "booking");
+  } catch (error) {
+    logError("tutorial.load", error);
+    return { syncs: false };
+  }
+}
 
 interface TenantLayoutProps {
   children: ReactNode;
@@ -100,6 +115,7 @@ export default async function TenantLayout({
   };
 
   const typography = getStorefrontTypographyStyle(theme?.typography);
+  const tour = await loadBookingTour(tenant.id);
 
   return (
     <TenantBranding
@@ -121,7 +137,7 @@ export default async function TenantLayout({
             {showOfflineGate && canPreviewOffline ? (
               <StorefrontPreviewBanner slug={tenant.slug} />
             ) : null}
-            <BookingTourProvider slug={tenant.slug}>
+            <BookingTourProvider slug={tenant.slug} sync={tour}>
               {tenant.slug === reviewsWorkspace ? <ReviewsProvider>{children}</ReviewsProvider> : children}
             </BookingTourProvider>
           </>
