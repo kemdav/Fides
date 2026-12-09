@@ -70,6 +70,7 @@ A business's colours are configured through `lib/brand-colors.ts`. Orange-filled
 - On phones the menu is the shared full-page `MobileMenu` (`src/components/landing/mobile-menu.tsx`). Pass it links and actions,
   do not build another dropdown.
 - Landing links live in `src/components/landing/links.ts`. "Get Started" and "Create an Account" go to `/register`,
+- Public legal and help pages (`/privacy`, `/terms`, `/help`) use `LegalPage` (`src/components/legal/legal-page.tsx`) with typed copy from `src/lib/legal/`. `LegalLinks` renders the Terms, Privacy and Help links in the footer and on the sign-in screen. Consent checkboxes link to `landingLinks.terms` and `landingLinks.privacy` in a new tab.
   contact goes to `/contact`. There is no Login button on the landing page by design.
 
 ## Cards and modals
