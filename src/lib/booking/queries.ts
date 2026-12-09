@@ -100,7 +100,7 @@ export async function loadActiveBookingCatalog(
     db
       .from("services")
       .select(
-        "id, name, description, duration_minutes, buffer_minutes, price_cents, service_categories(name), staff_service_skills(staff_id)"
+        "id, name, description, duration_minutes, buffer_minutes, price_cents, image_url, service_categories(name), staff_service_skills(staff_id)"
       )
       .eq("tenant_id", tenantId)
       .eq("active", true)
@@ -132,7 +132,7 @@ export async function loadActiveBookingCatalog(
       const fallbackRes = await db
         .from("services")
         .select(
-          "id, name, description, duration_minutes, buffer_minutes, price_cents, service_categories(name)"
+          "id, name, description, duration_minutes, buffer_minutes, price_cents, image_url, service_categories(name)"
         )
         .eq("tenant_id", tenantId)
         .eq("active", true)
@@ -164,6 +164,7 @@ export async function loadActiveBookingCatalog(
     return {
       id: row.id,
       name: row.name,
+      imageUrl: row.image_url,
       category: category?.name ?? "Service",
       description: row.description,
       durationMinutes: row.duration_minutes,
