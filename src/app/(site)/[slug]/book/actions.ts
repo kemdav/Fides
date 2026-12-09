@@ -1,5 +1,6 @@
 "use server";
 
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import { revalidatePath } from "next/cache";
 import {
   computeAvailableSlots,
@@ -17,6 +18,7 @@ import {
   getBookingConflictContextForTimestamp,
   getBookingConflictContextWithMeta,
 } from "@/lib/booking/queries";
+import { logError } from "@/lib/log";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { isSitePublic } from "@/lib/storefront/visibility";
@@ -100,15 +102,29 @@ export async function getAvailableSlots(
       return fail("NOT_FOUND", "This booking portal is unavailable.");
     }
 
-    const serviceExists = context.services.some(
-      (service) => service.id === input.serviceId
-    );
-    if (!serviceExists) {
-      return fail(
-        "NOT_FOUND",
-        "The selected service is no longer available for booking.",
-        { serviceId: ["Service not found or inactive."] }
+    if (input.serviceId) {
+      const serviceExists = context.services.some(
+        (service) => service.id === input.serviceId
       );
+      if (!serviceExists) {
+        return fail(
+          "NOT_FOUND",
+          "The selected service is no longer available for booking.",
+          { serviceId: ["Service not found or inactive."] }
+        );
+      }
+    }
+
+    if (input.packageIds.length > 0) {
+      const availablePkgIds = new Set((context.packages ?? []).map((pkg) => pkg.id));
+      const missingPkg = input.packageIds.some((id) => !availablePkgIds.has(id));
+      if (missingPkg) {
+        return fail(
+          "NOT_FOUND",
+          "One or more selected packages are no longer available for booking.",
+          { packageIds: ["Package not found or inactive."] }
+        );
+      }
     }
 
     if (input.staffId) {
@@ -125,8 +141,9 @@ export async function getAvailableSlots(
     }
 
     const result = computeAvailableSlots(context, {
-      serviceId: input.serviceId,
+      serviceId: input.serviceId ?? null,
       extraServiceIds: input.extraServiceIds,
+      packageIds: input.packageIds,
       addonIds: input.addonIds,
       staffId: input.staffId,
       fromDate: input.fromDate,
@@ -188,15 +205,29 @@ export async function previewAppointmentConflict(
       return fail("NOT_FOUND", "This booking portal is unavailable.");
     }
 
-    const serviceExists = context.services.some(
-      (service) => service.id === input.serviceId
-    );
-    if (!serviceExists) {
-      return fail(
-        "NOT_FOUND",
-        "The selected service is no longer available for booking.",
-        { serviceId: ["Service not found or inactive."] }
+    if (input.serviceId) {
+      const serviceExists = context.services.some(
+        (service) => service.id === input.serviceId
       );
+      if (!serviceExists) {
+        return fail(
+          "NOT_FOUND",
+          "The selected service is no longer available for booking.",
+          { serviceId: ["Service not found or inactive."] }
+        );
+      }
+    }
+
+    if (input.packageIds.length > 0) {
+      const availablePkgIds = new Set((context.packages ?? []).map((pkg) => pkg.id));
+      const missingPkg = input.packageIds.some((id) => !availablePkgIds.has(id));
+      if (missingPkg) {
+        return fail(
+          "NOT_FOUND",
+          "One or more selected packages are no longer available for booking.",
+          { packageIds: ["Package not found or inactive."] }
+        );
+      }
     }
 
     if (input.staffId) {
@@ -213,8 +244,9 @@ export async function previewAppointmentConflict(
     }
 
     const preview = evaluateAppointmentConflict(context, {
-      serviceId: input.serviceId,
+      serviceId: input.serviceId ?? null,
       extraServiceIds: input.extraServiceIds,
+      packageIds: input.packageIds,
       addonIds: input.addonIds,
       staffId: input.staffId,
       startsAt: input.startsAt,
@@ -284,6 +316,11 @@ export async function submitPublicBooking(
     );
   }
 
+  // every booking emails this address, so one visitor cannot flood it
+  if (await limitByClient("public-booking-email", { limit: 5, windowMs: 60 * MINUTES }, input.customerEmail.toLowerCase())) {
+    return fail("RATE_LIMITED", "Too many bookings for this email address. Please try again later.");
+  }
+
   try {
     const resolved = await getBookingConflictContextWithMeta({
       slug: input.slug,
@@ -307,8 +344,9 @@ export async function submitPublicBooking(
     }
 
     const preview = evaluateAppointmentConflict(resolved.context, {
-      serviceId: input.serviceId,
+      serviceId: input.serviceId ?? null,
       extraServiceIds: input.extraServiceIds,
+      packageIds: input.packageIds,
       addonIds: input.addonIds,
       staffId: input.staffId,
       startsAt: input.startsAt,
@@ -356,8 +394,9 @@ export async function submitPublicBooking(
     const targetStaffId = input.staffId ?? preview.assignedStaffId;
     const { data, error } = await admin.rpc("create_public_booking", {
       p_tenant_id: resolved.tenantId,
-      p_service_id: input.serviceId,
+      p_service_id: input.serviceId ?? null,
       p_extra_service_ids: input.extraServiceIds,
+      p_package_ids: input.packageIds,
       p_addon_ids: input.addonIds,
       p_staff_id: targetStaffId ?? undefined,
       p_starts_at: input.startsAt,
@@ -384,6 +423,7 @@ export async function submitPublicBooking(
         ? created.status
         : resolveOnlineBookingStatus(resolved.context.rules.autoConfirm);
 
+    deliverSoon();
     revalidatePath(`/${resolved.slug}/book`);
     revalidatePath(`/${resolved.slug}/dashboard`);
     revalidatePath(`/${resolved.slug}/dashboard/appointments`);
@@ -404,7 +444,8 @@ export async function submitPublicBooking(
         autoConfirmed: resolved.context.rules.autoConfirm,
       },
     };
-  } catch {
+  } catch (error) {
+    logError("booking.public", error);
     return fail(
       "INTERNAL_ERROR",
       "Unable to complete your booking right now. Please try again."

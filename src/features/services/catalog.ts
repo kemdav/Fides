@@ -23,6 +23,9 @@ export async function getMerchantCatalog(db: Db, tenantId: string): Promise<{
   categories: ServiceCategoryDTO[];
 }> {
   const { servicesResult, packagesResult, addonsResult, staffResult, categoriesResult } = await getCatalogRows(db, tenantId);
+  // an unreadable catalog must not look like an empty one
+  const failed = [servicesResult, packagesResult, addonsResult, staffResult, categoriesResult].find((result) => result.error);
+  if (failed?.error) throw new Error(`The catalog could not be loaded (${failed.error.code}).`);
   const initialServices: ServiceDTO[] = (servicesResult.data || []).map((s) => {
     const cat = Array.isArray(s.service_categories)
       ? s.service_categories[0]

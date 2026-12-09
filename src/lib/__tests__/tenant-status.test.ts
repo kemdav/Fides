@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  isBookingLinkRoute,
   isWorkspaceUtilityRoute,
   resolveSuspendedRouteAction,
   suspendedWorkspacePath,
@@ -83,6 +84,15 @@ describe("unpublished storefront workspace route bypass", () => {
       "/bella-vita/customer/bookings",
     ]) {
       assert.equal(isWorkspaceUtilityRoute(slug, path), false, path);
+    }
+  });
+});
+
+describe("manage booking link", () => {
+  it("stays open while a website is offline, and nothing else under it does", () => {
+    assert.equal(isBookingLinkRoute("bella-vita", "/bella-vita/booking/5f0c2f6e-1111-4222-8333-123456789abc"), true);
+    for (const path of ["/bella-vita/booking", "/bella-vita/book", "/bella-vita/services", "/other/booking/abc", "/bella-vita/booking/abc/more", ""]) {
+      assert.equal(isBookingLinkRoute("bella-vita", path), false, path);
     }
   });
 });

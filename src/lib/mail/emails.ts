@@ -146,12 +146,15 @@ type ActionEmail = {
   preheader: string;
   body: string[];
   action?: { label: string; url: string } | { code: string; boxed?: boolean };
+  /** a picture attached to the message, with the text that stands in for it */
+  image?: { cid: string; alt: string; caption: string; code: string };
   note?: string;
   details?: EmailDetailSection[];
   steps?: { text: string; link?: { label: string; url: string } }[];
   nextMessage?: string;
   closing: string;
   footer?: string;
+  unsubscribe?: { label: string; url: string };
 };
 
 export function renderActionEmail(input: ActionEmail) {
@@ -207,6 +210,7 @@ export function renderActionEmail(input: ActionEmail) {
       ...body.flatMap((paragraph) => [paragraph, ""]),
       ...(linkAction ? [linkAction.label, linkAction.url, ""] : codeAction ? [`Code: ${codeAction.code}`, ""] : []),
       ...(note ? [note, ""] : []),
+      ...(input.image ? [input.image.caption, input.image.code, ""] : []),
       ...details.flatMap(({ title, rows }) => [title, ...rows.map(([key, value]) => `${key}: ${value}`), ""]),
       ...(steps.length ? [
         "What happens next:",
@@ -215,6 +219,7 @@ export function renderActionEmail(input: ActionEmail) {
       ] : []),
       ...(nextMessage ? [nextMessage, ""] : []),
       closing,
+      ...(input.unsubscribe ? ["", `${input.unsubscribe.label}: ${input.unsubscribe.url}`] : []),
       "",
       input.footer ?? "Powered by Fides",
     ].join("\n"),
@@ -293,6 +298,15 @@ export function renderActionEmail(input: ActionEmail) {
             </td>
           </tr>
 
+          ${input.image ? `
+          <tr>
+            <td class="px" align="center" style="padding:20px 32px 0;font-family:${font};">
+              <img src="cid:${escapeHtml(input.image.cid)}" width="180" height="180" alt="${escapeHtml(input.image.alt)}" style="display:block;margin:0 auto;width:180px;height:180px;">
+              <p style="margin:10px 0 4px;font-size:13px;line-height:20px;color:#374151;">${escapeHtml(input.image.caption)}</p>
+              <p style="margin:0;font-family:Courier,monospace;font-size:13px;line-height:20px;word-break:break-all;color:${headingColor};">${escapeHtml(input.image.code)}</p>
+            </td>
+          </tr>` : ""}
+
           ${details.map(({ title, rows }) => `
           <tr>
             <td class="px" style="padding:16px 32px 0;font-family:${font};">
@@ -341,6 +355,7 @@ export function renderActionEmail(input: ActionEmail) {
               <p style="margin:0 0 18px;font-size:12px;line-height:18px;word-break:break-all;overflow-wrap:anywhere;"><a href="${actionUrl}" style="color:${strong};text-decoration:underline;">${actionUrl}</a></p>` : ""}
               ${nextMessage ? `<p style="margin:0 0 12px;${nextMessageTypography}">${escapeHtml(nextMessage)}</p>` : ""}
               <p style="margin:0;${nextMessage ? nextMessageTypography : "font-size:12px;line-height:18px;color:#6b7280;"}">${escapeHtml(closing)}</p>
+              ${input.unsubscribe ? `<p style="margin:12px 0 0;font-size:12px;line-height:18px;"><a href="${escapeHtml(input.unsubscribe.url)}" style="color:${strong};text-decoration:underline;">${escapeHtml(input.unsubscribe.label)}</a></p>` : ""}
             </td>
           </tr>
 
@@ -499,7 +514,7 @@ export async function sendChangesRequestedEmail(input: {
       preheader: "Send what we asked for to continue your application.",
       body: [
         `We reviewed the application for ${input.businessName} and need an update.`,
-        ...(input.documents.length ? [`Documents to upload again: ${input.documents.join(", ")}.`] : []),
+        ...(input.documents.length ? [`Documents to upload: ${input.documents.join(", ")}.`] : []),
         ...(input.details.length ? [`Business details to correct: ${input.details.join(", ")}.`] : []),
         ...(input.note ? [`Message from our team: ${input.note}`] : []),
       ],
@@ -559,6 +574,23 @@ export async function sendRegistrationCodeEmail(input: { to: string; code: strin
       ],
       closing: "If you did not request this code, you can safely ignore this email.",
       footer: `© ${new Date().getUTCFullYear()} Fides. All rights reserved.`,
+    }),
+  });
+}
+
+/** a customer proving their address while making an account with one business */
+export async function sendCustomerSignupCodeEmail(input: { to: string; code: string; minutesValid: number; businessName: string }) {
+  return sendMail({
+    to: input.to,
+    ...renderActionEmail({
+      label: input.businessName,
+      subject: `Your ${input.businessName} account code`,
+      heading: "Verify your email address",
+      preheader: "Enter this code to finish creating your account.",
+      body: [`Use the code below to finish creating your account with ${input.businessName}.`],
+      action: { code: input.code, boxed: true },
+      note: `This code expires in ${input.minutesValid} minutes.`,
+      closing: "If you did not ask for this code, you can safely ignore this email.",
     }),
   });
 }
@@ -639,5 +671,46 @@ export async function sendPlanPriceEmail(input: {
       steps: [{ text: "Sign in to view your plan or switch to another one." }],
       closing: "If you have any questions about your subscription, reply to this email.",
     }),
+  });
+}
+
+export type AppointmentMessage = {
+  name: string | null;
+  merchant: string;
+  typography: string | null;
+  colors: StaffMessageRecipient["colors"];
+  subject: string;
+  label: string;
+  heading: string;
+  body: string;
+  rows: [string, string][];
+  /** the one-time check-in code, only for a confirmed booking */
+  checkInCode: string | null;
+  action: { label: string; url: string };
+  closing: string;
+  unsubscribe?: { label: string; url: string };
+};
+
+export const CHECK_IN_IMAGE_ID = "fides-check-in";
+
+/** every appointment email, in the business's own colours */
+export function appointmentMessage(input: AppointmentMessage) {
+  return renderActionEmail({
+    brandName: input.merchant,
+    name: input.name ?? undefined,
+    colors: input.colors,
+    typography: input.typography,
+    subject: input.subject,
+    label: input.label,
+    heading: input.heading,
+    preheader: input.body,
+    body: [input.body],
+    action: input.action,
+    image: input.checkInCode
+      ? { cid: CHECK_IN_IMAGE_ID, alt: "Check-in QR code", caption: "Show this at the front desk. It works for one check-in.", code: input.checkInCode }
+      : undefined,
+    details: input.rows.length ? [{ title: "Appointment details", rows: input.rows }] : [],
+    closing: input.closing,
+    unsubscribe: input.unsubscribe,
   });
 }

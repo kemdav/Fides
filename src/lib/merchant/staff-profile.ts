@@ -48,15 +48,23 @@ export async function getMonthlyStaffCommission(db: AdminClient, tenantId: strin
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
     let query = db.from("appointment_services").select(
-      "price_cents, staff_id, assignee:staff_members(id, commission_type, commission_value), appointments!inner(staff_id, primary_staff:staff_members(id, commission_type, commission_value))"
-    ).eq("tenant_id", tenantId).eq("appointments.status", "completed")
+      "price_cents, staff_id, assignee:staff_members(id, commission_type, commission_value), appointments!inner(staff_id, status, payment_status, primary_staff:staff_members(id, commission_type, commission_value))"
+    ).eq("tenant_id", tenantId)
       .gte("appointments.starts_at", periodStart).lt("appointments.starts_at", periodEnd);
     if (staffId) {
       query = query.or(`staff_id.eq.${staffId},staff_id.is.null`);
     }
-    const lines = await query.order("appointment_id").order("service_id").range(offset, offset + pageSize - 1);
+    const lines = await query.order("appointment_id").order("id").range(offset, offset + pageSize - 1);
     if (lines.error) throw lines.error;
     for (const line of lines.data) {
+      const apptStatus = line.appointments.status;
+      const isSettled =
+        apptStatus === "completed" ||
+        (line.appointments.payment_status === "paid" &&
+          apptStatus !== "cancelled" &&
+          apptStatus !== "no_show" &&
+          apptStatus !== "rejected");
+      if (!isSettled) continue;
       const staff = line.staff_id ? line.assignee : line.appointments.primary_staff;
       if (!staff || (staffId && staff.id !== staffId)) continue;
       const hundredths = Math.round(Number(staff.commission_value) * 100);

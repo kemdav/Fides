@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import { createClient } from "@/lib/supabase/server";
 import {
   getDateKeyInTimezone,
@@ -10,7 +11,18 @@ import {
   hasBufferedIntervalOverlap,
   resolveEffectiveBufferMinutes,
 } from "@/lib/booking/policies";
-import { getTenantBookingRules } from "@/lib/booking/queries";
+import { resolveBookingCatalogSelection } from "@/lib/booking/pricing";
+import {
+  getTenantBookingRules,
+  loadActiveBookingCatalog,
+} from "@/lib/booking/queries";
+import { createWalkInAppointmentInputSchema } from "@/lib/validations/booking";
+import { assignableSlotsInput, convertEntryInput, waitlistInput, waitlistStatusInput, workspaceInput } from "@/features/walk-ins/schema";
+import { dbErrorMessage, type DbError } from "@/lib/db-errors";
+import { safely } from "@/lib/safe-action";
+import { likeLiteral } from "@/lib/search";
+import { firstIssue } from "@/lib/validations/fields";
+import type { z } from "zod";
 import {
   buildManilaIso,
   buildTenantIso,
@@ -32,19 +44,23 @@ export type WalkInActionResult<T = unknown> =
 const MANILA_OFFSET = "+08:00";
 
 function revalidateWalkInPaths() {
+  deliverSoon();
   revalidatePath("/dashboard/walk-ins");
-  revalidatePath("/(site)/[slug]/dashboard/walk-ins", "page");
-  revalidatePath("/(site)/[slug]/dashboard/appointments", "page");
-  revalidatePath("/(site)/[slug]/dashboard", "page");
+  revalidatePath("/[slug]/dashboard/walk-ins", "page");
+  revalidatePath("/[slug]/dashboard/appointments", "page");
+  revalidatePath("/[slug]/dashboard/payments", "page");
+  revalidatePath("/[slug]/dashboard/reports", "page");
+  revalidatePath("/[slug]/dashboard/reports/bir", "page");
+  revalidatePath("/[slug]/dashboard", "page");
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/appointments");
 }
 
-function parseRpcError(message?: string): {
+function parseRpcError(failure?: DbError | null): {
   error: string;
   code: "SLOT_UNAVAILABLE" | "UNKNOWN";
 } {
-  if (!message) return { error: "Unexpected database error.", code: "UNKNOWN" };
+  const message = failure?.message ?? "";
   if (message.includes("SLOT_UNAVAILABLE")) {
     return {
       error:
@@ -58,7 +74,19 @@ function parseRpcError(message?: string): {
       code: "UNKNOWN",
     };
   }
-  return { error: message, code: "UNKNOWN" };
+  return { error: dbErrorMessage("walk-ins.rpc", failure, "The booking could not be saved. Please try again."), code: "UNKNOWN" };
+}
+
+/** checks the input, then runs the work so that nothing unexpected reaches the screen as a crash */
+async function checked<S extends z.ZodType, T>(
+  scope: string,
+  schema: S,
+  input: unknown,
+  work: (data: z.output<S>) => Promise<WalkInActionResult<T>>
+): Promise<WalkInActionResult<T>> {
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error), code: "VALIDATION" };
+  return safely<WalkInActionResult<T>>(scope, { success: false, error: "Something went wrong. Please try again.", code: "UNKNOWN" }, () => work(parsed.data));
 }
 
 async function resolveOrCreateCustomer(
@@ -79,7 +107,7 @@ async function resolveOrCreateCustomer(
       .select("id")
       .eq("tenant_id", tenantId)
       .eq("phone", cleanPhone)
-      .ilike("full_name", cleanName)
+      .ilike("full_name", likeLiteral(cleanName))
       .limit(1)
       .maybeSingle();
 
@@ -89,7 +117,7 @@ async function resolveOrCreateCustomer(
       .from("customers")
       .select("id")
       .eq("tenant_id", tenantId)
-      .ilike("full_name", cleanName)
+      .ilike("full_name", likeLiteral(cleanName))
       .limit(1)
       .maybeSingle();
 
@@ -136,11 +164,13 @@ async function resolveOrCreateCustomer(
 export async function getWalkInWorkspaceAction(
   tenantIdParam?: string
 ): Promise<WalkInActionResult<WalkInWorkspaceData>> {
-  const data = await getWalkInWorkspaceData(tenantIdParam);
-  if (!data) {
-    return { success: false, error: "Unable to resolve merchant workspace.", code: "AUTH" };
-  }
-  return { success: true, message: "Loaded.", data };
+  return checked("walk-ins.workspace", workspaceInput, tenantIdParam, async (tenantId) => {
+    const data = await getWalkInWorkspaceData(tenantId);
+    if (!data) {
+      return { success: false, error: "Unable to resolve merchant workspace.", code: "AUTH" };
+    }
+    return { success: true, message: "Loaded.", data };
+  });
 }
 
 /**
@@ -153,6 +183,10 @@ export async function getAssignableSlotsAction(input: {
   durationMinutes: number;
   serviceBufferMinutes?: number;
 }): Promise<WalkInActionResult<AssignableSlotOption[]>> {
+  return checked("walk-ins.slots", assignableSlotsInput, input, loadAssignableSlots);
+}
+
+async function loadAssignableSlots(input: z.output<typeof assignableSlotsInput>): Promise<WalkInActionResult<AssignableSlotOption[]>> {
   const supabase = await createClient();
   const tenantId = await resolveMerchantTenantId(supabase, input.tenantId);
   if (!tenantId) {
@@ -179,7 +213,7 @@ export async function getAssignableSlotsAction(input: {
     .gt("ends_at", paddedStartIso);
 
   if (error) {
-    return { success: false, error: error.message, code: "UNKNOWN" };
+    return { success: false, error: dbErrorMessage("walk-ins.slots", error, "Times could not be loaded."), code: "UNKNOWN" };
   }
 
   const busyIntervals = (appts ?? [])
@@ -212,60 +246,66 @@ export async function getAssignableSlotsAction(input: {
 /**
  * Create an immediate walk-in appointment with strict overlap protection.
  */
-export async function createSafeWalkInAppointmentAction(input: {
+type CreatedWalkIn = {
+  id: string;
+  startsAt: string;
+  customerName: string;
+  serviceName: string;
+  staffName: string;
+};
+
+export async function createSafeWalkInAppointmentAction(rawInput: {
   tenantId?: string;
   customerName: string;
   customerEmail?: string;
   customerPhone: string;
-  serviceId: string;
+  serviceId?: string | null;
+  serviceIds?: string[];
+  packageIds?: string[];
+  addonIds?: string[];
   staffId: string; // pass "any" to auto-pick first available staff
   date: string;
   time: string;
   notes?: string;
-}): Promise<
-  WalkInActionResult<{
-    id: string;
-    startsAt: string;
-    customerName: string;
-    serviceName: string;
-    staffName: string;
-  }>
-> {
+}): Promise<WalkInActionResult<CreatedWalkIn>> {
+  return checked("walk-ins.create", createWalkInAppointmentInputSchema, rawInput, createWalkIn);
+}
+
+async function createWalkIn(
+  input: z.output<typeof createWalkInAppointmentInputSchema>
+): Promise<WalkInActionResult<CreatedWalkIn>> {
   const supabase = await createClient();
   const tenantId = await resolveMerchantTenantId(supabase, input.tenantId);
   if (!tenantId) {
     return { success: false, error: "Authentication required.", code: "AUTH" };
   }
 
-  const cleanName = input.customerName.trim();
-  const cleanPhone = input.customerPhone.trim();
-  if (!cleanName || !cleanPhone) {
-    return {
-      success: false,
-      error: "Customer name and contact number are required.",
-      code: "VALIDATION",
-    };
-  }
+  const cleanName = input.customerName;
+  const cleanPhone = input.customerPhone;
 
-  const rules = await getTenantBookingRules(supabase, tenantId);
   void buildManilaIso;
   void getManilaDateString;
   void MANILA_OFFSET;
 
-  const { data: service } = await supabase
-    .from("services")
-    .select("id, name, price_cents, duration_minutes, buffer_minutes")
-    .eq("tenant_id", tenantId)
-    .eq("id", input.serviceId)
-    .single();
+  const [rules, catalog] = await Promise.all([
+    getTenantBookingRules(supabase, tenantId),
+    loadActiveBookingCatalog(supabase, tenantId),
+  ]);
 
-  if (!service) {
-    return { success: false, error: "Selected service not found.", code: "VALIDATION" };
+  const selection = resolveBookingCatalogSelection(catalog, {
+    serviceIds: input.serviceIds,
+    packageIds: input.packageIds,
+    addonIds: input.addonIds,
+  });
+
+  if (!selection.ok) {
+    return { success: false, error: selection.message, code: "VALIDATION" };
   }
 
-  const durationMinutes = service.duration_minutes ?? 60;
+  const resolved = selection.data;
+  const durationMinutes = resolved.totalDurationMinutes;
   const effectiveBuffer = resolveEffectiveBufferMinutes(
-    service.buffer_minutes,
+    resolved.maxServiceBufferMinutes,
     rules.defaultBufferMinutes
   );
   const targetDateKey =
@@ -278,38 +318,41 @@ export async function createSafeWalkInAppointmentAction(input: {
   const paddedStartIso = new Date(startMs - bufferMs).toISOString();
   const paddedEndIso = new Date(endMs + bufferMs).toISOString();
 
+  const requiredStaffRequirements = [
+    ...resolved.selectedServices.map((service) => service.eligibleStaffIds),
+    ...resolved.selectedPackages.flatMap((pkg) =>
+      pkg.bundledServices.map((item) => item.eligibleStaffIds)
+    ),
+  ];
+  const isStaffEligible = (candidateId: string): boolean =>
+    requiredStaffRequirements.every(
+      (allowed) => allowed.length === 0 || allowed.includes(candidateId)
+    );
+
   // Resolve target staff (support "any" by finding first free staff member honoring buffer & skills)
   let targetStaffId = input.staffId;
   let targetStaffName = "Specialist";
 
   if (input.staffId === "any") {
-    const [{ data: allStaff }, { data: overlapping }, { data: skills }] =
-      await Promise.all([
-        supabase
-          .from("staff_members")
-          .select("id, full_name")
-          .eq("tenant_id", tenantId)
-          .eq("active", true)
-          .order("full_name", { ascending: true }),
-        supabase
-          .from("appointments")
-          .select("staff_id, starts_at, ends_at, appointment_services(staff_id)")
-          .eq("tenant_id", tenantId)
-          .in("status", ["pending_approval", "confirmed", "checked_in", "in_service"])
-          .lt("starts_at", paddedEndIso)
-          .gt("ends_at", paddedStartIso),
-        supabase
-          .from("staff_service_skills")
-          .select("staff_id")
-          .eq("tenant_id", tenantId)
-          .eq("service_id", service.id),
-      ]);
+    const [{ data: allStaff }, { data: overlapping }] = await Promise.all([
+      supabase
+        .from("staff_members")
+        .select("id, full_name")
+        .eq("tenant_id", tenantId)
+        .eq("active", true)
+        .order("full_name", { ascending: true }),
+      supabase
+        .from("appointments")
+        .select("staff_id, starts_at, ends_at, appointment_services(staff_id)")
+        .eq("tenant_id", tenantId)
+        .in("status", ["pending_approval", "confirmed", "checked_in", "in_service"])
+        .lt("starts_at", paddedEndIso)
+        .gt("ends_at", paddedStartIso),
+    ]);
 
-    const eligibleStaffSet =
-      skills && skills.length > 0 ? new Set(skills.map((s) => s.staff_id)) : null;
-    const candidates = eligibleStaffSet
-      ? (allStaff ?? []).filter((s) => eligibleStaffSet.has(s.id))
-      : (allStaff ?? []);
+    const candidates = (allStaff ?? []).filter((member) =>
+      isStaffEligible(member.id)
+    );
 
     if (rules.staffAssignmentMode === "specific_staff" && candidates.length > 0) {
       return {
@@ -343,8 +386,10 @@ export async function createSafeWalkInAppointmentAction(input: {
       return {
         success: false,
         error:
-          "All staff are occupied during this time slot (including cleanup buffer). Add the customer to the waiting list instead.",
-        code: "SLOT_UNAVAILABLE",
+          candidates.length > 0
+            ? "All staff are occupied during this time slot (including cleanup buffer). Add the customer to the waiting list instead."
+            : "No eligible active staff members are available for this selection.",
+        code: candidates.length > 0 ? "SLOT_UNAVAILABLE" : "VALIDATION",
       };
     }
 
@@ -356,28 +401,19 @@ export async function createSafeWalkInAppointmentAction(input: {
       .select("id, full_name")
       .eq("tenant_id", tenantId)
       .eq("id", input.staffId)
-      .single();
+      .eq("active", true)
+      .maybeSingle();
 
     if (!member) {
       return { success: false, error: "Selected staff member not found.", code: "VALIDATION" };
     }
 
-    // Verify against staff_service_skills for this service (QA #1)
-    const { data: skills } = await supabase
-      .from("staff_service_skills")
-      .select("staff_id")
-      .eq("tenant_id", tenantId)
-      .eq("service_id", service.id);
-
-    if (skills && skills.length > 0) {
-      const isEligible = skills.some((s) => s.staff_id === input.staffId);
-      if (!isEligible) {
-        return {
-          success: false,
-          error: "Selected staff member is not eligible for this service.",
-          code: "VALIDATION",
-        };
-      }
+    if (!isStaffEligible(member.id)) {
+      return {
+        success: false,
+        error: "Selected staff member is not eligible for this selection.",
+        code: "VALIDATION",
+      };
     }
 
     targetStaffName = member.full_name;
@@ -391,30 +427,27 @@ export async function createSafeWalkInAppointmentAction(input: {
     cleanPhone
   );
 
-  // Cast rpc call to avoid editing src/types/database.types.ts (PR #21 conflict zone)
-  const rpc = supabase.rpc.bind(supabase) as unknown as (
-    fn: string,
-    args: Record<string, unknown>
-  ) => Promise<{
-    data: Array<{ appointment_id: string; starts_at: string }> | null;
-    error: { message: string } | null;
-  }>;
-
-  const { data: rpcRows, error: rpcError } = await rpc("create_walkin_appointment_safe", {
-    p_tenant_id: tenantId,
-    p_customer_id: customerId,
-    p_staff_id: targetStaffId,
-    p_service_id: service.id,
-    p_starts_at: startsAt,
-    p_ends_at: endsAt,
-    p_total_cents: service.price_cents ?? 0,
-    p_duration_minutes: durationMinutes,
-    p_notes: input.notes?.trim() || null,
-    p_timezone: rules.timezone,
-  });
+  const { data: rpcRows, error: rpcError } = await supabase.rpc(
+    "create_walkin_appointment_safe",
+    {
+      p_tenant_id: tenantId,
+      p_customer_id: customerId,
+      p_staff_id: targetStaffId,
+      p_service_id: resolved.selectedServices[0]?.id ?? null,
+      p_starts_at: startsAt,
+      p_ends_at: endsAt,
+      p_total_cents: resolved.totalPriceCents,
+      p_duration_minutes: durationMinutes,
+      p_notes: input.notes?.trim() || null,
+      p_timezone: rules.timezone,
+      p_extra_service_ids: resolved.selectedServices.slice(1).map((s) => s.id),
+      p_package_ids: resolved.selectedPackages.map((p) => p.id),
+      p_addon_ids: resolved.selectedAddons.map((a) => a.id),
+    }
+  );
 
   if (rpcError || !rpcRows?.[0]) {
-    const parsed = parseRpcError(rpcError?.message);
+    const parsed = parseRpcError(rpcError);
     return { success: false, error: parsed.error, code: parsed.code };
   }
 
@@ -427,7 +460,8 @@ export async function createSafeWalkInAppointmentAction(input: {
       id: rpcRows[0].appointment_id,
       startsAt: rpcRows[0].starts_at,
       customerName: cleanName,
-      serviceName: service.name,
+      serviceName:
+        resolved.lineItems.map((line) => line.itemName).join(", ") || "Scheduled service",
       staffName: targetStaffName,
     },
   };
@@ -445,21 +479,18 @@ export async function addToWaitlistAction(input: {
   staffId?: string | null; // null or "any" => Any available
   notes?: string;
 }): Promise<WalkInActionResult<{ id: string; customerName: string }>> {
+  return checked("walk-ins.waitlist", waitlistInput, input, joinWaitlist);
+}
+
+async function joinWaitlist(input: z.output<typeof waitlistInput>): Promise<WalkInActionResult<{ id: string; customerName: string }>> {
   const supabase = await createClient();
   const tenantId = await resolveMerchantTenantId(supabase, input.tenantId);
   if (!tenantId) {
     return { success: false, error: "Authentication required.", code: "AUTH" };
   }
 
-  const cleanName = input.customerName.trim();
-  const cleanPhone = input.customerPhone.trim();
-  if (!cleanName || !cleanPhone) {
-    return {
-      success: false,
-      error: "Customer name and contact number are required to join the waiting list.",
-      code: "VALIDATION",
-    };
-  }
+  const cleanName = input.customerName;
+  const cleanPhone = input.customerPhone;
 
   const customerId = await resolveOrCreateCustomer(
     supabase,
@@ -490,7 +521,7 @@ export async function addToWaitlistAction(input: {
   if (error || !inserted) {
     return {
       success: false,
-      error: `Failed to add to waiting list: ${error?.message ?? "Unknown error"}`,
+      error: dbErrorMessage("walk-ins.waitlist", error, "The customer could not be added to the waiting list."),
       code: "UNKNOWN",
     };
   }
@@ -512,6 +543,10 @@ export async function updateWaitlistStatusAction(input: {
   entryId: string;
   status: Extract<WaitlistStatus, "notified" | "cancelled" | "expired">;
 }): Promise<WalkInActionResult> {
+  return checked("walk-ins.status", waitlistStatusInput, input, setWaitlistStatus);
+}
+
+async function setWaitlistStatus(input: z.output<typeof waitlistStatusInput>): Promise<WalkInActionResult> {
   const supabase = await createClient();
   const tenantId = await resolveMerchantTenantId(supabase, input.tenantId);
   if (!tenantId) {
@@ -528,7 +563,7 @@ export async function updateWaitlistStatusAction(input: {
     .eq("id", input.entryId);
 
   if (error) {
-    return { success: false, error: error.message, code: "UNKNOWN" };
+    return { success: false, error: dbErrorMessage("walk-ins.status", error, "The waiting list could not be updated."), code: "UNKNOWN" };
   }
 
   revalidateWalkInPaths();
@@ -556,6 +591,10 @@ export async function convertWaitlistEntryAction(input: {
   notes?: string;
   notifyCustomer?: boolean;
 }): Promise<WalkInActionResult<{ appointmentId: string; waitlistEntryId: string }>> {
+  return checked("walk-ins.convert", convertEntryInput, input, convertEntry);
+}
+
+async function convertEntry(input: z.output<typeof convertEntryInput>): Promise<WalkInActionResult<{ appointmentId: string; waitlistEntryId: string }>> {
   const supabase = await createClient();
   const tenantId = await resolveMerchantTenantId(supabase, input.tenantId);
   if (!tenantId) {
@@ -569,7 +608,7 @@ export async function convertWaitlistEntryAction(input: {
     args: Record<string, unknown>
   ) => Promise<{
     data: Array<{ appointment_id: string; waitlist_entry_id: string }> | null;
-    error: { message: string } | null;
+    error: DbError | null;
   }>;
 
   const { data: rows, error } = await rpc("convert_waitlist_entry_to_appointment", {
@@ -584,7 +623,7 @@ export async function convertWaitlistEntryAction(input: {
   });
 
   if (error || !rows?.[0]) {
-    const parsed = parseRpcError(error?.message);
+    const parsed = parseRpcError(error);
     return { success: false, error: parsed.error, code: parsed.code };
   }
 

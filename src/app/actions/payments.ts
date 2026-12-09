@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { deliverSoon } from "@/features/user-notifications/delivery";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logError } from "@/lib/log";
@@ -45,15 +46,20 @@ function mapUiMethodToDb(
 }
 
 async function revalidatePaymentsPaths(slug: string) {
+  deliverSoon();
   if (slug) {
     revalidatePath(`/${slug}/dashboard/payments`, "page");
     revalidatePath(`/${slug}/dashboard/appointments`, "page");
     revalidatePath(`/${slug}/dashboard/customers`, "page");
+    revalidatePath(`/${slug}/dashboard/reports`, "page");
+    revalidatePath(`/${slug}/dashboard/reports/bir`, "page");
     revalidatePath(`/${slug}/dashboard`, "page");
   }
   revalidatePath("/[slug]/dashboard/payments", "page");
   revalidatePath("/[slug]/dashboard/appointments", "page");
   revalidatePath("/[slug]/dashboard/customers", "page");
+  revalidatePath("/[slug]/dashboard/reports", "page");
+  revalidatePath("/[slug]/dashboard/reports/bir", "page");
   revalidatePath("/[slug]/dashboard", "page");
 }
 
@@ -128,7 +134,7 @@ export async function recordPaymentAction(
       notes,
       customers(full_name),
       staff_members(full_name),
-      appointment_services(services(name)),
+      appointment_services(line_type, item_name, services(name), packages(name), service_addons(name)),
       payments(id, amount_cents, status)
     `)
     .eq("id", input.appointmentId)

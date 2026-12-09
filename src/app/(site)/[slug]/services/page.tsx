@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
+import { storefrontBookPath } from "@/lib/tenant/login-path";
 import {
   StorefrontHeader,
   StorefrontFooter,
@@ -8,6 +8,7 @@ import {
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
 import {
   getStorefrontServicesData,
+  toStorefrontPackageCard,
   toStorefrontServiceCard,
 } from "@/lib/storefront";
 
@@ -44,12 +45,15 @@ export default async function ServicesPage({ params }: ServicesPageProps) {
     return null;
   }
 
-  const { tenant, categories, services: dbServices } = data;
+  const { tenant, categories, services: dbServices, packages: dbPackages } = data;
 
   const businessName = tenant.displayName?.trim() || tenant.name;
   const nav = getStorefrontNav(slug);
 
-  const services = dbServices.map((service) => toStorefrontServiceCard(service, slug));
+  const services = dbServices.map((service) =>
+    toStorefrontServiceCard(service, slug)
+  );
+  const packages = dbPackages.map((pkg) => toStorefrontPackageCard(pkg, slug));
 
   return (
     <>
@@ -59,12 +63,13 @@ export default async function ServicesPage({ params }: ServicesPageProps) {
         activeHref={`/${slug}/services`}
         contactHref={`/${slug}/contact`}
         homeHref={`/${slug}`}
-        bookHref={storefrontBookingLoginPath(slug)}
+        bookHref={storefrontBookPath(slug)}
       />
 
       <main className="flex flex-1 bg-powder">
         <ServicesList
           services={services}
+          packages={packages}
           categories={categories}
           contactHref={`/${slug}/contact`}
         />
@@ -75,7 +80,7 @@ export default async function ServicesPage({ params }: ServicesPageProps) {
         navLinks={nav}
         activeHref={`/${slug}/services`}
         contactHref={`/${slug}/contact`}
-        bookHref={storefrontBookingLoginPath(slug)}
+        bookHref={storefrontBookPath(slug)}
       />
     </>
   );

@@ -25,6 +25,35 @@ export function CustomerInviteAcceptForm({
     businessName: string;
   } | null>(null);
 
+  // checked first: saving refreshes the page, whose link then reads as already used
+  if (completed) {
+    return (
+      <div className="w-full max-w-md rounded-2xl border border-hairline bg-white p-8 text-center shadow-lg">
+        <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full border-[3px] border-success text-success">
+          <Icon name="check" weight="bold" className="size-7" />
+        </div>
+        <h1 className="font-display text-2xl text-ink">
+          Account activated
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-subtle">
+          Your existing visits with{" "}
+          <span className="font-semibold text-ink">
+            {completed.businessName}
+          </span>{" "}
+          are now linked to your account.
+        </p>
+        <div className="mt-6 flex justify-center gap-3">
+          <Link
+            href={`/${completed.tenantSlug}`}
+            className="inline-flex h-10 items-center justify-center rounded-lg bg-burnt px-5 text-sm font-semibold text-main hover:bg-burnt-dark"
+          >
+            Visit {completed.businessName}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   if (!preview.valid) {
     const title =
       preview.reason === "already_registered"
@@ -60,34 +89,6 @@ export function CustomerInviteAcceptForm({
             </Link>
           </div>
         )}
-      </div>
-    );
-  }
-
-  if (completed) {
-    return (
-      <div className="w-full max-w-md rounded-2xl border border-hairline bg-white p-8 text-center shadow-lg">
-        <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full border-[3px] border-success text-success">
-          <Icon name="check" weight="bold" className="size-7" />
-        </div>
-        <h1 className="font-display text-2xl text-ink">
-          Account activated
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-subtle">
-          Your password is set and your existing visits with{" "}
-          <span className="font-semibold text-ink">
-            {completed.businessName}
-          </span>{" "}
-          are now linked to your account.
-        </p>
-        <div className="mt-6 flex justify-center gap-3">
-          <Link
-            href={`/${completed.tenantSlug}`}
-            className="inline-flex h-10 items-center justify-center rounded-lg bg-burnt px-5 text-sm font-semibold text-main hover:bg-burnt-dark"
-          >
-            Visit {completed.businessName}
-          </Link>
-        </div>
       </div>
     );
   }
@@ -129,7 +130,7 @@ export function CustomerInviteAcceptForm({
       <p className="mt-1.5 text-sm leading-relaxed text-subtle">
         Hi {preview.customerName}, choose a password for{" "}
         <span className="font-semibold text-ink">{preview.email}</span> to
-        link your visit history.
+        link your visit history. If this email already has a Fides account, enter its current password.
       </p>
 
       {error && (

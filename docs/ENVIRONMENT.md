@@ -14,9 +14,22 @@ Restart `npm run dev` after any change.
 | `SUPABASE_SECRET_KEY` | yes (server) | Service-role key. Server only, never expose it to the browser. |
 | `REDIS_URL` | production | Redis connection for rate limiting (below). |
 | `MAIL_TRANSPORT`, `SMTP_*`, `MAIL_FROM_*` | for email | Transactional email. See the email section in the README. |
-| `CRON_SECRET` | production | At least 16 characters. A scheduler calls `GET /api/cron/mail` with `Authorization: Bearer <CRON_SECRET>` every few minutes to send queued billing email (invoice issued, restriction warning and the rest). Without it the route answers 404, and only decisions made in the admin portal send mail. |
+| `CRON_SECRET` | production | At least 16 characters. `GET /api/cron/mail` with `Authorization: Bearer <CRON_SECRET>` sends queued billing and notification email and deletes uploads that were never sent. Without it the route answers 404, and mail is sent only right after the action that caused it. See [Mail scheduler](#mail-scheduler). |
 | `RESEND_API_KEY` | optional | Only if you switch the mailer to Resend. |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_CONCIERGE_TIMEOUT_MS` | optional | AI concierge. |
+
+## Mail scheduler
+
+The database calls the mail route every 5 minutes, and only when email is waiting or an upload was left unsent for 24 hours. It is free: `pg_cron` and `pg_net` come with Supabase.
+Run this once per database, in the SQL editor, with the same secret the app has:
+
+```sql
+select vault.create_secret('https://<your-site>/api/cron/mail', 'mail_sender_url');
+select vault.create_secret('<CRON_SECRET>', 'mail_sender_secret');
+```
+
+Locally the address is `http://host.docker.internal:3000/api/cron/mail`, and `CRON_SECRET` goes in `.env.local`. Redo both after `supabase db reset`.
+To check it, look at `cron.job_run_details` and `net._http_response`.
 
 ## Admin accounts
 

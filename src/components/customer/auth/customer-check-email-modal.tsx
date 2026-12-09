@@ -3,6 +3,7 @@
 import { useId, type ReactElement } from "react";
 import { authButtonClass } from "@/components/auth/auth-ui";
 import { Modal } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export type CustomerCheckEmailModalProps = {
@@ -18,9 +19,12 @@ function CheckEmailModal({
   onBackToSignIn,
   message,
   messageClassName,
+  action,
 }: CustomerCheckEmailModalProps & {
   message: string;
   messageClassName: string;
+  /** a next step shown above going back to sign in */
+  action?: { label: string; onClick: () => void };
 }): ReactElement {
   const titleId = useId();
 
@@ -39,7 +43,12 @@ function CheckEmailModal({
           </h2>
           <p className={cn("text-sm/6", messageClassName)}>{message}</p>
         </div>
-        <button type="button" onClick={onBackToSignIn} className={authButtonClass}>
+        {action ? (
+          <button type="button" onClick={action.onClick} className={authButtonClass}>
+            {action.label}
+          </button>
+        ) : null}
+        <button type="button" onClick={onBackToSignIn} className={action ? buttonClasses({ variant: "outline" }) : authButtonClass}>
           Back to sign in
         </button>
       </div>
@@ -67,8 +76,9 @@ export function CustomerVerificationSentModal(
   return (
     <CheckEmailModal
       {...props}
-      message="Follow the verification link in your email to finish setting up your account."
+      message="Enter the six-digit code we emailed you to finish setting up your account."
       messageClassName="text-subtle"
+      action={{ label: "Enter code", onClick: props.onClose }}
     />
   );
 }

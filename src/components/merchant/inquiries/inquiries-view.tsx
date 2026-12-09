@@ -18,7 +18,15 @@ import { InquiryDetail } from "./inquiry-detail";
 import { inquiryStatuses } from "./inquiry-fixtures";
 import type { Inquiry } from "./inquiry-fixtures";
 import { inquiryColumns, InquiryRow } from "./inquiry-row";
-import { markInquiryRead, useInquiries } from "./inquiry-state";
+import {
+  clearInquiryError,
+  hydrateWorkspaceInquiries,
+  markInquiryRead,
+  saveInquiryNote,
+  toggleInquiryResolution,
+  useInquiries,
+  useInquiryError,
+} from "./inquiry-state";
 
 const filters = ["All", ...inquiryStatuses] as const;
 type Filter = (typeof filters)[number];
@@ -47,26 +55,41 @@ function openInquiry(id: string): void {
 }
 
 export function InquiriesView({
+  tenantId,
   workspace,
   businessName,
   userName,
   userRole,
+  initialInquiries,
+  initialError,
 }: {
+  tenantId: string;
   workspace: string;
   businessName: string;
   userName?: string;
   userRole: WorkspaceRole;
+  initialInquiries: readonly Inquiry[];
+  initialError?: string;
 }): JSX.Element {
-  const inquiries = useInquiries(workspace);
+  useEffect(() => {
+    hydrateWorkspaceInquiries(workspace, tenantId, initialInquiries);
+  }, [workspace, tenantId, initialInquiries]);
+
+  const inquiries = useInquiries(workspace, initialInquiries);
+  const storeError = useInquiryError(workspace);
+  const errorMessage = storeError ?? initialError ?? null;
   const [filter, setFilter] = useState<Filter>("All");
   const [search, setSearch] = useState("");
   const { recordId, close } = useDashboardDetailLink("inquiry");
   const selected = inquiries.find((inquiry) => inquiry.id === recordId);
   const selectedId = selected?.id;
+  const selectedStatus = selected?.status;
 
   useEffect(() => {
-    if (selectedId) markInquiryRead(selectedId);
-  }, [selectedId]);
+    if (selectedId && selectedStatus === "Unread") {
+      void markInquiryRead(workspace, tenantId, selectedId);
+    }
+  }, [workspace, tenantId, selectedId, selectedStatus]);
 
   const query = search.trim().toLowerCase();
   const visible = inquiries.filter((inquiry) =>
@@ -97,6 +120,15 @@ export function InquiriesView({
               />
             ))}
           </MetricGrid>
+
+          {errorMessage && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/20 bg-danger-bg px-4 py-2.5 text-sm text-danger-dark">
+              <span>{errorMessage}</span>
+              {storeError && (
+                <Button variant="ghost" onClick={() => clearInquiryError(workspace)}>Dismiss</Button>
+              )}
+            </div>
+          )}
 
           {recordId !== null && !selected && (
             <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline bg-white px-4 py-2 text-sm">
@@ -134,7 +166,12 @@ export function InquiriesView({
                 </div>
                 <ul aria-label="Storefront inquiries" className="divide-y divide-hairline border-t border-hairline xl:border-t-0">
                   {visible.map((inquiry) => (
-                    <InquiryRow key={inquiry.id} inquiry={inquiry} onView={() => openInquiry(inquiry.id)} />
+                    <InquiryRow
+                      key={inquiry.id}
+                      inquiry={inquiry}
+                      onView={() => openInquiry(inquiry.id)}
+                      onToggleResolution={() => void toggleInquiryResolution(workspace, tenantId, inquiry)}
+                    />
                   ))}
                 </ul>
               </>
@@ -155,7 +192,12 @@ export function InquiriesView({
               </div>
             )}
           </Surface>
-          <InquiryDetail inquiry={selected} onClose={close} />
+          <InquiryDetail
+            inquiry={selected}
+            onClose={close}
+            onToggleResolution={(inquiry) => void toggleInquiryResolution(workspace, tenantId, inquiry)}
+            onSaveNote={(id, note) => saveInquiryNote(workspace, tenantId, id, note)}
+          />
         </PageContent>
       </div>
     </div>

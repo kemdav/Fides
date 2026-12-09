@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { checkRequestedSlug } from "@/lib/applications/service";
+import { logError } from "@/lib/log";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
@@ -10,7 +11,8 @@ export async function GET(request: Request) {
   const slug = new URL(request.url).searchParams.get("slug") ?? "";
   try {
     return NextResponse.json(await checkRequestedSlug(slug));
-  } catch {
+  } catch (error) {
+    logError("api.validate-slug", error);
     return NextResponse.json({ error: "Could not check subdomain availability." }, { status: 503 });
   }
 }

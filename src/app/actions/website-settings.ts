@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { normalizeWebsitePhone } from "@/lib/website-phone";
 import { createClient } from "@/lib/supabase/server";
 import { SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
+import { dbErrorMessage } from "@/lib/db-errors";
 import {
   websiteSettingsSchema,
   COVER_PHOTO_REQUIRED,
@@ -367,7 +368,7 @@ export async function saveWebsiteDraftAction(
   );
 
   if (error) {
-    return { success: false, error: `Failed to save draft: ${error.message}` };
+    return { success: false, error: dbErrorMessage("website.draft", error, "The draft could not be saved.") };
   }
 
   revalidateWebsitePaths(auth.tenantSlug);
@@ -508,7 +509,7 @@ export async function publishWebsiteSettingsAction(
   if (tenantError) {
     return {
       success: false,
-      error: `Failed to update tenant branding: ${tenantError.message}`,
+      error: dbErrorMessage("website.branding", tenantError, "The branding could not be updated."),
     };
   }
 
@@ -568,7 +569,7 @@ export async function publishWebsiteSettingsAction(
   if (settingsError) {
     return {
       success: false,
-      error: `Failed to publish settings: ${settingsError.message}`,
+      error: dbErrorMessage("website.publish", settingsError, "The settings could not be published."),
     };
   }
 
@@ -609,7 +610,7 @@ export async function discardWebsiteDraftAction(
   if (error) {
     return {
       success: false,
-      error: `Failed to discard draft: ${error.message}`,
+      error: dbErrorMessage("website.discard", error, "The draft could not be discarded."),
     };
   }
 

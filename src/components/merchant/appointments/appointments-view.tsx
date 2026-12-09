@@ -4,7 +4,6 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { MerchantSidebar } from "../merchant-sidebar";
-import { getDemoBooking } from "../merchant-notification-records";
 import { useDashboardDetailLink } from "../use-dashboard-detail-link";
 import { AppointmentDetailsModal } from "@/components/merchant/overview/appointment-details-modal";
 import { Icon } from "@/components/admin/icon";
@@ -27,7 +26,11 @@ import { AppointmentStatusPill, statusText } from "@/components/merchant/appoint
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { QrCheckInButton } from "@/components/merchant/appointments/qr-check-in-button";
-import type { BookingRulesDto } from "@/lib/booking/dtos";
+import type {
+  BookableAddonDto,
+  BookablePackageDto,
+  BookingRulesDto,
+} from "@/lib/booking/dtos";
 import type { AppointmentServiceOption, AppointmentStaffOption } from "@/types/appointments";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectField } from "@/components/ui/select-field";
@@ -67,6 +70,8 @@ interface AppointmentsViewProps {
   focusedStaffName?: string;
   basePath?: string;
   services?: AppointmentServiceOption[];
+  packages?: BookablePackageDto[];
+  addons?: BookableAddonDto[];
   staff?: AppointmentStaffOption[];
   bookingRules?: BookingRulesDto;
 }
@@ -219,6 +224,8 @@ export function AppointmentsView({
   focusedStaffName,
   basePath = "",
   services,
+  packages,
+  addons,
   staff,
   bookingRules,
 }: AppointmentsViewProps): React.JSX.Element {
@@ -237,10 +244,9 @@ export function AppointmentsView({
     () => new Date(),
   );
   const [selectedAppointmentId, setSelectedAppointmentId] = React.useState<string | null>(null);
-  const demoBooking = getDemoBooking(basePath.slice(1), bookingLink.recordId);
   // opened by id: the list is paged, so the linked booking may not be on screen. the dialog checks access
   const linkedId = canManage && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(bookingLink.recordId ?? "") ? bookingLink.recordId : null;
-  const detailAppointmentId = demoBooking?.id ?? linkedId ?? selectedAppointmentId;
+  const detailAppointmentId = linkedId ?? selectedAppointmentId;
   const [cancelTarget, setCancelTarget] =
     React.useState<AppointmentItem | null>(null);
   const [isNewBookingOpen, setIsNewBookingOpen] = React.useState(false);
@@ -1383,16 +1389,15 @@ export function AppointmentsView({
       </div>
 
       {/* ── Appointment detail popover (from calendar click) ───────────────── */}
-      {(canManage || demoBooking) && tenantId && detailAppointmentId && (
+      {canManage && tenantId && detailAppointmentId && (
         <AppointmentDetailsModal
           key={detailAppointmentId}
           tenantId={tenantId}
           appointmentId={detailAppointmentId}
           rules={bookingRules}
-          demoDetails={demoBooking}
           onClose={() => {
             setSelectedAppointmentId(null);
-            if (demoBooking || linkedId) bookingLink.close();
+            if (linkedId) bookingLink.close();
           }}
           onUpdated={() => router.refresh()}
         />
@@ -1520,6 +1525,8 @@ export function AppointmentsView({
         isOpen={isNewBookingOpen}
         tenantId={tenantId}
         services={services}
+        packages={packages}
+        addons={addons}
         staff={staff}
         rules={bookingRules}
         onClose={() => setIsNewBookingOpen(false)}
@@ -1528,6 +1535,9 @@ export function AppointmentsView({
       <WalkInModal
         isOpen={isWalkInOpen}
         tenantId={tenantId}
+        services={services}
+        packages={packages}
+        addons={addons}
         rules={bookingRules}
         onClose={() => setIsWalkInOpen(false)}
         onCreated={() => router.refresh()}

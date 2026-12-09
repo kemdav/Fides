@@ -5,6 +5,7 @@ import { loadPublicBranches } from "@/features/branches/service";
 import { canBookOnline } from "@/features/plans/limits";
 import { getBookingBootstrapData } from "@/lib/booking/queries";
 import { canViewStorefront, getStorefrontTenant } from "@/lib/storefront";
+import { getSignedInContact } from "@/lib/booking/contact";
 import { StorefrontServicePage } from "@/providers/storefront-service-page";
 
 export const metadata: Metadata = {
@@ -14,7 +15,13 @@ export const metadata: Metadata = {
 
 type BookingPageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ service?: string | string[]; branch?: string | string[] }>;
+  searchParams: Promise<{
+    service?: string | string[];
+    package?: string | string[];
+    resume?: string | string[];
+    checkout?: string | string[];
+    branch?: string | string[];
+  }>;
 };
 
 export default async function BookingPage({
@@ -34,11 +41,23 @@ export default async function BookingPage({
   const requested = typeof query.branch === "string" ? query.branch : undefined;
   const chosen = branches.find((branch) => branch.id === requested);
   if (branches.length > 1 && !chosen) {
-    return <BranchChooser slug={slug} service={typeof query.service === "string" ? query.service : undefined} branches={branches} />;
+    return (
+      <BranchChooser
+        slug={slug}
+        service={typeof query.service === "string" ? query.service : undefined}
+        branches={branches}
+      />
+    );
   }
 
   const branchId = branches.length > 1 ? (chosen?.id ?? null) : null;
-  const bootstrap = await getBookingBootstrapData(slug, query.service, true, branchId);
+  const bootstrap = await getBookingBootstrapData(
+    slug,
+    query.service,
+    query.package,
+    true,
+    branchId
+  );
 
   if (!bootstrap) {
     notFound();
@@ -46,6 +65,7 @@ export default async function BookingPage({
 
   // the business reached its plan's monthly bookings. the database refuses online ones too
   const open = await canBookOnline(tenant.id);
+  const signedIn = await getSignedInContact();
 
   return (
     <>
@@ -54,7 +74,7 @@ export default async function BookingPage({
           Online booking is paused for this month. Please contact the business to book.
         </p>
       )}
-      <StorefrontServicePage bootstrap={bootstrap} />
+      <StorefrontServicePage bootstrap={bootstrap} signedIn={signedIn} />
     </>
   );
 }
