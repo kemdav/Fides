@@ -3,7 +3,6 @@
 import { useId, useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { Icon } from "@/components/admin/icon";
-import type { IconName } from "@/components/admin/icon";
 import { StatusPill, Surface } from "@/components/admin/primitives";
 import { ServicePhoto } from "@/components/storefront/service-photo";
 import { Button } from "@/components/ui/button";
@@ -15,35 +14,35 @@ import { SelectField } from "@/components/ui/select-field";
 import { cn } from "@/lib/utils";
 import { BookingCalendar } from "./customer-booking-calendar";
 import { formatPreviewPrice, manilaTimeLabel } from "./customer-preview-data";
-import type { PreviewAddOn } from "./customer-preview-data";
-import { serviceCatalog, serviceCategories, studioBranch, studioSpecialists } from "./customer-service-catalog";
-import type { CatalogService, CatalogSlot, ServiceCategory, StudioSpecialist } from "./customer-service-catalog";
+import type { CatalogAddOn, CatalogService, CatalogSlot, StudioSpecialist } from "./customer-service-catalog";
 
-const categoryIcons: Record<ServiceCategory, IconName> = {
-  Massages: "sparkles",
-  Facials: "sparkles",
-  "Hair & Scalp": "user",
-  Packages: "layers",
-};
-
-export function ServiceCatalog({ selectedServices, onToggle }: {
+export function ServiceCatalog({
+  catalog,
+  categories,
+  selectedServices,
+  onToggle,
+}: {
+  catalog: readonly CatalogService[];
+  categories: readonly string[];
   selectedServices: readonly CatalogService[];
   onToggle: (service: CatalogService) => void;
 }): JSX.Element {
-  const [category, setCategory] = useState<ServiceCategory | "All">("All");
+  const [category, setCategory] = useState<string>("All");
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
-  const services = serviceCatalog.filter((item) =>
-    (category === "All" || item.category === category) && item.name.toLowerCase().includes(query)
+  const activeCategory = category === "All" || categories.includes(category) ? category : "All";
+  const services = catalog.filter((item) =>
+    (activeCategory === "All" || item.category === activeCategory) &&
+    (item.name.toLowerCase().includes(query) || item.description.toLowerCase().includes(query)),
   );
 
   return (
     <BookingSection step={1} title="Choose Services" description="Select the treatments and packages you’d like to book in one visit.">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label="Service categories" className="flex min-w-0 flex-wrap gap-2">
-          {(["All", ...serviceCategories] as const).map((item) => (
-            <Button key={item} size="sm" variant={category === item ? "brand" : "outline"}
-              className="rounded-full!" aria-pressed={category === item} onClick={() => setCategory(item)}>
+          {(["All", ...categories] as const).map((item) => (
+            <Button key={item} size="sm" variant={activeCategory === item ? "brand" : "outline"}
+              className="rounded-full!" aria-pressed={activeCategory === item} onClick={() => setCategory(item)}>
               {item}
             </Button>
           ))}
@@ -57,36 +56,33 @@ export function ServiceCatalog({ selectedServices, onToggle }: {
             const selected = selectedServices.some((service) => service.id === item.id);
             return (
               <li key={item.id} className={cn(
-                "flex min-w-0 flex-col overflow-hidden rounded-xl border transition-colors",
+                "flex min-w-0 flex-col gap-3 rounded-xl border p-4 transition-colors",
                 selected ? "border-burnt bg-brand-tint" : "border-hairline bg-white",
               )}>
                 <ServicePhoto
-                  src={item.imageSrc}
-                  className="aspect-[2.4/1] w-full"
+                  src={item.imageUrl}
+                  className="aspect-[2.4/1] w-full rounded-lg"
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 />
-                <div className="flex flex-1 flex-col gap-3 p-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="grid size-9 place-items-center rounded-lg bg-burnt/10 text-burnt">
-                      <Icon name={categoryIcons[item.category]} className="size-5" />
-                    </span>
-                    <StatusPill className="rounded-full!">{item.category}</StatusPill>
-                    <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-muted">
-                      <Icon name="clock" className="size-4" /> {item.duration} min
-                    </span>
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-ink">{item.name}</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusPill className="rounded-full!">{item.category}</StatusPill>
+                  <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-muted">
+                    <Icon name="clock" className="size-4" /> {item.duration} min
+                  </span>
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-semibold text-ink">{item.name}</h3>
+                  {item.description && (
                     <p className="mt-1 text-sm leading-5 text-muted">{item.description}</p>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
-                    <p className="font-semibold tabular-nums">{formatPreviewPrice(item.price)}</p>
-                    <Button size="sm" variant={selected ? "brand" : "outline"} aria-pressed={selected}
-                      aria-label={`${selected ? "Selected" : "Select"} ${item.name}`}
-                      onClick={() => onToggle(item)}>
-                      {selected ? <>Selected <Icon name="check" weight="bold" className="size-4" /></> : "Select"}
-                    </Button>
-                  </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
+                  <p className="font-semibold tabular-nums">{formatPreviewPrice(item.price)}</p>
+                  <Button size="sm" variant={selected ? "brand" : "outline"} aria-pressed={selected}
+                    aria-label={`${selected ? "Selected" : "Select"} ${item.name}`}
+                    onClick={() => onToggle(item)}>
+                    {selected ? <>Selected <Icon name="check" weight="bold" className="size-4" /></> : "Select"}
+                  </Button>
                 </div>
               </li>
             );
@@ -99,43 +95,58 @@ export function ServiceCatalog({ selectedServices, onToggle }: {
   );
 }
 
-export function BookingOptions({ compatibleAddOns, addOns, onToggleAddOn, branch, onSelectBranch, specialist, onSelectSpecialist }: {
-  compatibleAddOns: readonly PreviewAddOn[];
-  addOns: readonly PreviewAddOn[];
-  onToggleAddOn: (addOn: PreviewAddOn, checked: boolean) => void;
+export function BookingOptions({
+  compatibleAddOns,
+  addOns,
+  onToggleAddOn,
+  branches,
+  branch,
+  onSelectBranch,
+  specialists,
+  specialist,
+  onSelectSpecialist,
+}: {
+  compatibleAddOns: readonly CatalogAddOn[];
+  addOns: readonly CatalogAddOn[];
+  onToggleAddOn: (addOn: CatalogAddOn, checked: boolean) => void;
+  branches: readonly string[];
   branch: string;
   onSelectBranch: (branch: string) => void;
+  specialists: readonly StudioSpecialist[];
   specialist: StudioSpecialist;
   onSelectSpecialist: (specialist: StudioSpecialist) => void;
 }): JSX.Element {
   const branchId = useId();
+  const hasAddOns = compatibleAddOns.length > 0;
   return (
     <>
-      <BookingSection step={2} title="Customize With Add-Ons" description="Optional extras for your selected services.">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {compatibleAddOns.map((item) => (
-            <Checkbox key={item.name} align="start" checked={addOns.includes(item)}
-              onChange={(checked) => onToggleAddOn(item, checked)}
-              className="w-full rounded-lg border border-hairline p-3 transition-colors hover:bg-mist has-checked:border-burnt has-checked:bg-brand-tint"
-              label={(
-                <span className="min-w-0">
-                  <span className="block font-semibold">{item.name}</span>
-                  <span className="block text-xs text-muted">+{formatPreviewPrice(item.price)} · +{item.duration} min</span>
-                </span>
-              )} />
-          ))}
-        </div>
-      </BookingSection>
-      <BookingSection step={3} title="Branch & Specialist">
+      {hasAddOns && (
+        <BookingSection step={2} title="Customize With Add-Ons" description="Optional extras for your selected services.">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {compatibleAddOns.map((item) => (
+              <Checkbox key={item.id} align="start" checked={addOns.some((selected) => selected.id === item.id)}
+                onChange={(checked) => onToggleAddOn(item, checked)}
+                className="w-full rounded-lg border border-hairline p-3 transition-colors hover:bg-mist has-checked:border-burnt has-checked:bg-brand-tint"
+                label={(
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{item.name}</span>
+                    <span className="block text-xs text-muted">+{formatPreviewPrice(item.price)} · +{item.duration} min</span>
+                  </span>
+                )} />
+            ))}
+          </div>
+        </BookingSection>
+      )}
+      <BookingSection step={hasAddOns ? 3 : 2} title="Branch & Specialist">
         <div className="space-y-2 sm:max-w-xs">
           <label id={`${branchId}-label`} htmlFor={branchId} className="block text-sm font-semibold">Branch</label>
           <SelectField id={branchId} labelledBy={`${branchId}-label`} value={branch} onChange={onSelectBranch}
-            options={[{ label: studioBranch, value: studioBranch }]} compact />
+            options={branches.map((item) => ({ label: item, value: item }))} compact />
         </div>
         <fieldset className="@container min-w-0">
           <legend className="mb-2 text-sm font-semibold">Specialist</legend>
           <div className="grid gap-2 @min-[36rem]:grid-cols-3">
-            {studioSpecialists.map((item) => (
+            {specialists.map((item) => (
               <label key={item.id} className="flex min-h-12 min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-hairline p-3 transition-colors hover:bg-mist has-checked:border-burnt has-checked:bg-brand-tint has-focus-visible:ring-2 has-focus-visible:ring-focus">
                 <input type="radio" name={branchId} value={item.id} checked={specialist.id === item.id}
                   onChange={() => onSelectSpecialist(item)} className="size-4 shrink-0 accent-burnt" />
@@ -149,7 +160,19 @@ export function BookingOptions({ compatibleAddOns, addOns, onToggleAddOn, branch
   );
 }
 
-export function BookingSchedule({ day, today, startsAt, slots, notes, isDayAvailable, onDayChange, onTimeChange, onNotesChange }: {
+export function BookingSchedule({
+  step = 4,
+  day,
+  today,
+  startsAt,
+  slots,
+  notes,
+  isDayAvailable,
+  onDayChange,
+  onTimeChange,
+  onNotesChange,
+}: {
+  step?: number;
   day: string;
   today: string;
   startsAt: string;
@@ -162,7 +185,7 @@ export function BookingSchedule({ day, today, startsAt, slots, notes, isDayAvail
 }): JSX.Element {
   const id = useId();
   return (
-    <BookingSection step={4} title="Date & Time">
+    <BookingSection step={step} title="Date & Time">
       <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
         <BookingCalendar today={today} day={day} isDayAvailable={isDayAvailable} onDayChange={onDayChange} />
         <section aria-labelledby={`${id}-times`} aria-describedby={`${id}-timezone`}
