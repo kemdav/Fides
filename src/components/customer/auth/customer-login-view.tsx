@@ -10,6 +10,7 @@ import { tenantLoginPath } from "@/lib/tenant/login-path";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerAuthShell } from "./customer-auth-shell";
 import { CustomerLoginCard } from "./customer-login-card";
+import { CustomerMfaCard } from "./customer-mfa-card";
 import type { CustomerLoginStatus } from "./customer-login-types";
 
 export type CustomerLoginViewProps = {
@@ -32,16 +33,45 @@ export function CustomerLoginView({
   message,
 }: CustomerLoginViewProps): ReactElement {
   const tenant = useTenant();
-  const [state, action, pending] = useActionState(
+  const [state, formAction, pending] = useActionState(
     workspaceLogin.bind(null, slug, returnTo, preferCustomer), { status: "default" },
   );
   const [resetEmail, setResetEmail] = useState<string | null>(null);
-  const email = state.status === "default" ? undefined : state.email;
-  const status = pending ? "submitting" : state.status === "error" ? "default"
+  // the code step sends the password again with the code, so it is kept here only until sign-in finishes or is abandoned
+  const [credentials, setCredentials] = useState<{ email: string; password: string } | null>(null);
+  const [dismissedState, setDismissedState] = useState<unknown>(null);
+  const awaitingCode = (state.status === "mfa-required" || state.status === "invalid-code") && credentials !== null && dismissedState !== state;
+
+  function signIn(form: FormData): void {
+    setCredentials({ email: String(form.get("email") ?? ""), password: String(form.get("password") ?? "") });
+    formAction(form);
+  }
+
+  function submitCode(code: string): void {
+    if (!credentials) return;
+    const form = new FormData();
+    form.set("email", credentials.email);
+    form.set("password", credentials.password);
+    form.set("code", code);
+    formAction(form);
+  }
+  const email = state.status === "default" || state.status === "rate-limited" ? undefined : state.email;
+  const status = pending ? "submitting"
+    : state.status === "error" || state.status === "mfa-required" || state.status === "invalid-code" ? "default"
     : state.status === "default" ? initialStatus : state.status;
 
   return (
     <CustomerAuthShell businessName={tenant.businessName} homeHref={`/${slug}`}>
+      {awaitingCode && credentials ? (
+        <div className="w-full max-w-md">
+          <CustomerMfaCard email={credentials.email} pending={pending} error={state.status === "invalid-code" ? state.message : undefined}
+            onSubmit={submitCode}
+            onBack={() => {
+              setCredentials(null);
+              setDismissedState(state);
+            }} />
+        </div>
+      ) : (
       <div className="w-full max-w-md space-y-4">
         {activeMerchantSession && (
           <AuthBanner tone="warning" title="Signed in to business workspace">
@@ -65,7 +95,7 @@ export function CustomerLoginView({
           status={status}
           email={email}
           fieldErrors={state.status === "field-error" ? state.fieldErrors : undefined}
-          action={action}
+          action={signIn}
           message={message}
           formError={state.status === "error" ? state.message : undefined}
           forgotPasswordHref={`/${slug}/forgot-password`}
@@ -84,6 +114,7 @@ export function CustomerLoginView({
           </p>
         )}
       </div>
+      )}
       <ForgotPasswordFlow open={resetEmail !== null} initialEmail={resetEmail ?? ""} signInPath={tenantLoginPath(slug)}
         onClose={() => setResetEmail(null)} />
     </CustomerAuthShell>

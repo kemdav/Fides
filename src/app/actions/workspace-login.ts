@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { signInToWorkspace } from "@/features/workspace-login";
-import { workspaceLoginSchema } from "@/features/workspace-login/schema";
+import { authenticatorCodeSchema, workspaceLoginSchema } from "@/features/workspace-login/schema";
 import type { WorkspaceLoginState } from "@/features/workspace-login/schema";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
@@ -31,13 +31,28 @@ export async function workspaceLogin(
     } };
   }
 
+  // the second step sends the same form again with the code, so no half-finished sign-in is kept on the server
+  const rawCode = form.get("code");
+  let code: string | undefined;
+  if (typeof rawCode === "string" && rawCode !== "") {
+    const checked = authenticatorCodeSchema.safeParse(rawCode);
+    if (!checked.success) return { status: "invalid-code", email: parsed.data.email, message: checked.error.issues[0]?.message ?? "Enter the 6 digits shown in your app." };
+    if (await limitByClient("workspace-login-code", { limit: 10, windowMs: 15 * MINUTES }, parsed.data.email)) {
+      return { status: "rate-limited", message: "Too many attempts. Please wait a few minutes and try again." };
+    }
+    code = checked.data;
+  }
+
   const hasBookingReturn = isStorefrontBookingPath(returnTo, parsed.data.slug);
   const customerAudience = preferCustomer && (!returnTo || hasBookingReturn);
 
   let destination: "merchant" | "customer";
   try {
-    const result = await signInToWorkspace(parsed.data, customerAudience);
-    if (!result.ok) return { status: result.code, message: result.error, email: parsed.data.email };
+    const result = await signInToWorkspace(parsed.data, customerAudience, code);
+    if (!result.ok) {
+      if (result.code === "mfa-required") return { status: "mfa-required", email: parsed.data.email };
+      return { status: result.code, message: result.error, email: parsed.data.email };
+    }
     if (customerAudience && result.destination === "merchant") {
       return {
         status: "error",

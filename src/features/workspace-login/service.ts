@@ -6,7 +6,7 @@ import type { WorkspaceLoginInput } from "./schema";
 
 type WorkspaceSignInResult =
   | { ok: true; session: { access_token: string; refresh_token: string }; destination: "merchant" | "customer" }
-  | { ok: false; code: "invalid-credentials" | "unverified-email" | "error"; error: string };
+  | { ok: false; code: "invalid-credentials" | "unverified-email" | "mfa-required" | "invalid-code" | "error"; error: string };
 
 type Workspace = { id: string; status: string };
 type Db = WorkspaceLoginClient;
@@ -31,7 +31,12 @@ export async function findSignedInDestination(db: Db, slug: string): Promise<Sig
   return workspace.status === "active" && (await hasCustomerAccess(db, workspace.id, user.id)) ? "customer" : null;
 }
 
-export async function signInToWorkspace(input: WorkspaceLoginInput, preferCustomer = false): Promise<WorkspaceSignInResult> {
+/**
+ * Checks the password and the access, then the authenticator code when the account has one.
+ * Nothing is signed in until every step passes: without a code, an account that has an authenticator
+ * only learns that one is needed, and the half-open session is closed again.
+ */
+export async function signInToWorkspace(input: WorkspaceLoginInput, preferCustomer = false, code?: string): Promise<WorkspaceSignInResult> {
   const db = createWorkspaceLoginClient();
   const { data, error } = await db.auth.signInWithPassword({ email: input.email, password: input.password });
   if (error || !data.user || !data.session) {
@@ -48,8 +53,23 @@ export async function signInToWorkspace(input: WorkspaceLoginInput, preferCustom
     const customer = workspace?.status === "active" && (preferCustomer || !merchant)
       ? await hasCustomerAccess(db, workspace.id, data.user.id)
       : false;
-    accepted = merchant || customer;
-    if (!accepted) return { ok: false, code: "error", error: "This account does not have active access to this workspace." };
+    if (!merchant && !customer) return { ok: false, code: "error", error: "This account does not have active access to this workspace." };
+
+    const factors = await db.auth.mfa.listFactors();
+    if (factors.error) return { ok: false, code: "error", error: "Could not check your sign-in security. Try again." };
+    const authenticator = factors.data.totp[0];
+    if (authenticator) {
+      if (!code) return { ok: false, code: "mfa-required", error: "Enter the code from your authenticator app." };
+      const verified = await db.auth.mfa.challengeAndVerify({ factorId: authenticator.id, code });
+      if (verified.error) return { ok: false, code: "invalid-code", error: "That code is not right. Check the app and try again." };
+      accepted = true;
+      return {
+        ok: true,
+        session: { access_token: verified.data.access_token, refresh_token: verified.data.refresh_token },
+        destination: customer ? "customer" : "merchant",
+      };
+    }
+    accepted = true;
     return { ok: true, session: data.session, destination: customer ? "customer" : "merchant" };
   } finally {
     if (!accepted) await db.auth.signOut({ scope: "local" }).catch(() => null);

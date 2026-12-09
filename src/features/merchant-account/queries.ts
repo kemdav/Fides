@@ -60,7 +60,7 @@ export async function updatePassword(client: AccountClient, input: PasswordChang
 
 /**
  * sets the password on the server, for an account whose own session is refused because an
- * authenticator is enrolled (Supabase wants the second step, which sign-in does not yet collect).
+ * authenticator is enrolled (Supabase wants the second step, which this password form does not collect).
  * The caller must have checked the current password. This ends every session, this one included
  */
 export async function setPassword(userId: string, password: string): Promise<string | null> {
