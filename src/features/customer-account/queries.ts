@@ -48,3 +48,9 @@ export async function uploadPhoto(client: AccountClient, userId: string, file: F
   });
   return !error;
 }
+
+export async function getAuthenticatorStatus(client: AccountClient): Promise<boolean | null> {
+  const { data, error } = await client.auth.mfa.listFactors();
+  if (error) return null;
+  return data.all.some((factor) => factor.factor_type === "totp" && factor.status === "verified");
+}

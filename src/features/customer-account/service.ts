@@ -13,6 +13,7 @@ export type CustomerAccountView = CustomerProfileInput & {
   email: string;
   emailVerified: boolean;
   photoUrl: string | null;
+  authenticatorEnabled: boolean | null;
 };
 
 /** the signed-in person must hold the customer record of this business; the tenant never comes from the client */
@@ -30,10 +31,11 @@ export async function loadCustomerAccount(client: AccountClient, slug: string): 
   const access = await requireCustomer(client, slug);
   if (!access.ok) return access;
   const { userId, workspace } = access.value;
-  const [user, customer, photoUrl] = await Promise.all([
+  const [user, customer, photoUrl, authenticatorEnabled] = await Promise.all([
     queries.getAccountUser(client),
     queries.findCustomer(client, workspace.id, userId),
     queries.getPhoto(client, userId),
+    queries.getAuthenticatorStatus(client),
   ]);
   if (user?.id !== userId || !customer) return fail("UNAUTHENTICATED", "Sign in to manage your account.");
   return ok({
@@ -47,6 +49,7 @@ export async function loadCustomerAccount(client: AccountClient, slug: string): 
     birthday: customer.birthday ?? "",
     address: customer.address ?? "",
     photoUrl,
+    authenticatorEnabled,
   });
 }
 

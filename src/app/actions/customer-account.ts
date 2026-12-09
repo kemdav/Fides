@@ -3,6 +3,9 @@
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import { customerPhotoSchema, customerProfileSchema, requireCustomer, updatePhoto, updateProfile, workspaceSchema } from "@/features/customer-account";
+import { confirmAuthenticatorSchema, disableAuthenticatorSchema } from "@/features/merchant-account/schema";
+import type { AuthenticatorSetup } from "@/features/merchant-account/service";
+import { confirmAuthenticator, disableAuthenticator, startAuthenticatorSetup } from "@/features/merchant-account/service";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { fail, fieldErrorsFrom } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
@@ -12,13 +15,13 @@ import { createClient } from "@/lib/supabase/server";
 type Client = Awaited<ReturnType<typeof createClient>>;
 type Context = Extract<Awaited<ReturnType<typeof requireCustomer>>, { ok: true }>["value"];
 
-async function accountAction<T>(
+async function accountAction<T, R = null>(
   rawSlug: unknown,
   schema: z.ZodType<T>,
   raw: unknown,
-  work: (client: Client, ctx: Context, input: T) => Promise<ActionResult<null>>,
-): Promise<ActionResult<null>> {
-  return safely<ActionResult<null>>("customer-account", fail("INTERNAL", "Could not complete the request. Try again."), async () => {
+  work: (client: Client, ctx: Context, input: T) => Promise<ActionResult<R>>,
+): Promise<ActionResult<R>> {
+  return safely<ActionResult<R>>("customer-account", fail("INTERNAL", "Could not complete the request. Try again."), async () => {
     const slug = workspaceSchema.safeParse(rawSlug);
     if (!slug.success) return fail("VALIDATION", "This business is unavailable.");
     const client = await createClient();
@@ -44,4 +47,29 @@ export async function updateCustomerPhotoAction(slug: unknown, form: FormData): 
   return accountAction(slug, customerPhotoSchema, form instanceof FormData ? form.get("photo") : null, (client, ctx, file) =>
     updatePhoto(client, ctx, file),
   );
+}
+
+const AUTHENTICATOR_LIMIT = { limit: 10, windowMs: 15 * MINUTES };
+const tooMany = fail("RATE_LIMITED", "Too many attempts. Wait a few minutes and try again.");
+
+// the authenticator rules (one factor, password check to turn off) are not tied to a role, so the merchant service is shared
+export async function startCustomerAuthenticatorAction(slug: unknown): Promise<ActionResult<AuthenticatorSetup>> {
+  return accountAction(slug, workspaceSchema, slug, async (client, ctx) => {
+    if (await limitByClient("customer-account-authenticator", AUTHENTICATOR_LIMIT, ctx.userId)) return tooMany;
+    return startAuthenticatorSetup(client, ctx.userId);
+  });
+}
+
+export async function confirmCustomerAuthenticatorAction(slug: unknown, input: unknown): Promise<ActionResult<null>> {
+  return accountAction(slug, confirmAuthenticatorSchema, input, async (client, ctx, values) => {
+    if (await limitByClient("customer-account-authenticator", AUTHENTICATOR_LIMIT, ctx.userId)) return tooMany;
+    return confirmAuthenticator(client, values.factorId, values.code);
+  });
+}
+
+export async function disableCustomerAuthenticatorAction(slug: unknown, input: unknown): Promise<ActionResult<null>> {
+  return accountAction(slug, disableAuthenticatorSchema, input, async (client, ctx, values) => {
+    if (await limitByClient("customer-account-password", { limit: 5, windowMs: 15 * MINUTES }, ctx.userId)) return tooMany;
+    return disableAuthenticator(client, ctx.userId, values.currentPassword);
+  });
 }
