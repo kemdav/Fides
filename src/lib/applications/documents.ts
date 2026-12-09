@@ -1,4 +1,4 @@
-import { ALL_DOCUMENTS, applicationDocumentsFor, documentByteLimit, documentTitle, type DocumentKey } from "../registration/options.ts";
+import { ALL_DOCUMENTS, applicationDocumentsFor, documentByteLimit, documentTitle, namedDocumentTitle, type DocumentKey } from "../registration/options.ts";
 import { DocumentUploadError } from "./errors.ts";
 import type { ApplicationDocumentRow } from "../../types/database.helpers.ts";
 import type { SubmissionDocument } from "./admin-types.ts";
@@ -45,7 +45,7 @@ export function buildDocumentList(
     return {
       id: row?.id ?? null,
       key: doc.key,
-      label: doc.title,
+      label: namedDocumentTitle(doc.key, row?.label),
       required: requiredKeys.has(doc.key),
       status: uploaded ? "uploaded" : "missing",
       fileName: row?.file_name ?? null,

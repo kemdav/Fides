@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import { useTenant } from "@/providers/tenant-provider";
-import { formatPreviewAppointment, formatPreviewPrice, manilaTimeLabel } from "./customer-preview-data";
+import { formatPreviewPrice, manilaTimeLabel } from "./customer-preview-data";
+import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
 import type { PreviewVisit } from "./customer-preview-data";
 
 export function CustomerReceiptDetails({ visit }: { visit: PreviewVisit }): JSX.Element {
@@ -31,7 +32,9 @@ export function CustomerReceiptDetails({ visit }: { visit: PreviewVisit }): JSX.
         </div>
         <div>
           <dt className="text-xs text-muted">Date / time</dt>
-          <dd className="mt-1 font-semibold"><time dateTime={visit.startsAt}>{formatPreviewAppointment(visit.startsAt)}</time></dd>
+          <dd className="mt-1 font-semibold">
+            <time dateTime={visit.startsAt}><CustomerResponsiveDateTimeText value={visit.startsAt} includeTime /></time>
+          </dd>
           <dd className="text-xs text-muted">{manilaTimeLabel}</dd>
         </div>
       </dl>

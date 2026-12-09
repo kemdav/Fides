@@ -73,6 +73,11 @@ type StaffMessageRecipient = {
   };
 };
 
+export type RegistrationEmailBrand = Omit<StaffMessageRecipient, "name"> & {
+  logoUrl: string | null;
+  logoInitials: string | null;
+};
+
 export function staffInvitationMessage(input: StaffMessageRecipient & { invitationUrl: URL; signInUrl: URL }) {
   return renderStaffMessage({ ...input, url: input.invitationUrl, kind: "invitation" });
 }
@@ -137,6 +142,9 @@ type ActionEmail = {
   brandName?: string;
   header?: "fides-wordmark";
   wordmarkAccent?: boolean;
+  useMerchantPalette?: boolean;
+  logoUrl?: string | null;
+  logoInitials?: string | null;
   name?: string;
   colors?: StaffMessageRecipient["colors"];
   typography?: string | null;
@@ -146,6 +154,8 @@ type ActionEmail = {
   preheader: string;
   body: string[];
   action?: { label: string; url: string } | { code: string; boxed?: boolean };
+  /** a picture attached to the message, with the text that stands in for it */
+  image?: { cid: string; alt: string; caption: string; code: string };
   note?: string;
   details?: EmailDetailSection[];
   steps?: { text: string; link?: { label: string; url: string } }[];
@@ -157,7 +167,6 @@ type ActionEmail = {
 
 export function renderActionEmail(input: ActionEmail) {
   const { label, heading, preheader, body, action, note, details = [], steps = [], nextMessage, closing } = input;
-  const nextMessageTypography = "font-size:15px;line-height:24px;color:#374151;";
   const brandName = input.brandName ?? "Fides";
   const brand = emailColor(input.colors?.brand ?? null, "#ffffeb");
   const secondary = emailColor(input.colors?.secondary ?? null, "#09101d");
@@ -165,38 +174,55 @@ export function renderActionEmail(input: ActionEmail) {
 
   // One accent family drives the whole email so every colored element feels related.
   const strong = emailStrongAccent(accent); // button, links, labels (always readable with white)
-  const soft = emailMix(accent, "#ffffff", 0.9); // header band
+  const headerSurface = input.useMerchantPalette ? secondary : emailMix(accent, "#ffffff", 0.9);
   const panel = emailMix(accent, "#ffffff", 0.95); // steps panel + footer
   const line = emailMix(accent, "#ffffff", 0.82); // dividers, step badges
   const outline = emailMix(accent, "#ffffff", 0.55); // card + panel outline (clearly visible)
 
-  const pageBackground = emailLuminance(brand) > 0.85 ? brand : "#f6f7f9";
-  const headingColor = emailForeground("#ffffff", secondary);
+  const surface = "#ffffff";
+  const pageBackground = input.useMerchantPalette || emailLuminance(brand) > 0.85 ? brand : "#f6f7f9";
+  const headingColor = emailForeground(surface, secondary);
+  const bodyText = input.useMerchantPalette ? headingColor : "#374151";
+  const mutedText = input.useMerchantPalette
+    ? emailForeground(surface, emailMix(headingColor, surface, 0.25))
+    : "#6b7280";
+  const headerText = input.useMerchantPalette ? emailForeground(headerSurface, headingColor) : "#111827";
+  const panelText = input.useMerchantPalette ? emailForeground(panel, mutedText) : bodyText;
+  const panelMutedText = input.useMerchantPalette ? panelText : mutedText;
+  const footerText = input.useMerchantPalette ? emailForeground(panel, strong) : "#c35000";
+  const codeSurface = input.useMerchantPalette ? accent : panel;
+  const codeText = input.useMerchantPalette ? emailForeground(codeSurface, secondary) : strong;
+  const labelText = input.useMerchantPalette ? emailForeground(headerSurface, strong) : strong;
+  const nextMessageTypography = `font-size:15px;line-height:24px;color:${bodyText};`;
 
   const initial = escapeHtml(
-    (Array.from(brandName.trim())[0] ?? "F").toUpperCase(),
+    (input.logoInitials?.trim() || Array.from(brandName.trim())[0] || "F").toUpperCase(),
   );
   const greeting = input.name ? `Hi ${input.name},` : null;
   const merchant = escapeHtml(brandName);
+  const logoUrl = input.logoUrl?.trim();
   const linkAction = action && "url" in action ? action : null;
   const codeAction = action && "code" in action ? action : null;
   const actionUrl = linkAction ? escapeHtml(linkAction.url) : null;
 
   const useMerchantFonts = input.typography === "Playfair + Inter";
   const { body: font, heading: serif } = useMerchantFonts ? merchantEmailFonts : systemEmailFonts;
+  const merchantLogo = logoUrl && /^https?:\/\//i.test(logoUrl)
+    ? `<img src="${escapeHtml(logoUrl)}" alt="${merchant} logo" width="44" height="44" style="display:block;width:44px;height:44px;border-radius:10px;background-color:#ffffff;object-fit:contain;">`
+    : `<div style="width:44px;height:44px;line-height:44px;border-radius:10px;background-color:${strong};color:#ffffff;font-family:${serif};font-size:22px;font-weight:bold;text-align:center;">${initial}</div>`;
 
   const step = (n: number, content: string, last = false) =>
     `<tr>
       <td valign="top" style="width:36px;padding:0 0 ${last ? 0 : 14}px;">
         <div style="width:24px;height:24px;line-height:24px;border-radius:12px;background-color:${line};color:${strong};font-family:${font};font-size:12px;font-weight:700;text-align:center;">${n}</div>
       </td>
-      <td valign="top" style="padding:2px 0 ${last ? 0 : 14}px;font-family:${font};font-size:14px;line-height:21px;color:#374151;">${content}</td>
+      <td valign="top" style="padding:2px 0 ${last ? 0 : 14}px;font-family:${font};font-size:14px;line-height:21px;color:${panelText};">${content}</td>
     </tr>`;
 
   const codeMarkup = !codeAction ? "" : codeAction.boxed
     ? `<table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto;">
          <tr>${Array.from(codeAction.code, (digit) =>
-           `<td align="center" valign="middle" width="36" height="36" style="width:36px;height:36px;border:1px solid ${outline};border-radius:6px;background-color:${panel};color:${strong};font-family:Courier,monospace;font-size:26px;line-height:36px;font-weight:700;text-align:center;">${escapeHtml(digit)}</td>`
+           `<td align="center" valign="middle" width="36" height="36" style="width:36px;height:36px;border:1px solid ${outline};border-radius:6px;background-color:${codeSurface};color:${codeText};font-family:Courier,monospace;font-size:26px;line-height:36px;font-weight:700;text-align:center;">${escapeHtml(digit)}</td>`
          ).join('<td width="6" style="width:6px;font-size:0;line-height:0;">&nbsp;</td>')}</tr>
        </table>`
     : `<p style="display:inline-block;margin:0;padding:14px 24px;border:1px solid ${outline};border-radius:8px;background-color:${panel};font-family:Courier,monospace;font-size:26px;letter-spacing:6px;font-weight:700;color:${strong};">${escapeHtml(codeAction.code)}</p>`;
@@ -208,6 +234,7 @@ export function renderActionEmail(input: ActionEmail) {
       ...body.flatMap((paragraph) => [paragraph, ""]),
       ...(linkAction ? [linkAction.label, linkAction.url, ""] : codeAction ? [`Code: ${codeAction.code}`, ""] : []),
       ...(note ? [note, ""] : []),
+      ...(input.image ? [input.image.caption, input.image.code, ""] : []),
       ...details.flatMap(({ title, rows }) => [title, ...rows.map(([key, value]) => `${key}: ${value}`), ""]),
       ...(steps.length ? [
         "What happens next:",
@@ -254,23 +281,23 @@ export function renderActionEmail(input: ActionEmail) {
     <tr>
       <td class="outer" align="center" style="padding:32px 16px;">
 
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#ffffff;border:1px solid ${outline};border-radius:14px;box-shadow:0 6px 20px rgba(17,24,39,0.10),0 1px 3px rgba(17,24,39,0.08);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:${surface};border:1px solid ${outline};border-radius:14px;box-shadow:0 6px 20px rgba(17,24,39,0.10),0 1px 3px rgba(17,24,39,0.08);">
 
           <!-- Sender identity -->
           <tr>
-            <td class="px" style="background-color:${soft};border-bottom:1px solid ${outline};border-radius:13px 13px 0 0;padding:20px 32px;">
+            <td class="px" style="background-color:${headerSurface};border-bottom:1px solid ${outline};border-radius:13px 13px 0 0;padding:20px 32px;">
               ${input.header === "fides-wordmark" ? `
               <div style="font-family:${systemEmailFonts.heading};font-size:38px;line-height:44px;color:${input.wordmarkAccent ? accent : headingColor};">Fides</div>
-              <div style="padding-top:4px;font-family:${font};font-size:12px;line-height:18px;letter-spacing:0.6px;text-transform:uppercase;color:${strong};">${escapeHtml(label)}</div>
+              <div style="padding-top:4px;font-family:${font};font-size:12px;line-height:18px;letter-spacing:0.6px;text-transform:uppercase;color:${labelText};">${escapeHtml(label)}</div>
               ` : `
               <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td valign="middle" style="padding-right:14px;">
-                    <div style="width:44px;height:44px;line-height:44px;border-radius:10px;background-color:${strong};color:#ffffff;font-family:${serif};font-size:22px;font-weight:bold;text-align:center;">${initial}</div>
+                    ${merchantLogo}
                   </td>
                   <td valign="middle" style="font-family:${font};">
-                    <div style="font-family:${serif};font-size:20px;line-height:24px;color:#111827;">${merchant}</div>
-                    <div style="font-size:12px;line-height:18px;letter-spacing:0.6px;text-transform:uppercase;color:${strong};">${escapeHtml(label)}</div>
+                    <div style="font-family:${serif};font-size:20px;line-height:24px;color:${headerText};">${merchant}</div>
+                    <div style="font-size:12px;line-height:18px;letter-spacing:0.6px;text-transform:uppercase;color:${labelText};">${escapeHtml(label)}</div>
                   </td>
                 </tr>
               </table>`}
@@ -281,8 +308,8 @@ export function renderActionEmail(input: ActionEmail) {
           <tr>
             <td class="px" style="padding:32px 32px 8px;font-family:${font};">
               <h1 class="h1" style="margin:0 0 14px;font-family:${serif};font-size:26px;line-height:34px;font-weight:normal;color:${headingColor};">${escapeHtml(heading)}</h1>
-              ${greeting ? `<p style="margin:0 0 6px;font-size:15px;line-height:24px;color:#374151;">${escapeHtml(greeting)}</p>` : ""}
-              ${body.map((paragraph, index) => `<p style="margin:0 0 ${index === body.length - 1 ? 26 : 12}px;font-size:15px;line-height:24px;color:#374151;">${escapeHtml(paragraph)}</p>`).join("")}
+              ${greeting ? `<p style="margin:0 0 6px;font-size:15px;line-height:24px;color:${bodyText};">${escapeHtml(greeting)}</p>` : ""}
+              ${body.map((paragraph, index) => `<p style="margin:0 0 ${index === body.length - 1 ? 26 : 12}px;font-size:15px;line-height:24px;color:${bodyText};">${escapeHtml(paragraph)}</p>`).join("")}
               ${linkAction ? `
               <table class="btn-table" role="presentation" cellspacing="0" cellpadding="0" border="0">
                 <tr>
@@ -291,9 +318,18 @@ export function renderActionEmail(input: ActionEmail) {
                   </td>
                 </tr>
               </table>` : codeMarkup}
-              ${note ? `<p style="font-size:13px;line-height:20px;color:#6b7280;${codeAction?.boxed ? "margin:10px 0 0;text-align:center;" : "margin:14px 0 0;"}">${escapeHtml(note)}</p>` : ""}
+              ${note ? `<p style="font-size:13px;line-height:20px;color:${mutedText};${codeAction?.boxed ? "margin:10px 0 0;text-align:center;" : "margin:14px 0 0;"}">${escapeHtml(note)}</p>` : ""}
             </td>
           </tr>
+
+          ${input.image ? `
+          <tr>
+            <td class="px" align="center" style="padding:20px 32px 0;font-family:${font};">
+              <img src="cid:${escapeHtml(input.image.cid)}" width="180" height="180" alt="${escapeHtml(input.image.alt)}" style="display:block;margin:0 auto;width:180px;height:180px;">
+              <p style="margin:10px 0 4px;font-size:13px;line-height:20px;color:#374151;">${escapeHtml(input.image.caption)}</p>
+              <p style="margin:0;font-family:Courier,monospace;font-size:13px;line-height:20px;word-break:break-all;color:${headingColor};">${escapeHtml(input.image.code)}</p>
+            </td>
+          </tr>` : ""}
 
           ${details.map(({ title, rows }) => `
           <tr>
@@ -303,7 +339,7 @@ export function renderActionEmail(input: ActionEmail) {
                 ${rows.map(([key, value], index) => {
                   const border = index ? `border-top:1px solid ${line};` : "";
                   return `<tr>
-                    <th scope="row" width="40%" valign="top" style="${border}padding:9px 12px;text-align:left;font-size:13px;line-height:19px;font-weight:600;color:#374151;">${escapeHtml(key)}</th>
+                    <th scope="row" width="40%" valign="top" style="${border}padding:9px 12px;text-align:left;font-size:13px;line-height:19px;font-weight:600;color:${bodyText};">${escapeHtml(key)}</th>
                     <td valign="top" style="${border}padding:9px 12px;font-size:13px;line-height:19px;color:${headingColor};overflow-wrap:anywhere;word-break:break-word;">${escapeHtml(value)}</td>
                   </tr>`;
                 }).join("")}
@@ -318,7 +354,7 @@ export function renderActionEmail(input: ActionEmail) {
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:${panel};border:1px solid ${outline};border-radius:10px;">
                 <tr>
                   <td class="panel-pad" style="padding:20px 22px;">
-                    <p style="margin:0 0 14px;font-family:${font};font-size:12px;line-height:18px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:#6b7280;">What happens next</p>
+                    <p style="margin:0 0 14px;font-family:${font};font-size:12px;line-height:18px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:${panelMutedText};">What happens next</p>
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                       ${steps.map(({ text, link }, index) => {
                         const content = escapeHtml(text);
@@ -339,17 +375,17 @@ export function renderActionEmail(input: ActionEmail) {
           <!-- Fallback link + safety note -->
           <tr>
             <td class="px" style="padding:24px 32px 32px;font-family:${font};">
-              ${actionUrl ? `<p style="margin:0 0 4px;font-size:12px;line-height:18px;color:#6b7280;">Button not working? Paste this link into your browser:</p>
+              ${actionUrl ? `<p style="margin:0 0 4px;font-size:12px;line-height:18px;color:${mutedText};">Button not working? Paste this link into your browser:</p>
               <p style="margin:0 0 18px;font-size:12px;line-height:18px;word-break:break-all;overflow-wrap:anywhere;"><a href="${actionUrl}" style="color:${strong};text-decoration:underline;">${actionUrl}</a></p>` : ""}
               ${nextMessage ? `<p style="margin:0 0 12px;${nextMessageTypography}">${escapeHtml(nextMessage)}</p>` : ""}
-              <p style="margin:0;${nextMessage ? nextMessageTypography : "font-size:12px;line-height:18px;color:#6b7280;"}">${escapeHtml(closing)}</p>
+              <p style="margin:0;${nextMessage ? nextMessageTypography : `font-size:12px;line-height:18px;color:${mutedText};`}">${escapeHtml(closing)}</p>
               ${input.unsubscribe ? `<p style="margin:12px 0 0;font-size:12px;line-height:18px;"><a href="${escapeHtml(input.unsubscribe.url)}" style="color:${strong};text-decoration:underline;">${escapeHtml(input.unsubscribe.label)}</a></p>` : ""}
             </td>
           </tr>
 
           <!-- Footer -->
           <tr>
-            <td align="center" style="background-color:${panel};border-top:1px solid ${outline};border-radius:0 0 13px 13px;padding:18px 24px;font-family:${systemEmailFonts.body};font-size:13px;line-height:normal;color:#c35000;">
+            <td align="center" style="background-color:${panel};border-top:1px solid ${outline};border-radius:0 0 13px 13px;padding:18px 24px;font-family:${systemEmailFonts.body};font-size:13px;line-height:normal;color:${footerText};">
               ${input.footer ? escapeHtml(input.footer) : `Powered by <span style="font-family:${systemEmailFonts.heading};font-weight:400;">Fides</span>`}
             </td>
           </tr>
@@ -502,7 +538,7 @@ export async function sendChangesRequestedEmail(input: {
       preheader: "Send what we asked for to continue your application.",
       body: [
         `We reviewed the application for ${input.businessName} and need an update.`,
-        ...(input.documents.length ? [`Documents to upload again: ${input.documents.join(", ")}.`] : []),
+        ...(input.documents.length ? [`Documents to upload: ${input.documents.join(", ")}.`] : []),
         ...(input.details.length ? [`Business details to correct: ${input.details.join(", ")}.`] : []),
         ...(input.note ? [`Message from our team: ${input.note}`] : []),
       ],
@@ -543,25 +579,52 @@ export async function sendRejectionEmail(input: {
   });
 }
 
-export async function sendRegistrationCodeEmail(input: { to: string; code: string; minutesValid: number }) {
+export async function sendRegistrationCodeEmail(input: { to: string; code: string; minutesValid: number; brand?: RegistrationEmailBrand }) {
+  const { brand } = input;
   return sendMail({
     to: input.to,
+    allowTestRecipientRedirect: !brand,
     ...renderActionEmail({
-      header: "fides-wordmark",
-      wordmarkAccent: true,
+      ...(brand
+        ? {
+            brandName: brand.merchant,
+            logoUrl: brand.logoUrl,
+            logoInitials: brand.logoInitials,
+            colors: brand.colors,
+            typography: brand.typography,
+            useMerchantPalette: true,
+          }
+        : { header: "fides-wordmark", wordmarkAccent: true }),
       label: "Email verification",
-      subject: "Verify your email for Fides",
+      subject: `Verify your email for ${brand?.merchant ?? "Fides"}`,
       heading: "Verify your email address",
-      preheader: "Enter this code to continue your Fides application.",
-      body: ["Use the verification code below to confirm your business email address."],
+      preheader: brand ? `Enter this code to finish creating your account with ${brand.merchant}.` : "Enter this code to continue your Fides application.",
+      body: [brand ? `Use this code to confirm your email address and finish creating your account with ${brand.merchant}.` : "Use the verification code below to confirm your business email address."],
       action: { code: input.code, boxed: true },
       note: `This code expires in ${input.minutesValid} minutes.`,
-      steps: [
+      steps: brand ? [{ text: "Return to registration and enter the six-digit code." }] : [
         { text: "Return to your Fides application and enter the six-digit code." },
         { text: "Once your code is verified, you’ll continue to identity verification automatically." },
       ],
       closing: "If you did not request this code, you can safely ignore this email.",
       footer: `© ${new Date().getUTCFullYear()} Fides. All rights reserved.`,
+    }),
+  });
+}
+
+/** a customer proving their address while making an account with one business */
+export async function sendCustomerSignupCodeEmail(input: { to: string; code: string; minutesValid: number; businessName: string }) {
+  return sendMail({
+    to: input.to,
+    ...renderActionEmail({
+      label: input.businessName,
+      subject: `Your ${input.businessName} account code`,
+      heading: "Verify your email address",
+      preheader: "Enter this code to finish creating your account.",
+      body: [`Use the code below to finish creating your account with ${input.businessName}.`],
+      action: { code: input.code, boxed: true },
+      note: `This code expires in ${input.minutesValid} minutes.`,
+      closing: "If you did not ask for this code, you can safely ignore this email.",
     }),
   });
 }
@@ -642,5 +705,95 @@ export async function sendPlanPriceEmail(input: {
       steps: [{ text: "Sign in to view your plan or switch to another one." }],
       closing: "If you have any questions about your subscription, reply to this email.",
     }),
+  });
+}
+
+export async function sendAppointmentEventEmail(input: {
+  to: string;
+  recipientName: string | null;
+  businessName: string;
+  event: "created" | "rescheduled" | "cancelled";
+  customerName: string;
+  staffName: string;
+  startsAt: string;
+  endsAt: string;
+  timezone: string;
+}): Promise<void> {
+  const eventCopy = {
+    created: { subject: "New appointment booked", heading: "A new appointment was booked" },
+    rescheduled: { subject: "Appointment rescheduled", heading: "An appointment was rescheduled" },
+    cancelled: { subject: "Appointment cancelled", heading: "An appointment was cancelled" },
+  }[input.event];
+  const schedule = new Intl.DateTimeFormat("en-US", {
+    timeZone: input.timezone,
+    dateStyle: "long",
+    timeStyle: "short",
+  }).format(new Date(input.startsAt));
+  const endTime = new Intl.DateTimeFormat("en-US", {
+    timeZone: input.timezone,
+    timeStyle: "short",
+  }).format(new Date(input.endsAt));
+
+  const message = renderActionEmail({
+    brandName: input.businessName,
+    name: input.recipientName ?? undefined,
+    useMerchantPalette: true,
+    subject: `${input.businessName}: ${eventCopy.subject}`,
+    label: "Appointment update",
+    heading: eventCopy.heading,
+    preheader: `${input.customerName}'s appointment details`,
+    body: [`${input.customerName}'s appointment was ${input.event}.`],
+    details: [{
+      title: "Appointment details",
+      rows: [
+        ["Customer", input.customerName],
+        ["Assigned staff", input.staffName],
+        ["Date and time", `${schedule} to ${endTime} (${input.timezone})`],
+      ],
+    }],
+    closing: "This is an automated appointment update from your Fides workspace.",
+  });
+
+  await sendMail({ to: input.to, ...message });
+}
+
+export type AppointmentMessage = {
+  name: string | null;
+  merchant: string;
+  typography: string | null;
+  colors: StaffMessageRecipient["colors"];
+  subject: string;
+  label: string;
+  heading: string;
+  body: string;
+  rows: [string, string][];
+  /** the one-time check-in code, only for a confirmed booking */
+  checkInCode: string | null;
+  action: { label: string; url: string };
+  closing: string;
+  unsubscribe?: { label: string; url: string };
+};
+
+export const CHECK_IN_IMAGE_ID = "fides-check-in";
+
+/** every appointment email, in the business's own colours */
+export function appointmentMessage(input: AppointmentMessage) {
+  return renderActionEmail({
+    brandName: input.merchant,
+    name: input.name ?? undefined,
+    colors: input.colors,
+    typography: input.typography,
+    subject: input.subject,
+    label: input.label,
+    heading: input.heading,
+    preheader: input.body,
+    body: [input.body],
+    action: input.action,
+    image: input.checkInCode
+      ? { cid: CHECK_IN_IMAGE_ID, alt: "Check-in QR code", caption: "Show this at the front desk. It works for one check-in.", code: input.checkInCode }
+      : undefined,
+    details: input.rows.length ? [{ title: "Appointment details", rows: input.rows }] : [],
+    closing: input.closing,
+    unsubscribe: input.unsubscribe,
   });
 }

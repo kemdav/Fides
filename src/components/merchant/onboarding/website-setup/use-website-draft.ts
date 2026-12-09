@@ -1,22 +1,27 @@
 "use client";
 
 import * as React from "react";
+import type { WebsiteSetupFields, WebsiteSetupMeta } from "@/features/website-setup/model";
 import { useTenant } from "@/providers/tenant-provider";
 import { getInitials } from "@/lib/utils";
 import { HEX_COLOR_REGEX } from "@/lib/validations/website-settings";
 import { loadSetupDraft, saveSetupDraft } from "./draft-storage";
 import { createSetupData, type SetupDraft, type SetupStep } from "./setup-data";
 
-export function useWebsiteDraft(userId: string, entryStep?: SetupStep) {
+export type UseWebsiteDraftOptions = {
+  initialFields?: Partial<WebsiteSetupFields>;
+  initialMeta?: WebsiteSetupMeta;
+  onSaveDraft?: (snapshot: SetupDraft) => Promise<void>;
+};
+
+export function useWebsiteDraft(userId: string, entryStep?: SetupStep, options?: UseWebsiteDraftOptions) {
   const tenant = useTenant();
   const storageKey = `${tenant.id}:${userId}`;
+  const hasServerBootstrap = options?.initialFields !== undefined;
   const initialStep = React.useRef(entryStep);
-  const [draft, setDraft] = React.useState<SetupDraft>(() => ({
-    step: entryStep ?? 0,
-    confirmedSubdomain: "",
-    published: null,
-    searchReviewed: false,
-    data: createSetupData({
+
+  const [initialSnapshot] = React.useState<SetupDraft>(() => {
+    const fallbackFields: Partial<WebsiteSetupFields> = {
       businessName: tenant.businessName,
       logoInitials: getInitials(tenant.businessName).slice(0, 4),
       logoUrl: tenant.logo_url ?? "",
@@ -33,13 +38,34 @@ export function useWebsiteDraft(userId: string, entryStep?: SetupStep) {
       ...(typeof tenant.hours_sun === "string" ? { hoursSun: tenant.hours_sun } : {}),
       showOpeningHours: tenant.show_opening_hours ?? true,
       subdomain: tenant.slug,
-    }),
-  }));
-  const [ready, setReady] = React.useState(false);
-  const [savedDraft, setSavedDraft] = React.useState<SetupDraft>();
+    };
+    const mergedFields = options?.initialFields
+      ? { ...fallbackFields, ...options.initialFields }
+      : fallbackFields;
+    const savedStep = options?.initialMeta?.step ?? 0;
+
+    return {
+      step: entryStep ?? savedStep,
+      confirmedSubdomain: options?.initialMeta?.confirmedSubdomain ?? "",
+      published: null,
+      searchReviewed: options?.initialMeta?.searchReviewed ?? false,
+      data: createSetupData(mergedFields),
+    };
+  });
+
+  const [draft, setDraft] = React.useState<SetupDraft>(initialSnapshot);
+  const [ready, setReady] = React.useState(hasServerBootstrap);
+  const [savedDraft, setSavedDraft] = React.useState<SetupDraft | undefined>(
+    hasServerBootstrap ? initialSnapshot : undefined
+  );
   const [saveError, setSaveError] = React.useState("");
+  const onSaveDraftRef = React.useRef(options?.onSaveDraft);
+  React.useEffect(() => {
+    onSaveDraftRef.current = options?.onSaveDraft;
+  }, [options?.onSaveDraft]);
 
   React.useEffect(() => {
+    if (hasServerBootstrap) return;
     let cancelled = false;
     loadSetupDraft(storageKey).then((previous) => {
       if (cancelled || !previous) return;
@@ -52,9 +78,24 @@ export function useWebsiteDraft(userId: string, entryStep?: SetupStep) {
       if (!cancelled) setReady(true);
     });
     return () => { cancelled = true; };
-  }, [storageKey]);
+  }, [hasServerBootstrap, storageKey]);
 
   const persist = React.useCallback(async (snapshot: SetupDraft) => {
+    const serverSave = onSaveDraftRef.current;
+    if (serverSave) {
+      try {
+        await serverSave(snapshot);
+        setSavedDraft(snapshot);
+        setSaveError("");
+        void saveSetupDraft(storageKey, snapshot).catch(() => undefined);
+        return;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Could not save your draft. Keep this page open and try again.";
+        setSaveError(message);
+        throw error instanceof Error ? error : new Error(message);
+      }
+    }
+
     try {
       await saveSetupDraft(storageKey, snapshot);
       setSavedDraft(snapshot);

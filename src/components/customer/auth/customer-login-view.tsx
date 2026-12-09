@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import type { ReactElement } from "react";
 import { workspaceLogin } from "@/app/actions/workspace-login";
+import { AuthBanner } from "@/components/auth/auth-ui";
 import { ForgotPasswordFlow } from "@/components/auth/forgot-password-flow";
 import { tenantLoginPath } from "@/lib/tenant/login-path";
 import { useTenant } from "@/providers/tenant-provider";
@@ -15,11 +17,19 @@ export type CustomerLoginViewProps = {
   initialStatus?: CustomerLoginStatus;
   preferCustomer?: boolean;
   returnTo?: string;
+  bookingReturnHref?: string;
+  activeMerchantSession?: boolean;
   message?: string;
 };
 
 export function CustomerLoginView({
-  slug, initialStatus = "default", preferCustomer = false, returnTo, message,
+  slug,
+  initialStatus = "default",
+  preferCustomer = false,
+  returnTo,
+  bookingReturnHref,
+  activeMerchantSession = false,
+  message,
 }: CustomerLoginViewProps): ReactElement {
   const tenant = useTenant();
   const [state, action, pending] = useActionState(
@@ -32,7 +42,21 @@ export function CustomerLoginView({
 
   return (
     <CustomerAuthShell businessName={tenant.businessName} homeHref={`/${slug}`}>
-      <div className="w-full max-w-md">
+      <div className="w-full max-w-md space-y-4">
+        {activeMerchantSession && (
+          <AuthBanner tone="warning" title="Signed in to business workspace">
+            <p>
+              You are currently signed in as a staff or owner account. Sign in with a customer account below to link this booking, or continue as a guest.
+            </p>
+            {bookingReturnHref && (
+              <p className="mt-2">
+                <Link href={bookingReturnHref} className="font-semibold text-burnt underline">
+                  Continue booking as guest
+                </Link>
+              </p>
+            )}
+          </AuthBanner>
+        )}
         <CustomerLoginCard
           key={email}
           plain
@@ -52,6 +76,13 @@ export function CustomerLoginView({
           showCustomerSignup={preferCustomer}
           showRemember={false}
         />
+        {bookingReturnHref && !activeMerchantSession && (
+          <p className="text-center text-sm text-muted">
+            <Link href={bookingReturnHref} className="font-medium text-burnt hover:underline">
+              Or return to booking and finish as guest
+            </Link>
+          </p>
+        )}
       </div>
       <ForgotPasswordFlow open={resetEmail !== null} initialEmail={resetEmail ?? ""} signInPath={tenantLoginPath(slug)}
         onClose={() => setResetEmail(null)} />

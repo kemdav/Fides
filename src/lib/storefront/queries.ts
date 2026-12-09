@@ -5,6 +5,7 @@ import { readContactPageContent, type ContactPageContent } from "@/lib/validatio
 import "server-only";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { computePackageDurationMinutes } from "@/lib/booking/pricing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 
@@ -17,7 +18,9 @@ export interface StorefrontTenant {
   status: string;
   isPublished: boolean | null;
   logoUrl: string | null;
+  logoInitials: string | null;
   brandColor: string | null;
+  secondaryColor: string | null;
   accentColor: string | null;
   address: string | null;
   phone: string | null;
@@ -69,6 +72,35 @@ export interface StorefrontService {
   categorySlug: string | null;
 }
 
+export interface StorefrontPackageItem {
+  serviceId: string;
+  serviceName: string;
+  durationMinutes: number;
+  bufferMinutes: number;
+  priceCents: number;
+  quantity: number;
+}
+
+export interface StorefrontPackage {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  priceCents: number;
+  durationMinutes: number;
+  bundledServices: StorefrontPackageItem[];
+  bundledServiceIds: string[];
+}
+
+export interface StorefrontAddon {
+  id: string;
+  name: string;
+  description: string | null;
+  durationMinutes: number;
+  priceCents: number;
+  linkedServiceIds: string[];
+}
+
 export interface StorefrontStaff {
   id: string;
   fullName: string;
@@ -87,6 +119,8 @@ export interface StorefrontHomeData {
 export interface StorefrontServicesData {
   tenant: StorefrontTenant;
   services: StorefrontService[];
+  packages: StorefrontPackage[];
+  addons: StorefrontAddon[];
   categories: StorefrontServiceCategory[];
 }
 
@@ -116,11 +150,16 @@ export async function getStorefrontTenant(
       status,
       logo_url,
       brand_color,
+      secondary_color,
       accent_color,
       address,
       phone,
       tenant_settings (
         is_published,
+        logo_initials,
+        dominant_color,
+        secondary_color,
+        accent_color,
         display_name,
         about,
         headline,
@@ -179,8 +218,10 @@ export async function getStorefrontTenant(
     status: data.status,
     isPublished: settings?.is_published ?? null,
     logoUrl: data.logo_url ?? null,
-    brandColor: data.brand_color ?? null,
-    accentColor: data.accent_color ?? null,
+    logoInitials: settings?.logo_initials ?? null,
+    brandColor: data.brand_color ?? settings?.dominant_color ?? null,
+    secondaryColor: data.secondary_color ?? settings?.secondary_color ?? null,
+    accentColor: data.accent_color ?? settings?.accent_color ?? null,
     address: fullAddress,
     phone: settings?.phone_number || data.phone || null,
     email: settings?.business_email || null,
@@ -263,6 +304,122 @@ export async function getStorefrontServices(
       categorySlug: category?.active ? category.slug : null,
     };
   });
+}
+
+// ─── Packages Query ─────────────────────────────────────────────────────────
+
+export async function getStorefrontPackages(
+  tenantId: string
+): Promise<StorefrontPackage[]> {
+  if (!tenantId) return [];
+
+  const supabase = await getClient();
+
+  const { data, error } = await supabase
+    .from("packages")
+    .select(`
+      id,
+      name,
+      slug,
+      description,
+      price_cents,
+      duration_minutes,
+      package_items (
+        quantity,
+        services (
+          id,
+          name,
+          duration_minutes,
+          buffer_minutes,
+          price_cents,
+          active,
+          is_archived
+        )
+      )
+    `)
+    .eq("tenant_id", tenantId)
+    .eq("active", true)
+    .eq("is_archived", false)
+    .order("created_at", { ascending: true });
+
+  if (error || !data) return [];
+
+  const packages: StorefrontPackage[] = [];
+  for (const pkg of data) {
+    const bundledServices: StorefrontPackageItem[] = [];
+    for (const item of pkg.package_items ?? []) {
+      const svc = Array.isArray(item.services) ? item.services[0] : item.services;
+      if (!svc || !svc.active || svc.is_archived) continue;
+      bundledServices.push({
+        serviceId: svc.id,
+        serviceName: svc.name,
+        durationMinutes: svc.duration_minutes,
+        bufferMinutes: svc.buffer_minutes ?? 0,
+        priceCents: svc.price_cents,
+        quantity: item.quantity ?? 1,
+      });
+    }
+
+    if (bundledServices.length === 0) continue;
+
+    packages.push({
+      id: pkg.id,
+      name: pkg.name,
+      slug: pkg.slug,
+      description: pkg.description,
+      priceCents: Math.max(0, pkg.price_cents),
+      durationMinutes: computePackageDurationMinutes(
+        pkg.duration_minutes,
+        bundledServices
+      ),
+      bundledServices,
+      bundledServiceIds: Array.from(
+        new Set(bundledServices.map((item) => item.serviceId))
+      ),
+    });
+  }
+
+  return packages;
+}
+
+// ─── Add-ons Query ──────────────────────────────────────────────────────────
+
+export async function getStorefrontAddons(
+  tenantId: string
+): Promise<StorefrontAddon[]> {
+  if (!tenantId) return [];
+
+  const supabase = await getClient();
+
+  const { data, error } = await supabase
+    .from("service_addons")
+    .select(`
+      id,
+      name,
+      description,
+      duration_minutes,
+      price_cents,
+      service_addon_links (
+        service_id
+      )
+    `)
+    .eq("tenant_id", tenantId)
+    .eq("active", true)
+    .eq("is_archived", false)
+    .order("created_at", { ascending: true });
+
+  if (error || !data) return [];
+
+  return data.map((addon) => ({
+    id: addon.id,
+    name: addon.name,
+    description: addon.description,
+    durationMinutes: Math.max(0, addon.duration_minutes),
+    priceCents: Math.max(0, addon.price_cents),
+    linkedServiceIds: Array.from(
+      new Set((addon.service_addon_links ?? []).map((link) => link.service_id))
+    ),
+  }));
 }
 
 // ─── Categories Query ───────────────────────────────────────────────────────

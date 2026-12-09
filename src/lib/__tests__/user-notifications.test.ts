@@ -15,10 +15,10 @@ describe("notification wording", () => {
     assert.equal(item.unread, true);
   });
 
-  it("speaks to the customer without a link", () => {
+  it("speaks to the customer and exposes the booking for the customer workspace", () => {
     const item = toInboxItem(row("booking_cancelled", booking, "2026-12-06T02:00:00Z"), "customer");
     assert.equal(item.description, "Your appointment on Dec 10, 10:30 AM was cancelled.");
-    assert.equal(item.target, null);
+    assert.deepEqual(item.target, { kind: "booking", id: "a1" });
     assert.equal(item.unread, false);
   });
 

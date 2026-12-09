@@ -25,36 +25,65 @@ type DatabaseCore = {
     Tables: {
       appointment_services: {
         Row: {
+          addon_id: string | null;
           appointment_id: string;
           duration_minutes: number;
+          id: string;
+          item_name: string | null;
+          line_type: string;
+          package_id: string | null;
           price_cents: number;
-          service_id: string;
+          service_id: string | null;
           staff_id: string | null;
           tenant_id: string;
         };
         ComputedFields: never;
         Insert: {
+          addon_id?: string | null;
           appointment_id: string;
           duration_minutes: number;
+          id?: string;
+          item_name?: string | null;
+          line_type?: string;
+          package_id?: string | null;
           price_cents: number;
-          service_id: string;
+          service_id?: string | null;
           staff_id?: string | null;
           tenant_id: string;
         };
         Update: {
+          addon_id?: string | null;
           appointment_id?: string;
           duration_minutes?: number;
+          id?: string;
+          item_name?: string | null;
+          line_type?: string;
+          package_id?: string | null;
           price_cents?: number;
-          service_id?: string;
+          service_id?: string | null;
           staff_id?: string | null;
           tenant_id?: string;
         };
         Relationships: [
           {
+            foreignKeyName: "appointment_services_addon_fkey";
+            columns: ["tenant_id", "addon_id"];
+            isOneToOne: false;
+            referencedRelation: "service_addons";
+            referencedColumns: ["tenant_id", "id"];
+          },
+          {
             foreignKeyName: "appointment_services_appointment_fkey";
             columns: ["tenant_id", "appointment_id"];
             isOneToOne: false;
             referencedRelation: "appointments";
+            referencedColumns: ["tenant_id", "id"];
+          },
+          {
+            foreignKeyName: "appointment_services_package_fkey";
+            columns: ["tenant_id", "package_id"];
+            isOneToOne: false;
+            referencedRelation: "packages";
             referencedColumns: ["tenant_id", "id"];
           },
           {
@@ -553,16 +582,24 @@ type DatabaseCore = {
           },
         ];
       };
+      appointment_manage_links: {
+        Row: { appointment_id: string; created_at: string; token: string };
+        ComputedFields: never;
+        Insert: { appointment_id: string; created_at?: string; token?: string };
+        Update: { appointment_id?: string; created_at?: string; token?: string };
+        Relationships: [];
+      };
       notification_outbox: {
         Row: {
           attempts: number;
           audience: string;
           created_at: string;
+          customer_id: string | null;
           id: string;
           last_error: string | null;
           next_attempt_at: string;
           payload: NonNullable<Json>;
-          recipient_id: string;
+          recipient_id: string | null;
           sent_at: string | null;
           status: string;
           tenant_id: string;
@@ -573,11 +610,12 @@ type DatabaseCore = {
           attempts?: number;
           audience: string;
           created_at?: string;
+          customer_id?: string | null;
           id?: string;
           last_error?: string | null;
           next_attempt_at?: string;
           payload?: NonNullable<Json>;
-          recipient_id: string;
+          recipient_id?: string | null;
           sent_at?: string | null;
           status?: string;
           tenant_id: string;
@@ -587,11 +625,12 @@ type DatabaseCore = {
           attempts?: number;
           audience?: string;
           created_at?: string;
+          customer_id?: string | null;
           id?: string;
           last_error?: string | null;
           next_attempt_at?: string;
           payload?: NonNullable<Json>;
-          recipient_id?: string;
+          recipient_id?: string | null;
           sent_at?: string | null;
           status?: string;
           tenant_id?: string;
@@ -708,7 +747,9 @@ type DatabaseCore = {
           audience: string;
           channel: Database["public"]["Enums"]["notification_channel"];
           created_at: string;
+          customer_recipient_id: string | null;
           id: string;
+          merchant_recipient_id: string | null;
           payload: NonNullable<Json>;
           read_at: string | null;
           recipient_id: string;
@@ -720,7 +761,9 @@ type DatabaseCore = {
           audience?: string;
           channel?: Database["public"]["Enums"]["notification_channel"];
           created_at?: string;
+          customer_recipient_id?: never;
           id?: string;
+          merchant_recipient_id?: never;
           payload?: NonNullable<Json>;
           read_at?: string | null;
           recipient_id: string;
@@ -731,7 +774,9 @@ type DatabaseCore = {
           audience?: string;
           channel?: Database["public"]["Enums"]["notification_channel"];
           created_at?: string;
+          customer_recipient_id?: never;
           id?: string;
+          merchant_recipient_id?: never;
           payload?: NonNullable<Json>;
           read_at?: string | null;
           recipient_id?: string;
@@ -1915,6 +1960,8 @@ type DatabaseCore = {
           require_deposit: boolean;
           reschedule_window_hours: number;
           review_display: NonNullable<Json>;
+          setup_completed_at: string | null;
+          setup_dismissed_at: string | null;
           show_contact_details: boolean;
           show_featured_services: boolean;
           show_opening_hours: boolean;
@@ -1979,6 +2026,8 @@ type DatabaseCore = {
           require_deposit?: boolean;
           reschedule_window_hours?: number;
           review_display?: NonNullable<Json>;
+          setup_completed_at?: string | null;
+          setup_dismissed_at?: string | null;
           show_contact_details?: boolean;
           show_featured_services?: boolean;
           show_opening_hours?: boolean;
@@ -2042,6 +2091,8 @@ type DatabaseCore = {
           require_deposit?: boolean;
           reschedule_window_hours?: number;
           review_display?: NonNullable<Json>;
+          setup_completed_at?: string | null;
+          setup_dismissed_at?: string | null;
           show_contact_details?: boolean;
           show_featured_services?: boolean;
           show_opening_hours?: boolean;
@@ -2366,6 +2417,7 @@ type DatabaseCore = {
       };
     };
     Functions: {
+      abandoned_uploads: { Args: { p_limit?: number }; Returns: string[] }
       notification_unsubscribe_link: {
         Args: { p_delivery_id: string };
         Returns: Json;
@@ -2373,6 +2425,18 @@ type DatabaseCore = {
       unsubscribe_notification_email: {
         Args: { p_token: string; p_topic: string };
         Returns: boolean;
+      };
+      appointment_manage_link: {
+        Args: { p_appointment_id: string };
+        Returns: string;
+      };
+      cancel_booking_for_customer: {
+        Args: { p_tenant_id: string; p_appointment_id: string; p_reason?: string | null };
+        Returns: { appointment_id: string; status: Database["public"]["Enums"]["appointment_status"] }[];
+      };
+      reschedule_booking_for_customer: {
+        Args: { p_tenant_id: string; p_appointment_id: string; p_starts_at: string; p_expected_start: string };
+        Returns: { appointment_id: string; status: Database["public"]["Enums"]["appointment_status"]; starts_at: string; ends_at: string }[];
       };
       claim_notification_deliveries: {
         Args: { p_limit: number };
@@ -2435,8 +2499,9 @@ type DatabaseCore = {
       create_public_booking: {
         Args: {
           p_tenant_id: string;
-          p_service_id: string;
+          p_service_id?: string | null;
           p_extra_service_ids?: string[];
+          p_package_ids?: string[];
           p_addon_ids?: string[];
           p_staff_id?: string | null;
           p_starts_at?: string;
@@ -2457,6 +2522,27 @@ type DatabaseCore = {
           total_duration_minutes: number;
           buffer_minutes: number;
           timezone: string;
+        }[];
+      }
+      create_walkin_appointment_safe: {
+        Args: {
+          p_tenant_id: string;
+          p_customer_id: string | null;
+          p_staff_id: string;
+          p_service_id?: string | null;
+          p_starts_at?: string;
+          p_ends_at?: string | null;
+          p_total_cents?: number;
+          p_duration_minutes?: number;
+          p_notes?: string | null;
+          p_timezone?: string;
+          p_extra_service_ids?: string[];
+          p_package_ids?: string[];
+          p_addon_ids?: string[];
+        }
+        Returns: {
+          appointment_id: string;
+          starts_at: string;
         }[];
       }
       reserve_staff_invitation: {
@@ -2524,7 +2610,7 @@ type DatabaseCore = {
         Returns: string
       }
       request_application_changes: {
-        Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_document_types: string[]; p_business_fields: string[]; p_note: string | null; p_token_hash: string; p_expires_at: string }
+        Args: { p_application_id: string; p_actor_id: string; p_actor_name: string; p_document_types: string[]; p_business_fields: string[]; p_note: string | null; p_token_hash: string; p_expires_at: string; p_other_label?: string }
         Returns: undefined
       }
       renew_change_link: {
@@ -2725,6 +2811,8 @@ export type ApplicationChangeRequestRow = {
   used_at: string | null;
   requested_by: string;
   created_at: string;
+  /** the name of a requested document that is not in the catalog */
+  other_label: string | null;
 };
 
 export type SubscriptionInvoiceRow = {
@@ -2827,6 +2915,7 @@ export type ApplicationDocumentRow = {
   size_bytes: number | null;
   created_at: string;
   updated_at: string;
+  label: string | null;
 };
 
 export type PlatformAdminRow = {

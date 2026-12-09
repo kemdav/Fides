@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useState, useEffect } from "react";
+import { useActionState, useState } from "react";
 import { buttonClasses, inputClasses, SelectField } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import {
@@ -13,7 +13,7 @@ import {
   type ContactPageContent,
   type ContactWeekday,
 } from "@/lib/validations/website-settings";
-import { useScrollAnimation, useStaggeredAnimation } from "@/lib/hooks/use-scroll-animation";
+import { useEntered, useScrollAnimation } from "@/lib/hooks/use-scroll-animation";
 
 const topicOptions = ["Services", "Booking", "General question"];
 const legacyWeekdayHours = (hours: string | null | undefined): string => hours?.trim() ?? "";
@@ -79,15 +79,11 @@ export function StorefrontContactPage({
 }: StorefrontContactPageProps) {
   const [topic, setTopic] = useState("");
   const [topicError, setTopicError] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useEntered();
 
-  const formSection = useScrollAnimation({ threshold: 0.1 });
-  const detailsSection = useScrollAnimation({ threshold: 0.1 });
-  const ctaSection = useScrollAnimation({ threshold: 0.2 });
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const { ref: formRef, isVisible: formVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: detailsRef, isVisible: detailsVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: ctaRef, isVisible: ctaVisible } = useScrollAnimation({ threshold: 0.2 });
 
   const [state, formAction, isPending] = useActionState(
     submitContactForm,
@@ -199,12 +195,12 @@ export function StorefrontContactPage({
         </div>
       </section>
 
-      <section 
-        ref={formSection.ref as React.RefObject<HTMLElement>}
+      <section
+        ref={formRef}
         className="bg-white"
         style={{
-          opacity: formSection.isVisible ? 1 : 0,
-          transform: formSection.isVisible ? "translateY(0)" : "translateY(30px)",
+          opacity: formVisible ? 1 : 0,
+          transform: formVisible ? "translateY(0)" : "translateY(30px)",
           transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
         }}
       >
@@ -360,13 +356,13 @@ export function StorefrontContactPage({
         </div>
       </section>
 
-      <section 
-        ref={detailsSection.ref as React.RefObject<HTMLElement>}
-        aria-labelledby="contact-direct-details" 
+      <section
+        ref={detailsRef}
+        aria-labelledby="contact-direct-details"
         className="border-t border-line bg-powder"
         style={{
-          opacity: detailsSection.isVisible ? 1 : 0,
-          transform: detailsSection.isVisible ? "translateY(0)" : "translateY(30px)",
+          opacity: detailsVisible ? 1 : 0,
+          transform: detailsVisible ? "translateY(0)" : "translateY(30px)",
           transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
         }}
       >
@@ -684,12 +680,12 @@ export function StorefrontContactPage({
         </div>
       </section>
 
-      <section 
-        ref={ctaSection.ref as React.RefObject<HTMLElement>}
+      <section
+        ref={ctaRef}
         className="bg-white"
         style={{
-          opacity: ctaSection.isVisible ? 1 : 0,
-          transform: ctaSection.isVisible ? "translateY(0)" : "translateY(30px)",
+          opacity: ctaVisible ? 1 : 0,
+          transform: ctaVisible ? "translateY(0)" : "translateY(30px)",
           transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
         }}
       >
@@ -722,27 +718,5 @@ export function StorefrontContactPage({
         </div>
       </section>
     </main>
-  );
-}
-
-function GuidanceCard({ title, description, index }: { title: string; description: string; index: number }) {
-  const { ref, isVisible, delay } = useStaggeredAnimation(index, { threshold: 0.4, triggerOnce: false });
-
-  return (
-    <div 
-      ref={ref as React.RefObject<HTMLDivElement>}
-      className="mt-6 border-t border-line pt-4"
-      style={{
-        opacity: isVisible ? 1 : 0,
-        transform: isVisible ? "translateY(0)" : "translateY(15px)",
-        transition: `opacity 0.5s ease-out ${delay}ms, transform 0.5s ease-out ${delay}ms`,
-      }}
-    >
-      <span className="block h-px w-10 bg-burnt" />
-      <h3 className="mt-3 text-base font-semibold text-ink">
-        {title}
-      </h3>
-      <p className="mt-2">{description}</p>
-    </div>
   );
 }

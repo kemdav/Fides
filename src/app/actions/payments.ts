@@ -51,11 +51,15 @@ async function revalidatePaymentsPaths(slug: string) {
     revalidatePath(`/${slug}/dashboard/payments`, "page");
     revalidatePath(`/${slug}/dashboard/appointments`, "page");
     revalidatePath(`/${slug}/dashboard/customers`, "page");
+    revalidatePath(`/${slug}/dashboard/reports`, "page");
+    revalidatePath(`/${slug}/dashboard/reports/bir`, "page");
     revalidatePath(`/${slug}/dashboard`, "page");
   }
   revalidatePath("/[slug]/dashboard/payments", "page");
   revalidatePath("/[slug]/dashboard/appointments", "page");
   revalidatePath("/[slug]/dashboard/customers", "page");
+  revalidatePath("/[slug]/dashboard/reports", "page");
+  revalidatePath("/[slug]/dashboard/reports/bir", "page");
   revalidatePath("/[slug]/dashboard", "page");
 }
 
@@ -130,7 +134,7 @@ export async function recordPaymentAction(
       notes,
       customers(full_name),
       staff_members(full_name),
-      appointment_services(services(name)),
+      appointment_services(line_type, item_name, services(name), packages(name), service_addons(name)),
       payments(id, amount_cents, status)
     `)
     .eq("id", input.appointmentId)

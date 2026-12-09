@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import { useId } from "react";
+import { useOptionalTenant } from "@/providers/tenant-provider";
 import { Modal } from "./modal";
+import { PageLoading } from "./page-loading";
 
 export function MascotLoadingDialog({
   label = "Please wait…",
@@ -12,6 +14,23 @@ export function MascotLoadingDialog({
   businessLogoUrl?: string | null;
 }) {
   const labelId = useId();
+  const tenant = useOptionalTenant();
+
+  // inside a business the wait is the same loading screen the dashboard uses
+  if (tenant && !businessLogoUrl) {
+    return (
+      <Modal
+        open
+        unstyled
+        labelledBy={labelId}
+        onClose={() => {}}
+        className="fixed inset-0 m-0 h-dvh w-dvw max-h-none max-w-none overflow-hidden bg-powder p-0 open:block"
+      >
+        <span id={labelId} className="sr-only">{label}</span>
+        <PageLoading label={label} />
+      </Modal>
+    );
+  }
 
   return (
     <Modal
