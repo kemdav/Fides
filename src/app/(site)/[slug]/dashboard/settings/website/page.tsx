@@ -3,6 +3,7 @@ import { getStorefrontInitials } from "@/lib/utils";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { hasPlanFeature } from "@/features/plans/limits";
 import { WebsiteSettingsEditor } from "@/components/merchant/website-settings/website-settings-editor";
 import { stripSetupMeta } from "@/features/website-setup/model";
 import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
@@ -194,6 +195,7 @@ export default async function MerchantWebsiteSettingsPage({
       tenantId={tenant.id}
       basePath={`/${tenant.slug}`}
       canEdit={canEdit}
+      customDomainAllowed={await hasPlanFeature(tenant.id, "custom_domain_qr")}
       isPublished={settings?.is_published === true}
       previewServices={previewServices}
       customDomainToken={

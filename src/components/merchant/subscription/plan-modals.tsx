@@ -64,7 +64,7 @@ export function ComparePlansModal({
         t.features.customerRegistry ? "Included" : "Not included",
     },
     {
-      label: "Custom domain & QR",
+      label: "Custom domain",
       render: (t) => (t.features.customDomainQr ? "Included" : "Not included"),
     },
     {
@@ -185,8 +185,9 @@ export function ChangePlanModal({
     if (tier.limits.staffAccounts !== null && usage.totalStaffSeatsUsed > tier.limits.staffAccounts) {
       return `Your ${usage.totalStaffSeatsUsed} staff accounts exceed this plan’s ${tier.limits.staffAccounts}-seat limit. Reduce usage before downgrading.`;
     }
-    if (tier.limits.branches !== null && usage.branchesCount > tier.limits.branches) {
-      return `Your ${usage.branchesCount} branches exceed this plan’s ${tier.limits.branches}-branch limit. Reduce usage before downgrading.`;
+    const branchCap = tier.limits.branches === null ? null : tier.limits.branches + subscription.addOnBranches;
+    if (branchCap !== null && usage.branchesCount > branchCap) {
+      return `Your ${usage.branchesCount} branches exceed this plan’s ${branchCap}-branch limit. Reduce usage before downgrading.`;
     }
     return null;
   };
@@ -336,7 +337,7 @@ export function ChangePlanModal({
               tier.features.bookingWebsite && "Booking website",
               tier.features.appointmentManagement && "Appointment management",
               tier.features.customerRegistry && "Customer registry",
-              tier.features.customDomainQr && "Custom domain & QR",
+              tier.features.customDomainQr && "Custom domain",
               tier.features.reportsCommissions && "Reports & commissions",
               tier.features.multipleBranches && "Multiple branches",
             ].filter(Boolean) as string[];

@@ -234,10 +234,9 @@ function revalidateSubscriptionPaths(slug: string) {
 
 async function computeUsageMetrics(
   client: SupabaseClient,
-  tenantId: string,
-  addOnBranches: number
+  tenantId: string
 ) {
-  const [staffCountRes, appointmentsThisMonth] = await Promise.all([
+  const [staffCountRes, appointmentsThisMonth, branchCountRes] = await Promise.all([
     client
       .from("staff_members")
       .select("id", { count: "exact", head: true })
@@ -245,6 +244,7 @@ async function computeUsageMetrics(
       .eq("active", true),
     // the same count the online booking limit uses
     countAppointmentsThisMonth(tenantId),
+    client.from("branches").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("active", true),
   ]);
 
   let pendingInvitationsCount = 0;
@@ -265,7 +265,8 @@ async function computeUsageMetrics(
 
   const activeStaffCount = staffCountRes.count ?? 0;
   const totalStaffSeatsUsed = activeStaffCount + pendingInvitationsCount;
-  const branchesCount = Math.max(1, 1 + addOnBranches);
+  // every business has its main branch, even before it is listed
+  const branchesCount = Math.max(1, branchCountRes.count ?? 0);
   const appointmentsThisPeriod = appointmentsThisMonth;
 
   return {
@@ -351,7 +352,7 @@ export async function getSubscriptionWorkspaceAction(
     subRow.current_period_end ??
     new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0, 23, 59, 59)).toISOString();
 
-  const usage = await computeUsageMetrics(client, access.tenantId, subRow.add_on_branches ?? 0);
+  const usage = await computeUsageMetrics(client, access.tenantId);
 
   const billingRow = billingRes.data;
   const billingProfile: TenantBillingProfile = {
@@ -472,10 +473,12 @@ export async function schedulePlanChangeAction(input: {
       error: `Your ${usage.totalStaffSeatsUsed} staff accounts exceed ${targetTier.name}'s ${targetTier.limits.staffAccounts}-seat limit. Reduce usage before downgrading.`,
     };
   }
-  if (targetTier.limits.branches !== null && usage.branchesCount > targetTier.limits.branches) {
+  // bought add-on branches carry over to the new plan
+  const branchCap = targetTier.limits.branches === null ? null : targetTier.limits.branches + subscription.addOnBranches;
+  if (branchCap !== null && usage.branchesCount > branchCap) {
     return {
       success: false,
-      error: `Your ${usage.branchesCount} branches exceed ${targetTier.name}'s ${targetTier.limits.branches}-branch limit.`,
+      error: `Your ${usage.branchesCount} branches exceed ${targetTier.name}'s ${branchCap}-branch limit.`,
     };
   }
 

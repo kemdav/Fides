@@ -93,6 +93,32 @@ export function sendRestrictionWarningEmail(target: BillingMailTarget, input: { 
   });
 }
 
+export function sendRenewalReminderEmail(target: BillingMailTarget, input: { invoiceNumber: string; plan: string; balanceCents: number; dueAt: string }) {
+  return send(target, {
+    subject: `Reminder: invoice ${input.invoiceNumber} is due ${when(input.dueAt)}`,
+    heading: "Your renewal is coming up",
+    preheader: `${formatCents(input.balanceCents)} is due on ${when(input.dueAt)}.`,
+    body: [
+      `The ${input.plan} plan for ${target.businessName} renews soon.`,
+      `Invoice ${input.invoiceNumber} has ${formatCents(input.balanceCents)} to pay by ${when(input.dueAt)}.`,
+    ],
+    step: "Pay by bank transfer, then send your proof of payment in Settings and Subscription.",
+  });
+}
+
+export function sendTrialEndingEmail(target: BillingMailTarget, input: { plan: string; endsAt: string }) {
+  return send(target, {
+    subject: `The free trial for ${target.businessName} ends ${when(input.endsAt)}`,
+    heading: "Your free trial is ending",
+    preheader: `Choose to continue before ${when(input.endsAt)}.`,
+    body: [
+      `The free trial of the ${input.plan} plan for ${target.businessName} ends on ${when(input.endsAt)}.`,
+      "To keep going, convert your trial to a paid plan. If you do not, the trial expires and the account is restricted a week later.",
+    ],
+    step: "Sign in, open Settings and Subscription, and choose Convert trial to paid.",
+  });
+}
+
 export function sendAccountRestrictedEmail(target: BillingMailTarget) {
   return send(target, {
     subject: `${target.businessName} is restricted`,
