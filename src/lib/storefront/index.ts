@@ -5,9 +5,15 @@ export {
   getStorefrontAddons,
   getStorefrontCategories,
   getStorefrontStaff,
+  getStorefrontBranches,
 } from "./queries";
 
-export { canViewStorefront, getStorefrontHomeData, getStorefrontServicesData } from "./service";
+export {
+  canViewStorefront,
+  getStorefrontHomeData,
+  getStorefrontServicesData,
+  getCustomerServicesPageData,
+} from "./service";
 
 export type {
   StorefrontTenant,
@@ -17,8 +23,22 @@ export type {
   StorefrontAddon,
   StorefrontServiceCategory,
   StorefrontStaff,
+  StorefrontBranch,
   StorefrontHomeData,
   StorefrontServicesData,
+  CustomerServicesData,
 } from "./queries";
 
-export { toStorefrontServiceCard, toStorefrontPackageCard } from "./mappers";
+export {
+  toStorefrontServiceCard,
+  toStorefrontPackageCard,
+  mapCustomerBranches,
+  mapCustomerCatalogServices,
+  mapCustomerCategories,
+  mapCustomerSpecialists,
+} from "./mappers";
+export type {
+  CustomerCatalogAddOn,
+  CustomerCatalogService,
+  CustomerSpecialistOption,
+} from "./mappers";
