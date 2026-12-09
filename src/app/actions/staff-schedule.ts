@@ -39,7 +39,7 @@ export async function loadStaffScheduleAction(input: z.input<typeof scheduleRequ
   const now = new Date().toISOString();
   const appointmentQuery = () => db.from("appointments").select(`
     id, staff_id, starts_at, ends_at, status, notes, customers(full_name),
-    appointment_services(staff_id, services(name)),
+    appointment_services(staff_id, item_name, services(name), packages(name), service_addons(name)),
     resource_allocations!resource_allocations_tenant_appointment_fkey(resources(name)),
     assigned:appointment_services()
   `).eq("tenant_id", tenantId).eq("assigned.staff_id", staffId)
@@ -60,9 +60,11 @@ export async function loadStaffScheduleAction(input: z.input<typeof scheduleRequ
     return {
       id: row.id, start: row.starts_at, end: row.ends_at, status: row.status,
       customer: resolveCustomerName(row.customers, row.notes),
-      services: [...new Set(row.appointment_services.flatMap((line) =>
-        line.services && (line.staff_id === staffId || (!line.staff_id && row.staff_id === staffId)) ? [line.services.name] : []
-      ))],
+      services: [...new Set(row.appointment_services.flatMap((line) => {
+        if (!(line.staff_id === staffId || (!line.staff_id && row.staff_id === staffId))) return [];
+        const label = line.item_name?.trim() || line.services?.name || line.packages?.name || line.service_addons?.name;
+        return label ? [label] : [];
+      }))],
       resources: [...new Set(row.resource_allocations.flatMap((allocation) => allocation.resources ? [allocation.resources.name] : []))],
     };
   }

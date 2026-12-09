@@ -135,7 +135,13 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClos
   }
 
   const fields: [string, string][] = details && start ? [
-    ["Service", details.appointment_services.map(({ services }) => services?.name).filter(Boolean).join(", ") || "Not assigned"],
+    [
+      "Service",
+      details.appointment_services
+        .map((line) => line.item_name ?? line.services?.name ?? line.packages?.name ?? line.service_addons?.name)
+        .filter(Boolean)
+        .join(", ") || "Not assigned",
+    ],
     ["Schedule", `${dateLabel.format(start)} · ${timeLabel.format(start)}`],
     ["Staff", details.staff_members?.full_name || "Unassigned"],
     ["Duration", `${Math.round((Date.parse(details.ends_at) - start.getTime()) / 60_000)} minutes`],

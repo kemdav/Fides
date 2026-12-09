@@ -52,7 +52,7 @@ const labels = {
   environmental_clearance: ["DENR Environmental Clearance", "Upload the applicable ECC or Certificate of Non-Coverage."],
   pcab_license: ["PCAB Contractor License", "Upload the applicable construction contractor license."],
   construction_safety: ["DOLE Construction Safety and Health Program", "Combine the approvals for your applicable projects in one PDF."],
-  other_permit: ["Other Permits or Licenses", "Sanitary, professional, or industry licenses submitted with older applications."],
+  other_permit: ["Other Permits or Licenses", "Upload the sanitary, professional or industry permit we asked for."],
 } as const;
 
 export type BusinessDocumentKey = keyof typeof labels;

@@ -11,8 +11,13 @@ import {
   hasBufferedIntervalOverlap,
   resolveEffectiveBufferMinutes,
 } from "@/lib/booking/policies";
-import { getTenantBookingRules } from "@/lib/booking/queries";
-import { assignableSlotsInput, convertEntryInput, waitlistInput, waitlistStatusInput, walkInInput, workspaceInput } from "@/features/walk-ins/schema";
+import { resolveBookingCatalogSelection } from "@/lib/booking/pricing";
+import {
+  getTenantBookingRules,
+  loadActiveBookingCatalog,
+} from "@/lib/booking/queries";
+import { createWalkInAppointmentInputSchema } from "@/lib/validations/booking";
+import { assignableSlotsInput, convertEntryInput, waitlistInput, waitlistStatusInput, workspaceInput } from "@/features/walk-ins/schema";
 import { dbErrorMessage, type DbError } from "@/lib/db-errors";
 import { safely } from "@/lib/safe-action";
 import { likeLiteral } from "@/lib/search";
@@ -41,9 +46,12 @@ const MANILA_OFFSET = "+08:00";
 function revalidateWalkInPaths() {
   deliverSoon();
   revalidatePath("/dashboard/walk-ins");
-  revalidatePath("/(site)/[slug]/dashboard/walk-ins", "page");
-  revalidatePath("/(site)/[slug]/dashboard/appointments", "page");
-  revalidatePath("/(site)/[slug]/dashboard", "page");
+  revalidatePath("/[slug]/dashboard/walk-ins", "page");
+  revalidatePath("/[slug]/dashboard/appointments", "page");
+  revalidatePath("/[slug]/dashboard/payments", "page");
+  revalidatePath("/[slug]/dashboard/reports", "page");
+  revalidatePath("/[slug]/dashboard/reports/bir", "page");
+  revalidatePath("/[slug]/dashboard", "page");
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/appointments");
 }
@@ -238,31 +246,34 @@ async function loadAssignableSlots(input: z.output<typeof assignableSlotsInput>)
 /**
  * Create an immediate walk-in appointment with strict overlap protection.
  */
-export async function createSafeWalkInAppointmentAction(input: {
+type CreatedWalkIn = {
+  id: string;
+  startsAt: string;
+  customerName: string;
+  serviceName: string;
+  staffName: string;
+};
+
+export async function createSafeWalkInAppointmentAction(rawInput: {
   tenantId?: string;
   customerName: string;
   customerEmail?: string;
   customerPhone: string;
-  serviceId: string;
+  serviceId?: string | null;
+  serviceIds?: string[];
+  packageIds?: string[];
+  addonIds?: string[];
   staffId: string; // pass "any" to auto-pick first available staff
   date: string;
   time: string;
   notes?: string;
-}): Promise<
-  WalkInActionResult<{
-    id: string;
-    startsAt: string;
-    customerName: string;
-    serviceName: string;
-    staffName: string;
-  }>
-> {
-  return checked("walk-ins.create", walkInInput, input, createWalkIn);
+}): Promise<WalkInActionResult<CreatedWalkIn>> {
+  return checked("walk-ins.create", createWalkInAppointmentInputSchema, rawInput, createWalkIn);
 }
 
-type CreatedWalkIn = { id: string; startsAt: string; customerName: string; serviceName: string; staffName: string };
-
-async function createWalkIn(input: z.output<typeof walkInInput>): Promise<WalkInActionResult<CreatedWalkIn>> {
+async function createWalkIn(
+  input: z.output<typeof createWalkInAppointmentInputSchema>
+): Promise<WalkInActionResult<CreatedWalkIn>> {
   const supabase = await createClient();
   const tenantId = await resolveMerchantTenantId(supabase, input.tenantId);
   if (!tenantId) {
@@ -272,25 +283,29 @@ async function createWalkIn(input: z.output<typeof walkInInput>): Promise<WalkIn
   const cleanName = input.customerName;
   const cleanPhone = input.customerPhone;
 
-  const rules = await getTenantBookingRules(supabase, tenantId);
   void buildManilaIso;
   void getManilaDateString;
   void MANILA_OFFSET;
 
-  const { data: service } = await supabase
-    .from("services")
-    .select("id, name, price_cents, duration_minutes, buffer_minutes")
-    .eq("tenant_id", tenantId)
-    .eq("id", input.serviceId)
-    .single();
+  const [rules, catalog] = await Promise.all([
+    getTenantBookingRules(supabase, tenantId),
+    loadActiveBookingCatalog(supabase, tenantId),
+  ]);
 
-  if (!service) {
-    return { success: false, error: "Selected service not found.", code: "VALIDATION" };
+  const selection = resolveBookingCatalogSelection(catalog, {
+    serviceIds: input.serviceIds,
+    packageIds: input.packageIds,
+    addonIds: input.addonIds,
+  });
+
+  if (!selection.ok) {
+    return { success: false, error: selection.message, code: "VALIDATION" };
   }
 
-  const durationMinutes = service.duration_minutes ?? 60;
+  const resolved = selection.data;
+  const durationMinutes = resolved.totalDurationMinutes;
   const effectiveBuffer = resolveEffectiveBufferMinutes(
-    service.buffer_minutes,
+    resolved.maxServiceBufferMinutes,
     rules.defaultBufferMinutes
   );
   const targetDateKey =
@@ -303,38 +318,41 @@ async function createWalkIn(input: z.output<typeof walkInInput>): Promise<WalkIn
   const paddedStartIso = new Date(startMs - bufferMs).toISOString();
   const paddedEndIso = new Date(endMs + bufferMs).toISOString();
 
+  const requiredStaffRequirements = [
+    ...resolved.selectedServices.map((service) => service.eligibleStaffIds),
+    ...resolved.selectedPackages.flatMap((pkg) =>
+      pkg.bundledServices.map((item) => item.eligibleStaffIds)
+    ),
+  ];
+  const isStaffEligible = (candidateId: string): boolean =>
+    requiredStaffRequirements.every(
+      (allowed) => allowed.length === 0 || allowed.includes(candidateId)
+    );
+
   // Resolve target staff (support "any" by finding first free staff member honoring buffer & skills)
   let targetStaffId = input.staffId;
   let targetStaffName = "Specialist";
 
   if (input.staffId === "any") {
-    const [{ data: allStaff }, { data: overlapping }, { data: skills }] =
-      await Promise.all([
-        supabase
-          .from("staff_members")
-          .select("id, full_name")
-          .eq("tenant_id", tenantId)
-          .eq("active", true)
-          .order("full_name", { ascending: true }),
-        supabase
-          .from("appointments")
-          .select("staff_id, starts_at, ends_at, appointment_services(staff_id)")
-          .eq("tenant_id", tenantId)
-          .in("status", ["pending_approval", "confirmed", "checked_in", "in_service"])
-          .lt("starts_at", paddedEndIso)
-          .gt("ends_at", paddedStartIso),
-        supabase
-          .from("staff_service_skills")
-          .select("staff_id")
-          .eq("tenant_id", tenantId)
-          .eq("service_id", service.id),
-      ]);
+    const [{ data: allStaff }, { data: overlapping }] = await Promise.all([
+      supabase
+        .from("staff_members")
+        .select("id, full_name")
+        .eq("tenant_id", tenantId)
+        .eq("active", true)
+        .order("full_name", { ascending: true }),
+      supabase
+        .from("appointments")
+        .select("staff_id, starts_at, ends_at, appointment_services(staff_id)")
+        .eq("tenant_id", tenantId)
+        .in("status", ["pending_approval", "confirmed", "checked_in", "in_service"])
+        .lt("starts_at", paddedEndIso)
+        .gt("ends_at", paddedStartIso),
+    ]);
 
-    const eligibleStaffSet =
-      skills && skills.length > 0 ? new Set(skills.map((s) => s.staff_id)) : null;
-    const candidates = eligibleStaffSet
-      ? (allStaff ?? []).filter((s) => eligibleStaffSet.has(s.id))
-      : (allStaff ?? []);
+    const candidates = (allStaff ?? []).filter((member) =>
+      isStaffEligible(member.id)
+    );
 
     if (rules.staffAssignmentMode === "specific_staff" && candidates.length > 0) {
       return {
@@ -368,8 +386,10 @@ async function createWalkIn(input: z.output<typeof walkInInput>): Promise<WalkIn
       return {
         success: false,
         error:
-          "All staff are occupied during this time slot (including cleanup buffer). Add the customer to the waiting list instead.",
-        code: "SLOT_UNAVAILABLE",
+          candidates.length > 0
+            ? "All staff are occupied during this time slot (including cleanup buffer). Add the customer to the waiting list instead."
+            : "No eligible active staff members are available for this selection.",
+        code: candidates.length > 0 ? "SLOT_UNAVAILABLE" : "VALIDATION",
       };
     }
 
@@ -381,28 +401,19 @@ async function createWalkIn(input: z.output<typeof walkInInput>): Promise<WalkIn
       .select("id, full_name")
       .eq("tenant_id", tenantId)
       .eq("id", input.staffId)
-      .single();
+      .eq("active", true)
+      .maybeSingle();
 
     if (!member) {
       return { success: false, error: "Selected staff member not found.", code: "VALIDATION" };
     }
 
-    // Verify against staff_service_skills for this service (QA #1)
-    const { data: skills } = await supabase
-      .from("staff_service_skills")
-      .select("staff_id")
-      .eq("tenant_id", tenantId)
-      .eq("service_id", service.id);
-
-    if (skills && skills.length > 0) {
-      const isEligible = skills.some((s) => s.staff_id === input.staffId);
-      if (!isEligible) {
-        return {
-          success: false,
-          error: "Selected staff member is not eligible for this service.",
-          code: "VALIDATION",
-        };
-      }
+    if (!isStaffEligible(member.id)) {
+      return {
+        success: false,
+        error: "Selected staff member is not eligible for this selection.",
+        code: "VALIDATION",
+      };
     }
 
     targetStaffName = member.full_name;
@@ -416,27 +427,24 @@ async function createWalkIn(input: z.output<typeof walkInInput>): Promise<WalkIn
     cleanPhone
   );
 
-  // Cast rpc call to avoid editing src/types/database.types.ts (PR #21 conflict zone)
-  const rpc = supabase.rpc.bind(supabase) as unknown as (
-    fn: string,
-    args: Record<string, unknown>
-  ) => Promise<{
-    data: Array<{ appointment_id: string; starts_at: string }> | null;
-    error: DbError | null;
-  }>;
-
-  const { data: rpcRows, error: rpcError } = await rpc("create_walkin_appointment_safe", {
-    p_tenant_id: tenantId,
-    p_customer_id: customerId,
-    p_staff_id: targetStaffId,
-    p_service_id: service.id,
-    p_starts_at: startsAt,
-    p_ends_at: endsAt,
-    p_total_cents: service.price_cents ?? 0,
-    p_duration_minutes: durationMinutes,
-    p_notes: input.notes?.trim() || null,
-    p_timezone: rules.timezone,
-  });
+  const { data: rpcRows, error: rpcError } = await supabase.rpc(
+    "create_walkin_appointment_safe",
+    {
+      p_tenant_id: tenantId,
+      p_customer_id: customerId,
+      p_staff_id: targetStaffId,
+      p_service_id: resolved.selectedServices[0]?.id ?? null,
+      p_starts_at: startsAt,
+      p_ends_at: endsAt,
+      p_total_cents: resolved.totalPriceCents,
+      p_duration_minutes: durationMinutes,
+      p_notes: input.notes?.trim() || null,
+      p_timezone: rules.timezone,
+      p_extra_service_ids: resolved.selectedServices.slice(1).map((s) => s.id),
+      p_package_ids: resolved.selectedPackages.map((p) => p.id),
+      p_addon_ids: resolved.selectedAddons.map((a) => a.id),
+    }
+  );
 
   if (rpcError || !rpcRows?.[0]) {
     const parsed = parseRpcError(rpcError);
@@ -452,7 +460,8 @@ async function createWalkIn(input: z.output<typeof walkInInput>): Promise<WalkIn
       id: rpcRows[0].appointment_id,
       startsAt: rpcRows[0].starts_at,
       customerName: cleanName,
-      serviceName: service.name,
+      serviceName:
+        resolved.lineItems.map((line) => line.itemName).join(", ") || "Scheduled service",
       staffName: targetStaffName,
     },
   };

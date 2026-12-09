@@ -84,3 +84,17 @@ export function useStaggeredAnimation(index: number, options: UseScrollAnimation
 
   return { ref, isVisible, delay };
 }
+
+/**
+ * false for the first frame, then true, so a css transition has something to move from
+ */
+export function useEntered(): boolean {
+  const [entered, setEntered] = useState(false);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setEntered(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  return entered;
+}

@@ -64,3 +64,14 @@ export async function loadStagedDocuments(raw: FormDataEntryValue | null, requir
     },
   };
 }
+
+/** deletes uploads whose form was never sent. a few at a time: the scheduler calls again */
+export async function removeAbandonedUploads(): Promise<number> {
+  const admin = createAdminClient();
+  const { data: paths, error } = await admin.rpc("abandoned_uploads", { p_limit: 100 });
+  if (error) throw new Error(`could not list abandoned uploads: ${error.message}`);
+  if (!paths.length) return 0;
+  const removed = await admin.storage.from(DOCUMENT_BUCKET).remove(paths);
+  if (removed.error) throw new Error(`could not remove abandoned uploads: ${removed.error.message}`);
+  return removed.data.length;
+}

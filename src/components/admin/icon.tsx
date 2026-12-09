@@ -9,6 +9,7 @@ export type IconName =
   | "arrow-up"
   | "bell"
   | "book-settings"
+  | "bot"
   | "buildings"
   | "calendar"
   | "card"

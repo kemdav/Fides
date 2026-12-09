@@ -6,11 +6,11 @@ import { Icon } from "@/components/admin/icon";
 import type { IconName } from "@/components/admin/icon";
 import { PageHeading, Surface } from "@/components/admin/primitives";
 import { buttonClasses } from "@/components/ui/button";
+import { BookingTourTrigger } from "@/features/tutorial/booking-tour";
 import { useTenant } from "@/providers/tenant-provider";
 
 const sections = {
   bookings: { title: "My Bookings", icon: "calendar", description: "Your full booking history is coming soon. View and manage upcoming appointments in Overview." },
-  receipts: { title: "Receipts", icon: "document", description: "Your full receipt history is coming soon. Open receipts for recent visits in Overview." },
   account: { title: "My Account", icon: "user", description: "Profile details and supporting documents will be managed here." },
 } satisfies Record<string, { title: string; icon: IconName; description: string }>;
 
@@ -19,7 +19,7 @@ export function CustomerPlaceholder({ section }: { section: keyof typeof section
   const { title, description, icon } = sections[section];
   return (
     <>
-      <PageHeading title={title} />
+      <PageHeading title={title} actions={section === "account" ? <BookingTourTrigger /> : undefined} />
       <Surface className="max-w-2xl space-y-4 rounded-xl border border-hairline">
         <span className="grid size-10 place-items-center rounded-full bg-brand-tint text-ink">
           <Icon name={icon} className="size-5" />

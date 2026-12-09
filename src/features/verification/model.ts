@@ -30,7 +30,7 @@ export type ReviewItem = {
   /** when the wait for a review started: the latest resubmission, else the submission */
   waitingSince: string;
   resubmittedAt: string | null;
-  changeRequest: { documents: string[]; note: string | null; expiresAt: string } | null;
+  changeRequest: { documents: string[]; details: string[]; note: string | null; expiresAt: string } | null;
   decidedAt: string | null;
   decidedBy: string | null;
   reason: string | null;

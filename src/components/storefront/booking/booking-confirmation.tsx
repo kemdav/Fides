@@ -58,6 +58,7 @@ export function BookingConfirmation({
   const confirmed = result.status === "confirmed";
   const headingRef = useRef<HTMLHeadingElement>(null);
 
+  // the form this replaces had focus, so move it to the confirmation heading
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
@@ -102,8 +103,8 @@ export function BookingConfirmation({
           </h2>
           <p className="mt-1 text-sm leading-6 text-muted wrap-anywhere">
             {confirmed
-              ? `Your appointment at ${businessName} is locked in. Keep this one-time check-in pass handy for your visit (${customerEmail}).`
-              : `${businessName} will review your request shortly. Your one-time check-in QR pass will be issued once your booking is confirmed.`}
+              ? `Your appointment at ${businessName} is locked in. We are emailing these details to ${customerEmail} — keep this one-time check-in pass handy for your visit.`
+              : `${businessName} will review your request shortly. We will email ${customerEmail} with your one-time check-in QR pass once your booking is confirmed.`}
           </p>
         </div>
       </div>

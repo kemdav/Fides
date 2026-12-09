@@ -105,7 +105,7 @@ export async function verifyCheckInCodeAction(input: {
       .maybeSingle(),
     supabase
       .from("appointment_services")
-      .select("service_id")
+      .select("service_id, item_name, services(name), packages(name), service_addons(name)")
       .eq("appointment_id", appointment.id)
       .eq("tenant_id", access.tenantId),
   ]);
@@ -118,17 +118,20 @@ export async function verifyCheckInCodeAction(input: {
     (Date.parse(appointment.ends_at) - Date.parse(appointment.starts_at)) / 60_000,
   );
 
-  // resolve service names
-  let serviceName = "No service listed";
-  const serviceIds = (svcResult.data ?? []).map((r) => r.service_id);
-  if (serviceIds.length > 0) {
-    const { data: serviceRows } = await supabase
-      .from("services")
-      .select("name")
-      .in("id", serviceIds);
-    const names = (serviceRows ?? []).map((s) => s.name).filter(Boolean);
-    if (names.length > 0) serviceName = names.join(", ");
-  }
+  // resolve service, package, and add-on names
+  const names = (svcResult.data ?? [])
+    .map((r) => {
+      if (r.item_name?.trim()) return r.item_name.trim();
+      const svc = Array.isArray(r.services) ? r.services[0] : r.services;
+      if (svc?.name?.trim()) return svc.name.trim();
+      const pkg = Array.isArray(r.packages) ? r.packages[0] : r.packages;
+      if (pkg?.name?.trim()) return pkg.name.trim();
+      const addon = Array.isArray(r.service_addons) ? r.service_addons[0] : r.service_addons;
+      if (addon?.name?.trim()) return addon.name.trim();
+      return null;
+    })
+    .filter((name): name is string => Boolean(name));
+  const serviceName = names.length > 0 ? names.join(", ") : "No service listed";
 
   return {
     success: true,

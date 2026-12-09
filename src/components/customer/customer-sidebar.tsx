@@ -8,10 +8,10 @@ import type { IconName } from "@/components/admin/icon";
 import { DashboardSidebar, dashboardMobileBrandClasses, dashboardNavListClasses } from "@/components/ui/dashboard-sidebar";
 import { DashboardSidebarFooter, DashboardSidebarLogoutButton } from "@/components/ui/dashboard-sidebar-footer";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { BookingTourTrigger } from "@/features/tutorial/booking-tour";
 import { merchantNameTypography } from "@/lib/brand-colors";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
-import { previewCustomer } from "./customer-preview-data";
 
 const navigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/dashboard", label: "Overview", icon: "grid" },
@@ -20,7 +20,8 @@ const navigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/receipts", label: "Receipts", icon: "document" },
 ];
 
-export function CustomerSidebar({ onLogout }: {
+export function CustomerSidebar({ name, onLogout }: {
+  name: string;
   onLogout: () => void;
 }): JSX.Element {
   const tenant = useTenant();
@@ -33,10 +34,10 @@ export function CustomerSidebar({ onLogout }: {
     <DashboardSidebar
       mobileBrand={<TenantBrand mobile />}
       brand={<TenantBrand />}
-      mobileHeaderExtra={<div className="ml-auto shrink-0"><NotificationBell compact /></div>}
+      mobileHeaderExtra={<div className="ml-auto flex shrink-0 items-center gap-1"><BookingTourTrigger className="px-1.5 text-xs" /><NotificationBell compact /></div>}
       footer={(closeMenu, mobile) => (
         <DashboardSidebarFooter
-          profile={{ href: accountHref, active: pathname === accountHref, name: previewCustomer.name, subtitle: previewCustomer.role }}
+          profile={{ href: accountHref, active: pathname === accountHref, name, subtitle: "Customer" }}
           onNavigate={closeMenu}
           notifications={mobile ? null : <NotificationBell onNavigate={closeMenu} />}
           logout={<DashboardSidebarLogoutButton onClick={() => {
@@ -61,6 +62,7 @@ export function CustomerSidebar({ onLogout }: {
               </Link>
             );
           })}
+          {!mobile && <BookingTourTrigger className="justify-start" />}
         </nav>
       )}
     </DashboardSidebar>

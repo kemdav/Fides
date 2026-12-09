@@ -3,7 +3,9 @@ import { cache } from "react";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { createClient } from "@/lib/supabase/server";
 import {
+  getStorefrontAddons,
   getStorefrontCategories,
+  getStorefrontPackages,
   getStorefrontServices,
   getStorefrontStaff,
   getStorefrontTenant,
@@ -53,7 +55,7 @@ export async function getStorefrontHomeData(
 
 /**
  * Fetches all data needed for the storefront services page in parallel:
- * tenant info, all active services, and service categories.
+ * tenant info, all active services, packages, add-ons, and service categories.
  */
 export async function getStorefrontServicesData(
   slug: string,
@@ -62,14 +64,18 @@ export async function getStorefrontServicesData(
   const tenant = await getStorefrontTenant(slug);
   if (!tenant || !(await canViewStorefront(tenant.id, tenant.status, tenant.isPublished, allowOwnerPreview))) return null;
 
-  const [services, categories] = await Promise.all([
+  const [services, packages, addons, categories] = await Promise.all([
     getStorefrontServices(tenant.id),
+    getStorefrontPackages(tenant.id),
+    getStorefrontAddons(tenant.id),
     getStorefrontCategories(tenant.id),
   ]);
 
   return {
     tenant,
     services,
+    packages,
+    addons,
     categories,
   };
 }
