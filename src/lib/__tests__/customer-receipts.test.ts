@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { receiptOpenSchema, receiptParamsSchema } from "../../features/customer-receipts/schema.ts";
-import { buildReceiptPdf } from "../../features/customer-receipts/pdf.ts";
+import { buildReceiptPdf, parseBrandColor, pickBrandColor } from "../../features/customer-receipts/pdf.ts";
 import { buildReceipts, receiptCharges, receiptInDateRange, summarizeReceipts } from "../../features/customer-receipts/model.ts";
 import type { ReceiptAppointmentRow, ReceiptPaymentRow } from "../../features/customer-receipts/model.ts";
 
@@ -83,6 +83,20 @@ describe("receipt pdf", () => {
     assert.ok(receipt);
     const text = new TextDecoder().decode(buildReceiptPdf({ receipt, customerName: "Servease", business: { name: "Bella Vita", address: "", phone: "" } }));
     assert.ok(text.startsWith("%PDF-1.4"));
-    for (const expected of [receipt.number, "Bella Vita", "Cebu City", "PHP 2,450.00", "PHP 262.50", "Operational receipt"]) assert.ok(text.includes(expected), expected);
+    for (const expected of [receipt.number, "Bella Vita", "Cebu City", "PHP 2,450.00", "PHP 262.50", "PAID", "AMOUNT PAID", "Operational receipt"]) assert.ok(text.includes(expected), expected);
+  });
+});
+
+describe("brand colour", () => {
+  it("reads short and long hex and rejects anything else", () => {
+    assert.deepEqual(parseBrandColor("#c35000"), [195, 80, 0]);
+    assert.deepEqual(parseBrandColor("#fff"), [255, 255, 255]);
+    assert.equal(parseBrandColor("orange"), null);
+    assert.equal(parseBrandColor(null), null);
+  });
+
+  it("skips a colour too light for white paper and falls back to the app brand", () => {
+    assert.deepEqual(pickBrandColor(["#FBF8F3", "#2E5BFF"]), [46, 91, 255]);
+    assert.deepEqual(pickBrandColor(["#FBF8F3", null]), [195, 80, 0]);
   });
 });

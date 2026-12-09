@@ -11,7 +11,7 @@ import { buildReceipts, summarizeReceipts } from "./model";
 import type { CustomerReceipt, ReceiptSummary } from "./model";
 import { findAppointments, findCustomer, findPayment, findPayments, findSummaryRows } from "./queries";
 
-export type ReceiptTenant = { id: string; slug: string; name: string; address: string; phone: string };
+export type ReceiptTenant = { id: string; slug: string; name: string; address: string; phone: string; brandColor: string | null; accentColor: string | null; secondaryColor: string | null };
 export type CustomerAccess = { supabase: SupabaseClient<Database>; tenant: ReceiptTenant; userId: string; customerId: string; customerName: string };
 
 /** the signed-in customer of this active business. every receipt read starts here, so a payment of another business never resolves */
@@ -26,7 +26,7 @@ export async function requireCustomerAccess(slug: string): Promise<ActionResult<
     if (!customer) return fail("FORBIDDEN", "This account is not a customer of this business.");
     return ok({
       supabase, userId: user.id, customerId: customer.id, customerName: customer.name,
-      tenant: { id: tenant.id, slug: tenant.slug, name: tenant.name, address: tenant.address ?? "", phone: tenant.phone ?? "" },
+      tenant: { id: tenant.id, slug: tenant.slug, name: tenant.name, address: tenant.address ?? "", phone: tenant.phone ?? "", brandColor: tenant.brand_color, accentColor: tenant.accent_color, secondaryColor: tenant.secondary_color },
     });
   } catch (error) {
     logError("customer-receipts.access", error);

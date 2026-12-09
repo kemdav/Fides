@@ -14,13 +14,14 @@ import { receiptCharges, receiptDateTime, receiptMethod, receiptStatuses } from 
 import type { CustomerReceipt } from "@/features/customer-receipts/model";
 import styles from "./customer-receipt.module.css";
 
-export function CustomerReceiptDialog({ receipt, customerName, downloading, error, onClose, onDownload }: {
+export function CustomerReceiptDialog({ receipt, customerName, downloading, error, onClose, onDownload, onPreview }: {
   receipt: CustomerReceipt | null;
   customerName: string;
   downloading: boolean;
   error: string | null;
   onClose: () => void;
   onDownload: () => void;
+  onPreview: () => void;
 }): JSX.Element {
   const titleId = useId();
   const { slug } = useTenant();
@@ -39,6 +40,7 @@ export function CustomerReceiptDialog({ receipt, customerName, downloading, erro
             <Link href={`/${slug}/customer/services`} onClick={onClose} className={buttonClasses({ variant: "outline", size: "dialog" })}>
               Book Again
             </Link>
+            <Button variant="outline" size="dialog" onClick={onPreview}>Preview PDF</Button>
             <Button variant="brand" size="dialog" disabled={downloading} onClick={onDownload}>
               {downloading ? "Preparing PDF..." : "Download as PDF"}
             </Button>

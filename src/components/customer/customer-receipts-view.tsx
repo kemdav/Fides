@@ -22,6 +22,7 @@ import { formatPeso, MANILA_TIMEZONE } from "@/lib/payments";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerReceiptDialog } from "./customer-receipt-dialog";
+import { CustomerReceiptPreview } from "./customer-receipt-preview";
 import { CustomerRowActions } from "./customer-row-actions";
 import { useReceiptDownload } from "./use-receipt-download";
 import styles from "./customer-receipt.module.css";
@@ -47,6 +48,8 @@ export function CustomerReceipts({ name, receipts, summary, open }: {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [selection, setSelection] = useState<CustomerReceipt | null>(linked ?? null);
+  // the receipt dialog it was opened from comes back when the preview closes
+  const [preview, setPreview] = useState<{ receipt: CustomerReceipt; returnTo: CustomerReceipt | null } | null>(null);
   const pdf = useReceiptDownload();
   const query = search.trim().toLowerCase();
   const rangeInvalid = Boolean(from && to && from > to);
@@ -96,7 +99,7 @@ export function CustomerReceipts({ name, receipts, summary, open }: {
           </div>
           {rangeInvalid && <p role="alert" className="text-xs text-danger-dark">Choose an end date that is not before the start date.</p>}
         </div>
-        {pdf.error && !selection && <p role="alert" className="border-b border-hairline px-4 py-3 text-sm text-danger-dark sm:px-5">{pdf.error}</p>}
+        {pdf.error && !selection && !preview && <p role="alert" className="border-b border-hairline px-4 py-3 text-sm text-danger-dark sm:px-5">{pdf.error}</p>}
         <p role="status" className="sr-only">{visible.length} {visible.length === 1 ? "receipt" : "receipts"} shown</p>
         {visible.length > 0 ? (
           <StackTable className={cn("w-full table-fixed text-left text-sm text-body", styles.receiptsTable)} aria-label="Payment History">
@@ -106,6 +109,7 @@ export function CustomerReceipts({ name, receipts, summary, open }: {
             <tbody className="divide-y divide-hairline">
               {visible.map((receipt) => (
                 <ReceiptRow key={receipt.id} receipt={receipt} downloading={pdf.pendingId === receipt.id}
+                  onPreview={() => { pdf.clearError(); setPreview({ receipt, returnTo: null }); }}
                   onView={() => { pdf.clearError(); setSelection(receipt); }}
                   onDownload={() => void pdf.download(receipt.id, receipt.number)} />
               ))}
@@ -129,7 +133,11 @@ export function CustomerReceipts({ name, receipts, summary, open }: {
       </Surface>
       <CustomerReceiptDialog receipt={selection} customerName={name} onClose={() => setSelection(null)}
         downloading={selection !== null && pdf.pendingId === selection.id} error={selection ? pdf.error : null}
-        onDownload={() => selection && void pdf.download(selection.id, selection.number)} />
+        onDownload={() => selection && void pdf.download(selection.id, selection.number)}
+        onPreview={() => { if (!selection) return; pdf.clearError(); setPreview({ receipt: selection, returnTo: selection }); setSelection(null); }} />
+      <CustomerReceiptPreview receipt={preview?.receipt ?? null} downloading={preview !== null && pdf.pendingId === preview.receipt.id}
+        onClose={() => { setSelection(preview?.returnTo ?? null); setPreview(null); }}
+        onDownload={() => preview && void pdf.download(preview.receipt.id, preview.receipt.number)} />
     </>
   );
 }
@@ -182,10 +190,11 @@ function ReceiptStatusFilter({ status, onChange }: { status: ReceiptFilter; onCh
   );
 }
 
-function ReceiptRow({ receipt, downloading, onView, onDownload }: {
+function ReceiptRow({ receipt, downloading, onView, onPreview, onDownload }: {
   receipt: CustomerReceipt;
   downloading: boolean;
   onView: () => void;
+  onPreview: () => void;
   onDownload: () => void;
 }): JSX.Element {
   const { booking, number, status } = receipt;
@@ -209,6 +218,7 @@ function ReceiptRow({ receipt, downloading, onView, onDownload }: {
         <div className="flex justify-end md:justify-center">
           <CustomerRowActions menuLabel={`More actions for receipt ${number}`} items={[
             { label: "View Receipt", onClick: onView },
+            { label: "Preview PDF", onClick: onPreview },
             { label: "Download as PDF", onClick: onDownload, disabled: downloading },
           ]} />
         </div>

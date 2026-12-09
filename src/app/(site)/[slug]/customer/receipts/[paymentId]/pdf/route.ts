@@ -7,7 +7,7 @@ import { logError } from "@/lib/log";
 
 const STATUS = { NOT_FOUND: 404, UNAUTHENTICATED: 401, FORBIDDEN: 404, INTERNAL: 500 } as const;
 
-export async function GET(_request: Request, context: { params: Promise<{ slug: string; paymentId: string }> }): Promise<NextResponse> {
+export async function GET(request: Request, context: { params: Promise<{ slug: string; paymentId: string }> }): Promise<NextResponse> {
   try {
     const params = receiptParamsSchema.safeParse(await context.params);
     if (!params.success) return NextResponse.json({ error: "Receipt not found." }, { status: 404 });
@@ -19,11 +19,13 @@ export async function GET(_request: Request, context: { params: Promise<{ slug: 
     const document = await loadReceiptDocument(access.value, params.data.paymentId);
     if (!document.ok) return NextResponse.json({ error: document.error }, { status: STATUS[document.code as keyof typeof STATUS] ?? 500 });
 
+    // ?inline=1 lets the page show it in the preview before it is saved
+    const disposition = new URL(request.url).searchParams.get("inline") === "1" ? "inline" : "attachment";
     return new NextResponse(Buffer.from(buildReceiptPdf(document.value)), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${receiptPdfName(document.value.receipt.number)}"`,
+        "Content-Disposition": `${disposition}; filename="${receiptPdfName(document.value.receipt.number)}"`,
         "Cache-Control": "private, no-store",
       },
     });
