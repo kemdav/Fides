@@ -24,7 +24,7 @@ const profileFields = ["name", "phone", "birthday", "address"] as const;
 
 export function CustomerProfileCard({ account, onNotify }: {
   account: CustomerAccountView;
-  onNotify: (message: string) => void;
+  onNotify: (title: string, description?: string) => void;
 }): JSX.Element {
   const { name, email, emailVerified, workspace, photoUrl } = account;
   const [uploading, startUpload] = useTransition();
@@ -43,7 +43,7 @@ export function CustomerProfileCard({ account, onNotify }: {
     startUpload(async () => {
       try {
         const result = await updateCustomerPhotoAction(account.slug, data);
-        if (result.ok) onNotify("Profile photo updated");
+        if (result.ok) onNotify("Photo Updated", "Your profile photo has been changed.");
         else setPhotoError(result.error);
       } catch {
         setPhotoError("Could not save your photo. Try again.");
@@ -103,7 +103,7 @@ export function CustomerProfileCard({ account, onNotify }: {
       {uploading && <MascotLoadingDialog label="Uploading profile photo…" />}
       {dialog === "profile" && <EditProfileDialog profile={account} onClose={close} onSave={() => {
         close();
-        onNotify("Profile updated");
+        onNotify("Profile Updated", "Your profile details have been saved.");
       }} />}
     </Surface>
   );

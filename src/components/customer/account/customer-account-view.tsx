@@ -1,14 +1,18 @@
 "use client";
 
-import type { JSX } from "react";
+import { useState, type JSX } from "react";
 import { PageHeading } from "@/components/admin/primitives";
-import { useCustomerDashboard } from "@/components/customer/customer-dashboard-shell";
+import { SuccessFeedbackModal } from "@/components/merchant/services/confirmation-modals";
 import type { CustomerAccountView as Account } from "@/features/customer-account";
 import { CustomerProfileCard } from "./customer-profile-card";
 import { CustomerSecurityCard } from "./customer-security-card";
 
 export function CustomerAccountView({ account }: { account: Account }): JSX.Element {
-  const { notify } = useCustomerDashboard();
+  const [success, setSuccess] = useState<{ title: string; description: string } | null>(null);
+
+  function notify(title: string, description = "Your changes have been saved."): void {
+    setSuccess({ title, description });
+  }
 
   return (
     <>
@@ -21,6 +25,8 @@ export function CustomerAccountView({ account }: { account: Account }): JSX.Elem
           <CustomerSecurityCard slug={account.slug} email={account.email} authenticatorEnabled={account.authenticatorEnabled} onNotify={notify} />
         </div>
       </div>
+      <SuccessFeedbackModal isOpen={success !== null} onClose={() => setSuccess(null)}
+        title={success?.title ?? ""} description={success?.description ?? ""} />
     </>
   );
 }

@@ -17,7 +17,7 @@ export function CustomerSecurityCard({ slug, email, authenticatorEnabled, onNoti
   slug: string;
   email: string;
   authenticatorEnabled: boolean | null;
-  onNotify: (message: string) => void;
+  onNotify: (title: string, description?: string) => void;
 }): JSX.Element {
   const trigger = useRef<HTMLButtonElement>(null);
   const { dialog, open, close } = useAccountPreviewDialog<"disable-authenticator">(trigger);
@@ -77,7 +77,7 @@ export function CustomerSecurityCard({ slug, email, authenticatorEnabled, onNoti
         <DisableAuthenticatorDialog onDisable={(currentPassword) => disableCustomerAuthenticatorAction(slug, { currentPassword })}
           onClose={close} onDisabled={() => {
             close();
-            onNotify("Authenticator app turned off");
+            onNotify("Authenticator App Turned Off", "Your account now relies on your password alone.");
           }} />
       )}
     </Surface>
