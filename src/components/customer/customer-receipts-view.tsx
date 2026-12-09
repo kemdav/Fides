@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { JSX } from "react";
 import { Icon } from "@/components/admin/icon";
 import { MetricCard } from "@/components/admin/metric-card";
@@ -10,48 +10,57 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterButton } from "@/components/ui/filter-button";
 import { MetricGrid } from "@/components/ui/metric-grid";
+import { Input, inputClasses } from "@/components/ui/input";
 import { SearchField } from "@/components/ui/search-field";
 import { StackTable } from "@/components/ui/stack-table";
-import { bookingTitle, timezoneLabel } from "@/features/customer-appointments/model";
-import type { CustomerBooking, ReceiptSummary } from "@/features/customer-appointments/model";
+import { timezoneLabel } from "@/features/customer-appointments/model";
+import { receiptDateTime, receiptInDateRange, receiptMethod, receiptStatuses } from "@/features/customer-receipts/model";
+import type { CustomerReceipt, ReceiptSummary } from "@/features/customer-receipts/model";
+import type { ReceiptOpen } from "@/features/customer-receipts/schema";
 import { RECEIPTS_TOUR_TARGET, useBookingTour } from "@/features/tutorial/booking-tour";
 import { formatPeso, MANILA_TIMEZONE } from "@/lib/payments";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerReceiptDialog } from "./customer-receipt-dialog";
-import { receiptDateTime, receiptHistory, receiptMethod, receiptStatuses } from "@/features/customer-appointments/receipts";
-import type { CustomerReceipt } from "@/features/customer-appointments/receipts";
 import { CustomerRowActions } from "./customer-row-actions";
 import { useReceiptDownload } from "./use-receipt-download";
 import styles from "./customer-receipt.module.css";
 
-const filters = ["All", "Paid", "Deposit Paid", "Refunded"] as const;
+const filters = ["All", "Paid", "Partial", "Refunded", "Voided"] as const;
 type ReceiptFilter = (typeof filters)[number];
 const columns = ["Receipt Number", "Payment Date & Time", "Services & Specialist", "Payment Method", "Status", "Total Amount", "Action"];
 const searchPlaceholder = "Search by receipt #, service, or branch...";
 
-export function CustomerReceipts({ name, bookings, summary }: {
+export function CustomerReceipts({ name, receipts, summary, open }: {
   name: string;
-  bookings: readonly CustomerBooking[];
+  receipts: readonly CustomerReceipt[];
   summary: ReceiptSummary;
+  /** a receipt to open straight away, from a link in the overview or My Bookings */
+  open: ReceiptOpen;
 }): JSX.Element {
   const { slug } = useTenant();
   const tour = useBookingTour();
+  // receipts are newest first, so a booking link opens that booking's latest payment
+  const linked = receipts.find(({ id, booking }) => (open.payment ? id === open.payment : booking.id === open.booking));
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ReceiptFilter>("All");
-  const [selection, setSelection] = useState<CustomerReceipt | null>(null);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [selection, setSelection] = useState<CustomerReceipt | null>(linked ?? null);
   const pdf = useReceiptDownload();
-  const receipts = useMemo(() => receiptHistory(bookings), [bookings]);
   const query = search.trim().toLowerCase();
-  const visible = receipts.filter(({ number, booking, payment, status: receiptStatus }) =>
-    (status === "All" || status === receiptStatus) &&
-    (!query || [number, booking.reference, payment.reference, bookingTitle(booking), booking.branchName || "Main Branch"]
+  const rangeInvalid = Boolean(from && to && from > to);
+  const visible = receipts.filter((receipt) =>
+    (status === "All" || status === receipt.status) &&
+    (rangeInvalid || receiptInDateRange(receipt.paidAt, from, to)) &&
+    (!query || [receipt.number, receipt.booking.reference, receipt.reference, servicesOf(receipt), receipt.booking.branchName || "Main Branch"]
       .some((value) => value.toLowerCase().includes(query))),
   );
+  const clearFilters = (): void => { setStatus("All"); setSearch(""); setFrom(""); setTo(""); };
 
   return (
     <>
-      <PageHeading title="Receipts" description="View and download official payment receipts for your studio visits" />
+      <PageHeading title="Receipts" description="View and download payment receipts for your studio visits" />
       <MetricGrid columns={3} className="sm:grid-cols-3" aria-label="Payment Summary">
         <MetricCard compact featured icon="check-circle" label="Total Paid Visits" value={summary.visits} caption="Fully paid bookings" />
         <MetricCard compact icon="card" label="Total Spent" value={formatPeso(summary.spent)} caption="Recorded payments" />
@@ -74,6 +83,18 @@ export function CustomerReceipts({ name, bookings, summary }: {
               inputClassName={cn("text-xs sm:text-sm", !search && "pr-3!")} className="sm:w-88" />
             <ReceiptStatusFilter status={status} onChange={setStatus} />
           </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="min-w-0 flex-1 text-xs font-semibold text-muted sm:flex-none">From
+              <Input unstyled type="date" value={from} max={to || undefined} aria-invalid={rangeInvalid}
+                className={cn(inputClasses(rangeInvalid), "mt-1 h-11 sm:w-44")} onChange={(event) => setFrom(event.target.value)} />
+            </label>
+            <label className="min-w-0 flex-1 text-xs font-semibold text-muted sm:flex-none">To
+              <Input unstyled type="date" value={to} min={from || undefined} aria-invalid={rangeInvalid}
+                className={cn(inputClasses(rangeInvalid), "mt-1 h-11 sm:w-44")} onChange={(event) => setTo(event.target.value)} />
+            </label>
+            {(from || to) && <Button variant="ghost" size="sm" onClick={() => { setFrom(""); setTo(""); }}>Clear dates</Button>}
+          </div>
+          {rangeInvalid && <p role="alert" className="text-xs text-danger-dark">Choose an end date that is not before the start date.</p>}
         </div>
         {pdf.error && !selection && <p role="alert" className="border-b border-hairline px-4 py-3 text-sm text-danger-dark sm:px-5">{pdf.error}</p>}
         <p role="status" className="sr-only">{visible.length} {visible.length === 1 ? "receipt" : "receipts"} shown</p>
@@ -84,9 +105,9 @@ export function CustomerReceipts({ name, bookings, summary }: {
             </thead>
             <tbody className="divide-y divide-hairline">
               {visible.map((receipt) => (
-                <ReceiptRow key={receipt.payment.id} receipt={receipt} downloading={pdf.pendingId === receipt.payment.id}
+                <ReceiptRow key={receipt.id} receipt={receipt} downloading={pdf.pendingId === receipt.id}
                   onView={() => { pdf.clearError(); setSelection(receipt); }}
-                  onDownload={() => void pdf.download(receipt.payment.id, receipt.number)} />
+                  onDownload={() => void pdf.download(receipt.id, receipt.number)} />
               ))}
             </tbody>
           </StackTable>
@@ -99,18 +120,16 @@ export function CustomerReceipts({ name, bookings, summary }: {
               </>
             ) : (
               <>
-                <EmptyState compact title="No Matching Receipts" description={status === "Refunded"
-                  ? "Refunded payments are unavailable in this receipt history."
-                  : "Try another search or choose a different payment status."} />
-                <Button variant="outline" onClick={() => { setStatus("All"); setSearch(""); }}>Clear Filters</Button>
+                <EmptyState compact title="No Matching Receipts" description="Try another search, date range or payment status." />
+                <Button variant="outline" onClick={clearFilters}>Clear Filters</Button>
               </>
             )}
           </div>
         )}
       </Surface>
       <CustomerReceiptDialog receipt={selection} customerName={name} onClose={() => setSelection(null)}
-        downloading={selection !== null && pdf.pendingId === selection.payment.id} error={selection ? pdf.error : null}
-        onDownload={() => selection && void pdf.download(selection.payment.id, selection.number)} />
+        downloading={selection !== null && pdf.pendingId === selection.id} error={selection ? pdf.error : null}
+        onDownload={() => selection && void pdf.download(selection.id, selection.number)} />
     </>
   );
 }
@@ -169,23 +188,23 @@ function ReceiptRow({ receipt, downloading, onView, onDownload }: {
   onView: () => void;
   onDownload: () => void;
 }): JSX.Element {
-  const { booking, payment, number, status } = receipt;
+  const { booking, number, status } = receipt;
   return (
     <tr className="wrap-anywhere transition-colors hover:bg-mist/50 md:[&>td]:px-2.5 md:[&>td]:py-3.5 md:[&>td]:align-middle md:[&>td:first-child]:pl-4 xl:[&>td]:px-4">
       <td>
         <span className="block font-semibold text-ink tabular-nums">{number}</span>
         <span className="block text-xs text-muted">Booking {booking.reference}</span>
       </td>
-      <td><time className="tabular-nums" dateTime={payment.paidAt}>{receiptDateTime(payment.paidAt)}</time></td>
+      <td><time className="tabular-nums" dateTime={receipt.paidAt}>{receiptDateTime(receipt.paidAt)}</time></td>
       <td>
         <div>
-          <p>{bookingTitle(booking)}</p>
+          <p>{servicesOf(receipt)}</p>
           <p className="text-xs text-muted">{booking.staffName || "Unassigned"} · {booking.branchName || "Main Branch"}</p>
         </div>
       </td>
-      <td><StatusPill className="whitespace-normal!">{receiptMethod(payment.method)}</StatusPill></td>
+      <td><StatusPill className="whitespace-normal!">{receiptMethod(receipt.method)}</StatusPill></td>
       <td><StatusPill tone={receiptStatuses[status]} className="whitespace-normal!">{status}</StatusPill></td>
-      <td><span className="font-semibold text-ink tabular-nums">{formatPeso(payment.amountCents)}</span></td>
+      <td><span className="font-semibold text-ink tabular-nums">{formatPeso(receipt.amountCents)}</span></td>
       <td data-actions>
         <div className="flex justify-end md:justify-center">
           <CustomerRowActions menuLabel={`More actions for receipt ${number}`} items={[
@@ -196,4 +215,8 @@ function ReceiptRow({ receipt, downloading, onView, onDownload }: {
       </td>
     </tr>
   );
+}
+
+function servicesOf({ booking }: CustomerReceipt): string {
+  return booking.lines.map((line) => line.name).join(", ") || "Appointment";
 }

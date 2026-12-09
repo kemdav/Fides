@@ -7,13 +7,11 @@ import { fail, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { bookedMinutes, bookingGroupOf, bookingReference, selfServiceFor, summarizeReceipts, withBookedDuration } from "./model";
-import type { CustomerBooking, ReceiptSummary } from "./model";
-import { readBookingRows, readBookingTenant, readCustomerRecord, readLetterhead, readManageLink, readOwnedPayment, readReceiptSummaryRows } from "./queries";
+import { bookedMinutes, bookingGroupOf, bookingReference, selfServiceFor, withBookedDuration } from "./model";
+import type { CustomerBooking } from "./model";
+import { readBookingRows, readBookingTenant, readCustomerRecord, readManageLink } from "./queries";
 import type { BookingTenant } from "./queries";
 import type { BookingTarget } from "./schema";
-import { receiptHistory } from "./receipts";
-import type { CustomerReceipt } from "./receipts";
 import { readOwnedAppointment } from "./service";
 import type { BookingOwner } from "./service";
 
@@ -81,36 +79,6 @@ export async function readCustomerPortal(slug: string, userId: string): Promise<
   const customer = await readCustomerRecord(admin, tenant.id, userId);
   if (!customer) return null;
   return { ...customer, bookings: await toBookings(tenant, { profileId: userId }) };
-}
-
-/** the receipts page cards, worked out from the customer's own bookings and payments */
-export async function readReceiptSummary(slug: string, userId: string): Promise<ReceiptSummary> {
-  const admin = createAdminClient();
-  const tenant = await readBookingTenant(admin, slug);
-  if (!tenant) return { visits: 0, spent: 0, pending: 0 };
-  return summarizeReceipts(await readReceiptSummaryRows(admin, tenant.id, userId));
-}
-
-export type ReceiptDocument = {
-  receipt: CustomerReceipt;
-  customerName: string;
-  business: { name: string; address: string; phone: string };
-};
-
-/** one receipt as the customer's own PDF needs it. null when it is not theirs or does not exist */
-export async function readReceiptDocument(userId: string, paymentId: string): Promise<ReceiptDocument | null> {
-  const admin = createAdminClient();
-  const owned = await readOwnedPayment(admin, userId, paymentId);
-  if (!owned) return null;
-  const [customer, letterhead] = await Promise.all([
-    readCustomerRecord(admin, owned.tenantId, userId),
-    readLetterhead(admin, owned.tenantId),
-  ]);
-  if (!customer || !letterhead) return null;
-  const [booking] = await toBookings(letterhead.tenant, { appointmentId: owned.appointmentId });
-  const receipt = booking ? receiptHistory([booking]).find(({ payment }) => payment.id === paymentId) : undefined;
-  const { name, address, phone } = letterhead;
-  return receipt ? { receipt, customerName: customer.name, business: { name, address, phone } } : null;
 }
 
 export type OpenTimes = { today: string; timezone: string; days: { date: string; times: { startsAt: string; label: string }[] }[] };

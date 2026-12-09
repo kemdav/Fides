@@ -7,7 +7,7 @@ import type {
   DbReviewStatus,
   RawCustomerAppointmentRow,
 } from "./mappers";
-import type { BookingStatus, ReceiptSummaryRow } from "./model";
+import type { BookingStatus } from "./model";
 
 export type AppSupabase = SupabaseClient<Database>;
 
@@ -314,41 +314,4 @@ export async function readCustomerRecord(admin: AdminClient, tenantId: string, p
     .maybeSingle();
   check("customers", error);
   return data ? { name: data.full_name, phone: data.phone ?? "" } : null;
-}
-
-/** every booking of this customer with only what the receipt cards need */
-export async function readReceiptSummaryRows(admin: AdminClient, tenantId: string, profileId: string): Promise<ReceiptSummaryRow[]> {
-  const { data, error } = await admin
-    .from("appointments")
-    .select("status, total_cents, payment_status, customers!inner(profile_id), payments(amount_cents, status)")
-    .eq("tenant_id", tenantId)
-    .eq("customers.profile_id", profileId);
-  check("appointments", error);
-  return (data ?? []).map((row) => ({
-    status: row.status,
-    totalCents: row.total_cents,
-    paymentStatus: row.payment_status,
-    paidAmounts: row.payments.filter((payment) => payment.status === "paid").map((payment) => payment.amount_cents),
-  }));
-}
-
-/** the booking a payment belongs to, only when that booking is the caller's own */
-export async function readOwnedPayment(admin: AdminClient, profileId: string, paymentId: string): Promise<{ tenantId: string; appointmentId: string } | null> {
-  const { data, error } = await admin
-    .from("payments")
-    .select("tenant_id, appointment_id, appointments!inner(customers!inner(profile_id))")
-    .eq("id", paymentId)
-    .eq("status", "paid")
-    .eq("appointments.customers.profile_id", profileId)
-    .maybeSingle();
-  check("payments", error);
-  return data?.appointment_id ? { tenantId: data.tenant_id, appointmentId: data.appointment_id } : null;
-}
-
-export async function readLetterhead(admin: AdminClient, tenantId: string): Promise<{ tenant: BookingTenant; name: string; address: string; phone: string } | null> {
-  const { data, error } = await admin.from("tenants").select("id, slug, status, name, address, phone").eq("id", tenantId).maybeSingle();
-  check("tenants", error);
-  return data
-    ? { tenant: { id: data.id, slug: data.slug, open: data.status === "active" }, name: data.name, address: data.address ?? "", phone: data.phone ?? "" }
-    : null;
 }

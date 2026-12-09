@@ -8,6 +8,10 @@ export function tenantLoginPath(slug: string, returnTo?: string): string {
   return `/${slug}/login${returnTo ? `?${new URLSearchParams({ redirect: returnTo })}` : ""}`;
 }
 
+export function customerReceiptsPath(slug: string): string {
+  return `/${slug}/customer/receipts`;
+}
+
 export function storefrontBookingReturnRedirect(value: unknown, slug: string): string {
   const bookingBase = `/${slug}/book`;
   if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || /[\\\r\n\t]/.test(value)) {

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { receiptPdfName } from "@/features/customer-appointments/receipt-pdf-name";
+import { receiptPdfName } from "@/features/customer-receipts/model";
+import { useTenant } from "@/providers/tenant-provider";
 
 export type ReceiptDownload = {
   /** payment id being prepared, or null */
@@ -13,6 +14,7 @@ export type ReceiptDownload = {
 
 /** fetches the receipt PDF from the server and saves it, one at a time */
 export function useReceiptDownload(): ReceiptDownload {
+  const { slug } = useTenant();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,7 +23,7 @@ export function useReceiptDownload(): ReceiptDownload {
     setPendingId(paymentId);
     setError(null);
     try {
-      const response = await fetch(`/api/customer/receipts/${encodeURIComponent(paymentId)}/pdf`);
+      const response = await fetch(`/${slug}/customer/receipts/${encodeURIComponent(paymentId)}/pdf`);
       if (!response.ok || response.headers.get("content-type") !== "application/pdf") throw new Error("unavailable");
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
