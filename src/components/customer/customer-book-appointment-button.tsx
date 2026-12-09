@@ -8,7 +8,7 @@ export function CustomerBookAppointmentButton(): JSX.Element {
   const { openDialog } = useCustomerDashboard();
 
   return (
-    <Button variant="brand" aria-haspopup="dialog"
+    <Button variant="brand" aria-haspopup="dialog" data-tour="book-appointment"
       onClick={() => openDialog({ kind: "book" })} className="shrink-0">
       <span aria-hidden="true" className="text-lg leading-none">+</span>
       Book Appointment

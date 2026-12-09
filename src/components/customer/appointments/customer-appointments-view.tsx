@@ -301,7 +301,7 @@ export function CustomerAppointmentsView({
         <PageHeading title="My Bookings" description="Manage your bookings, check-in passes, and receipts."
           actions={<CustomerBookAppointmentButton />} />
 
-        <Surface className="min-w-0 border border-hairline p-0!">
+        <Surface data-tour="booking-list" className="min-w-0 border border-hairline p-0!">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 pt-2 sm:px-5">
             <div
               ref={tabsRef}
