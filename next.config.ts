@@ -9,7 +9,8 @@ const allowLocalImages =
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  // cover photos allow up to 5 mb plus multipart/form-data overhead
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
 
   // keep the floating dev badge off dashboard controls
   devIndicators: false,
