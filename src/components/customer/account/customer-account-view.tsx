@@ -5,6 +5,7 @@ import { PageHeading, Surface } from "@/components/admin/primitives";
 import { useCustomerDashboard } from "@/components/customer/customer-dashboard-shell";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerProfileCard } from "./customer-profile-card";
+import { DeleteAccountCard } from "./delete-account-card";
 
 // todo(customer-account) backend: load and save the signed-in customer; everything here is sample data that resets on reload.
 export function CustomerAccountView(): JSX.Element {
@@ -22,6 +23,7 @@ export function CustomerAccountView(): JSX.Element {
             Password, authenticator, and device-management controls are not available in the customer portal yet.
           </p>
         </Surface>
+        <DeleteAccountCard />
       </div>
     </>
   );

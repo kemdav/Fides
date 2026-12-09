@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { finishAccountCleanups, syncErasureLedger } from "@/features/customer-privacy/service";
 import { drainMail } from "@/features/notifications/service";
 import { drainDeliveries } from "@/features/user-notifications/delivery";
 import { removeAbandonedUploads } from "@/lib/applications/staged-documents";
@@ -15,7 +16,7 @@ function sameSecret(given: string, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Sends the billing mail and notification email that are due, and deletes abandoned uploads. A scheduler calls it every few minutes with `Authorization: Bearer <CRON_SECRET>`. */
+/** Sends the billing mail and notification email that are due, deletes abandoned uploads, copies new customer erasures to the privacy ledger and removes sign-in accounts that a customer erasure left without a business. A scheduler calls it every few minutes with `Authorization: Bearer <CRON_SECRET>`. */
 export async function GET(request: Request): Promise<NextResponse> {
   const secret = getServerEnv().CRON_SECRET;
   if (!secret) return NextResponse.json({ error: "Not available." }, { status: 404 });
@@ -31,9 +32,19 @@ export async function GET(request: Request): Promise<NextResponse> {
     return null;
   });
 
+  // also on their own: privacy housekeeping never holds back the mail
+  const erasuresLedgered = await syncErasureLedger().catch((error: unknown) => {
+    logError("cron.ledger", error);
+    return null;
+  });
+  const accountsRemoved = await finishAccountCleanups().catch((error: unknown) => {
+    logError("cron.accounts", error);
+    return null;
+  });
+
   try {
     const mail = await drainMail();
-    return NextResponse.json({ ...mail, notifications: await drainDeliveries(), abandonedUploads });
+    return NextResponse.json({ ...mail, notifications: await drainDeliveries(), abandonedUploads, erasuresLedgered, accountsRemoved });
   } catch (error) {
     logError("cron.mail", error);
     return NextResponse.json({ error: "The mail run failed." }, { status: 500 });
