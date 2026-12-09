@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
+import { storefrontBookPath } from "@/lib/tenant/login-path";
 import { reviewsWorkspace } from "@/components/reviews/review-data";
 import { StorefrontReviews } from "@/components/storefront/storefront-reviews";
 import {
@@ -8,6 +8,7 @@ import {
   FeaturedServices,
   StorefrontAbout,
   StorefrontFooter,
+  ConciergeLauncher,
 } from "@/components/storefront";
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
 import {
@@ -88,7 +89,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
         activeHref={`/${slug}`}
         contactHref={`/${slug}/contact`}
         homeHref={`/${slug}`}
-        bookHref={storefrontBookingLoginPath(slug)}
+        bookHref={storefrontBookPath(slug)}
       />
 
       <main className="flex-1">
@@ -96,7 +97,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
           heading={heroHeading}
           subtitle={heroSubtitle}
           ctaLabel="Book an appointment"
-          ctaHref={storefrontBookingLoginPath(slug)}
+          ctaHref={storefrontBookPath(slug)}
           imageSrc={heroImageSrc}
           imageAlt=""
         />
@@ -123,7 +124,20 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
         navLinks={nav}
         activeHref={`/${slug}`}
         contactHref={`/${slug}/contact`}
-        bookHref={storefrontBookingLoginPath(slug)}
+        bookHref={storefrontBookPath(slug)}
+      />
+
+      <ConciergeLauncher
+        businessName={businessName}
+        contactHref={`/${slug}/contact`}
+        services={services.map((service) => ({
+          id: service.href,
+          name: service.name,
+          category: service.category,
+          duration: service.duration,
+          price: service.price,
+          bookHref: service.href,
+        }))}
       />
     </div>
   );

@@ -3,12 +3,14 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { reviewsWorkspace } from "@/components/reviews/review-data";
 import { ReviewsProvider } from "@/components/reviews/reviews-context";
+import { BookingTourProvider } from "@/features/tutorial/booking-tour";
 import {
   DEFAULT_BRAND_COLORS,
   getStorefrontTypographyStyle,
   STOREFRONT_GOOGLE_FONTS_HREF,
 } from "@/lib/brand-colors";
 import {
+  isBookingLinkRoute,
   isWorkspaceUtilityRoute,
   loadSuspendedViewerState,
   resolveSuspendedRouteAction,
@@ -63,7 +65,7 @@ export default async function TenantLayout({
 
   const isWorkspaceRoute = isWorkspaceUtilityRoute(tenant.slug, pathname);
   const sitePublic = isSitePublic(tenant.status, tenant.is_published);
-  const showOfflineGate = tenant.status === "active" && !isWorkspaceRoute && !sitePublic;
+  const showOfflineGate = tenant.status === "active" && !isWorkspaceRoute && !isBookingLinkRoute(tenant.slug, pathname) && !sitePublic;
   const canPreviewOffline = showOfflineGate
     ? await canViewStorefront(tenant.id, tenant.status, tenant.is_published, true)
     : false;
@@ -105,7 +107,7 @@ export default async function TenantLayout({
       tenantId={tenant.id}
       publishedColors={{
         mainColor: tenant.brand_color || theme?.brandColor || DEFAULT_BRAND_COLORS.mainColor,
-        secondaryColor: tenant.secondary_color || DEFAULT_BRAND_COLORS.secondaryColor,
+        secondaryColor: tenant.secondary_color || theme?.secondaryColor || DEFAULT_BRAND_COLORS.secondaryColor,
         accentColor: accentColor || DEFAULT_BRAND_COLORS.accentColor,
       }}
       typography={typography}
@@ -119,7 +121,9 @@ export default async function TenantLayout({
             {showOfflineGate && canPreviewOffline ? (
               <StorefrontPreviewBanner slug={tenant.slug} />
             ) : null}
-            {tenant.slug === reviewsWorkspace ? <ReviewsProvider>{children}</ReviewsProvider> : children}
+            <BookingTourProvider slug={tenant.slug}>
+              {tenant.slug === reviewsWorkspace ? <ReviewsProvider>{children}</ReviewsProvider> : children}
+            </BookingTourProvider>
           </>
         )}
       </TenantProvider>

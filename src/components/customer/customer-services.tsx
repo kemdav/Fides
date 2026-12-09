@@ -141,7 +141,6 @@ export function CustomerServices({
   function closeDialog(): void {
     setSummaryOpen(false);
     setConfirmation(null);
-    resetDraft();
   }
 
   return (

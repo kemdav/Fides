@@ -1,10 +1,10 @@
 export {
   getStorefrontTenant,
   getStorefrontServices,
+  getStorefrontPackages,
+  getStorefrontAddons,
   getStorefrontCategories,
   getStorefrontStaff,
-  getStorefrontPackages,
-  getStorefrontAddOns,
   getStorefrontBranches,
 } from "./queries";
 
@@ -18,10 +18,11 @@ export {
 export type {
   StorefrontTenant,
   StorefrontService,
+  StorefrontPackageItem,
+  StorefrontPackage,
+  StorefrontAddon,
   StorefrontServiceCategory,
   StorefrontStaff,
-  StorefrontPackage,
-  StorefrontAddOn,
   StorefrontBranch,
   StorefrontHomeData,
   StorefrontServicesData,
@@ -30,6 +31,7 @@ export type {
 
 export {
   toStorefrontServiceCard,
+  toStorefrontPackageCard,
   mapCustomerBranches,
   mapCustomerCatalogServices,
   mapCustomerCategories,

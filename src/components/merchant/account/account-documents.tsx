@@ -56,7 +56,7 @@ const statusTone: Record<DocumentStatus, PillTone> = {
 const uploadDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: MANILA_TIMEZONE });
 const documentOptions = documentTypes.map(({ id, type }) => ({ value: id, label: type }));
 
-export function AccountDocuments({ onNotify }: { onNotify: (message: string) => void }): JSX.Element {
+export function AccountDocuments({ onNotify }: { onNotify: (title: string, description?: string) => void }): JSX.Element {
   const [documents, setDocuments] = useState(initialDocuments);
   const nextAdditionalId = useRef(0);
   const previewUrls = useRef(new Map<string, string>());

@@ -3,7 +3,22 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { checkCustomDomainDnsAction } from "@/app/actions/website-settings";
+import {
+  checkSubdomainAvailabilityAction,
+  publishWebsiteSetupAction,
+  saveWebsiteSetupDraftAction,
+  uploadWebsiteSetupMediaAction,
+} from "@/app/actions/website-setup";
+import {
+  isSetupPhone,
+  normalizeSetupPhone,
+  SETUP_COVER_PHOTO_REQUIRED,
+  SETUP_PHONE_ERROR,
+  type WebsiteSetupFields,
+  type WebsiteSetupMeta,
+} from "@/features/website-setup/model";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { Icon } from "@/components/admin/icon";
 import { Surface } from "@/components/admin/primitives";
 import { LivePreviewModal } from "@/components/merchant/website-settings/live-preview-modal";
@@ -33,37 +48,90 @@ const stepDescriptions = [
 ] as const;
 const required: { step: SetupStep; label: string }[] = [
   { step: 1, label: "Brand identity" },
-  { step: 2, label: "Homepage headline" },
+  { step: 2, label: "Homepage headline & cover photo" },
   { step: 3, label: "Business email and phone" },
   { step: 4, label: "Confirmed website address" },
 ];
 
-export function SetupWizard({ userId, services, entryStep, verification = "ready", checkSubdomain = mockCheckAddress, onPublish }: {
+function wizardStepIssue(step: SetupStep, value: WebsiteSettingsData, confirmedSubdomain: string): string | undefined {
+  const baseIssue = stepIssue(step, value, confirmedSubdomain);
+  if (baseIssue) return baseIssue;
+  if (step === 2 && !value.coverPhotoUrl?.trim()) return SETUP_COVER_PHOTO_REQUIRED;
+  if (step === 3) {
+    const normalizedPhone = normalizeSetupPhone(value.phoneNumber);
+    if (!normalizedPhone || !isSetupPhone(normalizedPhone)) return SETUP_PHONE_ERROR;
+  }
+  return undefined;
+}
+
+export function SetupWizard({
+  tenantId,
+  userId,
+  services,
+  serviceCount,
+  entryStep,
+  verification = "ready",
+  initialFields,
+  initialMeta,
+  checkSubdomain,
+  onPublish,
+}: {
+  tenantId?: string;
   userId: string;
   services: PreviewService[];
+  serviceCount?: number;
   entryStep?: SetupStep;
   verification?: VerificationState;
+  initialFields?: Partial<WebsiteSetupFields>;
+  initialMeta?: WebsiteSetupMeta;
   checkSubdomain?: (address: string) => Promise<boolean>;
   onPublish?: (data: WebsiteSettingsData) => Promise<void>;
 }) {
-  const { tenant, draft, setDraft, ready, savedDraft, saveError, persist } = useWebsiteDraft(userId, entryStep);
+  const handleSaveDraft = React.useCallback(async (snapshot: {
+    step: SetupStep;
+    confirmedSubdomain: string;
+    searchReviewed: boolean;
+    data: WebsiteSettingsData;
+  }) => {
+    if (!tenantId) return;
+    const result = await saveWebsiteSetupDraftAction({
+      tenantId,
+      step: snapshot.step,
+      confirmedSubdomain: snapshot.confirmedSubdomain,
+      searchReviewed: snapshot.searchReviewed,
+      data: snapshot.data,
+    });
+    if (!result.ok) throw new Error(result.error);
+  }, [tenantId]);
+
+  const { tenant, draft, setDraft, ready, savedDraft, saveError, persist } = useWebsiteDraft(
+    userId,
+    entryStep,
+    tenantId
+      ? { initialFields, initialMeta, onSaveDraft: handleSaveDraft }
+      : undefined
+  );
   const router = useRouter();
-  const dashboardPath = `/${tenant.slug}/dashboard`;
+  const [publishedSlug, setPublishedSlug] = React.useState<string | null>(null);
+  const activeSlug = publishedSlug ?? tenant.slug;
+  const dashboardPath = `/${activeSlug}/dashboard`;
   const [stepError, setStepError] = React.useState("");
   const [reviewError, setReviewError] = React.useState("");
+  const [publishedCopyStatus, setPublishedCopyStatus] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [modal, setModal] = React.useState<"preview" | "exit" | "review" | "published" | null>(null);
   const heading = React.useRef<HTMLHeadingElement>(null);
   const workspace = React.useRef<HTMLDivElement>(null);
   const { data, step } = draft;
-  const simulated = !onPublish;
+  const simulated = !onPublish && !tenantId;
   const setupFinished = !simulated && draft.published !== null;
+  const activeServiceCount = serviceCount ?? services.length;
 
   React.useEffect(() => {
-    if (!ready || setupFinished || draft === savedDraft) return;
-    const timer = window.setTimeout(() => void persist(draft).catch(() => undefined), 400);
+    if (!ready || setupFinished || busy || draft === savedDraft) return;
+    const timer = window.setTimeout(() => void persist(draft).catch(() => undefined), 500);
     return () => window.clearTimeout(timer);
-  }, [draft, persist, ready, savedDraft, setupFinished]);
+  }, [busy, draft, persist, ready, savedDraft, setupFinished]);
 
   React.useEffect(() => {
     if (!ready || setupFinished) return;
@@ -76,14 +144,48 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
     if (ready && setupFinished && modal !== "published") router.replace(dashboardPath);
   }, [dashboardPath, modal, ready, router, setupFinished]);
 
-  const checkAddress = React.useCallback((address: string) =>
-    address === tenant.slug ? Promise.resolve(true) : checkSubdomain(address), [checkSubdomain, tenant.slug]);
+  const checkAddress = React.useCallback(async (address: string) => {
+    if (address === tenant.slug) return true;
+    if (checkSubdomain) return checkSubdomain(address);
+    if (!tenantId) return mockCheckAddress(address);
+    const result = await checkSubdomainAvailabilityAction({ tenantId, subdomain: address });
+    if (!result.ok) throw new Error(result.error);
+    return result.value.available;
+  }, [checkSubdomain, tenant.slug, tenantId]);
+
+  const uploadMedia = React.useMemo(() => {
+    if (!tenantId) return undefined;
+    return async (file: File, asset: "logo" | "cover") => {
+      const formData = new FormData();
+      formData.append("tenantId", tenantId);
+      formData.append("assetType", asset);
+      formData.append("file", file);
+      const result = await uploadWebsiteSetupMediaAction(formData);
+      if (!result.ok) throw new Error(result.error);
+      return result.value;
+    };
+  }, [tenantId]);
+
+  const checkDomainDns = React.useMemo(() => {
+    if (!tenantId) return undefined;
+    return async (domain: string) => {
+      const result = await checkCustomDomainDnsAction(domain, tenantId);
+      if (!result.success) {
+        return { ok: false, message: result.error ?? "DNS verification failed." };
+      }
+      return {
+        ok: true,
+        verified: result.data?.status === "active",
+        message: result.message ?? "DNS check completed.",
+      };
+    };
+  }, [tenantId]);
 
   function checklist(value: WebsiteSettingsData): CompletionItem[] {
     return [
-      ...required.map(({ label, step }) => ({ label, step, issue: stepIssue(step, value, draft.confirmedSubdomain) })),
-      { label: "At least one active service", href: `${dashboardPath}/services`, issue: services.length ? undefined : "Add at least one service to publish" },
-      { label: "Search & sharing", step: 5, issue: stepIssue(5, value, draft.confirmedSubdomain) },
+      ...required.map(({ label, step }) => ({ label, step, issue: wizardStepIssue(step, value, draft.confirmedSubdomain) })),
+      { label: "At least one active service", href: `${dashboardPath}/services`, issue: activeServiceCount > 0 ? undefined : "Add at least one service to publish" },
+      { label: "Search & sharing", step: 5, issue: wizardStepIssue(5, value, draft.confirmedSubdomain) },
     ];
   }
 
@@ -118,7 +220,7 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
   }
 
   function advance() {
-    const issue = stepIssue(step, data, draft.confirmedSubdomain);
+    const issue = wizardStepIssue(step, data, draft.confirmedSubdomain);
     if (issue) {
       setStepError(issue);
       return;
@@ -153,15 +255,25 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
     try {
       const issue = publishIssue(data);
       if (issue) throw new Error(issue);
-      const normalized = settingsForPublish(data);
+      const baseNormalized = settingsForPublish(data);
+      const normalized = { ...baseNormalized, phoneNumber: normalizeSetupPhone(baseNormalized.phoneNumber) };
       const snapshot = { ...draft, data: normalized, published: normalized, searchReviewed: true };
-      await onPublish?.(normalized);
-      await persist(snapshot);
+      if (onPublish) {
+        await onPublish(normalized);
+        await persist(snapshot);
+      } else if (tenantId) {
+        const result = await publishWebsiteSetupAction({ tenantId, data: normalized });
+        if (!result.ok) throw new Error(result.error);
+        setPublishedSlug(result.value.subdomain);
+      } else {
+        await persist(snapshot);
+      }
       setDraft(snapshot);
+      setPublishedCopyStatus("");
       setModal("published");
     } catch (error) {
       setModal("review");
-      setReviewError(error instanceof Error ? error.message : "Could not complete the publish preview.");
+      setReviewError(error instanceof Error ? error.message : "Could not publish your website. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -173,6 +285,14 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
 
   const stepProps = { data, onChange: patch };
   const preview = () => setModal("preview");
+  const exitPublished = () => {
+    if (simulated) {
+      router.replace(dashboardPath);
+      return;
+    }
+    // full navigation replaces old-slug history and refreshes tenant layout branding
+    window.location.replace(dashboardPath);
+  };
 
   return (
     <div className="flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden">
@@ -211,10 +331,10 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
                       <Button variant="brand" size="form" disabled={busy} onClick={advance}>Start setup</Button>
                     </>
                   )}
-                  {step === 1 && <StepBrandIdentity {...stepProps} />}
-                  {step === 2 && <StepHomepage {...stepProps} />}
+                  {step === 1 && <StepBrandIdentity {...stepProps} uploadMedia={uploadMedia} />}
+                  {step === 2 && <StepHomepage {...stepProps} uploadMedia={uploadMedia} />}
                   {step === 3 && <StepBusinessDetails {...stepProps} />}
-                  {step === 4 && <StepWebsiteAddress {...stepProps} confirmedSubdomain={draft.confirmedSubdomain} onConfirm={confirmSubdomain} checkAddress={checkAddress} />}
+                  {step === 4 && <StepWebsiteAddress {...stepProps} confirmedSubdomain={draft.confirmedSubdomain} onConfirm={confirmSubdomain} checkAddress={checkAddress} onCheckDns={checkDomainDns} live={!simulated} />}
                   {step === 5 && <StepSearchSharing {...stepProps} />}
                   {step === 6 && <StepPreviewPublish items={items} onStep={goTo} verification={verification} />}
                   {stepError && <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-dark">{stepError}</p>}
@@ -252,7 +372,7 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
         isOpen={modal === "preview"}
         onClose={() => setModal(null)}
         data={data}
-        slug={tenant.slug}
+        slug={activeSlug}
         services={services}
       />
       {modal === "exit" && (
@@ -262,7 +382,7 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
             <Button variant="brand" size="xs" onClick={() => router.push(dashboardPath)}>Back to dashboard</Button>
           </>
         }>
-          <p>Your draft and current step are saved in this browser. Return from your dashboard whenever you’re ready.</p>
+          <p>{simulated ? "Your draft and current step are saved in this browser. Return from your dashboard whenever you’re ready." : "Your draft and current step are saved to your account. Return from your dashboard whenever you’re ready."}</p>
         </SetupDialog>
       )}
       {modal === "review" && (
@@ -278,10 +398,34 @@ export function SetupWizard({ userId, services, entryStep, verification = "ready
         </SetupDialog>
       )}
       {modal === "published" && (
-        <SetupDialog title={simulated ? "Publish Preview Complete" : "Your Website Is Live"} onClose={() => router.replace(dashboardPath)} actions={
-          <Button variant="brand" size="xs" onClick={() => router.replace(dashboardPath)}>Back to dashboard</Button>
+        <SetupDialog title={simulated ? "Publish Preview Complete" : "Your Website Is Live"} onClose={exitPublished} actions={
+          <>
+            {!simulated && (
+              <Link href={`/${activeSlug}`} target="_blank" rel="noopener noreferrer" className={buttonClasses({ variant: "secondary", size: "xs" })}>
+                View site
+              </Link>
+            )}
+            <Button variant="brand" size="xs" onClick={exitPublished}>Back to dashboard</Button>
+          </>
         }>
-          <p>{simulated ? "Your website setup is saved in this browser." : websiteAddress(data.subdomain)}</p>
+          <p>{simulated ? "Your website setup is saved in this browser." : websiteAddress(activeSlug)}</p>
+          {!simulated && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="xs"
+                variant="secondary"
+                onClick={() => {
+                  const url = `https://${websiteAddress(activeSlug)}`;
+                  void navigator.clipboard.writeText(url)
+                    .then(() => setPublishedCopyStatus("Live link copied"))
+                    .catch(() => setPublishedCopyStatus("Could not copy automatically."));
+                }}
+              >
+                Copy link
+              </Button>
+              {publishedCopyStatus && <span role="status" className="text-xs text-muted">{publishedCopyStatus}</span>}
+            </div>
+          )}
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-burnt">
             <Link className="hover:underline" href={`${dashboardPath}/services`}>Manage your services</Link>
             <Link className="hover:underline" href={`${dashboardPath}/staff`}>Invite your team</Link>

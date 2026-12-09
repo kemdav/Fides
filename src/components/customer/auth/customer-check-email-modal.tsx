@@ -59,16 +59,3 @@ export function CustomerPasswordResetSentModal(
     />
   );
 }
-
-/** customer account / email verification confirmation */
-export function CustomerVerificationSentModal(
-  props: CustomerCheckEmailModalProps
-): ReactElement {
-  return (
-    <CheckEmailModal
-      {...props}
-      message="Follow the verification link in your email to finish setting up your account."
-      messageClassName="text-subtle"
-    />
-  );
-}

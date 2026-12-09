@@ -9,7 +9,11 @@ import { useOptionalInbox } from "./inbox-provider";
 import { NotificationAction } from "./notification-action";
 
 /** the sidebar bell and its slide-over, fed by the signed-in person's inbox */
-export function NotificationBell({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }): JSX.Element | null {
+export function NotificationBell({ compact = false, onNavigate, onOpenBooking }: {
+  compact?: boolean;
+  onNavigate?: () => void;
+  onOpenBooking?: (id: string) => void;
+}): JSX.Element | null {
   const inbox = useOptionalInbox();
   if (!inbox) return null;
   const { slug, state, items, unread, problem, hasMore, loadMore, markAll, openSettings } = inbox;
@@ -42,7 +46,7 @@ export function NotificationBell({ compact = false, onNavigate }: { compact?: bo
           ? () => <Button variant="ghost" className="w-full text-xs font-semibold" onClick={loadMore}>Show older notifications</Button>
           : undefined}
       renderAlert={(item, { body, className, close }) => (
-        <NotificationAction item={item} className={className} onDone={() => {
+        <NotificationAction item={item} className={className} onOpenBooking={onOpenBooking} onDone={() => {
           close();
           onNavigate?.();
         }}>

@@ -1,6 +1,6 @@
 import { getServicePhotoFallback } from "../service-photo-fallback.ts";
 import type {
-  StorefrontAddOn,
+  StorefrontAddon,
   StorefrontBranch,
   StorefrontPackage,
   StorefrontService,
@@ -33,7 +33,7 @@ export interface CustomerSpecialistOption {
   name: string;
 }
 
-function toCustomerCatalogAddOn(addon: StorefrontAddOn): CustomerCatalogAddOn {
+function toCustomerCatalogAddOn(addon: StorefrontAddon): CustomerCatalogAddOn {
   return {
     id: addon.id,
     name: addon.name,
@@ -49,7 +49,7 @@ function toCustomerCatalogAddOn(addon: StorefrontAddOn): CustomerCatalogAddOn {
 export function mapCustomerCatalogServices(
   services: readonly StorefrontService[],
   packages: readonly StorefrontPackage[],
-  addOns: readonly StorefrontAddOn[],
+  addOns: readonly StorefrontAddon[],
   slug: string,
 ): CustomerCatalogService[] {
   const mappedServices: CustomerCatalogService[] = services.map((service) => ({

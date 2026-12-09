@@ -7,7 +7,7 @@ import {
   mapCustomerSpecialists,
 } from "../storefront/customer-mappers.ts";
 import type {
-  StorefrontAddOn,
+  StorefrontAddon,
   StorefrontBranch,
   StorefrontPackage,
   StorefrontService,
@@ -52,10 +52,12 @@ const samplePackages: StorefrontPackage[] = [
     description: "Massage and express facial.",
     durationMinutes: 90,
     priceCents: 235000,
+    bundledServices: [],
+    bundledServiceIds: [],
   },
 ];
 
-const sampleAddOns: StorefrontAddOn[] = [
+const sampleAddOns: StorefrontAddon[] = [
   {
     id: "addon-1",
     name: "Aromatherapy Oil",

@@ -7,19 +7,20 @@ import { dashboardDetailHref } from "@/lib/merchant/dashboard-detail-links";
 import { useInbox } from "./inbox-provider";
 
 /** what choosing a notification does: it is marked read and its record is opened */
-export function NotificationAction({ item, className, children, onDone }: {
+export function NotificationAction({ item, className, children, onDone, onOpenBooking }: {
   item: InboxItem;
   className: string;
   children: ReactNode;
   onDone?: () => void;
+  onOpenBooking?: (id: string) => void;
 }): JSX.Element {
-  const { slug, state, markRead, openInquiry } = useInbox();
+  const { slug, audience, state, markRead, openInquiry } = useInbox();
   const choose = (): void => {
     markRead(item.id);
     onDone?.();
   };
 
-  if (item.target?.kind === "booking") {
+  if (audience === "team" && item.target?.kind === "booking") {
     const dashboardPath = `/${slug}/dashboard`;
     // service staff see their schedule, the booking dialog is for the desk
     const canOpen = state.status === "ready" && state.canOpenBookings;
@@ -32,6 +33,7 @@ export function NotificationAction({ item, className, children, onDone }: {
     <button type="button" className={className} onClick={() => {
       choose();
       if (inquiryId) openInquiry(inquiryId);
+      if (item.target?.kind === "booking") onOpenBooking?.(item.target.id);
     }}>
       {children}
     </button>

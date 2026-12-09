@@ -1,0 +1,186 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import type { JSX } from "react";
+import { Icon } from "@/components/admin/icon";
+import { MetricCard } from "@/components/admin/metric-card";
+import { PageHeading, StatusPill, Surface } from "@/components/admin/primitives";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { FilterButton } from "@/components/ui/filter-button";
+import { MetricGrid } from "@/components/ui/metric-grid";
+import { SearchField } from "@/components/ui/search-field";
+import { StackTable } from "@/components/ui/stack-table";
+import { bookingTitle, timezoneLabel } from "@/features/customer-appointments/model";
+import type { CustomerBooking } from "@/features/customer-appointments/model";
+import { RECEIPTS_TOUR_TARGET, useBookingTour } from "@/features/tutorial/booking-tour";
+import { formatPeso, MANILA_TIMEZONE } from "@/lib/payments";
+import { cn } from "@/lib/utils";
+import { useTenant } from "@/providers/tenant-provider";
+import { CustomerReceiptDialog } from "./customer-receipt-dialog";
+import { receiptDateTime, receiptHistory, receiptMethod, receiptStatuses, receiptTotals } from "./customer-receipts-model";
+import type { CustomerReceipt } from "./customer-receipts-model";
+import { CustomerRowActions } from "./customer-row-actions";
+import styles from "./customer-receipt.module.css";
+
+const filters = ["All", "Paid", "Deposit Paid", "Refunded"] as const;
+type ReceiptFilter = (typeof filters)[number];
+const columns = ["Receipt Number", "Payment Date & Time", "Services & Specialist", "Payment Method", "Status", "Total Amount", "Action"];
+const searchPlaceholder = "Search by receipt #, service, or branch...";
+
+export function CustomerReceipts({ name, bookings }: { name: string; bookings: readonly CustomerBooking[] }): JSX.Element {
+  const { slug } = useTenant();
+  const tour = useBookingTour();
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<ReceiptFilter>("All");
+  const [selection, setSelection] = useState<{ receipt: CustomerReceipt; print: boolean } | null>(null);
+  const receipts = useMemo(() => receiptHistory(bookings), [bookings]);
+  const totals = useMemo(() => receiptTotals(bookings), [bookings]);
+  const query = search.trim().toLowerCase();
+  const visible = receipts.filter(({ number, booking, payment, status: receiptStatus }) =>
+    (status === "All" || status === receiptStatus) &&
+    (!query || [number, booking.reference, payment.reference, bookingTitle(booking), booking.branchName || "Main Branch"]
+      .some((value) => value.toLowerCase().includes(query))),
+  );
+
+  return (
+    <>
+      <PageHeading title="Receipts" description="View and download official payment receipts for your studio visits" />
+      <MetricGrid columns={3} className="sm:grid-cols-3" aria-label="Payment Summary">
+        <MetricCard compact featured icon="check-circle" label="Total Paid Visits" value={totals.visits} caption="Fully paid bookings" />
+        <MetricCard compact icon="card" label="Total Spent" value={formatPeso(totals.spent)} caption="Recorded payments" />
+        <MetricCard compact icon="clock" label="Pending Balances" value={formatPeso(totals.pending)} caption="Due across bookings" />
+      </MetricGrid>
+      <Surface className="min-w-0 p-0!">
+        <div data-tour-target={RECEIPTS_TOUR_TARGET} data-tour-active={tour?.activeTarget === RECEIPTS_TOUR_TARGET || undefined} className={cn(
+          "relative space-y-3 rounded-t-[10px] border-b border-hairline p-4 sm:p-5",
+          tour?.activeTarget === RECEIPTS_TOUR_TARGET && "outline-2 outline-offset-2 outline-burnt",
+        )}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-xl">Payment History</h2>
+            <p className="inline-flex items-center gap-1.5 text-xs text-muted">
+              <Icon name="clock" className="size-4" /> {timezoneLabel(MANILA_TIMEZONE)}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <SearchField aria-label="Search Receipts" placeholder={searchPlaceholder}
+              value={search} onChange={(event) => setSearch(event.target.value)}
+              inputClassName={cn("text-xs sm:text-sm", !search && "pr-3!")} className="sm:w-88" />
+            <ReceiptStatusFilter status={status} onChange={setStatus} />
+          </div>
+        </div>
+        <p role="status" className="sr-only">{visible.length} {visible.length === 1 ? "receipt" : "receipts"} shown</p>
+        {visible.length > 0 ? (
+          <StackTable className={cn("w-full table-fixed text-left text-sm text-body", styles.receiptsTable)} aria-label="Payment History">
+            <thead className="border-b border-hairline bg-mist text-xs leading-4 font-semibold tracking-wide text-subtle uppercase">
+              <tr>{columns.map((column) => <th key={column} scope="col" className="px-2.5 py-4 font-semibold wrap-anywhere first:pl-4 last:text-center xl:px-4">{column}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-hairline">
+              {visible.map((receipt) => (
+                <ReceiptRow key={receipt.payment.id} receipt={receipt}
+                  onView={() => setSelection({ receipt, print: false })} />
+              ))}
+            </tbody>
+          </StackTable>
+        ) : (
+          <div className="flex flex-col items-center px-4 pb-6">
+            {receipts.length === 0 ? (
+              <>
+                <EmptyState compact title="No Receipts Yet" description="Receipts will appear here once the studio records a payment for your booking." />
+                <Link href={`/${slug}/services`} className={buttonClasses({ variant: "brand", size: "dialog" })}>Browse Services</Link>
+              </>
+            ) : (
+              <>
+                <EmptyState compact title="No Matching Receipts" description={status === "Refunded"
+                  ? "Refunded payments are unavailable in this receipt history."
+                  : "Try another search or choose a different payment status."} />
+                <Button variant="outline" onClick={() => { setStatus("All"); setSearch(""); }}>Clear Filters</Button>
+              </>
+            )}
+          </div>
+        )}
+      </Surface>
+      <CustomerReceiptDialog selection={selection} customerName={name} onClose={() => setSelection(null)}
+        onPrint={() => setSelection((current) => current && { receipt: current.receipt, print: true })} />
+    </>
+  );
+}
+
+function ReceiptStatusFilter({ status, onChange }: { status: ReceiptFilter; onChange: (status: ReceiptFilter) => void }): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    function dismissOutside(event: PointerEvent): void {
+      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", dismissOutside);
+    return () => document.removeEventListener("pointerdown", dismissOutside);
+  }, [open]);
+
+  function closeFilter(): void {
+    setOpen(false);
+    triggerRef.current?.focus();
+  }
+
+  return (
+    <div ref={rootRef} className="relative ml-auto shrink-0"
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") {
+          event.stopPropagation();
+          closeFilter();
+        }
+      }}>
+      <FilterButton ref={triggerRef} open={open} filtered={status !== "All"} aria-controls={open ? panelId : undefined}
+        onClick={() => setOpen((current) => !current)} />
+      {open && (
+        <div id={panelId} role="group" aria-label="Payment Status"
+          className="absolute right-0 z-50 mt-1 max-h-[min(60dvh,24rem)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[10px] border border-hairline bg-white py-1 shadow-lg">
+          {filters.map((filter) => (
+            <Button key={filter} variant="ghost" size="sm" aria-pressed={status === filter}
+              className="w-full justify-between rounded-none px-4 font-semibold aria-pressed:bg-mist aria-pressed:text-burnt"
+              onClick={() => { onChange(filter); closeFilter(); }}>
+              {filter}
+              {status === filter && <Icon name="check" className="size-4" />}
+            </Button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ReceiptRow({ receipt, onView }: {
+  receipt: CustomerReceipt;
+  onView: () => void;
+}): JSX.Element {
+  const { booking, payment, number, status } = receipt;
+  return (
+    <tr className="wrap-anywhere transition-colors hover:bg-mist/50 md:[&>td]:px-2.5 md:[&>td]:py-3.5 md:[&>td]:align-middle md:[&>td:first-child]:pl-4 xl:[&>td]:px-4">
+      <td>
+        <span className="block font-semibold text-ink tabular-nums">{number}</span>
+        <span className="block text-xs text-muted">Booking {booking.reference}</span>
+      </td>
+      <td><time className="tabular-nums" dateTime={payment.paidAt}>{receiptDateTime(payment.paidAt)}</time></td>
+      <td>
+        <div>
+          <p>{bookingTitle(booking)}</p>
+          <p className="text-xs text-muted">{booking.staffName || "Unassigned"} · {booking.branchName || "Main Branch"}</p>
+        </div>
+      </td>
+      <td><StatusPill className="whitespace-normal!">{receiptMethod(payment.method)}</StatusPill></td>
+      <td><StatusPill tone={receiptStatuses[status]} className="whitespace-normal!">{status}</StatusPill></td>
+      <td><span className="font-semibold text-ink tabular-nums">{formatPeso(payment.amountCents)}</span></td>
+      <td data-actions>
+        <div className="flex justify-end md:justify-center">
+          <CustomerRowActions menuLabel={`More actions for receipt ${number}`} items={[{ label: "View Receipt", onClick: onView }]} />
+        </div>
+      </td>
+    </tr>
+  );
+}

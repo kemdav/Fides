@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
+import { storefrontBookPath } from "@/lib/tenant/login-path";
 import { notFound } from "next/navigation";
 import {
   StorefrontAboutPage,
@@ -61,12 +61,12 @@ export default async function AboutPage({ params }: AboutPageProps) {
         activeHref={`/${slug}/about`}
         contactHref={`/${slug}/contact`}
         homeHref={`/${slug}`}
-        bookHref={storefrontBookingLoginPath(slug)}
+        bookHref={storefrontBookPath(slug)}
       />
       <StorefrontAboutPage
         businessName={businessName}
         contactHref={`/${slug}/contact`}
-        bookHref={storefrontBookingLoginPath(slug)}
+        bookHref={storefrontBookPath(slug)}
         content={tenant.about_page}
         logoInitials={tenant.logo_initials ?? undefined}
         logoUrl={tenant.logo_url}
@@ -83,7 +83,7 @@ export default async function AboutPage({ params }: AboutPageProps) {
         navLinks={nav}
         activeHref={`/${slug}/about`}
         contactHref={`/${slug}/contact`}
-        bookHref={storefrontBookingLoginPath(slug)}
+        bookHref={storefrontBookPath(slug)}
       />
     </>
   );

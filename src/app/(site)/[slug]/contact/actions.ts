@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { inquiryInput } from "@/features/inquiries/schema";
 import { sendInquiry } from "@/features/inquiries/service";
 import { deliverSoon } from "@/features/user-notifications/delivery";
@@ -52,6 +53,7 @@ export async function submitContactForm(
     return { success: false, error: "Your message could not be sent. Please try again." };
   }
 
+  revalidatePath(`/${parsed.data.slug}/dashboard/inquiries`);
   deliverSoon();
   return {
     success: true,

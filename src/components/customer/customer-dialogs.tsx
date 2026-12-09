@@ -9,9 +9,13 @@ import { Button } from "@/components/ui/button";
 import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
 import { formatTimeManila } from "@/lib/date-utils";
 import { useTenant } from "@/providers/tenant-provider";
+import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
 import { CustomerBookingTimeForm } from "./customer-booking-time-form";
+import { CustomerLiveBookingForm } from "./customer-live-booking-form";
+import { CustomerLiveRescheduleForm } from "./customer-live-reschedule-form";
 import type { CustomerDialog } from "./customer-dashboard-shell";
-import { formatPreviewAppointment, formatPreviewPrice, formatPreviewServices, getPreviewBookingEstimate, getPreviewEndTime, manilaTimeLabel } from "./customer-preview-data";
+import type { PublicBookingResultDto } from "@/lib/booking/dtos";
+import { formatPreviewPrice, formatPreviewServices, getPreviewBookingEstimate, getPreviewEndTime, manilaTimeLabel } from "./customer-preview-data";
 import type { PreviewBooking } from "./customer-preview-data";
 import { CustomerReceiptDetails } from "./customer-receipt-details";
 import styles from "./customer-receipt.module.css";
@@ -30,13 +34,20 @@ const descriptions: Partial<Record<CustomerDialog["kind"], string>> = {
   receipt: "Payment details",
 };
 
-export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpen, onBookingChange }: {
+export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpen, onBookingChange, onBookingRescheduled, onBookingCreated }: {
   dialog: CustomerDialog | null;
   referenceDay: string;
   bookings: readonly PreviewBooking[];
   onClose: () => void;
   onOpen: (dialog: CustomerDialog) => void;
   onBookingChange: (booking: PreviewBooking, message: string) => void;
+  onBookingRescheduled: (booking: PreviewBooking, message: string) => void;
+  onBookingCreated: (
+    booking: PublicBookingResultDto,
+    serviceNames: string[],
+    serviceIds: string[],
+    branchId: string | null
+  ) => void;
 }): JSX.Element {
   const id = useId();
   const { businessName, slug } = useTenant();
@@ -85,23 +96,31 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
               </DashboardModalBody>
               <DashboardModalFooter>
                 <Button variant="secondary" onClick={onClose}>Close</Button>
-                <Button variant="brand" onClick={() => window.print()}>Download / Print Receipt</Button>
+                <Button variant="brand" onClick={() => window.print()}>Download Receipt</Button>
               </DashboardModalFooter>
             </>
           )}
 
-          {(dialog.kind === "book" || dialog.kind === "reschedule") && (
-            <CustomerBookingTimeForm key={dialog.kind} referenceDay={referenceDay} bookings={bookings}
-              booking={dialog.kind === "reschedule" ? dialog.booking : undefined}
-              initialService={dialog.kind === "book" ? dialog.service : undefined}
-              dismissLabel={previous ? "Back" : "Close"} onDismiss={back} onSave={onBookingChange} />
+          {dialog.kind === "book" && (
+            <CustomerLiveBookingForm key="book" initialServiceName={dialog.service?.name}
+              onDismiss={back} onSuccess={onBookingCreated} />
+          )}
+
+          {dialog.kind === "reschedule" && (
+            dialog.booking.serviceIds?.length ? (
+              <CustomerLiveRescheduleForm key="live-reschedule" booking={dialog.booking}
+                dismissLabel={previous ? "Back" : "Close"} onDismiss={back} onRescheduled={onBookingRescheduled} />
+            ) : (
+              <CustomerBookingTimeForm key="preview-reschedule" referenceDay={referenceDay} bookings={bookings}
+                booking={dialog.booking} dismissLabel={previous ? "Back" : "Close"} onDismiss={back} onSave={onBookingChange} />
+            )
           )}
 
           {dialog.kind === "cancel" && (
             <>
               <DashboardModalBody>
                 <p className="rounded-lg bg-danger-bg p-3 text-sm leading-6 text-danger-dark">
-                  Cancel your appointment for {formatPreviewServices(dialog.booking.services).toLowerCase()} on {formatPreviewAppointment(dialog.booking.startsAt)}
+                  Cancel your appointment for {formatPreviewServices(dialog.booking.services).toLowerCase()} on <CustomerResponsiveDateTimeText value={dialog.booking.startsAt} includeTime />
                   {" "}in {manilaTimeLabel}?
                 </p>
               </DashboardModalBody>
@@ -146,7 +165,7 @@ function BookingSummary({ booking }: { booking: PreviewBooking }): JSX.Element {
       label: "Schedule",
       value: (
         <>
-          <time dateTime={booking.startsAt}>{formatPreviewAppointment(booking.startsAt)}</time>
+          <time dateTime={booking.startsAt}><CustomerResponsiveDateTimeText value={booking.startsAt} includeTime /></time>
           {booking.branch && ` – ${formatTimeManila(getPreviewEndTime(booking.startsAt, estimate.duration))}`}
         </>
       ),
