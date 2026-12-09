@@ -19,6 +19,20 @@ export type CustomerDashboardAppointmentRow = Pick<
   }[];
 };
 
+export type ReviewPromptRow = CustomerDashboardAppointmentRow & { reviews: { id: string }[] | { id: string } | null };
+
+/** the newest completed visits since `since`, with whether each already has a review (own reviews are readable by the customer) */
+export async function findReviewableVisits(
+  supabase: SessionClient, tenantId: string, customerId: string, since: string,
+): Promise<ReviewPromptRow[]> {
+  const { data, error } = await supabase.from("appointments")
+    .select("id, branch_id, staff_id, starts_at, status, total_cents, staff_members(full_name), appointment_services(service_id, item_name, duration_minutes, services(name)), reviews(id)")
+    .eq("tenant_id", tenantId).eq("customer_id", customerId).eq("status", "completed").gte("starts_at", since)
+    .order("starts_at", { ascending: false }).order("id", { ascending: false }).limit(10);
+  if (error) throw error;
+  return data ?? [];
+}
+
 export async function findCustomerProfile(
   supabase: SessionClient, tenantId: string, userId: string,
 ): Promise<Pick<Tables<"customers">, "id" | "full_name"> | null> {
