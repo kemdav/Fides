@@ -24,6 +24,18 @@ export function toStorefrontServiceCard(
   };
 }
 
+export {
+  mapCustomerBranches,
+  mapCustomerCatalogServices,
+  mapCustomerCategories,
+  mapCustomerSpecialists,
+} from "./customer-mappers";
+export type {
+  CustomerCatalogAddOn,
+  CustomerCatalogService,
+  CustomerSpecialistOption,
+} from "./customer-mappers";
+
 /**
  * Maps a StorefrontPackage from the backend into the ServiceCardData shape
  * expected by the storefront UI components.

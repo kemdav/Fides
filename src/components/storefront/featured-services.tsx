@@ -22,7 +22,7 @@ export function FeaturedServices({
   const { ref, isVisible } = useScrollAnimation({ threshold: 0.1 });
 
   return (
-    <section 
+    <section
       ref={ref}
       id="services" 
       className="bg-white"

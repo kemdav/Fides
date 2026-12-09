@@ -27,6 +27,15 @@ export const mailPayloads = {
   account_restricted: z.object({}),
   account_restored: z.object({}),
   plan_price: z.object({ plan: z.string(), old_price: z.string(), new_price: z.string(), from: z.string().nullable() }),
+  appointment_event: z.object({
+    event: z.enum(["created", "rescheduled", "cancelled"]),
+    appointment_id: z.string().uuid(),
+    customer_name: z.string().min(1),
+    staff_name: z.string().min(1),
+    starts_at: z.iso.datetime({ offset: true }),
+    ends_at: z.iso.datetime({ offset: true }),
+    timezone: z.string().min(1),
+  }),
 } as const;
 
 export type MailKind = keyof typeof mailPayloads;

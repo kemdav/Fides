@@ -734,7 +734,7 @@ export function WebsiteSettingsView({
         <PageContent>
           {/* Page Heading */}
           <PageHeading
-            title="Website settings"
+            title="Website Settings"
             description="Set your logo, colors and storefront content. Preview your changes before publishing."
             actions={
               <div className="flex flex-wrap items-center gap-2">

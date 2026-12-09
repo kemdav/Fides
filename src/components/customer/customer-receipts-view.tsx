@@ -18,7 +18,6 @@ import { RECEIPTS_TOUR_TARGET, useBookingTour } from "@/features/tutorial/bookin
 import { formatPeso, MANILA_TIMEZONE } from "@/lib/payments";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
-import { useCustomerDashboard } from "./customer-dashboard-shell";
 import { CustomerReceiptDialog } from "./customer-receipt-dialog";
 import { receiptDateTime, receiptHistory, receiptMethod, receiptStatuses, receiptTotals } from "./customer-receipts-model";
 import type { CustomerReceipt } from "./customer-receipts-model";
@@ -29,11 +28,6 @@ const filters = ["All", "Paid", "Deposit Paid", "Refunded"] as const;
 type ReceiptFilter = (typeof filters)[number];
 const columns = ["Receipt Number", "Payment Date & Time", "Services & Specialist", "Payment Method", "Status", "Total Amount", "Action"];
 const searchPlaceholder = "Search by receipt #, service, or branch...";
-
-export function CustomerReceiptsView(): JSX.Element {
-  const { name, bookings } = useCustomerDashboard();
-  return <CustomerReceipts name={name} bookings={bookings} />;
-}
 
 export function CustomerReceipts({ name, bookings }: { name: string; bookings: readonly CustomerBooking[] }): JSX.Element {
   const { slug } = useTenant();
