@@ -9,7 +9,7 @@ const eslintConfig = defineConfig([
   // Type-aware rules that the code base already satisfies. Rules that still fail are measured by `npm run lint:strict`
   // and tracked in docs/KNOWN-ISSUES.md.
   {
-    files: ["src/**/*.{ts,tsx}"],
+    files: ["src/**/*.{ts,tsx}", "e2e/**/*.ts", "playwright.config.ts"],
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     plugins: { "@typescript-eslint": tseslint.plugin },
     rules: {
@@ -41,6 +41,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // playwright output
+    "test-results/**",
+    "playwright-report/**",
     // static assets are served verbatim, but executable files still follow the logging rule
     "public/**/!(*.js)",
     // Archived legacy code kept for reference only.
