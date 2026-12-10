@@ -69,7 +69,6 @@ Full target in [ARCHITECTURE](ARCHITECTURE.md). Open items:
 | A6 | Feature code is spread across `lib/merchant`, `lib/storefront`, `lib/admin`, `lib/applications`, `lib/validations` and `components/*`. | `src/lib/**` | P3 | L |
 | A8 | Stray files: `database.types.new.ts` (repo root, unused), `test-resend.mjs`, stale `CHANGES.md`, `docs/archived/`. | repo root | P3 | S |
 | A9 | 29 files are over about 300 lines. Largest: `appointments-view` 1,575, `customers.ts` 1,305, `register-flow` 1,108, `overview-view` 1,086, `website-settings-view` 1,069, `lib/applications/service.ts` 1,068, `booking-settings-view` 917, `new-appointment-modal` 911, `customer-modals` 789, `customers-registry-view` 773, `customer-profile-view` 736, `register/controls` 718. | See [ARCHITECTURE 10.1](ARCHITECTURE.md) | P3 | L |
-| A10 | No structured logger. 1 `console.log` (mailer sends) and 14 `console.warn/error` in routes, services and mailer. | `lib/mail/mailer.ts` (4), `lib/applications/service.ts`, `lib/auth/password-reset.ts`, `actions/password-reset.ts`, `api/**`, `lib/merchant/overview.ts`, `lib/rate-limit.ts`, `pwa/service-worker-register.tsx` | P2 | S |
 
 ## 3. Security and data
 
@@ -216,7 +215,6 @@ npm test                   # unit tests
 npm audit --omit=dev       # dependencies
 
 grep -rn "as unknown as" src --include=*.ts --include=*.tsx            # T2
-grep -rnE "console\.(log|warn|error)" src                                # A10
 grep -rn "eslint-disable" src                                            # T8
 grep -rlE "\.from\(" src/app --include=page.tsx                          # A5
 find src -name "*.ts" -o -name "*.tsx" | xargs wc -l | sort -nr | head   # A9

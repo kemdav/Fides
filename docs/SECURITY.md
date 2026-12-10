@@ -47,7 +47,7 @@ How the layers fit together (entry, DTO, guard, service, queries, database) is i
   The contact forms also carry a hidden `website` honeypot field.
 - **Validate action input with a zod schema** and wrap the work in `safely` (`lib/safe-action.ts`). Never return a database message to the browser: use `dbErrorMessage` (`lib/db-errors.ts`), which passes through only what our own functions raise.
 - **Do not raise `40001` for a condition a retry cannot clear.** The API layer retries it until the request times out. Use `PT409`.
-- **Do not log personal data.** The mailer masks recipients (`m***@domain`). Keep it that way.
+- **Do not log personal data.** Use the shared logger with code-defined event names. Mail events omit recipients, subjects, and attachment names.
 - **Secrets stay out of git.** Only placeholders in `.env.example`. `supabase/.temp` and `supabase/snippets` are ignored.
 
 ## Before going to production

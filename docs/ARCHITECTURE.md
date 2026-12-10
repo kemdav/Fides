@@ -209,7 +209,7 @@ Role model: platform admin (Supabase Auth account listed in `platform_admins`, s
 
 - Validation: zod at the entry layer for **every** action and route (including internal ones). Schemas are exported so forms can reuse them client-side.
 - Rate limiting: `limitByClient` on every endpoint an anonymous user can reach and on auth endpoints. Redis in production.
-- Logging: a small `log` helper (structured, no personal data, request/tenant ids). `console.*` is for local dev only.
+- Logging: use `src/lib/log.ts` for application diagnostics. Each JSON line has a timestamp, severity, code-defined event name, and an optional allowlisted diagnostic code. Keep request data out of event names. Error messages, stacks, and request payloads are excluded.
 
 ### 6.4 Configuration
 
@@ -329,7 +329,7 @@ Audit snapshot (honest, so we can measure progress):
 | Security controls | Rate limiter (Redis), admins on Supabase Auth (`platform_admins`), no unauthenticated legacy APIs, 0 audit findings | Keep; add request ids and structured logs |
 | Tests | 21 unit tests (date utils only) | No service, RLS or e2e tests |
 | Type safety and code standards | See the compliance snapshot below. Most rules are now enforced by the compiler and ESLint | Remaining gaps are listed in KNOWN-ISSUES |
-| Observability | `console.*` in a few places, `/api/health` | Structured logging, error tracking, uptime checks |
+| Observability | Structured JSON logs and `/api/health` | Error tracking and uptime checks |
 | UI consistency | Shared button/field/modal/icon/tokens in place | Good. Keep enforcing via [FRONTEND](FRONTEND.md) |
 
 ### 10.1 Code standards compliance snapshot
@@ -347,7 +347,7 @@ Measured against section 6.5. The full backlog with IDs, locations and fixes is 
 | No `as unknown as` | 16 in app code, mostly the big action files | Open (T2), root cause is stale generated types (T3) |
 | Casts on database rows (`as X`) | about 68 | Open (T4) |
 | Default exports only in Next special files | 1 exception (`provider-header.tsx`) | Open (T7) |
-| `console.*` | 1 `console.log`, 14 `warn/error` | Open (A10), needs the `log` helper |
+| `console.*` | Application output goes through `src/lib/log.ts` | Done (A10) |
 | File size (about 300 lines) | 29 files above it, largest `appointments-view` 1,575 | Open (A9), part of the migration |
 | `eslint-disable` | 9 lines, each with a reason or a known cause | Open (T8) |
 | Zod on every action | Missing for appointments and walk-ins | Open (A4, T5) |
