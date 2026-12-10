@@ -37,6 +37,7 @@ export interface StorefrontTenant {
   hoursSun: string | null;
   showOpeningHours: boolean;
   showFeaturedServices: boolean;
+  aiConciergeEnabled: boolean;
   reviewDisplay: ReviewDisplay;
   showContactDetails: boolean;
   instagram: string | null;
@@ -193,6 +194,7 @@ export async function getStorefrontTenant(
         hours_sun,
         show_opening_hours,
         show_featured_services,
+        ai_concierge_enabled,
         review_display,
         show_contact_details,
         instagram,
@@ -253,6 +255,7 @@ export async function getStorefrontTenant(
     hoursSun: settings?.hours_sun ?? null,
     showOpeningHours: settings?.show_opening_hours ?? true,
     showFeaturedServices: settings?.show_featured_services ?? true,
+    aiConciergeEnabled: settings?.ai_concierge_enabled ?? true,
     reviewDisplay: readReviewDisplay(settings?.review_display),
     showContactDetails: settings?.show_contact_details ?? true,
     instagram: settings?.instagram ?? null,

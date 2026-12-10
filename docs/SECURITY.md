@@ -49,7 +49,7 @@ How the layers fit together (entry, DTO, guard, service, queries, database) is i
   The contact forms also carry a hidden `website` honeypot field.
 - **Validate action input with a zod schema** and wrap the work in `safely` (`lib/safe-action.ts`). Never return a database message to the browser: use `dbErrorMessage` (`lib/db-errors.ts`), which passes through only what our own functions raise.
 - **Do not raise `40001` for a condition a retry cannot clear.** The API layer retries it until the request times out. Use `PT409`.
-- **Do not log personal data.** The mailer masks recipients (`m***@domain`). Keep it that way.
+- **Do not log personal data.** Use the shared logger with code-defined event names. Mail events omit recipients, subjects, and attachment names.
 - **Secrets stay out of git.** Only placeholders in `.env.example`. `supabase/.temp` and `supabase/snippets` are ignored.
 
 ## Customer data requests (Data Privacy Act)
@@ -69,7 +69,7 @@ Owners and admins handle these from the customer profile, under "Data privacy". 
 
 - [ ] Create each admin with `npm run admin:create` and have them store the password in a password manager.
 - [ ] Set `REDIS_URL` to a managed Redis.
-- [ ] Release migrations and code together: the old code cannot work with the new database. Back up first, check `supabase db push --dry-run` (add `--include-all` if it reports older unapplied migrations), push, then deploy. `seed.sql` is not applied.
+- [ ] Stage and promote database and app changes in order. Confirm the backup and the previewed migration list before applying production changes. Follow the [operations runbook](OPERATIONS.md#release-database-changes).
 - [ ] Change or delete any hosted account created by the old test script under `supabase/snippets/`. Its password is in git history.
 - [ ] Rotate any credential that was ever committed (the old Gmail app password is still in git history).
 - [ ] Run `npm audit --omit=dev` (currently clean) and keep `next`, `zod` and `nodemailer` up to date.

@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { logError } from "@/lib/log";
 import { completePasswordReset, requestResetCode, ResetError, verifyResetCode } from "@/lib/auth/password-reset";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { checkPassword } from "@/lib/registration/schema";
@@ -16,7 +17,7 @@ const TOO_MANY = { ok: false, error: "Too many attempts. Please wait a few minut
 
 function fail(error: unknown): { ok: false; error: string } {
   if (error instanceof ResetError) return { ok: false, error: error.message };
-  console.error("Password reset error:", error instanceof Error ? error.message : error);
+  logError("password-reset.action-failed", error);
   return { ok: false, error: "Something went wrong. Please try again." };
 }
 

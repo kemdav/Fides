@@ -45,6 +45,9 @@ Deno.serve(async (request) => {
   let payload: Payload;
   try {
     payload = await request.json();
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return json({ error: "Invalid email payload." }, 400);
+    }
   } catch {
     return json({ error: "Invalid JSON body." }, 400);
   }
@@ -61,22 +64,27 @@ Deno.serve(async (request) => {
     Object.entries(payload.headers ?? {}).filter(([name, value]) => ["List-Unsubscribe", "List-Unsubscribe-Post"].includes(name) && typeof value === "string"),
   );
 
-  const resend = new Resend(apiKey);
-  const { data, error } = await resend.emails.send({
-    from: `${fromName} <${fromEmail}>`,
-    to,
-    subject: payload.subject,
-    html: payload.html,
-    text: payload.text,
-    replyTo: payload.replyTo,
-    headers,
-    attachments: payload.attachments?.map((item) => ({
-      filename: item.filename,
-      content: item.contentBase64,
-      contentId: item.contentId,
-    })),
-  } as never);
+  try {
+    const resend = new Resend(apiKey);
+    const { data, error } = await resend.emails.send({
+      from: `${fromName} <${fromEmail}>`,
+      to,
+      subject: payload.subject,
+      html: payload.html,
+      text: payload.text,
+      replyTo: payload.replyTo,
+      headers,
+      attachments: payload.attachments?.map((item) => ({
+        filename: item.filename,
+        content: item.contentBase64,
+        contentId: item.contentId,
+      })),
+    } as never);
 
-  if (error) return json({ error: error.message }, 502);
-  return json({ id: data?.id ?? null });
+    if (!error) return json({ id: data?.id ?? null });
+  } catch {
+    // the caller logs the failed mail event without the provider error
+    return json({ error: "Email delivery failed." }, 502);
+  }
+  return json({ error: "Email delivery failed." }, 502);
 });

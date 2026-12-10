@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { logWarn } from "@/lib/log";
 import type { Database } from "@/types/database.types";
 import type { AppointmentRow, DayChartStat } from "@/components/merchant/overview/overview-view";
 
@@ -357,9 +358,7 @@ export async function getMerchantOverview(
       throw new Error(`Failed to load merchant metrics: ${aggregateError.message}`);
     }
 
-    console.warn(
-      "Merchant overview aggregate function is unavailable; using bounded table queries. Apply migration 00019_merchant_overview.sql to enable the optimized RPC."
-    );
+    logWarn("merchant.overview.aggregate-fallback", aggregateError);
     metrics = await getMetricsFromTables(
       supabase,
       tenantId,
