@@ -443,14 +443,14 @@ test("paid active appointments with packages and add-ons appear in reports witho
   );
   assert.equal(shared[0].commission_cents, 42500);
 
-  // Payment recorded inside period for an appointment scheduled in a later month (e.g. pending_approval)
-  // still appears under the payment date in reports and falls back to appointment_services.staff_id when a.staff_id is null
+  // a payment recorded inside the period for an appointment scheduled in a later month (e.g. pending_approval)
+  // still appears under the payment date. appointments.staff_id is required, so the booking names its staff
   const futureBooked = await must(
     service
       .from("appointments")
       .insert({
         tenant_id: mine.tenantId,
-        staff_id: null,
+        staff_id: staff.id,
         source: "online",
         status: "pending_approval",
         starts_at: "2026-04-05T10:00:00+08:00",
