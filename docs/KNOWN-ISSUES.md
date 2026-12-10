@@ -18,7 +18,7 @@ How to read this:
 | --- | --- |
 | `npm run typecheck` | Clean (with `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride` on) |
 | `npm run lint` | 0 errors, 0 warnings, and now type-aware: no floating or misused promises, no unnecessary assertions, no non-null `!`, no `any`, no `@ts-ignore`, `import type` enforced |
-| `npm test` | 306 passing. `npm run test:db`: 120 of 120 passing |
+| `npm test` | 306 passing. `npm run test:db`: 126 of 126 passing. `supabase test db`: 6 of 6. `npm run test:e2e`: 10 of 10. All of them run in CI on every pull request (`.github/workflows/ci.yml`) |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run typecheck:strict` (adds `noUncheckedIndexedAccess`) | 130 errors, tracked in issue T1 |
 
@@ -79,7 +79,6 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | S8 | **The hosted database does not have the admin migrations yet.** The access hotfix (`20261126140000`) was applied by hand and verified on 2026-11-28, and the checks for earlier misuse returned no rows, but it is not recorded in the hosted migration history. | P1 | S | H1 to H3 above, and the release steps in [SECURITY](SECURITY.md). |
 | S10 | A test account script with an email and password was committed under `supabase/snippets/`. It is untracked now but stays in git history. Change that password anywhere the account exists. | P1 | S | |
 | S2 | The Figma "unauthorized role" state on the admin login is not wired: a valid account that is not an administrator gets the same message as a wrong password, on purpose. | P3 | S | Decide whether to tell them. |
-| S3 | RLS and grant checks cover admin access and the main client write paths (`npm run test:db`). Tenant A versus tenant B reads and the walk-in RPC guards are still untested. | P2 | M | Extend `scripts/tests/`. |
 | S4 | The in-memory rate-limit fallback is per process during a Redis outage. | P2 | S | Production startup requires `REDIS_URL`. Monitor Redis availability so an outage does not extend per-process fallback. |
 | S6 | The storefront contact forms have only a honeypot and a rate limit. The global contact form also needs a signed time stamp that a person takes a few seconds to earn. Neither has a captcha. | P3 | S | Consider a captcha if abuse appears. |
 | S11 | The merchant who sends a customer invitation also gets the link, so they can create a confirmed account for a new email address they do not own. Existing accounts are safe: they need their current password. | P2 | M | Email the link to the customer only, or confirm the address before the account is usable. |
@@ -91,21 +90,18 @@ The legacy S7 admin environment issue was superseded by Supabase Auth and `platf
 
 | ID | Issue | Sev | Effort |
 | --- | --- | --- | --- |
-| Q1 | Few unit tests: dates, admin action guard and plan catalog. Most services, schemas and merchant actions have none. | P1 | L (grows with the migration) |
-| Q2 | No end-to-end tests. Smoke checks (logins, dialogs, 390px overflow) were run by hand with throwaway scripts that are not in the repo. | P2 | M (Playwright against a preview build, commit the scripts) |
+| Q1 | Unit tests cover helpers (dates, admin guard, plan catalog and others), and the tenant boundary is covered by database tests. Most services, schemas and merchant actions still have no unit tests of their own. | P2 | L (grows with the migration) |
 | Q3 | These flows were not exercised by automation and need a manual or e2e check: admin "Approve" verification dialog, assign-slot modal (needs a waiting-list entry), appointment cancel dialog on a phone, registration steps 3 to 6, password reset end to end. | P2 | M |
 
 ## 5. CI, operations and observability
 
 | ID | Issue | Sev | Effort |
 | --- | --- | --- | --- |
-| O1 | No CI workflow (no `.github/workflows`). Typecheck, lint, tests and audit are only run by hand. | P1 | S |
 | O2 | No PR template with the review checklist from [ARCHITECTURE 13](ARCHITECTURE.md). | P2 | S |
 | O3 | Server error reporting and the uptime workflow are implemented. Set the hosted DSNs and GitHub variables, confirm both alert deliveries, and review any platform log collection. See [Operations](OPERATIONS.md#error-tracking-and-uptime). | P1 | S |
 | O4 | The protected staging and production migration workflow is defined. Set up the GitHub environments and verify the workflow against staging before enabling production. See [Operations](OPERATIONS.md#release-database-changes). | P1 | S |
 | O5 | Backup and restore procedures are documented. Run the first isolated drill and record recovery time and data loss. See [Operations](OPERATIONS.md#back-up-and-rehearse-recovery). | P1 | S |
 | O6 | Data privacy procedures (export and deletion of customer data) not written. | P2 | M |
-| O7 | Lint is type-aware now, so `npm run lint` is slower. Cache it in CI. | P3 | S |
 | O8 | The Terms, Privacy Policy and Help copy in `src/lib/legal/` is a draft. The entity name, address and privacy email in `src/lib/legal/entity.ts` are placeholders. Needs legal review and the real details before launch. | P1 | S |
 | O9 | The sitemap lists up to 50,000 URLs (one file, four pages per published storefront, about 12,000 storefronts). Beyond that it needs `generateSitemaps` to split into several files. | P3 | S |
 
@@ -134,6 +130,7 @@ The legacy S7 admin environment issue was superseded by Supabase Auth and `platf
 | F17 | Customer Overview loads tenant-scoped upcoming appointments, recent completed visits, visit KPIs, and the linked customer name from the signed-in customer profile. The Book Appointment modal loads live services, add-ons, staff, branches, and availability, then creates appointments through the shared booking service. Live Overview rescheduling loads availability for the appointment's services and assigned staff, then uses the authenticated customer reschedule action with server-side ownership, policy, and conflict checks. Booking and rescheduling use the shared success modal; the Next Appointment card shows the Manila weekday with the date and time, abbreviated on mobile. Booking phone numbers prefill from the customer profile and use the registration form's +63, numeric-only, 10-digit format. The customer sidebar and Unread Updates card use stored appointment notifications, and marking updates read persists in the database. The customer bell shares the inbox used by the Unread Updates card. Overview cancellation dialogs, Bella Vita Studio's My Bookings/appointments page, receipts, and My Account remain scaffolded or simulated. The server checks storefront visibility before rendering the portal. The Next.js dev indicator is disabled globally to keep dashboard controls visible. | `src/app/(site)/[slug]/customer/**` | P3 | L |
 | F18 | Customer My Bookings (`/[slug]/customer/appointments`) now loads tenant-scoped Supabase appointments, line items (`appointment_services`), payments/receipts, QR check-in codes, reviews, and live cancel/reschedule slot actions (CPG-126). | `/[slug]/customer/appointments` | P3 | M |
 | F19 | Bella Vita Studio reviews use mock visits and a shared browser store. Bea can rate a completed visit from a reminder with a star and sentiment preview. Merchant owners and admins can moderate and reply, and approved entries update the storefront in the same browser. Reviews uses the Appointments metric cards and shares the responsive status and search toolbar with Inquiries. Reviews persist on the same origin and reset when site storage is cleared. Website Settings publishes the review section visibility, layout, sort order, and selected review IDs. The review picker supports search, shows the selection count, and provides an outlined Clear selection button. Manual ordering uses draggable handles and keyboard arrow keys. The storefront rating summary appears above the review cards, including in the website preview. The preview uses a compact empty state for a custom selection and grows as review cards are added. The review content itself still comes from the demo browser store. | `src/components/reviews`, `src/components/merchant/reviews` | P3 | M |
+| F29 | A signed-in customer who opens `/<slug>/dashboard` gets the merchant 404 page, which offers "Back to dashboard", Appointments and Customers links they cannot use. No data is shown. | `app/(site)/[slug]/dashboard/not-found.tsx` | P3 | S |
 
 ## 7. Documentation and process
 
@@ -154,15 +151,17 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 
 ## 9. Suggested order of work
 
-1. **Safety net first (P1):** O1 CI, Q1/S3 tests around the tenant guard and RLS, S1 revoke the old secret, O3 error tracking.
+1. **Safety net first (P1):** S1 revoke the old secret, O3 error tracking. (CI, cross-tenant RLS tests and e2e smoke tests are in place.)
 2. **Pilot migration:** `appointments` and `walk-ins` into `features/` with A3 one result type ([ARCHITECTURE section 9](ARCHITECTURE.md)).
 3. **Type safety:** T4 replace row casts with typed mappers feature by feature.
 4. **Next features:** customers, booking settings, website settings (A1, A5, A9).
-5. **Hardening:** T1 `noUncheckedIndexedAccess`, S2 admin reset/MFA, Q2 e2e, F8 accessibility.
+5. **Hardening:** T1 `noUncheckedIndexedAccess`, S2 admin reset/MFA, Q3 more e2e flows, F8 accessibility.
 
 ### Fixed recently (for context)
 
 The unauthenticated `/website-settings` demo editor and the `isDemo` stubs are gone, and website setup has no browser-only demo mode any more. `/website-settings/preview` stays: the real editor uses it. Database types are regenerated with `npm run db:types` into `database.generated.ts`, and `database.types.ts` adds the few adjustments the generator cannot know (nullable function arguments, trigger-filled `branch_id`). There are no `as unknown as` casts left in `src` (T2, T3). Every merchant action and route now checks access through `lib/merchant/access.ts` `resolveTenantAccess`, including customers, booking settings, subscription, services, staff, website settings, the invoice PDF and transactions (A2). Legacy `/dashboard` revalidations and the empty `(dashboard)/account` layout were removed; the old `/dashboard` and `/tenant-dashboard` addresses still forward in the middleware for old links.
+
+CI runs on every pull request and on `main` (`.github/workflows/ci.yml`). One job runs typecheck, lint (cached on pull requests, full on `main`), unit tests and `npm audit --omit=dev`. The other starts a fresh local Supabase from the migrations and seed, then runs the pgTAP catalog checks (`supabase/tests`: RLS on every table, `security_invoker` views, `search_path` on every security definer function, and an allow list of the four functions `anon` may call), the database tests (including `tenant-isolation.test.mjs`: one owner cannot read, add, change, delete or move rows of another business, or call its business functions), a production build, and the Playwright smoke tests in `e2e/` (staff and customer sign-in, website setup through publishing, guest booking, QR check-in, 390px overflow). The report test no longer inserts an appointment without staff.
 
 Customers no longer select `payments` directly. `payments_customer_select` is dropped, and the receipts and My Bookings pages read through `customer_payments(p_tenant_id)`, which returns only the caller's rows and leaves out notes, refund and void reasons and who recorded the payment (`20261210045157_customer_payments_columns.sql`).
 

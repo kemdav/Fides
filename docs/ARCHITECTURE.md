@@ -257,7 +257,7 @@ Types are part of the architecture: a layer boundary is only real if the types a
   `no-floating-promises`, `no-misused-promises`, `no-unnecessary-type-assertion`, `switch-exhaustiveness-check`,
   `no-restricted-imports` (the import boundaries from section 5.1), `eqeqeq`, `no-console` (warn, allow `warn`/`error` in the logger only),
   plus `max-lines` (warn at 300).
-- CI gate: `tsc --noEmit`, ESLint with zero warnings, tests, `npm audit --omit=dev`.
+- CI gate: `tsc --noEmit`, ESLint with zero warnings, tests, `npm audit --omit=dev`. In place in `.github/workflows/ci.yml`.
 
 ### 6.6 Platform and billing decisions
 
@@ -305,7 +305,7 @@ We do **not** rewrite. We adopt the structure feature by feature, in this order 
 | 2 | `customers` (largest, 1.3k lines), `booking-settings`, `website-settings` | Same exit criteria, the three inline tenant-guard variants replaced by the shared one |
 | 3 | Pages: remove direct Supabase calls from `page.tsx` (use feature queries) and the realtime client in a component | `grep` for `.from(` outside `queries.ts` is empty |
 | 4 | Admin, applications, storefront, auth flows | Same shape, admin actions behind `requireAdmin` |
-| 5 | Hardening: lint rules for import boundaries, CI gates, e2e smoke tests | CI blocks violations |
+| 5 | Hardening: lint rules for import boundaries, CI gates, e2e smoke tests (CI and smoke tests are in place) | CI blocks violations |
 
 Rules while migrating:
 
@@ -327,9 +327,9 @@ Audit snapshot (honest, so we can measure progress):
 | Supabase clients | Two server client factories (`lib/supabase/server.ts`, `utils/supabase/server.ts`), admin client, browser client | One factory per kind |
 | Feature code location | Spread over `lib/merchant`, `lib/storefront`, `lib/admin`, `lib/applications`, `lib/validations` and `components/*` | `features/<name>` |
 | Sign-in pages | Two only: `/[slug]/login` (owner, staff, customer) and `/admin/login`. Old `/login`, `/dashboard/*` and `/tenant-dashboard` links are forwarded by the proxy (`legacyDestination`) | Remove the forwarding once no old email or bookmark can still use it |
-| Database | RLS on every table, guarded walk-in RPCs, `assert_tenant_operator`, 24 migrations, edge function for email | Good. Add RLS tests and an index review |
+| Database | RLS on every table, guarded walk-in RPCs, `assert_tenant_operator`, 24 migrations, edge function for email | Good. Cross-tenant and catalog tests run in CI. Add an index review |
 | Security controls | Rate limiter (Redis), admins on Supabase Auth (`platform_admins`), no unauthenticated legacy APIs, 0 audit findings | Keep; add request ids and structured logs |
-| Tests | 21 unit tests (date utils only) | No service, RLS or e2e tests |
+| Tests | 265 unit, 121 database, 6 pgTAP catalog and 10 Playwright smoke tests, all run in CI | Few service tests (Q1), more e2e flows (Q3) |
 | Type safety and code standards | See the compliance snapshot below. Most rules are now enforced by the compiler and ESLint | Remaining gaps are listed in KNOWN-ISSUES |
 | Observability | Structured JSON logs, Sentry server error reporting, and a scheduled `/api/health` workflow | Activate and verify hosted monitoring using the [operations runbook](OPERATIONS.md#error-tracking-and-uptime) |
 | UI consistency | Shared button/field/modal/icon/tokens in place | Good. Keep enforcing via [FRONTEND](FRONTEND.md) |
@@ -344,7 +344,7 @@ Measured against section 6.5. The full backlog with IDs, locations and fixes is 
 | No `any`, no `@ts-ignore`, no non-null `!`, `import type`, no unnecessary assertions | 0 violations, enforced by `npm run lint` | Enforced |
 | `no-floating-promises`, `no-misused-promises`, `switch-exhaustiveness-check`, `eqeqeq` | 0 violations, enforced by `npm run lint` (type-aware) | Enforced |
 | Lint | 0 errors, 0 warnings | Enforced |
-| `npm audit --omit=dev` | 0 vulnerabilities | Enforced by hand, add to CI |
+| `npm audit --omit=dev` | 0 vulnerabilities | Enforced in CI |
 | `noUncheckedIndexedAccess` | 130 errors if turned on (`npm run typecheck:strict`) | Open (T1) |
 | No `as unknown as` | 16 in app code, mostly the big action files | Open (T2), root cause is stale generated types (T3) |
 | Casts on database rows (`as X`) | about 68 | Open (T4) |
@@ -362,10 +362,10 @@ Turning on a rule that currently fails is part of fixing it: add it to `eslint.c
 | Level | What | Tooling |
 | --- | --- | --- |
 | Unit | Services and pure helpers with a fake `queries` module; zod schemas | `node --test` (already set up), add per-feature `*.test.ts` |
-| Database | RLS and RPC tests: user A cannot read or change tenant B, anon cannot call guarded RPCs | SQL tests (pgTAP) or a script against local Supabase |
+| Database | Catalog rules (RLS on, `search_path` set, what `anon` may call) and RLS and RPC tests: owner A cannot read or change tenant B | pgTAP in `supabase/tests` (`supabase test db`) and `scripts/tests/*.test.mjs` (`npm run test:db`) against local Supabase |
 | Integration | Actions end to end against a local Supabase with seed data | Node test runner + local stack |
-| End to end | Smoke paths: register, login, create appointment, walk-in, admin approve | Playwright in CI against a preview build |
-| Static | `tsc`, ESLint (no warnings), `npm audit --omit=dev` | CI gate |
+| End to end | Smoke paths in `e2e/`: staff and customer sign-in, website setup through publishing, guest booking, QR check-in, 390px overflow. Tests create their own data with the local service key and remove it | Playwright (`npm run test:e2e`) in CI against a production build |
+| Static | `tsc`, ESLint (no warnings), `npm audit --omit=dev` | CI gate (`.github/workflows/ci.yml`) |
 
 Definition of done for a feature: schema + service + queries, entry under review rules, service tests, RLS covered, 390px checked,
 docs updated if a convention changed.
@@ -373,7 +373,7 @@ docs updated if a convention changed.
 ## 12. Operations and production readiness
 
 - **Environments:** local (Docker Supabase), staging (separate Supabase project), production. Same migrations applied in order everywhere.
-- **Deploys:** CI runs typecheck, lint, tests, audit, then deploys. Migrations are applied by CI to staging first, production after approval.
+- **Deploys:** CI runs typecheck, lint, tests, audit, database and e2e tests on every pull request (`.github/workflows/ci.yml`). Target: it then deploys, and applies migrations to staging first, production after approval (not automated yet, O4).
 - **Secrets:** host secret store only. Rotate on exposure. Separate keys per environment.
 - **Rate limiting:** Redis required in production (`REDIS_URL`).
 - **Backups:** Supabase point-in-time recovery enabled; restore drill documented and tested.
