@@ -144,7 +144,7 @@ src/
       index.ts                  public surface of the feature (what others may import)
   components/
     ui/                         design-system primitives (Button, Input, Modal, Card, Icon use)
-    auth/ admin/ landing/       shared building blocks used by several features
+    auth/ admin/ landing/ legal/ shared building blocks used by several features
   lib/                          cross-cutting only, no business logic
     auth/                       requireTenantAccess, requireAdmin, session helpers
     supabase/                   server / client / admin factories (one of each)

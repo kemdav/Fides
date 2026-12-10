@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { BackToTop } from "./back-to-top";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { landingLinks } from "./links";
 import { Reveal } from "./reveal";
 import { Icon } from "@/components/admin/icon";
@@ -84,6 +85,7 @@ export function Footer() {
 
           <div className="mt-12 flex flex-col gap-6 border-t border-white/40 pt-8 sm:flex-row sm:items-center sm:justify-between lg:mt-[83px]">
             <p className="text-xl/6">© 2026 Fides. All rights reserved.</p>
+            <LegalLinks className="text-lg/6" />
             <BackToTop />
           </div>
         </div>
