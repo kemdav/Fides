@@ -11,6 +11,7 @@ export const customerExportSchema = z.object({
     email: text,
     phone: text,
     birthday: text,
+    address: text,
     marketing_opt_in: z.boolean(),
     has_account: z.boolean(),
     created_at: z.string(),

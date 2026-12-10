@@ -9,7 +9,7 @@ const id = "11111111-1111-4111-8111-111111111111";
 
 const sample: CustomerExport = customerExportSchema.parse({
   generated_at: "2026-12-10T01:02:03Z",
-  customer: { id, full_name: "Maria Santos", email: "maria@example.test", phone: null, birthday: "1990-01-02", marketing_opt_in: true, has_account: false, created_at: "2026-01-01T00:00:00Z", archived_at: null },
+  customer: { id, full_name: "Maria Santos", email: "maria@example.test", phone: null, birthday: "1990-01-02", address: null, marketing_opt_in: true, has_account: false, created_at: "2026-01-01T00:00:00Z", archived_at: null },
   notes: [{ id: "n1", body: '=SUM(1,1) and "quoted"', created_at: "2026-02-01T00:00:00Z", edited_at: null }],
   appointments: [
     {

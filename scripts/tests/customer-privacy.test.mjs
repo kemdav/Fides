@@ -118,7 +118,7 @@ test("export is for owners and admins and leaves a record", async () => {
   const biz = await business();
   const other = await business();
   const customer = await must(
-    service.from("customers").insert({ tenant_id: biz.tenantId, full_name: "Export Customer", email: "export@example.test", phone: "09171234567", birthday: "1990-05-01" }).select("id").single()
+    service.from("customers").insert({ tenant_id: biz.tenantId, full_name: "Export Customer", email: "export@example.test", phone: "09171234567", birthday: "1990-05-01", address: "12 Export St, Pasig" }).select("id").single()
   );
   await must(service.from("customer_notes").insert({ tenant_id: biz.tenantId, customer_id: customer.id, author_id: biz.ownerId, body: "likes tea" }));
 
@@ -132,6 +132,7 @@ test("export is for owners and admins and leaves a record", async () => {
   const data = await must(biz.owner.rpc("export_customer_data", { p_tenant_id: biz.tenantId, p_customer_id: customer.id }));
   assert.equal(data.customer.email, "export@example.test");
   assert.equal(data.customer.birthday, "1990-05-01");
+  assert.equal(data.customer.address, "12 Export St, Pasig");
   assert.deepEqual(data.notes.map((note) => note.body), ["likes tea"]);
   for (const section of ["appointments", "payments", "reviews", "waitlist", "invitations"]) assert.deepEqual(data[section], []);
 
@@ -150,7 +151,7 @@ test("erasure removes personal data and keeps the money trail", async () => {
   const biz = await business();
   const email = `erase-${randomUUID().slice(0, 8)}@example.test`;
   const customer = await must(
-    service.from("customers").insert({ tenant_id: biz.tenantId, full_name: "Erase Me", email, phone: "09170000000", birthday: "1991-02-03", marketing_opt_in: true }).select("id").single()
+    service.from("customers").insert({ tenant_id: biz.tenantId, full_name: "Erase Me", email, phone: "09170000000", birthday: "1991-02-03", address: "99 Privacy St, Makati", marketing_opt_in: true }).select("id").single()
   );
   const staffRow = await must(service.from("staff_members").insert({ tenant_id: biz.tenantId, full_name: "Erase Stylist", active: true }).select("id").single());
   const start = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
@@ -191,9 +192,9 @@ test("erasure removes personal data and keeps the money trail", async () => {
   assert.equal(summary.payments_scrubbed, 1);
   assert.equal(summary.emails_scrubbed, 1);
 
-  const record = await must(service.from("customers").select("full_name, email, phone, birthday, marketing_opt_in, profile_id, archived_at, erased_at").eq("id", customer.id).single());
+  const record = await must(service.from("customers").select("full_name, email, phone, birthday, address, marketing_opt_in, profile_id, archived_at, erased_at").eq("id", customer.id).single());
   assert.equal(record.full_name, "Erased customer");
-  assert.deepEqual([record.email, record.phone, record.birthday, record.marketing_opt_in, record.profile_id], [null, null, null, false, null]);
+  assert.deepEqual([record.email, record.phone, record.birthday, record.address, record.marketing_opt_in, record.profile_id], [null, null, null, null, false, null]);
   assert.ok(record.erased_at && record.archived_at);
 
   // appointments and payments survive with their amounts, minus free text

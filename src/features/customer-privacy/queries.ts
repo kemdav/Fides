@@ -86,6 +86,9 @@ export async function rpcEraseOwn(admin: Admin, profileId: string) {
 }
 
 export async function removeAuthUser(admin: Admin, userId: string): Promise<void> {
+  // the profile photo is named after the account, so it goes first; a missing file is fine
+  const { error: photoError } = await admin.storage.from("customer-account-photos").remove([`${userId}/photo`]);
+  if (photoError) throw new Error(`could not delete the account photo: ${photoError.message}`);
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) throw new Error(`could not delete the account: ${error.status ?? "failed"}`);
 }

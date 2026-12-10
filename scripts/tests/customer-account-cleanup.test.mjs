@@ -69,6 +69,15 @@ async function business() {
   return { tenantId, ownerId: owner.id, owner: client };
 }
 
+// registration links a customer record and adds a customer membership, so the tests do the same
+async function linkCustomer(tenantId, profileId, fields) {
+  const customer = await must(service.from("customers").insert({ tenant_id: tenantId, profile_id: profileId, ...fields }).select("id").single());
+  await must(service.from("tenant_memberships").insert({ tenant_id: tenantId, profile_id: profileId, role: "customer" }));
+  return customer;
+}
+
+const customerMemberships = async (profileId) => must(service.from("tenant_memberships").select("tenant_id").eq("profile_id", profileId).eq("role", "customer"));
+
 async function upcoming(tenantId, customerId) {
   const staff = await must(service.from("staff_members").insert({ tenant_id: tenantId, full_name: "Cleanup Stylist", active: true }).select("id").single());
   const start = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
@@ -99,7 +108,7 @@ test("the ledger bucket is private", async () => {
 test("a manager's erasure queues the unlinked account and waits for the ledger", async () => {
   const biz = await business();
   const account = await user("clean-linked");
-  const customer = await must(service.from("customers").insert({ tenant_id: biz.tenantId, profile_id: account.id, full_name: "Linked Customer", email: account.email }).select("id").single());
+  const customer = await linkCustomer(biz.tenantId, account.id, { full_name: "Linked Customer", email: account.email });
 
   const summary = await must(biz.owner.rpc("erase_customer_data", { p_tenant_id: biz.tenantId, p_customer_id: customer.id }));
   assert.ok(!JSON.stringify(summary).includes(account.id), "the answer to the browser never carries the account id");
@@ -109,6 +118,7 @@ test("a manager's erasure queues the unlinked account and waits for the ledger",
   assert.equal(log.ledgered_at, null);
   assert.equal(log.unlinked_profile_id, account.id);
   assert.ok(!JSON.stringify(log.summary).includes(account.id), "the summary must not keep the account id");
+  assert.deepEqual(await customerMemberships(account.id), [], "the customer membership at that business goes too");
 
   // the account has no business left, so the cleanup queue lists it
   assert.equal(await must(service.rpc("customer_account_orphaned", { p_profile: account.id })), true);
@@ -147,7 +157,16 @@ test("only plain customer accounts can ever be removed", async () => {
   const linked = await user("clean-has-business");
   const staff = await user("clean-staff", "staff");
   const applicant = await user("clean-applicant");
-  await must(service.from("customers").insert({ tenant_id: biz.tenantId, profile_id: linked.id, full_name: "Has A Business" }));
+  const seeded = await user("clean-seeded");
+  const mixed = await user("clean-mixed");
+  await linkCustomer(biz.tenantId, linked.id, { full_name: "Has A Business" });
+  // older and seeded customers carry their business on the profile too
+  await must(service.from("profiles").update({ tenant_id: biz.tenantId }).eq("id", seeded.id));
+  await linkCustomer(biz.tenantId, seeded.id, { full_name: "Seeded Customer" });
+  // a customer at one business who works at another is staff there
+  await linkCustomer(biz.tenantId, mixed.id, { full_name: "Mixed Account" });
+  const elsewhere = await business();
+  await must(service.from("tenant_memberships").insert({ tenant_id: elsewhere.tenantId, profile_id: mixed.id, role: "staff" }));
   await must(service.from("tenant_memberships").insert({ tenant_id: biz.tenantId, profile_id: staff.id, role: "receptionist" }));
   const now = new Date().toISOString();
   const app = await must(
@@ -160,8 +179,9 @@ test("only plain customer accounts can ever be removed", async () => {
   assert.deepEqual([await deletable(lonely.id), await orphaned(lonely.id)], [true, true]);
   // still linked to a business: removable in principle, but not orphaned
   assert.deepEqual([await deletable(linked.id), await orphaned(linked.id)], [true, false]);
-  // staff, owners and applicants are never removable
-  for (const id of [staff.id, applicant.id, biz.ownerId]) assert.deepEqual([await deletable(id), await orphaned(id)], [false, false]);
+  assert.deepEqual([await deletable(seeded.id), await orphaned(seeded.id)], [true, false]);
+  // staff, owners, applicants and anyone with a working role somewhere are never removable
+  for (const id of [staff.id, applicant.id, biz.ownerId, mixed.id]) assert.deepEqual([await deletable(id), await orphaned(id)], [false, false]);
   assert.ok((await anon.rpc("customer_account_orphaned", { p_profile: lonely.id })).error, "visitors cannot probe accounts");
 
   // an account nobody erased is never queued, however old it is
@@ -173,8 +193,8 @@ test("deleting your own account erases you at every business or at none", async 
   const first = await business();
   const second = await business();
   const account = await user("clean-self");
-  const a = await must(service.from("customers").insert({ tenant_id: first.tenantId, profile_id: account.id, full_name: "Self One", email: account.email, phone: "09171110000" }).select("id").single());
-  const b = await must(service.from("customers").insert({ tenant_id: second.tenantId, profile_id: account.id, full_name: "Self Two", email: account.email }).select("id").single());
+  const a = await linkCustomer(first.tenantId, account.id, { full_name: "Self One", email: account.email, phone: "09171110000" });
+  const b = await linkCustomer(second.tenantId, account.id, { full_name: "Self Two", email: account.email });
   const booking = await upcoming(second.tenantId, b.id);
 
   // an upcoming booking at one business stops the whole thing
@@ -186,6 +206,8 @@ test("deleting your own account erases you at every business or at none", async 
   assert.equal(await must(service.rpc("erase_own_customer_data", { p_profile: account.id })), 2);
   const rows = await must(service.from("customers").select("full_name, email, profile_id").in("id", [a.id, b.id]));
   assert.deepEqual(rows.map((row) => [row.full_name, row.email, row.profile_id]), [["Erased customer", null, null], ["Erased customer", null, null]]);
+  assert.deepEqual(await customerMemberships(account.id), []);
+  assert.equal(await must(service.rpc("customer_account_orphaned", { p_profile: account.id })), true);
 
   // staff, owners and users who cannot call it are turned away
   assert.match((await service.rpc("erase_own_customer_data", { p_profile: first.ownerId })).error?.message ?? "", /NOT_ELIGIBLE/);
