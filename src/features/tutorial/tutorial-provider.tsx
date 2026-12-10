@@ -35,11 +35,12 @@ function writeProgress(key: string, progress: TutorialProgress | null): void {
   }
 }
 
-export function TutorialProvider({ surface, workspace, steps, welcome, children, autoStart = true, modal = true, enabled = true }: {
+export function TutorialProvider({ surface, workspace, steps, welcome, completionDescription, children, autoStart = true, modal = true, enabled = true }: {
   surface: string;
   workspace: string;
   steps: readonly TutorialStep[];
   welcome: TutorialWelcomeCopy;
+  completionDescription?: string;
   children: ReactNode;
   autoStart?: boolean;
   modal?: boolean;
@@ -114,12 +115,12 @@ export function TutorialProvider({ surface, workspace, steps, welcome, children,
 
   const available = enabled && steps.length > 0;
   useEffect(() => {
-    if (!available || checked.current) return;
+    if (!available || !autoStart || checked.current) return;
     const frame = requestAnimationFrame(() => {
       if (checked.current) return;
       checked.current = true;
       const progress = readProgress(key);
-      if (!progress && autoStart) setWelcomeOpen(true);
+      if (!progress) setWelcomeOpen(true);
     });
     return () => cancelAnimationFrame(frame);
   }, [autoStart, available, key]);
@@ -188,8 +189,12 @@ export function TutorialProvider({ surface, workspace, steps, welcome, children,
     writeProgress(key, "completed");
     setSelection(null);
     setCompletionOpen(false);
-    const dashboardPath = `/${encodeURIComponent(workspace)}/dashboard`;
-    if (surface === "merchant_dashboard" && pathname !== dashboardPath) router.push(dashboardPath, { scroll: true });
+    const returnPath = surface === "customer-dashboard"
+      ? `/${encodeURIComponent(workspace)}/customer/dashboard`
+      : surface === "merchant_dashboard"
+        ? `/${encodeURIComponent(workspace)}/dashboard`
+        : null;
+    if (returnPath && pathname !== returnPath) router.push(returnPath, { scroll: true });
   }
 
   return (
@@ -204,7 +209,7 @@ export function TutorialProvider({ surface, workspace, steps, welcome, children,
         />
       )}
       {completionOpen && available && (
-        <TutorialCompletion returnFocus={completionReturnFocus} onClose={closeCompletion} />
+        <TutorialCompletion returnFocus={completionReturnFocus} description={completionDescription} onClose={closeCompletion} />
       )}
       {!welcomeOpen && selection && step && (
         <TutorialCard step={step} targets={targets} anchorFallback={anchorFallback} index={selection.index} total={steps.length}

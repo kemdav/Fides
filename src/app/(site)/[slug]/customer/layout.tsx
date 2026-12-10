@@ -8,6 +8,7 @@ import { getManilaTodayKey } from "@/lib/date-utils";
 import { isSitePublic } from "@/lib/storefront/visibility";
 import { getTenantBySlug } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
+import { CustomerDashboardTutorial } from "@/features/tutorial/customer-dashboard-tutorial";
 
 export const metadata: Metadata = {
   title: "Customer Portal",
@@ -45,10 +46,12 @@ export default async function CustomerLayout({ children, params }: {
 
   return (
     <InboxProvider key={tenant.slug} slug={tenant.slug} audience="customer">
-      <CustomerDashboardShell key={tenant.slug} referenceDay={getManilaTodayKey()} customerName={customerName}
-        dashboardData={dashboardData} dashboardMessage={dashboardMessage}>
-        {children}
-      </CustomerDashboardShell>
+      <CustomerDashboardTutorial slug={tenant.slug}>
+        <CustomerDashboardShell key={tenant.slug} referenceDay={getManilaTodayKey()} customerName={customerName}
+          dashboardData={dashboardData} dashboardMessage={dashboardMessage}>
+          {children}
+        </CustomerDashboardShell>
+      </CustomerDashboardTutorial>
     </InboxProvider>
   );
 }

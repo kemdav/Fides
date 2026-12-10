@@ -142,7 +142,7 @@ export function TutorialCard({ step, index, total, targets, anchorFallback, dire
       <TutorialSpotlight targets={targets} modal={isModal} isStepReady={isStepReady}
         initialEntrance={initialEntrance && !entranceVisible} />
       {pending && initialEntrance && (
-        <div className="pointer-events-auto fixed right-4 bottom-4 left-4 flex max-w-sm items-center justify-between gap-3 rounded-xl border border-line bg-main p-2 pl-4 shadow-popover sm:left-auto">
+        <div className="pointer-events-auto fixed right-4 bottom-4 left-4 z-[61] flex max-w-sm items-center justify-between gap-3 rounded-xl border border-line bg-main p-2 pl-4 shadow-popover sm:left-auto">
           <p role="status" className="text-sm text-muted">Opening {step.section}…</p>
           <Button variant="ghost" size="xs" className="size-11 shrink-0 p-0!" aria-label="Close tutorial" onClick={onSkip}>
             <Icon name="close" className="size-5" />
@@ -156,7 +156,7 @@ export function TutorialCard({ step, index, total, targets, anchorFallback, dire
         data-step-ready={pending ? "false" : "true"}
         data-tutorial-entering={initialEntrance && isStepReady && !entranceVisible ? "true" : undefined}
         data-transitioning={transitioning ? "true" : undefined}
-        className={cn("group pointer-events-auto fixed isolate max-lg:inset-x-0! max-lg:top-auto! max-lg:bottom-0! max-lg:max-h-[calc(100dvh-1rem)]! max-lg:w-full!",
+        className={cn("group pointer-events-auto fixed isolate z-[61] max-lg:inset-x-0! max-lg:top-auto! max-lg:bottom-0! max-lg:max-h-[calc(100dvh-1rem)]! max-lg:w-full!",
           !target && "lg:top-1/2 lg:left-1/2 lg:w-88 lg:-translate-1/2")}
         onFocus={() => { restoreOnClose.current = true; }}
         onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) restoreOnClose.current = false; }}>

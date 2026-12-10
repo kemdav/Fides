@@ -8,8 +8,9 @@ import { Modal } from "@/components/ui/modal";
 
 const TRANSITION_MS = 220;
 
-export function TutorialCompletion({ returnFocus = null, onClose }: {
+export function TutorialCompletion({ returnFocus = null, description, onClose }: {
   returnFocus?: HTMLElement | null;
+  description?: string;
   onClose: () => void;
 }): JSX.Element {
   const titleId = useId();
@@ -115,7 +116,7 @@ export function TutorialCompletion({ returnFocus = null, onClose }: {
         </div>
 
         <p id={descriptionId} className="mt-3 text-sm/6 text-body">
-          You can revisit this guided tour anytime from your Account page whenever you need a refresher.
+          {description ?? "You can revisit this guided tour anytime from your Account page whenever you need a refresher."}
         </p>
 
         <div className="mt-6 flex justify-end">

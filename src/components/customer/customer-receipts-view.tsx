@@ -70,7 +70,8 @@ export function CustomerReceipts({ name, receipts, summary, open }: {
         <MetricCard compact icon="clock" label="Pending Balances" value={formatPeso(summary.pending)} caption="Due across bookings" />
       </MetricGrid>
       <Surface className="min-w-0 p-0!">
-        <div data-tour-target={RECEIPTS_TOUR_TARGET} data-tour-active={tour?.activeTarget === RECEIPTS_TOUR_TARGET || undefined} className={cn(
+        <div data-tour-target={RECEIPTS_TOUR_TARGET} data-tutorial-target="customer-dashboard-receipts"
+          data-tour-active={tour?.activeTarget === RECEIPTS_TOUR_TARGET || undefined} className={cn(
           "relative space-y-3 rounded-t-[10px] border-b border-hairline p-4 sm:p-5",
           tour?.activeTarget === RECEIPTS_TOUR_TARGET && "outline-2 outline-offset-2 outline-burnt",
         )}>

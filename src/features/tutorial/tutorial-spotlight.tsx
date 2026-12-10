@@ -180,8 +180,8 @@ export function TutorialSpotlight({ targets, modal, isStepReady, initialEntrance
 
   return (
     <div ref={overlay} data-tutorial-overlay data-step-ready={isStepReady ? "true" : "false"}
-      aria-hidden="true" className="pointer-events-none fixed inset-0">
-      <div ref={dimmer} data-tutorial-dimmer className={cn("absolute inset-0", modal ? "bg-ink/55" : "bg-ink/20")} />
+      aria-hidden="true" className="pointer-events-none fixed inset-0 z-[60] h-[100dvh] w-screen">
+      <div ref={dimmer} data-tutorial-dimmer className={cn("absolute inset-0 h-full w-full", modal ? "bg-ink/55" : "bg-ink/20")} />
       {Array.from({ length: maxSpotlights }, (_, index) => (
         <div key={index} data-tutorial-ring className="absolute rounded-xl border-2"
           style={{
