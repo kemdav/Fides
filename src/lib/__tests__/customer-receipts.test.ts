@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { receiptOpenSchema, receiptParamsSchema } from "../../features/customer-receipts/schema.ts";
 import { buildReceiptPdf, parseBrandColor, pickBrandColor } from "../../features/customer-receipts/pdf.ts";
-import { buildReceipts, receiptCharges, receiptInDateRange, summarizeReceipts } from "../../features/customer-receipts/model.ts";
+import { buildReceipts, paymentCountsAsPaid, receiptCharges, receiptInDateRange, summarizeReceipts } from "../../features/customer-receipts/model.ts";
 import type { ReceiptAppointmentRow, ReceiptPaymentRow } from "../../features/customer-receipts/model.ts";
 
 const APPOINTMENT: ReceiptAppointmentRow = {
@@ -98,5 +98,11 @@ describe("brand colour", () => {
   it("skips a colour too light for white paper and falls back to the app brand", () => {
     assert.deepEqual(pickBrandColor(["#FBF8F3", "#2E5BFF"]), [46, 91, 255]);
     assert.deepEqual(pickBrandColor(["#FBF8F3", null]), [195, 80, 0]);
+  });
+});
+
+describe("paymentCountsAsPaid", () => {
+  it("counts paid and partial payments and never refunded or voided ones", () => {
+    assert.deepEqual(["paid", "partial", "refunded", "voided", "pending"].map(paymentCountsAsPaid), [true, true, false, false, false]);
   });
 });

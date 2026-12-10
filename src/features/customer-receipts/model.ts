@@ -56,6 +56,11 @@ export type CustomerReceipt = {
 
 export type ReceiptSummary = { visits: number; spent: number; pending: number };
 
+/** one rule for the list and the kpi cards: paid and partial payments are money received, refunded and voided are not */
+export function paymentCountsAsPaid(status: string): boolean {
+  return status === "paid" || status === "partial";
+}
+
 export const bookingReference = (id: string): string => id.slice(0, 8).toUpperCase();
 
 /** every payment of the customer as a receipt, newest first. refunded and voided payments stay listed but never count as money paid */
@@ -70,7 +75,7 @@ export function buildReceipts(payments: readonly ReceiptPaymentRow[], appointmen
     const ordered = [...group].sort((first, second) => Date.parse(first.paidAt) - Date.parse(second.paidAt) || first.id.localeCompare(second.id));
     for (const payment of ordered) {
       const previouslyPaid = paid;
-      const counts = payment.status === "paid" || payment.status === "partial";
+      const counts = paymentCountsAsPaid(payment.status);
       if (counts) paid += payment.amountCents;
       const remaining = Math.max(0, appointment.totalCents - paid);
       const status: ReceiptStatus = payment.status === "refunded" ? "Refunded"

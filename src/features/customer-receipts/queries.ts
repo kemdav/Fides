@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
-import { bookingReference } from "./model";
+import { bookingReference, paymentCountsAsPaid } from "./model";
 import type { ReceiptAppointmentRow, ReceiptPaymentRow, ReceiptSummaryRow } from "./model";
 
 type Client = SupabaseClient<Database>;
@@ -92,6 +92,6 @@ export async function findSummaryRows(supabase: Client, tenantId: string, custom
     status: row.status,
     totalCents: row.total_cents,
     paymentStatus: row.payment_status,
-    paidAmounts: row.payments.filter((payment) => payment.status === "paid").map((payment) => payment.amount_cents),
+    paidAmounts: row.payments.filter((payment) => paymentCountsAsPaid(payment.status)).map((payment) => payment.amount_cents),
   }));
 }
