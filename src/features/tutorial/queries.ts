@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 import { TOUR_STATUSES } from "./model";
-import type { TourKey, TourProgress } from "./model";
+import type { MerchantTourKey, TourKey, TourProgress } from "./model";
 
 type Client = SupabaseClient<Database>;
 
@@ -33,6 +33,27 @@ export async function findProgress(supabase: Client, tenantId: string, userId: s
 export async function upsertProgress(supabase: Client, tenantId: string, userId: string, tour: TourKey, progress: TourProgress): Promise<void> {
   const finished = progress.status !== "in_progress";
   const { error } = await supabase.from("customer_tutorial_progress").upsert({
+    profile_id: userId, tenant_id: tenantId, tour_key: tour,
+    status: progress.status, step: progress.step,
+    started_at: finished ? undefined : new Date().toISOString(),
+    finished_at: finished ? new Date().toISOString() : null,
+  }, { onConflict: "profile_id,tenant_id,tour_key" });
+  if (error) throw error;
+}
+
+/** where a business member is in each merchant tutorial at this business */
+export async function findMerchantProgress(supabase: Client, tenantId: string, userId: string): Promise<Partial<Record<MerchantTourKey, TourProgress>>> {
+  const { data, error } = await supabase.from("merchant_tutorial_progress").select("tour_key, status, step")
+    .eq("tenant_id", tenantId).eq("profile_id", userId);
+  if (error) throw error;
+  const found: Partial<Record<MerchantTourKey, TourProgress>> = {};
+  for (const row of data ?? []) found[row.tour_key] = { status: row.status, step: row.step };
+  return found;
+}
+
+export async function upsertMerchantProgress(supabase: Client, tenantId: string, userId: string, tour: MerchantTourKey, progress: TourProgress): Promise<void> {
+  const finished = progress.status !== "in_progress";
+  const { error } = await supabase.from("merchant_tutorial_progress").upsert({
     profile_id: userId, tenant_id: tenantId, tour_key: tour,
     status: progress.status, step: progress.step,
     started_at: finished ? undefined : new Date().toISOString(),

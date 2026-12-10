@@ -1,6 +1,10 @@
 export const TOUR_KEYS = ["booking", "storefront"] as const;
 export type TourKey = (typeof TOUR_KEYS)[number];
 
+/** guides for people who run a business, kept apart from the customer guides */
+export const MERCHANT_TOUR_KEYS = ["branding"] as const;
+export type MerchantTourKey = (typeof MERCHANT_TOUR_KEYS)[number];
+
 export const TOUR_STATUSES = ["in_progress", "completed", "dismissed"] as const;
 export type TourStatus = (typeof TOUR_STATUSES)[number];
 

@@ -110,8 +110,9 @@ function place(box: Box | null, height: number): Place {
   return "sheet";
 }
 
-export function TourSpotlight({ target, titleId, title, progress, onClose, children, footer }: {
+export function TourSpotlight({ target, titleId, title, progress, onClose, children, footer, closeLabel = "Close Booking Guide" }: {
   target: string;
+  closeLabel?: string;
   titleId: string;
   title: string;
   progress: string;
@@ -162,7 +163,7 @@ export function TourSpotlight({ target, titleId, title, progress, onClose, child
             <p className="text-xs font-semibold text-muted">{progress}</p>
             <h2 id={titleId} className="font-display text-xl text-ink">{title}</h2>
           </div>
-          <Button variant="ghost" size="sm" className="size-9 shrink-0 p-0!" aria-label="Close Booking Guide" onClick={onClose}>
+          <Button variant="ghost" size="sm" className="size-9 shrink-0 p-0!" aria-label={closeLabel} onClick={onClose}>
             <Icon name="close" className="size-4" />
           </Button>
         </div>

@@ -48,6 +48,8 @@ import { WebsitePhotoUpload } from "./website-photo-upload";
 import { AboutPageFields } from "./about-page-fields";
 import { ContactLocationPicker } from "./contact-location-picker";
 import { StorefrontPreviewFrame } from "./storefront-preview-frame";
+import { BrandingTourButton, useBrandingTour } from "@/features/tutorial/branding-tour";
+import type { TourProgress } from "@/features/tutorial/model";
 import {
   saveWebsiteDraftAction,
   publishWebsiteSettingsAction,
@@ -215,6 +217,8 @@ interface WebsiteSettingsViewProps {
   userName?: string;
   userEmail?: string;
   userRole?: string;
+  /** the owner's saved place in the branding guide. null opens it the first time they see the branding tab */
+  brandingTour?: TourProgress | null;
 }
 
 export function WebsiteSettingsView({
@@ -231,9 +235,11 @@ export function WebsiteSettingsView({
   userName = "Maria Santos",
   userEmail = "Maria Santos",
   userRole = "Business owner",
+  brandingTour = null,
 }: WebsiteSettingsViewProps) {
   const router = useRouter();
   const branding = useTenantBranding();
+  const brandingGuide = useBrandingTour({ tenantId, saved: brandingTour });
 
   // Load Google Fonts for all 5 typography pairings once for live preview
   React.useEffect(() => {
@@ -887,15 +893,18 @@ export function WebsiteSettingsView({
               <div className="xl:col-span-7 min-w-0 space-y-5">
                 {/* 01 Brand identity */}
                 <Surface className="space-y-5">
-                  <div>
-                    <h2 className={sectionTitle}>Brand Identity</h2>
-                    <p className={sectionSubtitle}>
-                      Visible across your website.
-                    </p>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h2 className={sectionTitle}>Brand Identity</h2>
+                      <p className={sectionSubtitle}>
+                        Visible across your website.
+                      </p>
+                    </div>
+                    {canEdit && <BrandingTourButton onStart={brandingGuide.start} disabled={brandingGuide.running} />}
                   </div>
 
                   {/* Business logo */}
-                  <div className="rounded-xl border border-hairline bg-mist/40 p-4">
+                  <div data-tour="brand-logo" className="rounded-xl border border-hairline bg-mist/40 p-4">
                     <input
                       ref={logoInputRef}
                       type="file"
@@ -979,7 +988,7 @@ export function WebsiteSettingsView({
 
                   {/* Display name & Typography */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="min-w-0">
+                    <div data-tour="brand-name" className="min-w-0">
                       <label className="block text-xs font-semibold text-ink mb-1.5">
                         Business display name
                       </label>
@@ -994,7 +1003,7 @@ export function WebsiteSettingsView({
                       />
                     </div>
 
-                    <div className="min-w-0">
+                    <div data-tour="brand-typography" className="min-w-0">
                       <label className="block text-xs font-semibold text-ink mb-1.5">
                         Website typography
                       </label>
@@ -1009,7 +1018,7 @@ export function WebsiteSettingsView({
                   </div>
 
                   {/* Website color palette */}
-                  <div className="pt-1">
+                  <div data-tour="brand-colors" className="pt-1">
                     <span className="block text-xs font-semibold text-ink mb-2">
                       Website color palette
                     </span>
@@ -1236,7 +1245,7 @@ export function WebsiteSettingsView({
               </div>
 
               {/* Right: Website Preview */}
-              <div className="min-w-0 xl:relative xl:col-span-5 xl:self-stretch">
+              <div data-tour="brand-preview" className="min-w-0 xl:relative xl:col-span-5 xl:self-stretch">
                 <PhoneCollapse title="Website preview" className="xl:absolute xl:inset-0 xl:[&>div]:h-full">
                   {websitePreview(previewPage)}
                 </PhoneCollapse>
@@ -2089,6 +2098,9 @@ export function WebsiteSettingsView({
           )}
         </PageContent>
 
+        {/* the guide only points at the branding tab, and only owners can change what it shows */}
+        {canEdit && activeTab === "branding" && brandingGuide.spotlight}
+
         {canEdit && (
           <div className="sticky bottom-0 z-30 mt-auto flex shrink-0 flex-col gap-3 border-t border-hairline bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:py-4 lg:px-8">
             <div className="min-w-0">
@@ -2109,7 +2121,7 @@ export function WebsiteSettingsView({
 
             {coverPhotoMissing && <p className="text-xs text-muted">{COVER_PHOTO_REQUIRED}</p>}
 
-            <div className="grid grid-cols-[minmax(0,1fr)_max-content_minmax(0,1fr)] gap-2 sm:shrink-0 sm:gap-3 max-sm:[&>button]:px-2 max-sm:[&>button]:leading-4 max-sm:[&>button]:whitespace-normal">
+            <div data-tour="website-save" className="grid grid-cols-[minmax(0,1fr)_max-content_minmax(0,1fr)] gap-2 sm:shrink-0 sm:gap-3 max-sm:[&>button]:px-2 max-sm:[&>button]:leading-4 max-sm:[&>button]:whitespace-normal">
               <Button variant="secondary" size="form"
                 type="button"
                 disabled={!hasChanges || isUploadingMedia}

@@ -164,6 +164,8 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 
 ### Fixed recently (for context)
 
+Website Settings opens a "Brand your website" guide the first time an owner sees the Branding & Landing Page tab: logo, business name, fonts, colours, live preview, then Save draft and Publish changes. "Show me around" in Brand Identity replays it. Progress is kept per person and business in `merchant_tutorial_progress` (`20261210053142_merchant_tutorial_progress.sql`), so a closed guide stays closed on every device.
+
 Customers no longer select `payments` directly. `payments_customer_select` is dropped, and the receipts and My Bookings pages read through `customer_payments(p_tenant_id)`, which returns only the caller's rows and leaves out notes, refund and void reasons and who recorded the payment (`20261210045157_customer_payments_columns.sql`).
 
 Merchant and customer portal navigation, page and card headings, and dialog titles use Title Case.

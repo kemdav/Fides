@@ -53,3 +53,22 @@ export const TOURS: Record<TourKey, TourDefinition> = {
     ],
   },
 };
+
+/** "Brand your website": the Branding & Landing Page tab of Website Settings, shown the first time an owner opens it. every target is on that tab */
+export const BRANDING_TOUR = {
+  label: "Brand your website",
+  steps: [
+    { key: "logo", target: "brand-logo", title: "Add your logo",
+      text: "Upload a PNG, JPG, SVG or WebP up to 2 MB. No logo yet? Your initials show in its place. Once a logo is uploaded, we suggest colour palettes from it." },
+    { key: "name", target: "brand-name", title: "Your business name",
+      text: "This is the name customers see at the top of your website and on their bookings. Use the name people already know you by." },
+    { key: "typography", target: "brand-typography", title: "Pick your fonts",
+      text: "Each pairing sets one font for headings and one for body text. Choose the one that feels like your space." },
+    { key: "colors", target: "brand-colors", title: "Choose your colours",
+      text: "Primary fills the background, Secondary the sections and cards, and Accent the buttons and links. Text on your colours switches between dark and light so it stays readable." },
+    { key: "preview", target: "brand-preview", title: "Watch it come together",
+      text: "Every change shows here straight away, before anything goes live. Preview website opens it full size." },
+    { key: "save", target: "website-save", title: "Save or publish",
+      text: "Save draft keeps your changes without showing them to customers. Publish changes puts them on your live website." },
+  ],
+} as const satisfies { label: string; steps: readonly Pick<TourStep, "key" | "target" | "title" | "text">[] };
