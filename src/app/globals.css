@@ -712,7 +712,7 @@
   transition: none;
 }
 
-[data-tutorial-overlay][data-step-ready="false"] [data-tutorial-ring] {
+[data-tutorial-overlay]:not([data-merchant-tour])[data-step-ready="false"] [data-tutorial-ring] {
   visibility: hidden;
   opacity: 0 !important;
   transition: none !important;
@@ -860,6 +860,57 @@
   }
 }
 
+[data-merchant-tour] [data-tutorial-ring],
+[data-merchant-tour] [data-tutorial-dimmer] {
+  transition: none;
+}
+
+[data-merchant-tour] [data-tutorial-ring][data-gliding] {
+  transition: transform 300ms ease-out, width 300ms ease-out, height 300ms ease-out;
+}
+
+[data-merchant-tour][data-starting] {
+  animation: merchant-tour-scrim-in 250ms ease-out both;
+}
+
+@keyframes merchant-tour-scrim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+[data-merchant-tour-card] {
+  transition: transform 300ms ease-out, height 300ms ease-out, opacity 250ms ease-out;
+}
+
+[data-merchant-tour-card]:is([data-anchor-scrolling="true"], :not([data-positioned])) {
+  transition-property: height, opacity;
+}
+
+[data-merchant-tour-card][data-retaining] {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+[data-merchant-tour-card][data-tutorial-entering="true"] {
+  scale: 1;
+}
+
+[data-merchant-tour-card][data-merchant-tour-resizing] > :first-child {
+  height: 100%;
+  max-height: 100%;
+}
+
+[data-merchant-tour-card] [data-tutorial-content][data-direction] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-merchant-tour-card]:is([data-step-ready="true"], [data-retaining]) [data-tutorial-content][data-direction] {
+    animation: rise-in 250ms ease-out both;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-tutorial-dimmer],
   [data-tutorial-ring],
@@ -872,7 +923,8 @@
     transition: none !important;
   }
 
-  [data-tutorial-content][data-direction] {
+  [data-tutorial-content][data-direction],
+  [data-merchant-tour][data-starting] {
     animation: none;
   }
 }

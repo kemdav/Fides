@@ -31,7 +31,6 @@ export function useAnchoredPopover<T extends HTMLElement>(
       if (animatePosition) {
         ["left", "width", "max-height", "top", "bottom", "transform", "--anchor-offset", "--anchor-caret-top"]
           .forEach((property) => panel.style.removeProperty(property));
-        if (fallbackToBottom) panel.style.removeProperty("right");
         delete panel.dataset.anchorSide;
         delete panel.dataset.anchorPositioning;
       }
@@ -85,14 +84,15 @@ export function useAnchoredPopover<T extends HTMLElement>(
       const right = viewport.clientWidth - rect.right - gap - edge;
       if (fallbackToBottom && atDesktopWidth &&
         right < panelWidth && Math.max(above, below) < contentHeight) {
+        const height = Math.min(viewport.clientHeight * 0.6, content.scrollHeight + content.offsetHeight - content.clientHeight);
+        lastDesktopTransform = `translate3d(${viewport.clientWidth - edge - panelWidth}px, ${viewport.clientHeight - edge - height}px, 0)`;
         Object.assign(panel.style, {
-          left: "auto", right: `${edge}px`, top: "auto", bottom: `${edge}px`,
-          maxHeight: "60dvh", transform: "none",
+          left: "0px", top: "0px", bottom: "auto",
+          maxHeight: "60dvh", transform: lastDesktopTransform,
         });
         delete panel.dataset.anchorSide;
         return;
       }
-      if (fallbackToBottom) panel.style.removeProperty("right");
       const placement = useSmartPlacement
         ? right >= panelWidth ? "right"
           : below >= contentHeight ? "below"

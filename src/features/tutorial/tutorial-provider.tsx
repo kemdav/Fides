@@ -63,16 +63,20 @@ export function TutorialProvider({ surface, workspace, steps, welcome, completio
   const step = selection && enabled ? steps[selection.index] : undefined;
   const targetResolution = useTutorialTargets(selection, step, pathname, merchant);
   const resolution = targetResolution.current;
-  const previousTargets = selection?.destination === pathname && targetResolution.previous?.pathname === pathname
-    ? targetResolution.previous.targets
+  const previousResolution = selection?.destination === pathname && targetResolution.previous?.pathname === pathname
+    ? targetResolution.previous
     : null;
   const targets = resolution?.targets ?? null;
-  const anchorFallback = resolution === null ? previousTargets?.anchor ?? null : null;
+  const anchorFallback = resolution === null ? previousResolution?.targets?.anchor ?? null : null;
+  const outgoingIndex = merchant && anchorFallback && selection?.origin === pathname
+    ? previousResolution?.selection.index
+    : undefined;
+  const displayStep = outgoingIndex === undefined ? step : steps[outgoingIndex] ?? step;
   const isStepReady = Boolean(
     selection && pathname === selection.destination &&
     resolution?.selection === selection && resolution.pathname === pathname && resolution.targets,
   );
-  const initialEntrance = Boolean(selection && (merchant || selection.index === 0 || selection.origin !== selection.destination));
+  const initialEntrance = Boolean(selection && ((merchant ? selection.starting : selection.index === 0) || selection.origin !== selection.destination));
 
   const activeIndex = selection?.index;
   const move = useCallback((index: number, linkHref?: string, fromInteraction = false) => {
@@ -83,7 +87,7 @@ export function TutorialProvider({ surface, workspace, steps, welcome, completio
     const url = href ? new URL(href, window.location.origin) : null;
     if (url && url.origin !== window.location.origin) return;
     const destination = url?.pathname ?? pathname;
-    setSelection({ index, destination, origin: pathname, fromInteraction });
+    setSelection({ index, destination, origin: pathname, fromInteraction, starting: activeIndex === undefined });
     if (url && destination !== pathname && !linkHref) {
       router.push(`${destination}${url.search}${url.hash}`, { scroll: false });
     }
@@ -226,8 +230,8 @@ export function TutorialProvider({ surface, workspace, steps, welcome, completio
       {completionOpen && available && (
         <TutorialCompletion returnFocus={completionReturnFocus} description={completionDescription} onClose={closeCompletion} />
       )}
-      {!welcomeOpen && selection && step && (
-        <TutorialCard step={step} targets={targets} anchorFallback={anchorFallback} index={selection.index} total={steps.length}
+      {!welcomeOpen && selection && step && displayStep && (
+        <TutorialCard step={displayStep} targets={targets} anchorFallback={anchorFallback} index={outgoingIndex ?? selection.index} total={steps.length}
           direction={direction} merchant={merchant}
           isStepReady={isStepReady}
           initialEntrance={initialEntrance}

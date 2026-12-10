@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useAnchoredPopover } from "@/components/ui/use-anchored-popover";
 import { cn } from "@/lib/utils";
+import { MerchantTutorialSpotlight } from "./merchant-tutorial-spotlight";
 import { TutorialSpotlight } from "./tutorial-spotlight";
 import { measureTutorialTarget } from "./tutorial-target-geometry";
 import type { TutorialStep } from "./types";
@@ -36,13 +37,15 @@ export function TutorialCard({ step, index, total, targets, anchorFallback, dire
   const descriptionId = useId();
   const progressId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
-  const target = targets?.anchor ?? (!merchant && transitioning ? anchorFallback : null);
+  const previousMerchantAnchorRef = useRef<HTMLElement | null>(null);
+  const retaining = merchant && pending && !initialEntrance && anchorFallback !== null;
+  const target = targets?.anchor ?? (transitioning && (!merchant || retaining) ? anchorFallback : null);
   const anchor = useMemo(() => ({ current: target }), [target]);
   const [enteredSelection, setEnteredSelection] = useState<TutorialSelection | null>(null);
   const entranceVisible = !initialEntrance || enteredSelection === entrySelection;
   const panel = useAnchoredPopover<HTMLDivElement>(Boolean(target), anchor, {
     width: merchant ? 384 : 352, maxHeight: 460, fitContent: true, gap: merchant ? 18 : 16, pointer: true,
-    animatePosition: true, positionImmediately: !merchant && initialEntrance && !entranceVisible,
+    animatePosition: true, positionImmediately: initialEntrance && !entranceVisible,
     smartPlacement: true, measureTrigger: measureTutorialTarget,
     desktopMinWidth: merchant ? 640 : undefined, fallbackToBottom: merchant,
   });
@@ -60,10 +63,10 @@ export function TutorialCard({ step, index, total, targets, anchorFallback, dire
   }, [entrySelection, initialEntrance, isStepReady]);
 
   useLayoutEffect(() => {
-    if (merchant) return;
+    if (merchant && pending) return;
     const card = heading.current?.closest<HTMLElement>("[data-tutorial-card]");
     if (!card) return;
-    const mobile = window.matchMedia("(max-width: 1023px)").matches;
+    const mobile = window.matchMedia(merchant ? "(width < 40rem)" : "(max-width: 1023px)").matches;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const nextHeight = card.getBoundingClientRect().height;
     const previousHeight = previousMobileHeight.current;
@@ -75,18 +78,24 @@ export function TutorialCard({ step, index, total, targets, anchorFallback, dire
     }
 
     card.style.height = `${previousHeight}px`;
+    if (merchant) card.dataset.merchantTourResizing = "true";
     void card.offsetHeight;
     const frame = requestAnimationFrame(() => { card.style.height = `${nextHeight}px`; });
-    const timer = window.setTimeout(() => {
+    function finishResize(): void {
+      if (!card) return;
+      delete card.dataset.merchantTourResizing;
       card.style.removeProperty("height");
+    }
+    const timer = window.setTimeout(() => {
+      finishResize();
       previousMobileHeight.current = card.getBoundingClientRect().height;
-    }, 260);
+    }, merchant ? 320 : 260);
 
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(timer);
       previousMobileHeight.current = card.getBoundingClientRect().height;
-      card.style.removeProperty("height");
+      finishResize();
     };
   }, [index, merchant, panel, pending, transitioning]);
 
@@ -143,10 +152,14 @@ export function TutorialCard({ step, index, total, targets, anchorFallback, dire
 
   const contents = (
     <>
-      <TutorialSpotlight targets={targets} modal={isModal} isStepReady={isStepReady} merchant={merchant}
-        initialEntrance={initialEntrance && !entranceVisible} />
-      {pending && initialEntrance && (
-        <div className="pointer-events-auto fixed right-4 bottom-4 left-4 z-[61] flex max-w-sm items-center justify-between gap-3 rounded-xl border border-line bg-main p-2 pl-4 shadow-popover sm:left-auto">
+      {merchant
+        ? <MerchantTutorialSpotlight anchor={target} previousAnchorRef={previousMerchantAnchorRef}
+            ready={isStepReady} starting={entrySelection.starting} />
+        : <TutorialSpotlight targets={targets} modal={isModal} isStepReady={isStepReady}
+            initialEntrance={initialEntrance && !entranceVisible} />}
+      {pending && (merchant ? !retaining : initialEntrance) && (
+        <div className={cn("pointer-events-auto fixed right-4 bottom-4 left-4 z-[61] flex max-w-sm items-center justify-between gap-3 rounded-xl border border-line bg-main p-2 pl-4 shadow-popover sm:left-auto",
+          merchant && "motion-safe:animate-[rise-in_250ms_ease-out_both]")}>
           <p role="status" className="text-sm text-muted">Opening {step.section}…</p>
           <Button variant="ghost" size="xs" className="size-11 shrink-0 p-0!" aria-label="Close tutorial" onClick={onSkip}>
             <Icon name="close" className="size-5" />
@@ -154,15 +167,18 @@ export function TutorialCard({ step, index, total, targets, anchorFallback, dire
         </div>
       )}
       <div ref={panel} data-tutorial-card role={isModal ? undefined : "dialog"}
-        inert={pending}
-        aria-labelledby={isModal || pending ? undefined : titleId}
-        aria-describedby={isModal || pending ? undefined : descriptionId}
+        inert={pending && !retaining}
+        aria-labelledby={isModal || (pending && !retaining) ? undefined : titleId}
+        aria-describedby={isModal || (pending && !retaining) ? undefined : descriptionId}
+        data-merchant-tour-card={merchant || undefined}
+        data-positioned={merchant && target !== null ? "true" : undefined}
+        data-retaining={retaining || undefined}
         data-step-ready={pending ? "false" : "true"}
         data-tutorial-entering={initialEntrance && isStepReady && !entranceVisible ? "true" : undefined}
-        data-transitioning={transitioning ? "true" : undefined}
+        data-transitioning={transitioning && !retaining ? "true" : undefined}
         className={cn("group pointer-events-auto fixed isolate z-[61]",
           merchant
-            ? "max-sm:inset-x-3! max-sm:top-auto! max-sm:bottom-3! max-sm:max-h-[60dvh]! max-sm:w-auto! transition-[opacity,scale]!"
+            ? "max-sm:inset-x-3! max-sm:top-auto! max-sm:bottom-3! max-sm:max-h-[60dvh]! max-sm:w-auto!"
             : "max-lg:inset-x-0! max-lg:top-auto! max-lg:bottom-0! max-lg:max-h-[calc(100dvh-1rem)]! max-lg:w-full!",
           !target && (merchant
             ? "sm:right-3 sm:bottom-3 sm:w-96 sm:max-h-[60dvh]"

@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { measureTutorialTarget } from "./tutorial-target-geometry";
 import type { TutorialStep } from "./types";
 
-export type TutorialSelection = { index: number; destination: string; origin: string; fromInteraction: boolean };
+export type TutorialSelection = { index: number; destination: string; origin: string; fromInteraction: boolean; starting: boolean };
 export type TutorialTargets = { anchor: HTMLElement };
 type Resolution = { selection: TutorialSelection; pathname: string; targets: TutorialTargets | null };
 type ResolutionView = { current: Resolution | null; previous: Resolution | null };
 
 const retryInterval = 120;
+const merchantScrollQuietTime = 64;
 
 function targetIsVisible(element: HTMLElement): boolean {
   const rect = element.getBoundingClientRect();
@@ -50,6 +51,7 @@ export function useTutorialTargets(
     let target: HTMLElement | null = null;
     let previousBounds: number[] | null = null;
     let stableFrames = 0;
+    let stableSince = 0;
     let resolved = false;
     let resizeObserver: ResizeObserver | null = null;
 
@@ -66,8 +68,8 @@ export function useTutorialTargets(
 
     function invalidate(pending = false): void {
       setResolution((current) => {
+        if (pending && current?.pathname === pathname) return null;
         if (current?.selection !== currentSelection || current.pathname !== pathname) return current;
-        if (pending) return null;
         return current.targets ? { selection: currentSelection, pathname, targets: null } : current;
       });
     }
@@ -94,17 +96,18 @@ export function useTutorialTargets(
       const tall = element.getBoundingClientRect().height > measureTutorialTarget(element).height;
       if (mobile && panel) element.style.setProperty("scroll-margin-bottom", `${panel.offsetHeight}px`);
       const alignTop = tall || (merchant && mobile);
-      if (alignTop) element.style.setProperty("scroll-margin-top", mobile ? "5rem" : "6rem");
+      if (alignTop) element.style.setProperty("scroll-margin-top", mobile ? (merchant ? "5.5rem" : "5rem") : "6rem");
       element.scrollIntoView({
         block: alignTop ? "start" : "center",
         inline: "nearest",
-        behavior: reducedMotion ? "instant" : "smooth",
+        behavior: reducedMotion || (merchant && (currentSelection.starting || currentSelection.origin !== currentSelection.destination))
+          ? "instant" : "smooth",
       });
       if (mobile) element.style.setProperty("scroll-margin-bottom", previousMargin);
       if (alignTop) element.style.setProperty("scroll-margin-top", previousTop);
     }
 
-    function refresh(): void {
+    function refresh(now: number): void {
       frame = 0;
       if (!pageContentReady()) {
         if (merchant) {
@@ -167,9 +170,11 @@ export function useTutorialTargets(
       const settled = previousBounds !== null &&
         measuredBounds.every((value, coordinate) => Math.abs(value - (previousBounds?.[coordinate] ?? value)) < 0.5);
       stableFrames = settled ? stableFrames + 1 : 0;
+      if (!settled) stableSince = now;
       previousBounds = measuredBounds;
 
-      if (stableFrames >= 1) publish(targets);
+      // scrollIntoView can take a few frames to start moving the incoming target
+      if (stableFrames >= 1 && (!merchant || now - stableSince >= merchantScrollQuietTime)) publish(targets);
       else schedule();
     }
 
