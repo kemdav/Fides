@@ -4187,6 +4187,7 @@ export type Database = {
                     "custom_domain_last_checked_at": string | null;
                     "custom_domain_status": string;
                     "custom_domain_token": string | null;
+                    "custom_domain_verified_at": string | null;
                     "default_buffer_minutes": number;
                     "deposit_percent": number;
                     "display_name": string | null;
@@ -4257,6 +4258,7 @@ export type Database = {
                     "custom_domain_last_checked_at"?: string | null;
                     "custom_domain_status"?: string;
                     "custom_domain_token"?: string | null;
+                    "custom_domain_verified_at"?: string | null;
                     "default_buffer_minutes"?: number;
                     "deposit_percent"?: number;
                     "display_name"?: string | null;
@@ -4326,6 +4328,7 @@ export type Database = {
                     "custom_domain_last_checked_at"?: string | null;
                     "custom_domain_status"?: string;
                     "custom_domain_token"?: string | null;
+                    "custom_domain_verified_at"?: string | null;
                     "default_buffer_minutes"?: number;
                     "deposit_percent"?: number;
                     "display_name"?: string | null;
@@ -4978,6 +4981,10 @@ export type Database = {
                 };
                 Returns: undefined;
             };
+            "call_domain_recheck": {
+                Args: Record<PropertyKey, never>;
+                Returns: number;
+            };
             "call_mail_sender": {
                 Args: Record<PropertyKey, never>;
                 Returns: number;
@@ -5127,6 +5134,17 @@ export type Database = {
             "current_profile_role": {
                 Args: Record<PropertyKey, never>;
                 Returns: Database["public"]['Enums']["app_role"];
+            };
+            "custom_domains_due": {
+                Args: {
+                    "p_limit"?: number;
+                };
+                Returns: {
+                    "custom_domain": string;
+                    "custom_domain_token": string;
+                    "custom_domain_verified_at": string;
+                    "tenant_id": string;
+                }[];
             };
             "customer_payments": {
                 Args: {
@@ -5765,6 +5783,12 @@ export type Database = {
                     "p_tenant_id": string;
                 };
                 Returns: number;
+            };
+            "tenant_slug_for_domain": {
+                Args: {
+                    "p_host": string;
+                };
+                Returns: string;
             };
             "tenant_staff_seat_limit": {
                 Args: {
