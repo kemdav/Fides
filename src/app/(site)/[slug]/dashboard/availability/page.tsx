@@ -6,6 +6,7 @@ import { resolveTenantAccess } from "@/lib/merchant/access";
 import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { getTenantBySlug } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 export const metadata: Metadata = { title: "Availability & Resources" };
 
@@ -28,7 +29,7 @@ export default async function AvailabilityPage({
     if (filter.week) query.set("week", filter.week);
     if (filter.staff) query.set("staff", filter.staff);
     const suffix = query.size ? `?${query}` : "";
-    redirect(`/login?${new URLSearchParams({ redirect: `${basePath}/dashboard/availability${suffix}` })}`);
+    redirect(tenantLoginPath(slug, `${basePath}/dashboard/availability${suffix}`));
   }
 
   const tenant = await getTenantBySlug(slug);

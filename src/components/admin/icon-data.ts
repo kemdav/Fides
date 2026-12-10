@@ -1,5 +1,9 @@
 /* solar icon set (cc by 4.0): https://icon-sets.iconify.design/solar/ */
 export const iconBodies: Record<string, { regular: string; fill?: string }> = {
+  // drawn to match the solar line style (no solar download glyph was available offline)
+  download: {
+    regular: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width:var(--icon-stroke,1.5)"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1"/></g>',
+  },
   // drawn to match the solar line style, like download
   help: {
     regular: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width:var(--icon-stroke,1.5)"><circle cx="12" cy="12" r="10"/><path d="M9.5 9.25a2.5 2.5 0 1 1 3.9 2.07c-.8.55-1.4 1.1-1.4 2.18"/><path d="M12 17h.01"/></g>',

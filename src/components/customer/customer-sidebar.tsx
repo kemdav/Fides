@@ -76,7 +76,7 @@ function TenantBrand({ mobile = false }: { mobile?: boolean }): JSX.Element {
   return (
     <Link href={`/${slug}`} aria-label={`${businessName} storefront`}
       className={cn(
-        "block rounded-sm text-burnt decoration-1 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph",
+        "block rounded-sm text-burnt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph",
         mobile ? dashboardMobileBrandClasses : merchantNameTypography,
       )}>
       {businessName}

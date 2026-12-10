@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { JSX, ReactNode } from "react";
 import { Icon } from "@/components/admin/icon";
-import { cn, getInitials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Button } from "./button";
+import { SidebarAvatar } from "./sidebar-avatar";
 
 type SidebarFooterProps = {
   notifications: ReactNode;
@@ -27,9 +28,7 @@ export function DashboardSidebarFooter({ notifications, logout, profile, onNavig
               ? merchant ? "bg-sky/45 text-burnt-dark" : "bg-burnt/10 text-ink"
               : "text-ink hover:bg-mist",
           )}>
-          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-burnt text-sm font-semibold text-on-burnt">
-            {getInitials(profile.name)}
-          </span>
+          <SidebarAvatar name={profile.name} audience={variant} />
           <span className="min-w-0">
             <span className={cn("block text-sm font-semibold", merchant ? "truncate" : "wrap-anywhere")}>{profile.name}</span>
             <span className={cn("block text-xs text-muted", merchant && "truncate")}>{profile.subtitle}</span>

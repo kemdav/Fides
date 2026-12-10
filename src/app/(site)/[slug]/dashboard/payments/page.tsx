@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { getTenantBySlug } from "@/lib/supabase/queries";
 import { workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface MerchantPaymentsPageProps {
   params: Promise<{ slug: string }>;
@@ -34,7 +35,7 @@ export default async function MerchantPaymentsPage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect(`/login?redirect=${encodeURIComponent(`/${slug}/dashboard/payments`)}`);
+    redirect(tenantLoginPath(slug, `/${slug}/dashboard/payments`));
   }
 
   const tenant = await getTenantBySlug(slug);

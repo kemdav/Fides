@@ -13,6 +13,7 @@ import type {
   PreviewServiceItem,
   WebsiteSettingsData,
 } from "@/components/merchant/website-settings/types";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface MerchantWebsiteSettingsPageProps {
   params: Promise<{ slug: string }>;
@@ -58,7 +59,7 @@ export default async function MerchantWebsiteSettingsPage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect(`/login?redirect=/${slug}/dashboard/settings/website`);
+    redirect(tenantLoginPath(slug, `/${slug}/dashboard/settings/website`));
   }
 
   const { data: tenant, error: tenantError } = await supabase

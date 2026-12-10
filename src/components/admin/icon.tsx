@@ -24,6 +24,7 @@ export type IconName =
   | "close"
   | "copy"
   | "document"
+  | "download"
   | "external-link"
   | "eye"
   | "eye-closed"

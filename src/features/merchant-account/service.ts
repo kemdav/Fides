@@ -75,8 +75,8 @@ export async function loadAccount(client: AccountClient, slug: string): Promise<
   });
 }
 
-export async function updateProfile(client: AccountClient, input: EditableProfile): Promise<ActionResult<null>> {
-  return (await queries.saveProfile(client, input)) ? ok(null) : fail("INTERNAL", "Could not save your profile. Try again.");
+export async function updateProfile(client: AccountClient, input: EditableProfile, userId: string): Promise<ActionResult<null>> {
+  return (await queries.saveProfile(client, userId, input)) ? ok(null) : fail("INTERNAL", "Could not save your profile. Try again.");
 }
 
 export async function updatePhoto(client: AccountClient, userId: string, file: File): Promise<ActionResult<null>> {

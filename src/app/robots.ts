@@ -6,7 +6,6 @@ const privatePaths = [
   "/admin",
   "/api/",
   "/auth/",
-  "/login",
   "/register",
 ];
 
