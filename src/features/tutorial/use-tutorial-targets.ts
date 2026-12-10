@@ -35,7 +35,7 @@ function pageContentReady(): boolean {
 }
 
 export function useTutorialTargets(
-  selection: TutorialSelection | null, step: TutorialStep | undefined, pathname: string,
+  selection: TutorialSelection | null, step: TutorialStep | undefined, pathname: string, merchant = false,
 ): ResolutionView {
   const [resolution, setResolution] = useState<Resolution | null>(null);
 
@@ -46,6 +46,7 @@ export function useTutorialTargets(
     const arrived = pathname === selection.destination;
     let frame = 0;
     let retryTimer = 0;
+    let fallbackTimer = 0;
     let target: HTMLElement | null = null;
     let previousBounds: number[] | null = null;
     let stableFrames = 0;
@@ -63,11 +64,12 @@ export function useTutorialTargets(
       });
     }
 
-    function invalidate(): void {
-      setResolution((current) => current?.selection === currentSelection &&
-        current.pathname === pathname && current.targets
-        ? { selection: currentSelection, pathname, targets: null }
-        : current);
+    function invalidate(pending = false): void {
+      setResolution((current) => {
+        if (current?.selection !== currentSelection || current.pathname !== pathname) return current;
+        if (pending) return null;
+        return current.targets ? { selection: currentSelection, pathname, targets: null } : current;
+      });
     }
 
     function schedule(): void {
@@ -85,34 +87,45 @@ export function useTutorialTargets(
 
     function scrollIntoView(element: HTMLElement): void {
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const mobile = window.matchMedia("(width < 64rem)").matches;
+      const mobile = window.matchMedia(merchant ? "(width < 40rem)" : "(width < 64rem)").matches;
       const panel = document.querySelector<HTMLElement>("[data-tutorial-card]");
       const previousMargin = element.style.getPropertyValue("scroll-margin-bottom");
       const previousTop = element.style.getPropertyValue("scroll-margin-top");
       const tall = element.getBoundingClientRect().height > measureTutorialTarget(element).height;
       if (mobile && panel) element.style.setProperty("scroll-margin-bottom", `${panel.offsetHeight}px`);
-      if (tall) element.style.setProperty("scroll-margin-top", mobile ? "5rem" : "6rem");
+      const alignTop = tall || (merchant && mobile);
+      if (alignTop) element.style.setProperty("scroll-margin-top", mobile ? "5rem" : "6rem");
       element.scrollIntoView({
-        block: tall ? "start" : "center",
+        block: alignTop ? "start" : "center",
         inline: "nearest",
         behavior: reducedMotion ? "instant" : "smooth",
       });
       if (mobile) element.style.setProperty("scroll-margin-bottom", previousMargin);
-      if (tall) element.style.setProperty("scroll-margin-top", previousTop);
+      if (alignTop) element.style.setProperty("scroll-margin-top", previousTop);
     }
 
     function refresh(): void {
       frame = 0;
       if (!pageContentReady()) {
+        if (merchant) {
+          window.clearTimeout(fallbackTimer);
+          fallbackTimer = 0;
+          resolved = false;
+        }
         target = null;
         previousBounds = null;
         stableFrames = 0;
         resizeObserver?.disconnect();
-        invalidate();
+        invalidate(merchant);
         retry();
         return;
       }
 
+      if (merchant && !fallbackTimer && !resolved) {
+        fallbackTimer = window.setTimeout(() => {
+          if (!resolved && pageContentReady()) publish(null);
+        }, 3500);
+      }
       const targets = findTargets(currentStep);
       if (!targets) {
         target = null;
@@ -161,7 +174,8 @@ export function useTutorialTargets(
     }
 
     const observer = new MutationObserver(() => {
-      if (!pageContentReady() || (target && !targetIsVisible(target))) invalidate();
+      const pageBusy = !pageContentReady();
+      if (pageBusy || (target && !targetIsVisible(target))) invalidate(merchant && pageBusy);
       schedule();
     });
     if (arrived) {
@@ -175,9 +189,11 @@ export function useTutorialTargets(
       window.addEventListener("scroll", schedule, true);
       schedule();
     }
-    const fallbackTimer = window.setTimeout(() => {
-      if (!resolved) publish(null);
-    }, arrived ? 3500 : 10000);
+    if (!merchant) {
+      fallbackTimer = window.setTimeout(() => {
+        if (!resolved) publish(null);
+      }, arrived ? 3500 : 10000);
+    }
 
     return () => {
       observer.disconnect();
@@ -188,7 +204,7 @@ export function useTutorialTargets(
       if (frame) cancelAnimationFrame(frame);
       resizeObserver?.disconnect();
     };
-  }, [pathname, selection, step]);
+  }, [merchant, pathname, selection, step]);
 
   return {
     current: resolution?.selection === selection && resolution.pathname === pathname ? resolution : null,

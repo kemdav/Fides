@@ -286,16 +286,20 @@ export function SetupWizard({
 
   const stepProps = { data, onChange: patch };
   const preview = () => setModal("preview");
+  const markTutorialHandoff = () => {
+    if (simulated) return;
+    try {
+      window.sessionStorage.setItem(MERCHANT_TUTORIAL_HANDOFF_KEY, activeSlug);
+    } catch {
+      // published setups can also start the tour from the dashboard
+    }
+  };
   const exitPublished = () => {
     if (simulated) {
       router.replace(dashboardPath);
       return;
     }
-    try {
-      window.sessionStorage.setItem(MERCHANT_TUTORIAL_HANDOFF_KEY, activeSlug);
-    } catch {
-      // the dashboard tutorial still auto-starts from its workspace progress
-    }
+    markTutorialHandoff();
     // full navigation replaces old-slug history and refreshes tenant layout branding
     window.location.replace(dashboardPath);
   };
@@ -385,7 +389,10 @@ export function SetupWizard({
         <SetupDialog title="Draft Saved" onClose={() => setModal(null)} actions={
           <>
             <Button size="xs" variant="secondary" onClick={() => setModal(null)}>Keep editing</Button>
-            <Button variant="brand" size="xs" onClick={() => router.push(dashboardPath)}>Back to dashboard</Button>
+            <Button variant="brand" size="xs" onClick={() => {
+              markTutorialHandoff();
+              router.push(dashboardPath);
+            }}>Back to dashboard</Button>
           </>
         }>
           <p>{simulated ? "Your draft and current step are saved in this browser. Return from your dashboard whenever you’re ready." : "Your draft and current step are saved to your account. Return from your dashboard whenever you’re ready."}</p>

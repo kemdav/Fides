@@ -29,6 +29,7 @@ import {
 } from "@/components/merchant/walk-in-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { WebsiteSetupPrompt } from "@/components/merchant/onboarding/website-setup/website-setup-prompt";
+import { MerchantTutorialReady } from "@/features/tutorial";
 import type {
   BookableAddonDto,
   BookablePackageDto,
@@ -424,7 +425,9 @@ export function OverviewView({
             }
           />
 
-          {tenantId && websiteSetupUserId && <WebsiteSetupPrompt tenantId={tenantId} userId={websiteSetupUserId} basePath={basePath} />}
+          {tenantId && websiteSetupUserId
+            ? <WebsiteSetupPrompt tenantId={tenantId} userId={websiteSetupUserId} basePath={basePath} />
+            : <MerchantTutorialReady />}
 
           {/* KPI Metric Cards (QA #1: Real loaded counts and amounts) */}
           <MetricGrid data-tutorial-target="overview-metrics">

@@ -7,9 +7,11 @@ import { merchantTutorialSteps } from "./merchant-steps";
 import { TutorialProvider } from "./tutorial-provider";
 
 const RoleContext = createContext<((role: WorkspaceRole | undefined) => void) | null>(null);
+const ReadyContext = createContext<((ready: boolean) => void) | null>(null);
 
 export function MerchantTutorial({ workspace, children }: { workspace: string; children: ReactNode }): JSX.Element {
   const [role, setRole] = useState<WorkspaceRole>();
+  const [dashboardReady, setDashboardReady] = useState(false);
   const steps = useMemo(() => role ? merchantTutorialSteps(workspace, role) : [], [workspace, role]);
   const isManager = role === "owner" || role === "admin";
 
@@ -20,7 +22,7 @@ export function MerchantTutorial({ workspace, children }: { workspace: string; c
         surface="merchant_dashboard"
         workspace={workspace}
         steps={steps}
-        autoStart
+        autoStart={dashboardReady}
         welcome={{
           title: "Welcome to Your Studio Workspace",
           description: isManager
@@ -28,10 +30,19 @@ export function MerchantTutorial({ workspace, children }: { workspace: string; c
             : "Take a short interactive tour to find daily bookings, walk-ins, and the workspace tools you use most.",
         }}
       >
-        {children}
+        <ReadyContext.Provider value={setDashboardReady}>{children}</ReadyContext.Provider>
       </TutorialProvider>
     </RoleContext.Provider>
   );
+}
+
+export function MerchantTutorialReady(): null {
+  const setReady = useContext(ReadyContext);
+  useEffect(() => {
+    setReady?.(true);
+    return () => setReady?.(false);
+  }, [setReady]);
+  return null;
 }
 
 export function useMerchantTutorial(role: WorkspaceRole | undefined): void {

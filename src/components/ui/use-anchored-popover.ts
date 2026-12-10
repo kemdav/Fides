@@ -6,7 +6,7 @@ const edge = 8;
 export function useAnchoredPopover<T extends HTMLElement>(
   open: boolean,
   triggerRef: RefObject<HTMLElement | null>,
-  { width, maxHeight, preferAbove = false, fitContent = false, gap = 6, pointer = false, animatePosition = false, positionImmediately = false, smartPlacement = false, measureTrigger }: {
+  { width, maxHeight, preferAbove = false, fitContent = false, gap = 6, pointer = false, animatePosition = false, positionImmediately = false, smartPlacement = false, measureTrigger, desktopMinWidth = 1024, fallbackToBottom = false }: {
     width?: number;
     maxHeight: number;
     preferAbove?: boolean;
@@ -17,6 +17,8 @@ export function useAnchoredPopover<T extends HTMLElement>(
     positionImmediately?: boolean;
     smartPlacement?: boolean;
     measureTrigger?: (trigger: HTMLElement) => DOMRect;
+    desktopMinWidth?: number;
+    fallbackToBottom?: boolean;
   },
 ): RefObject<T | null> {
   const panelRef = useRef<T>(null);
@@ -29,6 +31,7 @@ export function useAnchoredPopover<T extends HTMLElement>(
       if (animatePosition) {
         ["left", "width", "max-height", "top", "bottom", "transform", "--anchor-offset", "--anchor-caret-top"]
           .forEach((property) => panel.style.removeProperty(property));
+        if (fallbackToBottom) panel.style.removeProperty("right");
         delete panel.dataset.anchorSide;
         delete panel.dataset.anchorPositioning;
       }
@@ -43,18 +46,19 @@ export function useAnchoredPopover<T extends HTMLElement>(
     function position() {
       if (!panel) return;
       const viewport = document.documentElement;
+      const atDesktopWidth = (desktopMinWidth === 1024 ? viewport.clientWidth : window.innerWidth) >= desktopMinWidth;
       if (!trigger?.isConnected) {
-        if (animatePosition && viewport.clientWidth < 1024 && panel.style.transform !== "none") {
+        if (animatePosition && !atDesktopWidth && panel.style.transform !== "none") {
           lastDesktopTransform = panel.style.transform;
           panel.style.transform = "none";
-        } else if (animatePosition && viewport.clientWidth >= 1024 && panel.style.transform === "none" && lastDesktopTransform) {
+        } else if (animatePosition && atDesktopWidth && panel.style.transform === "none" && lastDesktopTransform) {
           panel.style.transform = lastDesktopTransform;
         }
         return;
       }
       const rect = measureTrigger?.(trigger) ?? trigger.getBoundingClientRect();
       const panelWidth = Math.min(width ?? rect.width, viewport.clientWidth - edge * 2);
-      const useSmartPlacement = smartPlacement && pointer && viewport.clientWidth >= 1024;
+      const useSmartPlacement = smartPlacement && pointer && atDesktopWidth;
       const heading = useSmartPlacement
         ? Array.from(document.querySelectorAll<HTMLElement>("main h1"))
           .find((element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility === "visible")
@@ -75,8 +79,20 @@ export function useAnchoredPopover<T extends HTMLElement>(
       const left = Math.max(edge, Math.min(rect.left, viewport.clientWidth - panelWidth - edge));
       panel.style.width = `${panelWidth}px`;
       const viewportLimit = Math.min(maxHeight, viewport.clientHeight - safeTop - edge);
-      const contentHeight = fitContent ? Math.min(viewportLimit, panel.scrollHeight + panel.offsetHeight - panel.clientHeight) : viewportLimit;
+      const firstChild = panel.firstElementChild;
+      const content = fallbackToBottom && firstChild instanceof HTMLElement ? firstChild : panel;
+      const contentHeight = fitContent ? Math.min(viewportLimit, content.scrollHeight + content.offsetHeight - content.clientHeight) : viewportLimit;
       const right = viewport.clientWidth - rect.right - gap - edge;
+      if (fallbackToBottom && atDesktopWidth &&
+        right < panelWidth && Math.max(above, below) < contentHeight) {
+        Object.assign(panel.style, {
+          left: "auto", right: `${edge}px`, top: "auto", bottom: `${edge}px`,
+          maxHeight: "60dvh", transform: "none",
+        });
+        delete panel.dataset.anchorSide;
+        return;
+      }
+      if (fallbackToBottom) panel.style.removeProperty("right");
       const placement = useSmartPlacement
         ? right >= panelWidth ? "right"
           : below >= contentHeight ? "below"
@@ -105,7 +121,7 @@ export function useAnchoredPopover<T extends HTMLElement>(
       const panelLeft = placement === "right"
         ? Math.min(rect.right + gap, viewport.clientWidth - panelWidth - edge)
         : left;
-      const transformPosition = animatePosition && viewport.clientWidth >= 1024;
+      const transformPosition = animatePosition && atDesktopWidth;
       Object.assign(panel.style, {
         left: transformPosition ? "0px" : `${panelLeft}px`,
         maxHeight: `${maxPanelHeight}px`,
@@ -185,7 +201,7 @@ export function useAnchoredPopover<T extends HTMLElement>(
       window.removeEventListener("resize", position);
       window.removeEventListener("scroll", onScroll, true);
     };
-  }, [open, triggerRef, width, maxHeight, preferAbove, fitContent, gap, pointer, animatePosition, positionImmediately, smartPlacement, measureTrigger]);
+  }, [open, triggerRef, width, maxHeight, preferAbove, fitContent, gap, pointer, animatePosition, positionImmediately, smartPlacement, measureTrigger, desktopMinWidth, fallbackToBottom]);
 
   return panelRef;
 }

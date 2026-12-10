@@ -25,23 +25,26 @@ type TutorialCardProps = {
   pending: boolean;
   transitioning: boolean;
   modal: boolean;
+  merchant: boolean;
   onBack: () => void;
   onNext: () => void;
   onSkip: () => void;
 };
 
-export function TutorialCard({ step, index, total, targets, anchorFallback, direction, isStepReady, initialEntrance, entrySelection, pending, transitioning, modal, onBack, onNext, onSkip }: TutorialCardProps): JSX.Element {
+export function TutorialCard({ step, index, total, targets, anchorFallback, direction, isStepReady, initialEntrance, entrySelection, pending, transitioning, modal, merchant, onBack, onNext, onSkip }: TutorialCardProps): JSX.Element {
   const titleId = useId();
   const descriptionId = useId();
   const progressId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
-  const target = targets?.anchor ?? (transitioning ? anchorFallback : null);
+  const target = targets?.anchor ?? (!merchant && transitioning ? anchorFallback : null);
   const anchor = useMemo(() => ({ current: target }), [target]);
   const [enteredSelection, setEnteredSelection] = useState<TutorialSelection | null>(null);
   const entranceVisible = !initialEntrance || enteredSelection === entrySelection;
   const panel = useAnchoredPopover<HTMLDivElement>(Boolean(target), anchor, {
-    width: 352, maxHeight: 460, fitContent: true, gap: 16, pointer: true,
-    animatePosition: true, positionImmediately: initialEntrance && !entranceVisible, smartPlacement: true, measureTrigger: measureTutorialTarget,
+    width: merchant ? 384 : 352, maxHeight: 460, fitContent: true, gap: merchant ? 18 : 16, pointer: true,
+    animatePosition: true, positionImmediately: !merchant && initialEntrance && !entranceVisible,
+    smartPlacement: true, measureTrigger: measureTutorialTarget,
+    desktopMinWidth: merchant ? 640 : undefined, fallbackToBottom: merchant,
   });
   const progress = `${step.section} · Step ${index + 1} of ${total}`;
   const last = index + 1 === total;
@@ -57,6 +60,7 @@ export function TutorialCard({ step, index, total, targets, anchorFallback, dire
   }, [entrySelection, initialEntrance, isStepReady]);
 
   useLayoutEffect(() => {
+    if (merchant) return;
     const card = heading.current?.closest<HTMLElement>("[data-tutorial-card]");
     if (!card) return;
     const mobile = window.matchMedia("(max-width: 1023px)").matches;
@@ -84,7 +88,7 @@ export function TutorialCard({ step, index, total, targets, anchorFallback, dire
       previousMobileHeight.current = card.getBoundingClientRect().height;
       card.style.removeProperty("height");
     };
-  }, [index, panel, pending, transitioning]);
+  }, [index, merchant, panel, pending, transitioning]);
 
   useLayoutEffect(() => {
     const previous = document.activeElement;
@@ -139,7 +143,7 @@ export function TutorialCard({ step, index, total, targets, anchorFallback, dire
 
   const contents = (
     <>
-      <TutorialSpotlight targets={targets} modal={isModal} isStepReady={isStepReady}
+      <TutorialSpotlight targets={targets} modal={isModal} isStepReady={isStepReady} merchant={merchant}
         initialEntrance={initialEntrance && !entranceVisible} />
       {pending && initialEntrance && (
         <div className="pointer-events-auto fixed right-4 bottom-4 left-4 z-[61] flex max-w-sm items-center justify-between gap-3 rounded-xl border border-line bg-main p-2 pl-4 shadow-popover sm:left-auto">
@@ -156,16 +160,24 @@ export function TutorialCard({ step, index, total, targets, anchorFallback, dire
         data-step-ready={pending ? "false" : "true"}
         data-tutorial-entering={initialEntrance && isStepReady && !entranceVisible ? "true" : undefined}
         data-transitioning={transitioning ? "true" : undefined}
-        className={cn("group pointer-events-auto fixed isolate z-[61] max-lg:inset-x-0! max-lg:top-auto! max-lg:bottom-0! max-lg:max-h-[calc(100dvh-1rem)]! max-lg:w-full!",
-          !target && "lg:top-1/2 lg:left-1/2 lg:w-88 lg:-translate-1/2")}
+        className={cn("group pointer-events-auto fixed isolate z-[61]",
+          merchant
+            ? "max-sm:inset-x-3! max-sm:top-auto! max-sm:bottom-3! max-sm:max-h-[60dvh]! max-sm:w-auto! transition-[opacity,scale]!"
+            : "max-lg:inset-x-0! max-lg:top-auto! max-lg:bottom-0! max-lg:max-h-[calc(100dvh-1rem)]! max-lg:w-full!",
+          !target && (merchant
+            ? "sm:right-3 sm:bottom-3 sm:w-96 sm:max-h-[60dvh]"
+            : "lg:top-1/2 lg:left-1/2 lg:w-88 lg:-translate-1/2"))}
         onFocus={() => { restoreOnClose.current = true; }}
         onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) restoreOnClose.current = false; }}>
-        <div className="overflow-y-auto overscroll-contain rounded-t-2xl border bg-main p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-popover [max-height:inherit] lg:rounded-xl"
-          style={{ borderColor: "color-mix(in srgb, var(--primary, var(--color-burnt)) 28%, var(--color-line))" }}>
+        <div className={cn("overflow-y-auto overscroll-contain border shadow-popover [max-height:inherit]",
+          merchant
+            ? "rounded-2xl border-hairline bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+            : "rounded-t-2xl bg-main p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:rounded-xl")}
+          style={merchant ? undefined : { borderColor: "color-mix(in srgb, var(--primary, var(--color-burnt)) 28%, var(--color-line))" }}>
           <div data-tutorial-inner>
             <div className="flex items-center justify-between gap-3">
               <p className="flex items-center gap-2 text-xs font-semibold text-muted">
-                <Icon name="sparkles" className="size-4 text-burnt" />
+                {!merchant && <Icon name="sparkles" className="size-4 text-burnt" />}
                 {progress}
               </p>
               <Button variant="ghost" size="xs" className="size-9 p-0! text-muted max-md:size-11"
@@ -179,7 +191,9 @@ export function TutorialCard({ step, index, total, targets, anchorFallback, dire
               ))}
             </div>
             <div key={index} data-tutorial-content data-direction={direction}>
-              <h2 ref={heading} id={titleId} tabIndex={-1} className="mt-3 rounded text-lg font-semibold leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+              <h2 ref={heading} id={titleId} tabIndex={-1}
+                className={cn("mt-3 rounded leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+                  merchant ? "font-display text-xl text-ink" : "text-lg font-semibold")}>
                 {step.title}
               </h2>
               <p id={descriptionId} className="mt-2 text-sm/5 text-body">{step.description}</p>
@@ -197,11 +211,11 @@ export function TutorialCard({ step, index, total, targets, anchorFallback, dire
             </div>
           </div>
         </div>
-        <span aria-hidden="true" className="pointer-events-none absolute left-(--anchor-offset) hidden size-3 -translate-x-1/2 rotate-45 bg-main lg:group-data-[anchor-side=above]:block lg:group-data-[anchor-side=above]:border-r lg:group-data-[anchor-side=above]:border-b lg:group-data-[anchor-side=below]:block lg:group-data-[anchor-side=below]:border-t lg:group-data-[anchor-side=below]:border-l lg:group-data-[anchor-side=right]:block lg:group-data-[anchor-side=right]:border-b lg:group-data-[anchor-side=right]:border-l"
+        {!merchant && <span aria-hidden="true" className="pointer-events-none absolute left-(--anchor-offset) hidden size-3 -translate-x-1/2 rotate-45 bg-main lg:group-data-[anchor-side=above]:block lg:group-data-[anchor-side=above]:border-r lg:group-data-[anchor-side=above]:border-b lg:group-data-[anchor-side=below]:block lg:group-data-[anchor-side=below]:border-t lg:group-data-[anchor-side=below]:border-l lg:group-data-[anchor-side=right]:block lg:group-data-[anchor-side=right]:border-b lg:group-data-[anchor-side=right]:border-l"
           style={{
             top: "var(--anchor-caret-top)",
             borderColor: "color-mix(in srgb, var(--primary, var(--color-burnt)) 28%, var(--color-line))",
-          }} />
+          }} />}
       </div>
       <span id={progressId} className="sr-only" aria-live="polite" aria-atomic="true">{progress}. {step.title}</span>
     </>

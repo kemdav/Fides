@@ -51,6 +51,7 @@ export function TutorialProvider({ surface, workspace, steps, welcome, completio
   const pathname = usePathname();
   const router = useRouter();
   const key = `fides:tutorial:${surface}:${workspace}`;
+  const merchant = surface === "merchant_dashboard";
   const [selection, setSelection] = useState<TutorialSelection | null>(null);
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [completionOpen, setCompletionOpen] = useState(false);
@@ -59,10 +60,8 @@ export function TutorialProvider({ surface, workspace, steps, welcome, completio
   const [focusReturn, setFocusReturn] = useState<HTMLElement | null>(null);
   const checked = useRef(false);
   const arrived = useRef<TutorialSelection | null>(null);
-  const [handoffChecked, setHandoffChecked] = useState(surface !== "merchant_dashboard");
-  const [hasMerchantHandoff, setHasMerchantHandoff] = useState(false);
   const step = selection && enabled ? steps[selection.index] : undefined;
-  const targetResolution = useTutorialTargets(selection, step, pathname);
+  const targetResolution = useTutorialTargets(selection, step, pathname, merchant);
   const resolution = targetResolution.current;
   const previousTargets = selection?.destination === pathname && targetResolution.previous?.pathname === pathname
     ? targetResolution.previous.targets
@@ -73,7 +72,7 @@ export function TutorialProvider({ surface, workspace, steps, welcome, completio
     selection && pathname === selection.destination &&
     resolution?.selection === selection && resolution.pathname === pathname && resolution.targets,
   );
-  const initialEntrance = Boolean(selection && (selection.index === 0 || selection.origin !== selection.destination));
+  const initialEntrance = Boolean(selection && (merchant || selection.index === 0 || selection.origin !== selection.destination));
 
   const activeIndex = selection?.index;
   const move = useCallback((index: number, linkHref?: string, fromInteraction = false) => {
@@ -121,41 +120,25 @@ export function TutorialProvider({ surface, workspace, steps, welcome, completio
   const merchantDashboardPath = `/${encodeURIComponent(workspace)}/dashboard`;
 
   useEffect(() => {
-    if (surface !== "merchant_dashboard") return;
-    const frame = requestAnimationFrame(() => {
-      let hasHandoff = false;
-      try {
-        hasHandoff = window.sessionStorage.getItem(MERCHANT_TUTORIAL_HANDOFF_KEY) === workspace;
-      } catch {
-        // auto-start remains available if browser storage is blocked
-      }
-      setHasMerchantHandoff(hasHandoff);
-      setHandoffChecked(true);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [surface, workspace]);
-
-  useEffect(() => {
-    const waitingForMerchantHandoff =
-      surface === "merchant_dashboard" &&
-      hasMerchantHandoff &&
-      pathname !== merchantDashboardPath;
-    if (!available || !autoStart || !handoffChecked || waitingForMerchantHandoff || checked.current) return;
+    if (!available || checked.current || (merchant ? pathname !== merchantDashboardPath : !autoStart)) return;
     const frame = requestAnimationFrame(() => {
       if (checked.current) return;
-      checked.current = true;
-      if (surface === "merchant_dashboard" && hasMerchantHandoff) {
+      if (merchant) {
+        let hasHandoff = false;
         try {
-          window.sessionStorage.removeItem(MERCHANT_TUTORIAL_HANDOFF_KEY);
+          hasHandoff = window.sessionStorage.getItem(MERCHANT_TUTORIAL_HANDOFF_KEY) === workspace;
+          if (hasHandoff) window.sessionStorage.removeItem(MERCHANT_TUTORIAL_HANDOFF_KEY);
         } catch {
-          // stale handoff flags cannot block the tutorial
+          // dashboard readiness remains available when session storage is blocked
         }
+        if (!autoStart && !hasHandoff) return;
       }
+      checked.current = true;
       const progress = readProgress(key);
       if (!progress) setWelcomeOpen(true);
     });
     return () => cancelAnimationFrame(frame);
-  }, [autoStart, available, handoffChecked, hasMerchantHandoff, key, merchantDashboardPath, pathname, surface]);
+  }, [autoStart, available, key, merchant, merchantDashboardPath, pathname, workspace]);
 
   useEffect(() => {
     if (!selection) return;
@@ -245,7 +228,7 @@ export function TutorialProvider({ surface, workspace, steps, welcome, completio
       )}
       {!welcomeOpen && selection && step && (
         <TutorialCard step={step} targets={targets} anchorFallback={anchorFallback} index={selection.index} total={steps.length}
-          direction={direction}
+          direction={direction} merchant={merchant}
           isStepReady={isStepReady}
           initialEntrance={initialEntrance}
           entrySelection={selection}

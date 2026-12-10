@@ -69,11 +69,12 @@ function spotlightPath(width: number, height: number, regions: Bounds[]): string
   return `path(evenodd, "M0 0 H${width} V${height} H0Z ${holes.join(" ")}")`;
 }
 
-export function TutorialSpotlight({ targets, modal, isStepReady, initialEntrance }: {
+export function TutorialSpotlight({ targets, modal, isStepReady, initialEntrance, merchant }: {
   targets: TutorialTargets | null;
   modal: boolean;
   isStepReady: boolean;
   initialEntrance: boolean;
+  merchant: boolean;
 }): JSX.Element {
   const overlay = useRef<HTMLDivElement>(null);
   const dimmer = useRef<HTMLDivElement>(null);
@@ -100,7 +101,9 @@ export function TutorialSpotlight({ targets, modal, isStepReady, initialEntrance
           if (ring && ring.style.opacity !== "0") ring.style.opacity = "0";
           continue;
         }
-        const rect = element.isConnected ? bounds(element, width, height) : null;
+        const rect = element.isConnected && (!merchant || element.getClientRects().length > 0)
+          ? bounds(element, width, height)
+          : null;
         // intersecting holes would darken their overlap with the even-odd fill rule
         if (!rect || regions.some((region) => overlaps(region, rect))) {
           if (ring.style.opacity !== "0") ring.style.opacity = "0";
@@ -129,7 +132,7 @@ export function TutorialSpotlight({ targets, modal, isStepReady, initialEntrance
             }));
           }
         }
-        ring.style.scale = initialEntrance ? "0.96" : "1";
+        ring.style.scale = initialEntrance && !merchant ? "0.96" : "1";
         if (ring.style.opacity !== "1") {
           ring.style.opacity = "1";
         }
@@ -176,14 +179,16 @@ export function TutorialSpotlight({ targets, modal, isStepReady, initialEntrance
       window.removeEventListener("resize", schedulePosition);
       window.removeEventListener("scroll", schedulePosition, true);
     };
-  }, [initialEntrance, isStepReady, targets]);
+  }, [initialEntrance, isStepReady, merchant, targets]);
 
   return (
     <div ref={overlay} data-tutorial-overlay data-step-ready={isStepReady ? "true" : "false"}
-      aria-hidden="true" className="pointer-events-none fixed inset-0 z-[60] h-[100dvh] w-screen">
-      <div ref={dimmer} data-tutorial-dimmer className={cn("absolute inset-0 h-full w-full", modal ? "bg-ink/55" : "bg-ink/20")} />
+      aria-hidden="true" className={cn("pointer-events-none fixed inset-0 z-[60]", !merchant && "h-[100dvh] w-screen")}>
+      <div ref={dimmer} data-tutorial-dimmer className={cn("absolute inset-0 h-full w-full",
+        merchant ? "bg-ink/55 transition-none!" : modal ? "bg-ink/55" : "bg-ink/20")} />
       {Array.from({ length: maxSpotlights }, (_, index) => (
-        <div key={index} data-tutorial-ring className="absolute rounded-xl border-2"
+        <div key={index} data-tutorial-ring className={cn("absolute rounded-xl",
+          merchant ? "outline-2 transition-none!" : "border-2")}
           style={{
             left: "0px",
             top: "0px",
@@ -192,8 +197,9 @@ export function TutorialSpotlight({ targets, modal, isStepReady, initialEntrance
             opacity: 0,
             scale: initialEntrance ? "0.96" : "1",
             transform: "translate3d(-10000px, -10000px, 0)",
-            borderColor: "var(--primary, var(--color-burnt))",
-            boxShadow: "0 0 0 4px color-mix(in srgb, var(--primary, var(--color-burnt)) 20%, transparent)",
+            outlineColor: merchant ? "var(--primary, var(--color-burnt))" : undefined,
+            borderColor: merchant ? undefined : "var(--primary, var(--color-burnt))",
+            boxShadow: merchant ? undefined : "0 0 0 4px color-mix(in srgb, var(--primary, var(--color-burnt)) 20%, transparent)",
           }} />
       ))}
     </div>

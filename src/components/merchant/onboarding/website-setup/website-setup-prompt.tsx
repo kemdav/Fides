@@ -5,6 +5,7 @@ import * as React from "react";
 import { dismissWebsiteSetupAction, getWebsiteSetupStateAction } from "@/app/actions/website-setup";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Icon } from "@/components/admin/icon";
+import { MerchantTutorialReady } from "@/features/tutorial";
 import { loadSetupDraft } from "./draft-storage";
 
 type PromptState = {
@@ -50,7 +51,8 @@ export function WebsiteSetupPrompt({ tenantId, userId, basePath }: { tenantId: s
     return () => { cancelled = true; };
   }, [tenantId, userId]);
 
-  if (state === undefined || state === null || state.published || state.dismissed) return null;
+  if (!state) return null;
+  if (state.published || state.dismissed) return <MerchantTutorialReady />;
   const started = state.step > 0;
 
   async function handleDismiss() {
