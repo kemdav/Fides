@@ -51,3 +51,9 @@ supabase/.temp/
 # supabase local cli state
 supabase/.temp/
 supabase/snippets/
+
+# lint cache and playwright output
+.eslintcache
+/test-results/
+/playwright-report/
+/playwright/.cache/
