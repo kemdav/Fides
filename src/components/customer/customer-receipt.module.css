@@ -1,20 +1,27 @@
 @media screen and (min-width: 768px) {
-  .receiptsTable th:nth-child(1),
-  .receiptsTable th:nth-child(2) {
+  /* every column but services has a set width; services takes what is left, and the action column only fits its menu button */
+  .receiptsTable th:nth-child(1) {
     width: 15%;
   }
 
-  .receiptsTable th:nth-child(4),
+  .receiptsTable th:nth-child(2) {
+    width: 16%;
+  }
+
+  .receiptsTable th:nth-child(4) {
+    width: 12%;
+  }
+
   .receiptsTable th:nth-child(5) {
     width: 11%;
   }
 
   .receiptsTable th:nth-child(6) {
-    width: 13%;
+    width: 12%;
   }
 
   .receiptsTable th:last-child {
-    width: clamp(5.25rem, 16%, 15rem);
+    width: 5.5rem;
   }
 }
 

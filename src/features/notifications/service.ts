@@ -15,6 +15,7 @@ import {
   type BillingMailTarget,
 } from "@/lib/mail/billing-emails";
 import { sendAppointmentEventEmail, sendPlanPriceEmail } from "@/lib/mail/emails";
+import { getTenantSlugById } from "@/lib/supabase/queries";
 import { isMailConfigured } from "@/lib/mail/mailer";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { attentionFrom, DRAIN_LIMIT, mailPayloads, MAX_ATTEMPTS, type AdminAttention, type OutboxRow, type QueuedMail } from "./model";
@@ -33,8 +34,10 @@ const kindLabels: Record<OutboxRow["kind"], string> = {
   appointment_event: "Appointment update",
 };
 
-function deliver(row: OutboxRow): Promise<unknown> {
-  const target: BillingMailTarget = { to: row.recipient, ownerName: row.recipient_name, businessName: row.business_name ?? "your business" };
+async function deliver(row: OutboxRow): Promise<unknown> {
+  const workspace = await getTenantSlugById(row.tenant_id);
+  if (!workspace) throw new Error("mail: the business no longer exists");
+  const target: BillingMailTarget = { to: row.recipient, ownerName: row.recipient_name, businessName: row.business_name ?? "your business", workspace };
   switch (row.kind) {
     case "invoice_issued": {
       const p = mailPayloads.invoice_issued.parse(row.payload);
@@ -62,7 +65,7 @@ function deliver(row: OutboxRow): Promise<unknown> {
     }
     case "plan_price": {
       const p = mailPayloads.plan_price.parse(row.payload);
-      return sendPlanPriceEmail({ to: target.to, ownerName: target.ownerName ?? "", businessName: target.businessName, planName: p.plan, oldPrice: p.old_price, newPrice: p.new_price, from: p.from });
+      return sendPlanPriceEmail({ workspace, to: target.to, ownerName: target.ownerName ?? "", businessName: target.businessName, planName: p.plan, oldPrice: p.old_price, newPrice: p.new_price, from: p.from });
     }
     case "account_restricted":
       return sendAccountRestrictedEmail(target);

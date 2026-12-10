@@ -1,30 +1,36 @@
 "use client";
 
-import type { JSX } from "react";
-import { PageHeading, Surface } from "@/components/admin/primitives";
-import { useCustomerDashboard } from "@/components/customer/customer-dashboard-shell";
-import { useTenant } from "@/providers/tenant-provider";
+import { useState, type JSX } from "react";
+import { PageHeading } from "@/components/admin/primitives";
+import { SuccessFeedbackModal } from "@/components/merchant/services/confirmation-modals";
+import type { CustomerAccountView as Account } from "@/features/customer-account";
 import { CustomerProfileCard } from "./customer-profile-card";
+import { CustomerSessionsCard } from "./customer-sessions-card";
+import { CustomerSecurityCard } from "./customer-security-card";
 import { DeleteAccountCard } from "./delete-account-card";
 
-// todo(customer-account) backend: load and save the signed-in customer; everything here is sample data that resets on reload.
-export function CustomerAccountView(): JSX.Element {
-  const { businessName } = useTenant();
-  const { notify } = useCustomerDashboard();
+export function CustomerAccountView({ account }: { account: Account }): JSX.Element {
+  const [success, setSuccess] = useState<{ title: string; description: string } | null>(null);
+
+  function notify(title: string, description = "Your changes have been saved."): void {
+    setSuccess({ title, description });
+  }
 
   return (
     <>
-      <PageHeading title="My Account" description={`Manage your profile and sign-in details for ${businessName}.`} />
-      <div className="grid w-full min-w-0 max-w-3xl gap-6">
-        <CustomerProfileCard onNotify={notify} />
-        <Surface className="border border-hairline">
-          <h2 className="text-xl font-semibold">Sign-in &amp; Security</h2>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            Password, authenticator, and device-management controls are not available in the customer portal yet.
-          </p>
-        </Surface>
-        <DeleteAccountCard />
+      <PageHeading title="My Account" description={`Manage your profile and sign-in details for ${account.workspace}.`} />
+      <div className="grid w-full min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-7">
+          <CustomerProfileCard account={account} onNotify={notify} />
+        </div>
+        <div className="grid min-w-0 gap-6 lg:col-span-5">
+          <CustomerSecurityCard slug={account.slug} email={account.email} authenticatorEnabled={account.authenticatorEnabled} onNotify={notify} />
+          <CustomerSessionsCard slug={account.slug} sessions={account.sessions} onNotify={notify} />
+          <DeleteAccountCard />
+        </div>
       </div>
+      <SuccessFeedbackModal isOpen={success !== null} onClose={() => setSuccess(null)}
+        title={success?.title ?? ""} description={success?.description ?? ""} />
     </>
   );
 }

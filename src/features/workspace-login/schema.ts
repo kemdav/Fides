@@ -7,8 +7,14 @@ export const workspaceLoginSchema = z.object({
   password: z.string().min(1).max(1024),
 });
 
+/** the 6 digits an authenticator app shows */
+export const authenticatorCodeSchema = z.string().trim().regex(/^[0-9]{6}$/, "Enter the 6 digits shown in your app.");
+
 export type WorkspaceLoginInput = z.infer<typeof workspaceLoginSchema>;
 export type WorkspaceLoginState =
   | { status: "default" }
   | { status: "field-error"; email?: string; fieldErrors: { email?: string; password?: string } }
+  /** the password was right and the account has an authenticator app, so a code is needed. no session exists yet */
+  | { status: "mfa-required"; email: string }
+  | { status: "invalid-code"; email: string; message: string }
   | { status: "invalid-credentials" | "unverified-email" | "rate-limited" | "error"; email?: string; message: string };

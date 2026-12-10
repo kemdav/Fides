@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getBookingSettingsAction } from "@/app/actions/booking-settings";
 import { BookingSettingsView } from "@/components/merchant/booking-settings/booking-settings-view";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface MerchantBookingSettingsPageProps {
   params: Promise<{ slug: string }>;
@@ -38,7 +39,7 @@ export default async function MerchantBookingSettingsPage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect(`/login?redirect=/${slug}/dashboard/settings/booking`);
+    redirect(tenantLoginPath(slug, `/${slug}/dashboard/settings/booking`));
   }
 
   const { data: tenant } = await supabase

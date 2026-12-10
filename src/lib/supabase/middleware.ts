@@ -18,15 +18,42 @@ function redirectWithCookies(url: URL, base: NextResponse, request: NextRequest,
   return response;
 }
 
+// the shared sign-in and dashboard addresses from before each business had its own
+const LEGACY_PATH = /^\/(?:login|tenant-dashboard|dashboard(?:\/.*)?)$/;
+const OPERATIONAL_ROLES = ["owner", "admin", "receptionist", "staff"] as const;
+
+/** old links go to the signed-in person's own workspace dashboard, and everyone else to the home page */
+async function legacyDestination(request: NextRequest): Promise<URL> {
+  const home = new URL("/", request.url);
+  const admin = getAdminClient();
+  if (!admin || !publicEnv.supabaseUrl || !publicEnv.supabaseKey) return home;
+  const supabase = createServerClient(publicEnv.supabaseUrl, publicEnv.supabaseKey, {
+    cookies: { getAll: () => request.cookies.getAll(), setAll: () => undefined },
+  });
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return home;
+  const { data: member } = await admin.from("tenant_memberships").select("tenant_id")
+    .eq("profile_id", user.id).in("role", OPERATIONAL_ROLES).limit(1).maybeSingle();
+  if (!member) return home;
+  const { data: tenant } = await admin.from("tenants").select("slug").eq("id", member.tenant_id).maybeSingle();
+  if (!tenant || !isWorkspaceSlug(tenant.slug)) return home;
+  const { pathname, search } = request.nextUrl;
+  const rest = pathname.startsWith("/dashboard/") ? pathname.slice("/dashboard".length) : "";
+  return new URL(`/${tenant.slug}/dashboard${rest}${search}`, request.url);
+}
+
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
   const host = request.headers.get("host") ?? "";
   const resolved = resolveTenantFromHostname(host);
   const pathname = request.nextUrl.pathname;
-  const isDefaultDashboard = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
-  if (isWorkspaceSlug(resolved.slug) && (pathname === "/login" || isDefaultDashboard)) {
-    const destination = request.nextUrl.clone();
-    destination.pathname = `/${resolved.slug}${pathname}`;
-    return NextResponse.redirect(destination);
+  if (LEGACY_PATH.test(pathname)) {
+    // on a business address the path belongs to that business, elsewhere it goes by who is signed in
+    if (isWorkspaceSlug(resolved.slug)) {
+      const destination = request.nextUrl.clone();
+      destination.pathname = `/${resolved.slug}${pathname === "/tenant-dashboard" ? "/dashboard" : pathname}`;
+      return NextResponse.redirect(destination);
+    }
+    return NextResponse.redirect(await legacyDestination(request));
   }
   const tenantSlug = resolved.slug ?? request.headers.get(TENANT_HEADER) ?? null;
 
@@ -60,7 +87,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     }
   }
 
-  const isProtected = Boolean(dashboardTenant || isDefaultDashboard);
+  const isProtected = Boolean(dashboardTenant);
   if (!isProtected && !request.cookies.getAll().some((cookie) => cookie.name.startsWith("sb-"))) return response;
 
   const supabase = createServerClient(publicEnv.supabaseUrl, publicEnv.supabaseKey, {
@@ -82,11 +109,11 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     error,
   } = await supabase.auth.getUser();
 
-  if ((!user || error) && isProtected) {
-    if (isDashboardTenantSuspended && dashboardTenant) {
+  if ((!user || error) && dashboardTenant) {
+    if (isDashboardTenantSuspended) {
       return redirectWithCookies(new URL(suspendedWorkspacePath(dashboardTenant), request.url), response, request, true);
     }
-    const loginUrl = new URL(dashboardTenant ? tenantLoginPath(dashboardTenant) : "/login", request.url);
+    const loginUrl = new URL(tenantLoginPath(dashboardTenant), request.url);
     const returnTo = pathname + request.nextUrl.search;
     loginUrl.searchParams.set("redirect", returnTo);
     return redirectWithCookies(loginUrl, response, request, true);

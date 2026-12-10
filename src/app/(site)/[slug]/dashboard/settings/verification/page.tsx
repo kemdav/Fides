@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { BusinessVerificationView } from "@/components/merchant/verification/business-verification-view";
 import { loadVerificationWorkspace } from "@/features/business-verification/service";
 import { createClient } from "@/lib/supabase/server";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 export const metadata: Metadata = {
   title: "Business Verification · Merchant Workspace",
@@ -15,7 +16,7 @@ export default async function BusinessVerificationPage({ params }: { params: Pro
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/login?redirect=/${slug}/dashboard/settings/verification`);
+  if (!user) redirect(tenantLoginPath(slug, `/${slug}/dashboard/settings/verification`));
 
   const workspace = await loadVerificationWorkspace(supabase, slug);
   if (!workspace) notFound();
