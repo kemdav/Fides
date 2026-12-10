@@ -12,6 +12,7 @@ import { getStaffInvitation, hashStaffInvitation } from "@/lib/merchant/staff-in
 import { staffPasswordSchema } from "@/lib/merchant/staff-password";
 import { tenantLoginPath } from "@/lib/tenant/login-path";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { resolveTenantAccess } from "@/lib/merchant/access";
 import { isTenantOpen, SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { createClient } from "@/lib/supabase/server";
 
@@ -104,18 +105,18 @@ async function getInvitationManager(tenantId: string, invitationId: string) {
   }
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Sign in to manage staff invitations." };
+  const access = await resolveTenantAccess(supabase, tenantId, { allowSuspended: true });
+  if (!access) return { error: "Sign in to manage staff invitations." };
   const admin = getAdminClient();
   if (!admin) return { error: "Invitations are currently unavailable." };
 
-  const { data: membership } = await supabase.from("tenant_memberships").select(`role, tenants(${emailTenantColumns})`)
-    .eq("tenant_id", tenantId).eq("profile_id", user.id).maybeSingle();
-  if (!membership?.tenants || (membership.role !== "owner" && membership.role !== "admin")) {
+  if (access.role !== "owner" && access.role !== "admin") {
     return { error: "You do not have permission to manage invitations." };
   }
   if (!(await isTenantOpen(supabase, tenantId))) return { error: SUSPENDED_MESSAGE };
-  return { admin, tenant: membership.tenants };
+  const { data: tenant } = await supabase.from("tenants").select(emailTenantColumns).eq("id", access.tenantId).maybeSingle();
+  if (!tenant) return { error: "You do not have permission to manage invitations." };
+  return { admin, tenant };
 }
 
 export async function cancelStaffInvitationAction(tenantId: string, invitationId: string) {

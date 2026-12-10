@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { resolveTenantAccess } from "@/lib/merchant/access";
 import { loadInvoicePage, loadLatestUnpaidInvoice } from "@/features/billing/invoices";
 import { logError } from "@/lib/log";
 import { countAppointmentsThisMonth } from "@/features/plans/limits";
@@ -61,7 +62,8 @@ interface RawTierRow {
   code: SubscriptionTierCode;
   name: string;
   price_cents: number;
-  billing_interval: "month" | "year";
+  // text column with a check constraint, so it is narrowed when mapped
+  billing_interval: string;
   sort_order: number;
   active: boolean;
 }
@@ -71,12 +73,6 @@ interface RawTierFeatureRow {
   feature_key: string;
   enabled: boolean;
   limit_value: number | null;
-}
-
-function asUntypedClient(
-  client: Awaited<ReturnType<typeof createClient>>
-): SupabaseClient {
-  return client;
 }
 
 function formatRoleLabel(role: string): string {
@@ -113,7 +109,7 @@ function mapTierOptions(
       code: tier.code,
       name: tier.name,
       priceCents: tier.price_cents,
-      billingInterval: tier.billing_interval,
+      billingInterval: tier.billing_interval === "year" ? "year" : "month",
       sortOrder: tier.sort_order,
       active: tier.active,
       limits: {
@@ -145,91 +141,52 @@ function normalizeIanaTimeZone(raw: unknown): string {
   }
 }
 
-async function resolveTenantAccess(
+async function loadSubscriptionAccess(
   tenantIdParam?: string
 ): Promise<
   | { success: true; access: ResolvedAccess; supabase: Awaited<ReturnType<typeof createClient>> }
   | { success: false; error: string }
 > {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (!user || authError) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, full_name, email, role, tenant_id")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const targetTenantId = tenantIdParam || profile?.tenant_id;
-  if (!targetTenantId) {
-    return {
-      success: false,
-      error: "No active business workspace is associated with this account.",
-    };
-  }
-
-  const { data: membership } = await supabase
-    .from("tenant_memberships")
-    .select("role")
-    .eq("tenant_id", targetTenantId)
-    .eq("profile_id", user.id)
-    .maybeSingle();
-
-  const { data: isPlatformAdmin } = await supabase.rpc("is_platform_admin");
-  if (!membership && !isPlatformAdmin) {
+  // suspended or ended workspaces still need billing to pay and reactivate
+  const member = await resolveTenantAccess(supabase, tenantIdParam, { allowSuspended: true });
+  if (!member) {
     return {
       success: false,
       error: "You do not have access to this business workspace.",
     };
   }
 
-  const { data: tenant } = await supabase
-    .from("tenants")
-    .select("id, name, slug")
-    .eq("id", targetTenantId)
-    .maybeSingle();
+  const [{ data: { user } }, { data: profile }, { data: tenant }, { data: settingsRow }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("profiles").select("full_name, email").eq("id", member.userId).maybeSingle(),
+    supabase.from("tenants").select("id, name, slug").eq("id", member.tenantId).maybeSingle(),
+    supabase.from("tenant_settings").select("time_zone").eq("tenant_id", member.tenantId).maybeSingle(),
+  ]);
 
   if (!tenant) {
     return { success: false, error: "Business workspace not found." };
   }
 
-  const client = asUntypedClient(supabase);
-  const { data: settingsRow } = await client
-    .from("tenant_settings")
-    .select("time_zone")
-    .eq("tenant_id", tenant.id)
-    .maybeSingle();
-
-  const effectiveRole = membership?.role ?? profile?.role ?? "staff";
-  const timeZoneValue = normalizeIanaTimeZone(settingsRow?.time_zone);
-
   return {
     success: true,
     supabase,
     access: {
-      userId: user.id,
-      userName: profile?.full_name?.trim() || user.email || "Business owner",
-      userEmail: profile?.email?.trim() || user.email || "",
-      role: effectiveRole,
-      canEdit: effectiveRole === "owner",
+      userId: member.userId,
+      userName: profile?.full_name?.trim() || user?.email || "Business owner",
+      userEmail: profile?.email?.trim() || user?.email || "",
+      role: member.role,
+      canEdit: member.role === "owner",
       tenantId: tenant.id,
       tenantSlug: tenant.slug,
       businessName: tenant.name,
-      timezone: timeZoneValue,
+      timezone: normalizeIanaTimeZone(settingsRow?.time_zone),
     },
   };
 }
 
 function revalidateSubscriptionPaths(slug: string) {
   revalidatePath(`/${slug}/dashboard/settings/subscription`);
-  revalidatePath("/dashboard/settings/subscription");
 }
 
 async function computeUsageMetrics(
@@ -281,20 +238,20 @@ async function computeUsageMetrics(
 export async function getSubscriptionWorkspaceAction(
   tenantIdParam?: string
 ): Promise<SubscriptionActionResult<SubscriptionWorkspaceData>> {
-  const resolved = await resolveTenantAccess(tenantIdParam);
+  const resolved = await loadSubscriptionAccess(tenantIdParam);
   if (!resolved.success) {
     return { success: false, error: resolved.error };
   }
 
   const { access, supabase } = resolved;
-  const client = asUntypedClient(supabase);
+  const client = supabase;
 
   // Idempotent bootstrap for Bella Vita & new tenants without touching seed.sql
   await client.rpc("ensure_tenant_subscription_workspace", {
     p_tenant_id: access.tenantId,
   });
 
-  const plansClient: SupabaseClient = createAdminClient();
+  const plansClient = createAdminClient();
   const [tiersRes, featuresRes, subRes, billingRes, invoicePage, unpaidInvoice] =
     await Promise.all([
       plansClient
@@ -430,7 +387,7 @@ export async function invoicePageAction(input: unknown): Promise<ActionResult<Pa
   const parsed = invoicePageInput.safeParse(input);
   if (!parsed.success) return fail("VALIDATION", "Choose a page of invoices.");
   try {
-    const resolved = await resolveTenantAccess(parsed.data.tenantId);
+    const resolved = await loadSubscriptionAccess(parsed.data.tenantId);
     if (!resolved.success) return fail("FORBIDDEN", resolved.error);
     return ok(await loadInvoicePage(resolved.supabase, resolved.access.tenantId, parsed.data.page));
   } catch (error) {
@@ -448,7 +405,7 @@ export async function schedulePlanChangeAction(input: {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid plan selection." };
   }
 
-  const resolved = await resolveTenantAccess(parsed.data.tenantId);
+  const resolved = await loadSubscriptionAccess(parsed.data.tenantId);
   if (!resolved.success) return { success: false, error: resolved.error };
   if (!resolved.access.canEdit) {
     return { success: false, error: "Only the business owner can change the subscription plan." };
@@ -483,7 +440,7 @@ export async function schedulePlanChangeAction(input: {
   }
 
   const effectiveDate = new Date(new Date(subscription.currentPeriodEnd).getTime() + 1000).toISOString();
-  const client = asUntypedClient(resolved.supabase);
+  const client = resolved.supabase;
 
   const { error } = await client
     .from("subscriptions")
@@ -521,13 +478,13 @@ export async function scheduleCancellationAction(input: {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid cancellation request." };
   }
 
-  const resolved = await resolveTenantAccess(parsed.data.tenantId);
+  const resolved = await loadSubscriptionAccess(parsed.data.tenantId);
   if (!resolved.success) return { success: false, error: resolved.error };
   if (!resolved.access.canEdit) {
     return { success: false, error: "Only the business owner can cancel the subscription." };
   }
 
-  const client = asUntypedClient(resolved.supabase);
+  const client = resolved.supabase;
   const { data: sub } = await client
     .from("subscriptions")
     .select("id")
@@ -567,13 +524,13 @@ export async function keepSubscriptionPlanAction(input: {
     return { success: false, error: "Invalid workspace identifier." };
   }
 
-  const resolved = await resolveTenantAccess(parsed.data.tenantId);
+  const resolved = await loadSubscriptionAccess(parsed.data.tenantId);
   if (!resolved.success) return { success: false, error: resolved.error };
   if (!resolved.access.canEdit) {
     return { success: false, error: "Only the business owner can update subscription status." };
   }
 
-  const client = asUntypedClient(resolved.supabase);
+  const client = resolved.supabase;
   const { data: sub } = await client
     .from("subscriptions")
     .select("id")
@@ -611,13 +568,13 @@ export async function confirmTrialConversionAction(input: {
     return { success: false, error: "Invalid workspace identifier." };
   }
 
-  const resolved = await resolveTenantAccess(parsed.data.tenantId);
+  const resolved = await loadSubscriptionAccess(parsed.data.tenantId);
   if (!resolved.success) return { success: false, error: resolved.error };
   if (!resolved.access.canEdit) {
     return { success: false, error: "Only the business owner can convert a trial plan." };
   }
 
-  const client = asUntypedClient(resolved.supabase);
+  const client = resolved.supabase;
   const { data: sub } = await client
     .from("subscriptions")
     .select("id, status")
@@ -655,16 +612,14 @@ export async function requestReactivationAction(input: {
     return { success: false, error: "Invalid workspace identifier." };
   }
 
-  const resolved = await resolveTenantAccess(parsed.data.tenantId);
+  const resolved = await loadSubscriptionAccess(parsed.data.tenantId);
   if (!resolved.success) return { success: false, error: resolved.error };
   if (!resolved.access.canEdit) {
     return { success: false, error: "Only the business owner can reactivate a subscription." };
   }
 
   // the database issues the invoice, so an owner cannot choose its amount
-  // generated types lack the newer functions, so the result is parsed below
-  const untyped: SupabaseClient = createAdminClient();
-  const { data, error } = await untyped.rpc("request_reactivation", { p_tenant_id: resolved.access.tenantId });
+  const { data, error } = await createAdminClient().rpc("request_reactivation", { p_tenant_id: resolved.access.tenantId });
   if (error) {
     if (error.message === "NOT_ENDED") return { success: false, error: "Your subscription is still running." };
     logError("billing.reactivation", error);
@@ -707,13 +662,13 @@ export async function updateBillingDetailsAction(input: {
     };
   }
 
-  const resolved = await resolveTenantAccess(parsed.data.tenantId);
+  const resolved = await loadSubscriptionAccess(parsed.data.tenantId);
   if (!resolved.success) return { success: false, error: resolved.error };
   if (!resolved.access.canEdit) {
     return { success: false, error: "Only the business owner can update billing details." };
   }
 
-  const client = asUntypedClient(resolved.supabase);
+  const client = resolved.supabase;
   const { error } = await client.from("tenant_billing_profiles").upsert(
     {
       tenant_id: resolved.access.tenantId,
@@ -750,13 +705,13 @@ export async function updateInvoiceDeliveryPreferencesAction(input: {
     };
   }
 
-  const resolved = await resolveTenantAccess(parsed.data.tenantId);
+  const resolved = await loadSubscriptionAccess(parsed.data.tenantId);
   if (!resolved.success) return { success: false, error: resolved.error };
   if (!resolved.access.canEdit) {
     return { success: false, error: "Only the business owner can update invoice delivery preferences." };
   }
 
-  const client = asUntypedClient(resolved.supabase);
+  const client = resolved.supabase;
   const { error } = await client
     .from("tenant_billing_profiles")
     .update({
@@ -781,13 +736,13 @@ export async function updateRenewalRemindersAction(input: {
     return { success: false, error: "Invalid reminder preference." };
   }
 
-  const resolved = await resolveTenantAccess(parsed.data.tenantId);
+  const resolved = await loadSubscriptionAccess(parsed.data.tenantId);
   if (!resolved.success) return { success: false, error: resolved.error };
   if (!resolved.access.canEdit) {
     return { success: false, error: "Only the business owner can change reminder preferences." };
   }
 
-  const client = asUntypedClient(resolved.supabase);
+  const client = resolved.supabase;
   const { data: sub } = await client
     .from("subscriptions")
     .select("id")
@@ -838,13 +793,13 @@ export async function submitInvoicePaymentDetailsAction(
     };
   }
 
-  const resolved = await resolveTenantAccess(parsed.data.tenantId);
+  const resolved = await loadSubscriptionAccess(parsed.data.tenantId);
   if (!resolved.success) return { success: false, error: resolved.error };
   if (!resolved.access.canEdit) {
     return { success: false, error: "Only the business owner can submit payment details." };
   }
 
-  const client = asUntypedClient(resolved.supabase);
+  const client = resolved.supabase;
   const [invoiceRes, subRes] = await Promise.all([
     client
       .from("subscription_invoices")

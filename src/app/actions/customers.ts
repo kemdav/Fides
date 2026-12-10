@@ -122,8 +122,6 @@ interface RawProfileRow {
   email: string | null;
 }
 
-const OPERATIONAL_ROLES = new Set(["owner", "admin", "receptionist", "staff"]);
-
 function hashInviteToken(rawToken: string): string {
   return crypto.createHash("sha256").update(rawToken).digest("hex");
 }
@@ -181,45 +179,23 @@ async function resolveOperationalAccess(tenantIdParam?: string): Promise<
     }
   | { success: false; error: string }
 > {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (!user || authError) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, full_name, email, role, tenant_id")
-    .eq("id", user.id)
-    .maybeSingle();
-
   if (tenantIdParam && !id.safeParse(tenantIdParam).success) {
     return { success: false, error: "Business workspace not found." };
   }
-  const targetTenantId = tenantIdParam || profile?.tenant_id;
-  if (!targetTenantId) {
+  const supabase = await createClient();
+  // suspended workspaces are let through here so the owner sees the suspension message
+  const member = await resolveTenantAccess(supabase, tenantIdParam, { allowSuspended: true });
+  if (!member) {
     return {
       success: false,
-      error: "No active business workspace is associated with this account.",
+      error: "Access denied: merchant staff membership is required.",
     };
   }
 
-  const [{ data: membership }, { data: tenant }] = await Promise.all([
-    supabase
-      .from("tenant_memberships")
-      .select("role")
-      .eq("tenant_id", targetTenantId)
-      .eq("profile_id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("tenants")
-      .select("id, slug, name, status")
-      .eq("id", targetTenantId)
-      .maybeSingle(),
+  const [{ data: { user } }, { data: profile }, { data: tenant }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("profiles").select("full_name, email").eq("id", member.userId).maybeSingle(),
+    supabase.from("tenants").select("id, slug, name, status").eq("id", member.tenantId).maybeSingle(),
   ]);
 
   if (!tenant) {
@@ -229,43 +205,30 @@ async function resolveOperationalAccess(tenantIdParam?: string): Promise<
     return { success: false, error: SUSPENDED_MESSAGE };
   }
 
-  const effectiveRole =
-    membership?.role ??
-    (profile?.tenant_id === targetTenantId ? profile?.role : null);
-
-  if (!effectiveRole || !OPERATIONAL_ROLES.has(effectiveRole)) {
-    return {
-      success: false,
-      error: "Access denied: merchant staff membership is required.",
-    };
-  }
-
+  const metadataName = user?.user_metadata?.full_name;
   const userName =
     profile?.full_name?.trim() ||
-    (typeof user.user_metadata?.full_name === "string"
-      ? user.user_metadata.full_name.trim()
-      : "") ||
-    user.email ||
+    (typeof metadataName === "string" ? metadataName.trim() : "") ||
+    user?.email ||
     "Merchant user";
 
   return {
     success: true,
-    userId: user.id,
+    userId: member.userId,
     supabase,
     meta: {
       tenantId: tenant.id,
       tenantSlug: tenant.slug,
       businessName: tenant.name,
       userName,
-      userEmail: user.email ?? profile?.email ?? "",
-      userRole: formatRoleLabel(effectiveRole),
+      userEmail: user?.email ?? profile?.email ?? "",
+      userRole: formatRoleLabel(member.role),
     },
   };
 }
 
 function revalidateCustomerPaths(tenantSlug: string, customerId?: string) {
   revalidatePath(`/${tenantSlug}/dashboard/customers`);
-  revalidatePath("/dashboard/customers");
   if (customerId) {
     revalidatePath(`/${tenantSlug}/dashboard/customers/${customerId}`);
   }
@@ -387,7 +350,7 @@ export async function getCustomerProfileAction(
   }
 
   const { supabase, meta } = resolved;
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
 
   const { data: rawCustomer, error: customerError } = await db
     .from("customers")
@@ -635,7 +598,7 @@ export async function createCustomerAction(
   }
 
   const { supabase, meta, userId } = resolved;
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
   const clean = parsed.data;
 
   const { data: created, error: createError } = await db
@@ -727,7 +690,7 @@ export async function updateCustomerAction(
   }
 
   const { supabase, meta } = resolved;
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
   const clean = parsed.data;
 
   const { error } = await db
@@ -765,7 +728,7 @@ export async function setCustomerArchivedAction(
   }
 
   const { supabase, meta } = resolved;
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
 
   const { error } = await db
     .from("customers")
@@ -807,7 +770,7 @@ export async function addCustomerNoteAction(
   }
 
   const { supabase, meta, userId } = resolved;
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
 
   const { data: created, error } = await db
     .from("customer_notes")
@@ -858,7 +821,7 @@ export async function sendCustomerInviteAction(
   }
 
   const { supabase, meta, userId } = resolved;
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
 
   const { data: customer, error: fetchError } = await db
     .from("customers")
@@ -923,7 +886,7 @@ export async function cancelCustomerInviteAction(
   }
 
   const { supabase, meta } = resolved;
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
 
   const { error } = await db
     .from("customer_invitations")
@@ -961,7 +924,7 @@ export async function previewCustomerInviteAction(
     return { valid: false, reason: "invalid" };
   }
 
-  const db = admin as unknown as SupabaseClient;
+  const db = admin;
   const tokenHash = hashInviteToken(rawToken.trim());
 
   const { data: invite } = await db
@@ -1050,7 +1013,7 @@ export async function acceptCustomerInviteAction(
     };
   }
 
-  const db = admin as unknown as SupabaseClient;
+  const db = admin;
   const tokenHash = hashInviteToken(rawToken.trim());
 
   const { data: invite } = await db

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { logError } from "@/lib/log";
+import { resolveTenantAccess } from "@/lib/merchant/access";
 import { getMerchantTransactions } from "@/lib/merchant/overview";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database.types";
@@ -17,18 +18,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Authentication required." }, { status: 401 });
     }
 
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("tenant_id")
-      .eq("id", user.id)
-      .single();
-    if (profileError) throw profileError;
-    if (!profile?.tenant_id) {
+    const access = await resolveTenantAccess(supabase, undefined, { allowSuspended: true });
+    if (!access) {
       return NextResponse.json({ error: "No active merchant tenant." }, { status: 403 });
     }
-    const { data: membership } = await supabase.from("tenant_memberships").select("role")
-      .eq("tenant_id", profile.tenant_id).eq("profile_id", user.id).maybeSingle();
-    if (membership?.role !== "owner" && membership?.role !== "admin") {
+    if (access.role !== "owner" && access.role !== "admin") {
       return NextResponse.json({ error: "You do not have permission to view transaction reports." }, { status: 403 });
     }
 
@@ -47,7 +41,7 @@ export async function GET(request: NextRequest) {
     const direction = params.get("direction") === "asc" ? "asc" : "desc";
 
     const result = await getMerchantTransactions(supabase, {
-      tenantId: profile.tenant_id,
+      tenantId: access.tenantId,
       page: Number.isFinite(page) ? page : 1,
       pageSize: Number.isFinite(pageSize) ? pageSize : 25,
       search,
