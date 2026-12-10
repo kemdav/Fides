@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCustomerProfileAction } from "@/app/actions/customers";
 import { CustomerProfileView } from "@/components/merchant/customers/customer-profile-view";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface MerchantCustomerProfilePageProps {
   params: Promise<{ slug: string; customerId: string }>;
@@ -38,7 +39,7 @@ export default async function MerchantCustomerProfilePage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect(`/login?redirect=/${slug}/dashboard/customers/${customerId}`);
+    redirect(tenantLoginPath(slug, `/${slug}/dashboard/customers/${customerId}`));
   }
 
   const { data: tenant } = await supabase

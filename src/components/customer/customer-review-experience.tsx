@@ -1,56 +1,87 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState, useSyncExternalStore, useTransition } from "react";
 import type { FormEvent, JSX, ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { submitCustomerReviewAction } from "@/app/actions/customer-appointments";
 import { Icon } from "@/components/admin/icon";
-import { formatReviewDate, reviewLimit, reviewRatings, reviewsWorkspace } from "@/components/reviews/review-data";
+import { formatReviewDate, reviewRatings } from "@/components/reviews/review-data";
 import type { ReviewRating, ReviewVisit } from "@/components/reviews/review-data";
 import { reviewSentiments } from "@/components/reviews/review-presentation";
-import { useReviews } from "@/components/reviews/reviews-context";
 import { Button } from "@/components/ui/button";
 import { DashboardModal, DashboardModalBody, DashboardModalFooter, DashboardModalHeader } from "@/components/ui/dashboard-modal";
 import { inputClasses } from "@/components/ui/input";
 import { ToastRegion } from "@/components/ui/toast-region";
 import type { ToastMessage } from "@/components/ui/toast-region";
+import { CUSTOMER_REVIEW_COMMENT_MAX } from "@/features/customer-appointments/schema";
+import type { CustomerDashboardAppointment } from "@/features/customer-dashboard";
 import { cn } from "@/lib/utils";
-import { createPreviewBookings } from "./appointments/customer-preview-data";
-import { toReviewVisit } from "./appointments/customer-review-visit";
-import { previewCustomer } from "./customer-preview-data";
 
 type ReviewRequest = { visit: ReviewVisit; rating?: ReviewRating };
-const CustomerReviewContext = createContext<((visit: ReviewVisit, rating?: ReviewRating) => void) | null>(null);
-const dismissEvent = `fides:${reviewsWorkspace}:review-nudge-dismissed`;
-const dismissKey = (visitId: string): string => `${dismissEvent}:${visitId}`;
-const dismissedInMemory = new Set<string>();
 
-/** the x remembers the visit in this browser, so the card stays on every page and after a reload until then */
-function isNudgeDismissed(visitId: string): boolean {
+// the reminder stays on every customer page until its x is pressed, so the choice is kept per visit in this browser
+const dismissKey = "fides:customer-review-reminders-dismissed";
+const DISMISSED_LIMIT = 50;
+let dismissedInMemory: string | null = null;
+
+function readDismissed(): string {
+  if (dismissedInMemory !== null) return dismissedInMemory;
   try {
-    return dismissedInMemory.has(visitId) || window.localStorage.getItem(dismissKey(visitId)) === "true";
+    return window.localStorage.getItem(dismissKey) ?? "";
   } catch {
-    return dismissedInMemory.has(visitId);
+    return "";
   }
 }
 
-function subscribeToNudge(listener: () => void): () => void {
-  window.addEventListener(dismissEvent, listener);
-  return () => window.removeEventListener(dismissEvent, listener);
-}
-
-function dismissNudge(visitId: string): void {
-  dismissedInMemory.add(visitId);
+function parseDismissed(snapshot: string): string[] {
   try {
-    window.localStorage.setItem(dismissKey(visitId), "true");
+    const parsed: unknown = JSON.parse(snapshot || "[]");
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
   } catch {
-    // keep the dismissal during this session when storage is unavailable
+    return [];
   }
-  window.dispatchEvent(new Event(dismissEvent));
 }
 
-function RatingButtons({ rating, onChoose, variant = "modal" }: {
+function subscribeToDismissed(listener: () => void): () => void {
+  function onStorage(event: StorageEvent): void {
+    if (event.key === dismissKey || event.key === null) listener();
+  }
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(dismissKey, listener);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(dismissKey, listener);
+  };
+}
+
+function dismissReminder(appointmentId: string): void {
+  const ids = [...parseDismissed(readDismissed()).filter((id) => id !== appointmentId), appointmentId].slice(-DISMISSED_LIMIT);
+  const snapshot = JSON.stringify(ids);
+  try {
+    window.localStorage.setItem(dismissKey, snapshot);
+    dismissedInMemory = null;
+  } catch {
+    // keep the dismissal for this visit to the site when storage is unavailable
+    dismissedInMemory = snapshot;
+  }
+  window.dispatchEvent(new Event(dismissKey));
+}
+
+function toReviewVisit(appointment: CustomerDashboardAppointment): ReviewVisit {
+  return {
+    appointmentId: appointment.id,
+    service: appointment.serviceNames.join(", ") || "Appointment",
+    // an unassigned visit has no one to name
+    specialist: appointment.staffId ? appointment.specialist : "",
+    startsAt: appointment.startsAt,
+  };
+}
+
+function RatingButtons({ rating, onChoose, variant = "modal", disabled = false }: {
   rating: ReviewRating | null;
   onChoose: (rating: ReviewRating) => void;
   variant?: "modal" | "reminder";
+  disabled?: boolean;
 }): JSX.Element {
   const [hovered, setHovered] = useState<ReviewRating | null>(null);
   const shownRating = hovered ?? rating;
@@ -67,7 +98,7 @@ function RatingButtons({ rating, onChoose, variant = "modal" }: {
               ? "group h-12! min-w-0 rounded-xl p-1.5! hover:bg-white/70"
               : "size-11 p-0! text-[26px]! leading-none! hover:bg-brand-tint",
               filled ? "text-burnt!" : "text-glyph!")}
-              aria-label={`${value} ${value === 1 ? "star" : "stars"} · ${reviewSentiments[value]}`} aria-pressed={rating === value}
+              aria-label={`${value} ${value === 1 ? "star" : "stars"} · ${reviewSentiments[value]}`} aria-pressed={rating === value} disabled={disabled}
               onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovered(value); }} onClick={() => onChoose(value)}>
               <span aria-hidden="true" className={reminder
                 ? "grid size-6 place-items-center text-2xl leading-none motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-110 motion-safe:group-active:scale-95"
@@ -87,67 +118,76 @@ function LeaveReviewDialog({ request, businessName, onClose, onSubmit }: {
   request: ReviewRequest;
   businessName: string;
   onClose: () => void;
-  onSubmit: (rating: ReviewRating, comment: string) => void;
+  onSubmit: (rating: ReviewRating, comment: string) => Promise<string | null>;
 }): JSX.Element {
   const titleId = useId();
   const commentId = useId();
   const [rating, setRating] = useState<ReviewRating | null>(request.rating ?? null);
   const [comment, setComment] = useState("");
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
   const { visit } = request;
 
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    if (rating) onSubmit(rating, comment);
+    if (!rating || pending) return;
+    setError("");
+    startTransition(async () => {
+      setError((await onSubmit(rating, comment)) ?? "");
+    });
   }
 
   return (
-    <DashboardModal open onClose={onClose} labelledBy={titleId} onSubmit={submit} className="max-w-lg!">
+    <DashboardModal open onClose={() => { if (!pending) onClose(); }} labelledBy={titleId} onSubmit={submit} className="max-w-lg!">
       <DashboardModalHeader titleId={titleId} title="Leave a Review" description={`Share your experience at ${businessName}`} onClose={onClose} />
       <DashboardModalBody>
         <div className="flex items-center gap-3 rounded-xl border border-burnt/15 bg-brand-tint/50 px-3 py-2.5 text-sm">
           <Icon name="calendar" className="size-5 shrink-0 text-burnt" />
           <div className="min-w-0">
             <p className="wrap-anywhere font-semibold">{visit.service}</p>
-            <p className="wrap-anywhere text-muted">{visit.specialist} · <time dateTime={visit.startsAt}>{formatReviewDate(visit.startsAt)}</time></p>
+            <p className="wrap-anywhere text-muted">{visit.specialist && `${visit.specialist} · `}<time dateTime={visit.startsAt}>{formatReviewDate(visit.startsAt)}</time></p>
           </div>
         </div>
         <div>
           <p className="text-sm font-semibold">How was your visit?</p>
-          <div className="mt-1"><RatingButtons rating={rating} onChoose={setRating} /></div>
+          <div className="mt-1"><RatingButtons rating={rating} onChoose={setRating} disabled={pending} /></div>
         </div>
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm">
             <label className="font-semibold" htmlFor={commentId}>Written review <span className="font-normal text-muted">(optional)</span></label>
-            <span id={`${commentId}-count`} className="text-xs text-muted tabular-nums">{comment.length}/{reviewLimit}</span>
+            <span id={`${commentId}-count`} className="text-xs text-muted tabular-nums">{comment.length}/{CUSTOMER_REVIEW_COMMENT_MAX}</span>
           </div>
-          <textarea id={commentId} aria-describedby={`${commentId}-count`} value={comment} maxLength={reviewLimit}
+          <textarea id={commentId} aria-describedby={`${commentId}-count`} value={comment} maxLength={CUSTOMER_REVIEW_COMMENT_MAX} disabled={pending}
             onChange={(event) => setComment(event.target.value)} placeholder="What stood out about your visit?"
             className={cn(inputClasses(false, true), "min-h-28 font-normal")} />
         </div>
+        {error && <p role="alert" className="text-sm text-danger-dark">{error}</p>}
       </DashboardModalBody>
       <DashboardModalFooter>
-        <Button variant="secondary" size="dialog" onClick={onClose}>Cancel</Button>
-        <Button variant="brand" size="dialog" type="submit" disabled={rating === null}>Submit Review</Button>
+        <Button variant="secondary" size="dialog" disabled={pending} onClick={onClose}>Cancel</Button>
+        <Button variant="brand" size="dialog" type="submit" disabled={rating === null || pending}>{pending ? "Submitting…" : "Submit Review"}</Button>
       </DashboardModalFooter>
     </DashboardModal>
   );
 }
 
-export function CustomerReviewExperience({ children, referenceDay, businessName, suppressNudge }: {
+export function CustomerReviewExperience({ children, businessName, tenantId, prompt, suppressNudge }: {
   children: ReactNode;
-  referenceDay: string;
   businessName: string;
+  tenantId: string;
+  prompt: CustomerDashboardAppointment | null;
   suppressNudge: boolean;
 }): JSX.Element {
-  const store = useReviews();
+  const router = useRouter();
   const [request, setRequest] = useState<ReviewRequest | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  // the same visit is offered on every customer page until it is reviewed or its x is pressed
-  const booking = store ? createPreviewBookings(referenceDay).find((item) => item.status === "Completed" &&
-    !store.reviews.some((review) => review.appointmentId === item.reference)) : undefined;
-  const visitId = booking?.reference ?? "";
-  const dismissed = useSyncExternalStore(subscribeToNudge, () => isNudgeDismissed(visitId), () => true);
-  const nudge = booking && !dismissed && !request && !suppressNudge ? toReviewVisit(booking) : undefined;
+  // hides the reminder at once, before the refreshed page no longer lists the visit
+  const [reviewed, setReviewed] = useState<ReadonlySet<string>>(new Set());
+  // null on the server, so the reminder never flashes before the browser's saved choice is known
+  const dismissedSnapshot = useSyncExternalStore(subscribeToDismissed, readDismissed, () => null);
+  const dismissed = dismissedSnapshot === null ? null : parseDismissed(dismissedSnapshot);
+  const nudge = prompt && dismissed && !dismissed.includes(prompt.id) && !reviewed.has(prompt.id) && !request && !suppressNudge
+    ? toReviewVisit(prompt) : undefined;
 
   useEffect(() => {
     if (!toast) return;
@@ -159,8 +199,28 @@ export function CustomerReviewExperience({ children, referenceDay, businessName,
     setRequest({ visit, rating });
   }
 
+  /** returns an error to show in the dialog, or null when it is done */
+  async function submitReview(visit: ReviewVisit, rating: ReviewRating, comment: string): Promise<string | null> {
+    try {
+      const result = await submitCustomerReviewAction({ tenantId, appointmentId: visit.appointmentId, rating, comment: comment.trim() });
+      if (!result.ok && result.code !== "CONFLICT") return result.error;
+      setReviewed((current) => new Set(current).add(visit.appointmentId));
+      setRequest(null);
+      setToast({
+        id: visit.appointmentId,
+        type: "success",
+        title: result.ok ? "Review submitted" : "This visit has already been reviewed",
+        description: result.ok ? "Your review is pending moderation." : undefined,
+      });
+      router.refresh();
+      return null;
+    } catch {
+      return "Unable to submit your review right now.";
+    }
+  }
+
   return (
-    <CustomerReviewContext.Provider value={store ? openReview : null}>
+    <>
       {children}
       {nudge && (
         <section aria-label="Rate your recent visit" className="fixed bottom-4 left-4 z-40 w-[calc(100%-2rem)] max-w-sm space-y-3 rounded-2xl border border-burnt/20 bg-brand-tint p-4 shadow-lg sm:left-5 lg:right-6 lg:left-auto">
@@ -168,9 +228,11 @@ export function CustomerReviewExperience({ children, referenceDay, businessName,
             <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-xl text-burnt">★</span>
             <div className="min-w-0 flex-1 space-y-1">
               <span className="inline-flex rounded-full bg-white/70 px-2 py-0.5 text-xs font-medium text-muted">Completed visit</span>
-              <h2 className="wrap-anywhere text-base font-semibold leading-6">How was your {nudge.service} with {nudge.specialist}?</h2>
+              <h2 className="wrap-anywhere text-base font-semibold leading-6">
+                How was your {nudge.service}{nudge.specialist && ` with ${nudge.specialist}`}?
+              </h2>
             </div>
-            <Button variant="ghost" size="xs" aria-label="Dismiss review reminder" onClick={() => dismissNudge(nudge.appointmentId)} className="-mr-2 -mt-2 size-11 shrink-0 p-0! text-muted">
+            <Button variant="ghost" size="xs" aria-label="Dismiss review reminder" onClick={() => dismissReminder(nudge.appointmentId)} className="-mr-2 -mt-2 size-11 shrink-0 p-0! text-muted">
               <Icon name="close" className="size-4" />
             </Button>
           </div>
@@ -180,38 +242,11 @@ export function CustomerReviewExperience({ children, referenceDay, businessName,
           </div>
         </section>
       )}
-      {request && store && (
+      {request && (
         <LeaveReviewDialog key={request.visit.appointmentId} request={request} businessName={businessName} onClose={() => setRequest(null)}
-          onSubmit={(rating, comment) => {
-            const submitted = store.submitReview(request.visit, previewCustomer.name, rating, comment);
-            setRequest(null);
-            setToast({ id: request.visit.appointmentId, type: "success", title: submitted ? "Review submitted" : "This visit has already been reviewed", description: submitted ? "Your review is pending moderation." : undefined });
-          }} />
+          onSubmit={(rating, comment) => submitReview(request.visit, rating, comment)} />
       )}
-      {store && <ToastRegion toasts={toast ? [toast] : []} onDismiss={() => setToast(null)} />}
-    </CustomerReviewContext.Provider>
-  );
-}
-
-export function CustomerReviewAction({ visit, size = "xs" }: { visit: ReviewVisit; size?: "xs" | "dialog" }): JSX.Element | null {
-  const open = useContext(CustomerReviewContext);
-  const review = useReviews()?.reviews.find((item) => item.appointmentId === visit.appointmentId);
-  const onCard = size === "xs";
-
-  if (review) {
-    return (
-      <span className={cn("inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-brand-tint px-2.5 text-xs font-semibold text-burnt tabular-nums",
-        onCard ? "h-9 max-md:h-11" : "min-h-8")}>
-        Reviewed · <span aria-hidden="true">★</span> {review.rating.toFixed(1)}<span className="sr-only"> out of 5 stars</span>
-      </span>
-    );
-  }
-  if (!open) return null;
-  return (
-    <Button variant="outline" size={size} onClick={() => open(visit)} aria-haspopup="dialog"
-      className={onCard ? "gap-1.5! rounded-full! border-burnt/20! bg-brand-tint! text-burnt! hover:bg-burnt/15!" : undefined}>
-      {onCard && <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center text-base leading-none">★</span>}
-      Leave a Review
-    </Button>
+      <ToastRegion toasts={toast ? [toast] : []} onDismiss={() => setToast(null)} />
+    </>
   );
 }

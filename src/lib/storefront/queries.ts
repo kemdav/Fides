@@ -1,3 +1,4 @@
+import type { StorefrontReviewsData } from "@/features/reviews";
 import type { ReviewDisplay } from "@/lib/validations/review-display";
 import { readReviewDisplay } from "@/lib/validations/review-display";
 import { readContactPageContent, type ContactPageContent } from "@/lib/validations/website-settings";
@@ -118,6 +119,7 @@ export interface StorefrontHomeData {
   tenant: StorefrontTenant;
   featuredServices: StorefrontService[];
   staff: StorefrontStaff[];
+  reviews: StorefrontReviewsData;
 }
 
 export interface StorefrontServicesData {

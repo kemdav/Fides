@@ -5,6 +5,7 @@ import { loadWebsiteSetupBootstrap } from "@/features/website-setup/service";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database.types";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 /**
  * Returns whether the first-time website setup prompt should stay hidden:
@@ -39,7 +40,7 @@ export async function loadWebsiteWorkspace(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/login?${new URLSearchParams({ redirect: returnTo })}`);
+  if (!user) redirect(tenantLoginPath(slug, returnTo));
 
   const { data: tenant } = await supabase
     .from("tenants")

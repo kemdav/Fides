@@ -28,9 +28,12 @@ export async function findProfile(client: AccountClient, id: string): Promise<Pr
   return data;
 }
 
-export async function saveProfile(client: AccountClient, profile: EditableProfile): Promise<boolean> {
-  const { error } = await client.auth.updateUser({ data: { merchant_account_profile: profile } });
-  return !error;
+/** the name is also written where the other workspace pages read it, so the sidebar and this page never disagree */
+export async function saveProfile(client: AccountClient, userId: string, profile: EditableProfile): Promise<boolean> {
+  const { error } = await client.auth.updateUser({ data: { merchant_account_profile: profile, full_name: profile.name } });
+  if (error) return false;
+  const named = await client.from("profiles").update({ full_name: profile.name }).eq("id", userId);
+  return !named.error;
 }
 
 export async function getPhoto(client: AccountClient, id: string): Promise<string | null> {
@@ -57,7 +60,7 @@ export async function updatePassword(client: AccountClient, input: PasswordChang
 
 /**
  * sets the password on the server, for an account whose own session is refused because an
- * authenticator is enrolled (Supabase wants the second step, which sign-in does not yet collect).
+ * authenticator is enrolled (Supabase wants the second step, which this password form does not collect).
  * The caller must have checked the current password. This ends every session, this one included
  */
 export async function setPassword(userId: string, password: string): Promise<string | null> {

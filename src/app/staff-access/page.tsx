@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { AuthCard } from "@/components/auth/auth-ui";
 import { CustomerAuthShell } from "@/components/customer/auth/customer-auth-shell";
-import { Button } from "@/components/ui/button";
-import { inputClasses } from "@/components/ui/input";
 import { tenantColorStyle } from "@/lib/brand-colors";
 import { isWorkspaceSlug, tenantLoginPath } from "@/lib/tenant/login-path";
 import { staffRoleLabels } from "@/lib/merchant/staff-profile";
@@ -54,24 +52,8 @@ export default async function StaffAccessPage({ searchParams }: {
     );
   }
 
-  if (!invitation) {
-    return (
-      <main className="grid min-h-dvh place-items-center bg-powder px-4 py-8 text-ink">
-        <section className="w-full max-w-md space-y-5 rounded-2xl border border-line bg-white p-6 shadow-lg">
-          <header className="space-y-2">
-            <h1 className="font-display text-3xl">Find your workspace</h1>
-            <p className="text-sm text-muted">Enter the workspace slug from your invitation or ask your workspace admin.</p>
-          </header>
-          <form action="/staff-access" method="get" className="space-y-3">
-            <label htmlFor="workspace-slug" className="block text-sm font-semibold">Workspace slug</label>
-            <input id="workspace-slug" name="workspace" type="text" autoComplete="off" autoCapitalize="none"
-              maxLength={80} pattern={"[a-z0-9\\-]+"} placeholder="bella-vita" required className={inputClasses()} />
-            <Button variant="brand" size="form" type="submit" className="w-full">Continue to sign in</Button>
-          </form>
-        </section>
-      </main>
-    );
-  }
+  // without an invitation there is nothing to set up: staff sign in at their workspace
+  if (!invitation) notFound();
 
   const expiration = formatInvitationExpiration(invitation.expires_at, invitation.tenants.timezone);
   const tenant = invitation.tenants;

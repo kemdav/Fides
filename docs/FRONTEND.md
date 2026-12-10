@@ -95,10 +95,9 @@ A business's colours are configured through `lib/brand-colors.ts`. Orange-filled
 | Route | Who |
 | --- | --- |
 | `/` , `/contact`, `/register` | Public |
-| `/login` | Business owners |
 | `/admin/login` | Fides admins (separate design) |
 | `/admin/...` | Admin portal (needs a platform admin) |
-| `/[slug]/login` | Tenant staff sign-in; add `?audience=customer` for the customer sign-in view |
+| `/[slug]/login` | The one sign-in page for a business: owners, staff and customers (add `?audience=customer` for the customer view). Signed-in visitors are forwarded to their dashboard. Old `/login`, `/dashboard/*` and `/tenant-dashboard` links forward to the signed-in person's workspace dashboard, or to the home page |
 | `/[slug]/booking/[token]` | One booking, opened from the Manage booking link in its email; no sign-in |
 | `/[slug]/dashboard/...` | Merchant dashboard |
 | `/[slug]/...` | Tenant storefront |

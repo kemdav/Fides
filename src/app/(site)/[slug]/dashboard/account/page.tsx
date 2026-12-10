@@ -6,6 +6,7 @@ import { AccountVerificationSummary } from "@/components/merchant/account/accoun
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { loadAccount } from "@/features/merchant-account/service";
 import { createClient } from "@/lib/supabase/server";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 export const metadata: Metadata = {
   title: "My Account",
@@ -20,7 +21,7 @@ export default async function MerchantAccountPage({
   const { slug } = await params;
   const result = await loadAccount(await createClient(), slug);
   if (!result.ok) {
-    if (result.code === "UNAUTHENTICATED") redirect(`/login?workspace=${encodeURIComponent(slug)}`);
+    if (result.code === "UNAUTHENTICATED") redirect(tenantLoginPath(slug));
     notFound();
   }
   const { account, role, verificationGroups } = result.value;

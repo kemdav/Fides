@@ -152,7 +152,8 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
       openDialog: setDialog,
       notify: setToast,
     }}>
-      <CustomerReviewExperience referenceDay={referenceDay} businessName={tenant.businessName} suppressNudge={dialog !== null}>
+      <CustomerReviewExperience businessName={tenant.businessName} tenantId={tenant.id} prompt={dashboardData?.reviewPrompt ?? null}
+        suppressNudge={dialog !== null}>
         <div className="flex min-h-dvh flex-col bg-powder text-ink lg:flex-row">
           <CustomerSidebar customerName={dashboardData?.customerName || customerName} onOpenBooking={openNotificationBooking}
             onLogout={() => setDialog({ kind: "logout" })} />

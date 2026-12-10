@@ -18,12 +18,13 @@ export function ForgotPasswordFlow({
   open,
   initialEmail,
   onClose,
-  signInPath = "/login",
+  signInPath,
 }: {
   open: boolean;
   initialEmail: string;
   onClose: () => void;
-  signInPath?: string;
+  /** the workspace sign-in page to return to */
+  signInPath: string;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("confirm");

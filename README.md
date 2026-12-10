@@ -44,7 +44,7 @@ Admin accounts (no environment variables):
 1. `supabase db reset` seeds `admin@fides.app` for local use (password in `supabase/seed.sql`).
 2. On a hosted project, create admins with `npm run admin:create` (see `docs/ENVIRONMENT.md`).
 
-Admins sign in at `/admin/login`. The normal `/login` is for business owners only and never accepts admin accounts.
+Admins sign in at `/admin/login`. Owners, staff and customers sign in at their business page, `/[slug]/login`, which never accepts admin accounts.
 
 The app still boots with missing values (integrations report misconfiguration at request time), but admin login
 needs a platform admin account and every protected rate-limited form works best with Redis running.

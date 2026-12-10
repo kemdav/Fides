@@ -28,7 +28,8 @@ async function accountAction<T, R = null>(
       return fail("VALIDATION", "Check your input and try again.", fieldErrorsFrom(parsed.error.issues));
     }
     const result = await work(client, parsed.data, access.value.userId);
-    if (result.ok) revalidatePath(`/${access.value.workspace.slug}/dashboard/account`);
+    // the name and photo also show in the sidebar of every workspace page
+    if (result.ok) revalidatePath(`/${access.value.workspace.slug}/dashboard`, "layout");
     return result;
   });
 }
