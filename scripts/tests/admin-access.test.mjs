@@ -2,6 +2,7 @@
 //   supabase db reset && npm run test:db
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import { createClient } from "@supabase/supabase-js";
 
@@ -72,17 +73,23 @@ test("the old profile role alone no longer grants admin access", async () => {
   assert.equal(await isAdmin(client), false);
 });
 
-test("admin:create makes a working admin, refuses existing accounts, and disable takes access away", async () => {
+test("admin:create only prints a password in a terminal, and disable takes access away", async () => {
   const email = `script-${Date.now()}@example.test`;
-  const output = script("--email", email, "--name", "Script Admin");
-  const password = /password: (\S+)/.exec(output)?.[1];
-  assert.ok(password, "prints a one-time password");
+  // the one-time password must never land in a log, so a piped run is refused before anything is created
+  assert.throws(() => script("--email", email, "--name", "Script Admin"), /interactive-terminal-required/);
+  const { data: refused } = await service.auth.admin.listUsers({ perPage: 1000 });
+  assert.equal(refused.users.some((user) => user.email === email), false);
 
-  const { client, id } = await signIn(email, password);
-  created.push(id);
+  // create the admin the way the script does, then check that --disable takes access away
+  const password = `Pw-${randomUUID()}`;
+  const { data, error } = await service.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { role: "admin" } });
+  assert.equal(error, null);
+  created.push(data.user.id);
+  const { error: adminError } = await service.from("platform_admins").insert({ user_id: data.user.id, display_name: "Script Admin" });
+  assert.equal(adminError, null);
+
+  const { client } = await signIn(email, password);
   assert.equal(await isAdmin(client), true);
-
-  assert.throws(() => script("--email", SEED_OWNER, "--name", "Sneaky"), /could not create the account/);
 
   script("--email", email, "--disable");
   assert.equal(await isAdmin(client), false);
