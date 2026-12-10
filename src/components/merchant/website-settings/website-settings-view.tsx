@@ -204,17 +204,17 @@ const sectionSubtitle = "mt-1 text-xs leading-relaxed text-muted";
 interface WebsiteSettingsViewProps {
   initialData?: Partial<WebsiteSettingsData>;
   initialDraft?: Partial<WebsiteSettingsData> | null;
-  tenantSlug?: string;
-  tenantId?: string;
+  tenantSlug: string;
+  tenantId: string;
   basePath?: string;
   canEdit?: boolean;
   customDomainAllowed?: boolean;
   isPublished?: boolean;
   previewServices?: PreviewServiceItem[];
   customDomainToken?: string;
-  userName?: string;
-  userEmail?: string;
-  userRole?: string;
+  userName: string;
+  userEmail: string;
+  userRole: string;
 }
 
 export function WebsiteSettingsView({
@@ -228,9 +228,9 @@ export function WebsiteSettingsView({
   isPublished = true,
   previewServices = [],
   customDomainToken,
-  userName = "Maria Santos",
-  userEmail = "Maria Santos",
-  userRole = "Business owner",
+  userName,
+  userEmail,
+  userRole,
 }: WebsiteSettingsViewProps) {
   const router = useRouter();
   const branding = useTenantBranding();
@@ -825,7 +825,7 @@ export function WebsiteSettingsView({
               </p>
             </div>
 
-            {canEdit && tenantId ? (
+            {canEdit ? (
               <div className="flex min-h-11 shrink-0 items-center justify-between gap-4 rounded-lg border border-hairline bg-mist px-3.5 py-2 sm:justify-end">
                 <label
                   htmlFor="website-visibility-switch"
@@ -2146,7 +2146,7 @@ export function WebsiteSettingsView({
         domainName={form.customDomain}
         verificationToken={
           customDomainToken ||
-          `fides-verify=${(tenantId || form.subdomain).slice(0, 12)}`
+          `fides-verify=${tenantId.slice(0, 12)}`
         }
         tenantId={tenantId}
         onVerified={() => handleChange("isDomainVerified", true)}
