@@ -346,7 +346,7 @@ Measured against section 6.5. The full backlog with IDs, locations and fixes is 
 | Lint | 0 errors, 0 warnings | Enforced |
 | `npm audit --omit=dev` | 0 vulnerabilities | Enforced in CI |
 | `noUncheckedIndexedAccess` | 130 errors if turned on (`npm run typecheck:strict`) | Open (T1) |
-| No `as unknown as` | 16 in app code, mostly the big action files | Open (T2), root cause is stale generated types (T3) |
+| No `as unknown as` | 0 in `src`; types regenerated with `npm run db:types` | Done (T2, T3) |
 | Casts on database rows (`as X`) | about 68 | Open (T4) |
 | Default exports only in Next special files | 1 exception (`provider-header.tsx`) | Open (T7) |
 | `console.*` | Application output goes through `src/lib/log.ts` | Done (A10) |
