@@ -60,6 +60,7 @@ needs a platform admin account and every protected rate-limited form works best 
 | `npm run typecheck` | `next typegen && tsc --noEmit` |
 | `npm test`          | Unit tests (`src/lib/__tests__`) |
 | `npm run test:db` | Database access checks against the local Supabase stack |
+| `npm run db:types` | Regenerate database types from the local stack (`--workdir <dir>` for another stack) |
 | `npm run email:test` / `email:check` | Send a test email / verify mail setup |
 | `npm run admin:create -- --email <email> --name "<name>"` | Create a platform admin (`--disable` turns one off) |
 
@@ -92,7 +93,8 @@ src/
     rate-limit.ts          Redis-backed rate limiter (in-memory fallback)
     env.ts                 Validated environment access
   types/
-    database.types.ts      Supabase schema types
+    database.generated.ts  Supabase schema types (generated)
+    database.types.ts      Schema types to import, with generator adjustments
   proxy.ts                 Next.js 16 proxy (session refresh + tenant routing)
 supabase/
   migrations/              SQL migrations, named <utc timestamp>_<name>.sql
@@ -131,7 +133,7 @@ system will be mapped into the Tailwind `@theme` block in
 ```bash
 supabase start           # local Supabase stack (requires Docker)
 supabase db reset        # apply migrations + seed
-supabase gen types typescript --local > src/types/database.types.ts
+npm run db:types         # regenerate src/types/database.generated.ts
 ```
 
 ## Next steps
