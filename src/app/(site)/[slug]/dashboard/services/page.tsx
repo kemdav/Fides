@@ -4,6 +4,7 @@ import { ServicesView } from "@/components/merchant/services/services-view";
 import { createClient } from "@/lib/supabase/server";
 import { getCatalogProfile, getCatalogTenant, getMerchantCatalog } from "@/features/services";
 import { resolveTenantAccess } from "@/lib/merchant/access";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface MerchantServicesPageProps {
   params: Promise<{ slug: string }>;
@@ -34,7 +35,7 @@ export default async function MerchantServicesPage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect(`/login?redirect=/${slug}/dashboard/services`);
+    redirect(tenantLoginPath(slug, `/${slug}/dashboard/services`));
   }
 
   const tenant = await getCatalogTenant(supabase, slug);

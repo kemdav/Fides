@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { BranchesView } from "@/components/merchant/branches/branches-view";
 import { loadBranchWorkspace } from "@/features/branches/service";
 import { createClient } from "@/lib/supabase/server";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 export const metadata: Metadata = {
   title: "Branches · Merchant Workspace",
@@ -15,7 +16,7 @@ export default async function BranchesPage({ params }: { params: Promise<{ slug:
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/login?redirect=/${slug}/dashboard/settings/branches`);
+  if (!user) redirect(tenantLoginPath(slug, `/${slug}/dashboard/settings/branches`));
 
   const workspace = await loadBranchWorkspace(supabase, slug);
   if (!workspace) notFound();

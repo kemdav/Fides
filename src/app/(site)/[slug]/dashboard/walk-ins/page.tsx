@@ -4,6 +4,7 @@ import { canManageBookings } from "@/lib/merchant/workspace-roles";
 import { getWalkInWorkspaceData } from "@/lib/merchant/walk-ins";
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { WalkInsView } from "@/components/merchant/walk-ins/walk-ins-view";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export default async function TenantWalkInsPage({
   const { slug } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect(`/login?redirect=${encodeURIComponent(`/${slug}/dashboard/walk-ins`)}`);
+  if (!user) redirect(tenantLoginPath(slug, `/${slug}/dashboard/walk-ins`));
   const { data: tenant } = await supabase.from("tenants").select("id, name").eq("slug", slug).maybeSingle();
   if (!tenant) notFound();
   const { data: membership } = await supabase.from("tenant_memberships").select("role, profiles(full_name)")
@@ -23,7 +24,7 @@ export default async function TenantWalkInsPage({
   if (!canManageBookings(membership?.role)) notFound();
   const initialData = await getWalkInWorkspaceData(tenant.id);
   if (!initialData) {
-    redirect("/login");
+    redirect(tenantLoginPath(slug));
   }
 
   return (

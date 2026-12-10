@@ -48,6 +48,7 @@ Buttons never move on hover (colour change only) and always show a hand cursor a
 - `PageLoading` for `loading.tsx`: it shows the business inside its pages and Fides elsewhere. `Spinner` for waiting.
 - `FilterButton` for table filters, `MobileMenu` for small-screen navigation.
 - Busy labels end with a single ellipsis character (Saving…).
+- PDFs are built on the server with `src/lib/pdf-document.ts` (no PDF library). Show them in a preview dialog from a blob URL with a Download button, as `CustomerReceiptPreview` does, since some phones do not render PDFs inline.
 
 ## Phones
 
@@ -95,10 +96,9 @@ A business's colours are configured through `lib/brand-colors.ts`. Orange-filled
 | Route | Who |
 | --- | --- |
 | `/` , `/contact`, `/register` | Public |
-| `/login` | Business owners |
 | `/admin/login` | Fides admins (separate design) |
 | `/admin/...` | Admin portal (needs a platform admin) |
-| `/[slug]/login` | Tenant staff sign-in; add `?audience=customer` for the customer sign-in view |
+| `/[slug]/login` | The one sign-in page for a business: owners, staff and customers (add `?audience=customer` for the customer view). Signed-in visitors are forwarded to their dashboard. Old `/login`, `/dashboard/*` and `/tenant-dashboard` links forward to the signed-in person's workspace dashboard, or to the home page |
 | `/[slug]/booking/[token]` | One booking, opened from the Manage booking link in its email; no sign-in |
 | `/[slug]/dashboard/...` | Merchant dashboard |
 | `/[slug]/...` | Tenant storefront |

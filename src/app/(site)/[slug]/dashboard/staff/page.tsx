@@ -7,6 +7,7 @@ import { getAdminClient } from "@/lib/supabase/admin";
 import { zonedDateToUtc } from "@/lib/merchant/overview";
 import { formatStaffCommission, getMonthlyStaffCommission, staffDateKey, staffRoleLabels } from "@/lib/merchant/staff-profile";
 import { workspaceRole } from "@/lib/merchant/workspace-roles";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface StaffPageProps {
   params: Promise<{ slug: string }>;
@@ -35,7 +36,7 @@ export default async function StaffPage({ params }: StaffPageProps) {
   const { slug } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect(`/login?redirect=/${slug}/dashboard/staff`);
+  if (!user) redirect(tenantLoginPath(slug, `/${slug}/dashboard/staff`));
 
   const { data: tenant } = await supabase.from("tenants").select("id, name, timezone").eq("slug", slug).maybeSingle();
   if (!tenant) notFound();

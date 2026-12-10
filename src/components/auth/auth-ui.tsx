@@ -111,13 +111,14 @@ export function AuthPasswordField({ id, label = "Password", error, "aria-describ
   );
 }
 
-export function AuthSubmit({ loading = false, loadingLabel = "Signing in…", children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean; loadingLabel?: string }) {
+/** while loading the button shows the spinner alone, or the loadingLabel when a form gives one */
+export function AuthSubmit({ loading = false, loadingLabel, children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean; loadingLabel?: string }) {
   return (
-    <button type="submit" className={authButtonClass} {...props} disabled={loading || props.disabled}>
+    <button type="submit" className={authButtonClass} {...props} aria-busy={loading || undefined} disabled={loading || props.disabled}>
       {loading ? (
         <>
           <Spinner className="size-[18px]" />
-          {loadingLabel}
+          {loadingLabel ?? <span className="sr-only">{children}</span>}
         </>
       ) : (
         children

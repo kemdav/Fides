@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import type { ReactElement } from "react";
 import { CustomerLoginView } from "@/components/customer";
 import type { CustomerLoginStatus } from "@/components/customer";
-import { notFound } from "next/navigation";
-import { resolveTenantAccess } from "@/lib/merchant/access";
+import { notFound, redirect } from "next/navigation";
+import { findSignedInDestination } from "@/features/workspace-login";
 import { createClient } from "@/lib/supabase/server";
 import { getTenantBySlug } from "@/lib/supabase/queries";
-import { isStorefrontBookingPath, storefrontBookingReturnRedirect } from "@/lib/tenant/login-path";
+import { customerDashboardPath, isStorefrontBookingPath, storefrontBookingReturnRedirect, workspaceDashboardRedirect } from "@/lib/tenant/login-path";
 
 export const metadata: Metadata = {
   title: "Workspace sign-in",
@@ -45,17 +45,11 @@ export default async function WorkspaceLoginPage({ params, searchParams }: {
       ? storefrontBookingReturnRedirect(rawRedirect, tenant.slug)
       : undefined;
 
-  let activeMerchantSession = false;
-  if (preferCustomer) {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      const access = await resolveTenantAccess(supabase, tenant.id, { allowSuspended: true });
-      activeMerchantSession = Boolean(access);
-    }
-  }
+  // someone already signed in goes straight to their own dashboard, unless they came to sign in as a customer
+  const destination = await findSignedInDestination(await createClient(), tenant.slug);
+  if (destination === "merchant" && !preferCustomer) redirect(workspaceDashboardRedirect(rawRedirect, tenant.slug));
+  if (destination === "customer") redirect(bookingReturnHref ?? customerDashboardPath(tenant.slug));
+  const activeMerchantSession = destination === "merchant";
 
   return (
     <CustomerLoginView slug={tenant.slug} initialStatus={previewState(query.state)}

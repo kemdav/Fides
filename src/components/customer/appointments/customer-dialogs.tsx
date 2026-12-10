@@ -1,5 +1,6 @@
 "use client";
 
+import { receiptHref } from "@/lib/tenant/login-path";
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import type { FormEvent, JSX } from "react";
@@ -49,7 +50,7 @@ import { CustomerBookingTimeForm } from "./customer-booking-time-form";
 export type CustomerDialog =
   | { kind: "book" }
   | {
-      kind: "details" | "receipt" | "reschedule" | "cancel" | "review";
+      kind: "details" | "reschedule" | "cancel" | "review";
       booking: CustomerAppointmentDto;
     };
 
@@ -63,8 +64,6 @@ function dialogTitle(dialog: CustomerDialog): string {
       return dialog.booking.status === "Pending approval"
         ? "Cancel request?"
         : "Cancel appointment?";
-    case "receipt":
-      return "Payment receipt";
     case "review":
       return "Leave a Review";
     case "details": {
@@ -187,13 +186,6 @@ export function CustomerDialogs({
               rules={rules}
               slug={slug}
               onOpen={onOpen}
-              onClose={onClose}
-            />
-          )}
-          {dialog.kind === "receipt" && (
-            <BookingReceipt
-              booking={dialog.booking}
-              businessName={businessName}
               onClose={onClose}
             />
           )}
@@ -481,13 +473,12 @@ function BookingDetails({
               Book again
             </Link>
             {booking.receipt && (
-              <Button
-                variant="outline"
-                size="dialog"
-                onClick={() => onOpen({ kind: "receipt", booking })}
+              <Link
+                href={receiptHref(slug, booking.id)}
+                className={buttonClasses({ variant: "outline", size: "dialog" })}
               >
                 View receipt
-              </Button>
+              </Link>
             )}
             {!booking.review && (
               <Button
@@ -500,46 +491,6 @@ function BookingDetails({
             )}
           </>
         )}
-        <Button variant="secondary" size="dialog" onClick={onClose}>
-          Close
-        </Button>
-      </DashboardModalFooter>
-    </>
-  );
-}
-
-function BookingReceipt({
-  booking,
-  businessName,
-  onClose,
-}: {
-  booking: CustomerAppointmentDto;
-  businessName: string;
-  onClose: () => void;
-}): JSX.Element {
-  return (
-    <>
-      <DashboardModalBody>
-        <div className="space-y-1 text-sm text-muted">
-          <h3 className="font-semibold text-ink">
-            {businessName} · {booking.receipt?.number}
-          </h3>
-          <p>{booking.branchAddress ?? booking.branchName}</p>
-          <p>
-            {formatAppointmentSchedule(booking)} · {manilaTimeLabel}
-          </p>
-        </div>
-        <PaymentBreakdown booking={booking} />
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-sm">
-          <span className="text-muted">
-            Amount paid via {booking.receipt?.method}
-          </span>
-          <strong className="text-ink">
-            {formatPriceFromCents(booking.paidCents)}
-          </strong>
-        </div>
-      </DashboardModalBody>
-      <DashboardModalFooter className="max-sm:[&>*]:flex-1">
         <Button variant="secondary" size="dialog" onClick={onClose}>
           Close
         </Button>

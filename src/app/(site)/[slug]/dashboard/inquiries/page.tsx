@@ -8,6 +8,7 @@ import { resolveTenantAccess } from "@/lib/merchant/access";
 import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { getTenantBySlug } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 export const metadata: Metadata = { title: "Inquiries", robots: { index: false, follow: false } };
 
@@ -16,7 +17,7 @@ export default async function InquiriesPage({ params }: { params: Promise<{ slug
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect(`/login?${new URLSearchParams({ redirect: `/${slug}/dashboard/inquiries` })}`);
+  if (!user) redirect(tenantLoginPath(slug, `/${slug}/dashboard/inquiries`));
 
   const tenant = await getTenantBySlug(slug);
   if (!tenant) notFound();

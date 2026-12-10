@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { storefrontBookPath } from "@/lib/tenant/login-path";
-import { reviewsWorkspace } from "@/components/reviews/review-data";
+import { toStorefrontReviewItem } from "@/features/reviews";
 import { StorefrontReviews } from "@/components/storefront/storefront-reviews";
 import {
   StorefrontHeader,
@@ -116,7 +116,12 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
           imageSrc={tenant.homepageAboutPhotoUrl || heroImageSrc}
           imageAlt={`About ${businessName}`}
         />
-        {slug === reviewsWorkspace && <StorefrontReviews businessName={businessName} display={tenant.reviewDisplay} />}
+        <StorefrontReviews
+          businessName={businessName}
+          display={tenant.reviewDisplay}
+          initialReviews={data.reviews.reviews.map(toStorefrontReviewItem)}
+          summary={data.reviews.summary}
+        />
       </main>
 
       <StorefrontFooter

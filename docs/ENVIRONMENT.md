@@ -42,7 +42,7 @@ Only the server can write that table. There are no admin environment variables.
 - **Turn one off:** `npm run admin:create -- --email you@example.com --disable`. It takes effect on their next request.
 - The script refuses to promote an existing account, so a merchant login can never become an admin by accident.
 
-Admins sign in at `/admin/login`. `/login` rejects them. A browser holds one Supabase session at a time, so
+Admins sign in at `/admin/login`. A business sign-in page (`/[slug]/login`) rejects them. A browser holds one Supabase session at a time, so
 signing in as an admin signs that browser out of a merchant account.
 
 ## Redis (rate limiting)

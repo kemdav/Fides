@@ -11,6 +11,7 @@ import type { RowActionMenuItem } from "@/components/admin/row-action-menu";
 import { Button, buttonClasses } from "@/components/ui/button";
 import type { CustomerAppointmentDto } from "@/features/customer-appointments/mappers";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
+import { receiptHref } from "@/lib/tenant/login-path";
 import { cn } from "@/lib/utils";
 import {
   buildRebookHref,
@@ -335,16 +336,13 @@ export function CustomerAppointmentRow({
         {completed && (
           <>
             {booking.receipt && (
-              <Button
-                variant="ghost"
-                size="xs"
-                aria-haspopup="dialog"
-                className="gap-1.5! px-2.5! text-muted! hover:text-burnt!"
-                onClick={() => onOpen({ kind: "receipt", booking })}
+              <Link
+                href={receiptHref(slug, booking.id)}
+                className={buttonClasses({ variant: "ghost", size: "xs", className: "gap-1.5! px-2.5! text-muted! hover:text-burnt!" })}
               >
                 <Icon name="document" className="size-4 shrink-0" /> View
                 receipt
-              </Button>
+              </Link>
             )}
             <Button
               variant="ghost"
