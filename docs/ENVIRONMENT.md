@@ -8,7 +8,8 @@ Restart `npm run dev` after any change.
 | Variable | Required | What it is |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | yes | Public URL of the app. Used in emails (login link) and SEO. |
-| `NEXT_PUBLIC_PLATFORM_DOMAIN` | yes | Domain used to resolve tenant subdomains. `localhost:3000` locally. |
+| `NEXT_PUBLIC_PLATFORM_DOMAIN` | yes | Domain businesses get subdomains of (`<slug>.fides.app`). `localhost:3000` locally, which makes `<slug>.localhost:3000` work. |
+| `NEXT_PUBLIC_PLATFORM_IP` | production | The A record address shown to businesses connecting a root custom domain, and checked by the DNS check. |
 | `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase API URL. `http://127.0.0.1:55421` for the local stack (see `supabase/config.toml`). |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | yes | Supabase anon/publishable key. |
 | `SUPABASE_SECRET_KEY` | yes (server) | Service-role key. Server only, never expose it to the browser. |
@@ -17,6 +18,22 @@ Restart `npm run dev` after any change.
 | `CRON_SECRET` | production | At least 16 characters. `GET /api/cron/mail` with `Authorization: Bearer <CRON_SECRET>` sends queued billing and notification email and deletes uploads that were never sent. Without it the route answers 404, and mail is sent only right after the action that caused it. See [Mail scheduler](#mail-scheduler). |
 | `RESEND_API_KEY` | optional | Only if you switch the mailer to Resend. |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_CONCIERGE_TIMEOUT_MS` | optional | AI concierge. |
+
+## Business addresses
+
+Every business is served at three kinds of address, all by the same pages:
+
+- `fides.app/<slug>`: always works, and is what emails and the auth callback use.
+- `<slug>.fides.app`: the proxy (`src/proxy.ts`, `lib/supabase/middleware.ts`) rewrites `/services` to `/<slug>/services`. Links that already start with `/<slug>` keep working.
+- A verified custom domain (`www.yourbusiness.com`): looked up with `tenant_slug_for_domain`, cached for a minute per server. Only a domain whose DNS check passed, on an active or suspended business whose plan includes custom domains, resolves. Verified domains are checked again once a day (`recheck-custom-domains` in `pg_cron` wakes `/api/cron/mail`, so it needs the [mail scheduler](#mail-scheduler) secrets); a domain whose records have been gone for three days goes back to pending and stops routing.
+
+On a business address, `/api`, `/auth` and `/_next` are shared, and platform pages (`/admin`, `/privacy`, `/staff-access` and the like) redirect to `NEXT_PUBLIC_SITE_URL`. Sign-in cookies belong to the address they were set on, so signing in at `bella-vita.fides.app` does not sign you in at `fides.app`.
+
+Hosting (see H10 in KNOWN-ISSUES): add `*.fides.app` to the Vercel project, point `domains.fides.app` at Vercel, and add each verified custom domain to the project so it gets a certificate.
+
+Unknown pages and unpublished websites under a business answer a real 404. `src/lib/tenant/business-routes.ts` lists the public pages; a test fails if a new page folder is missing from it.
+
+Locally, open `http://bella-vita.localhost:3000`. To try a custom domain, set one as verified in the local database and start Chrome with `--host-resolver-rules="MAP www.yourbusiness.test 127.0.0.1"`.
 
 ## Mail scheduler
 
