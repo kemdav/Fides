@@ -327,7 +327,7 @@ Audit snapshot (honest, so we can measure progress):
 | Sign-in pages | Two only: `/[slug]/login` (owner, staff, customer) and `/admin/login`. Old `/login`, `/dashboard/*` and `/tenant-dashboard` links are forwarded by the proxy (`legacyDestination`) | Remove the forwarding once no old email or bookmark can still use it |
 | Database | RLS on every table, guarded walk-in RPCs, `assert_tenant_operator`, 24 migrations, edge function for email | Good. Cross-tenant and catalog tests run in CI. Add an index review |
 | Security controls | Rate limiter (Redis), admins on Supabase Auth (`platform_admins`), no unauthenticated legacy APIs, 0 audit findings | Keep; add request ids and structured logs |
-| Tests | 265 unit, 121 database, 6 pgTAP catalog and 8 Playwright smoke tests, all run in CI | Few service tests (Q1), more e2e flows (Q3) |
+| Tests | 265 unit, 121 database, 6 pgTAP catalog and 10 Playwright smoke tests, all run in CI | Few service tests (Q1), more e2e flows (Q3) |
 | Type safety and code standards | See the compliance snapshot below. Most rules are now enforced by the compiler and ESLint | Remaining gaps are listed in KNOWN-ISSUES |
 | Observability | `console.*` in a few places, `/api/health` | Structured logging, error tracking, uptime checks |
 | UI consistency | Shared button/field/modal/icon/tokens in place | Good. Keep enforcing via [FRONTEND](FRONTEND.md) |
@@ -362,7 +362,7 @@ Turning on a rule that currently fails is part of fixing it: add it to `eslint.c
 | Unit | Services and pure helpers with a fake `queries` module; zod schemas | `node --test` (already set up), add per-feature `*.test.ts` |
 | Database | Catalog rules (RLS on, `search_path` set, what `anon` may call) and RLS and RPC tests: owner A cannot read or change tenant B | pgTAP in `supabase/tests` (`supabase test db`) and `scripts/tests/*.test.mjs` (`npm run test:db`) against local Supabase |
 | Integration | Actions end to end against a local Supabase with seed data | Node test runner + local stack |
-| End to end | Smoke paths in `e2e/`: sign-in, website setup, guest booking, QR check-in, 390px overflow. Tests create their own data with the local service key and remove it | Playwright (`npm run test:e2e`) in CI against a production build |
+| End to end | Smoke paths in `e2e/`: staff and customer sign-in, website setup through publishing, guest booking, QR check-in, 390px overflow. Tests create their own data with the local service key and remove it | Playwright (`npm run test:e2e`) in CI against a production build |
 | Static | `tsc`, ESLint (no warnings), `npm audit --omit=dev` | CI gate (`.github/workflows/ci.yml`) |
 
 Definition of done for a feature: schema + service + queries, entry under review rules, service tests, RLS covered, 390px checked,
