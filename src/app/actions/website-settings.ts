@@ -2,7 +2,6 @@
 
 import { readReviewDisplay } from "@/lib/validations/review-display";
 import { getStorefrontInitials } from "@/lib/utils";
-import dns from "node:dns/promises";
 import { revalidatePath } from "next/cache";
 import { normalizeWebsitePhone } from "@/lib/website-phone";
 import { createClient } from "@/lib/supabase/server";
@@ -10,7 +9,6 @@ import { SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { dbErrorMessage } from "@/lib/db-errors";
 import {
   websiteSettingsSchema,
-  COVER_PHOTO_REQUIRED,
   readAboutPageContent,
   readContactPageContent,
   websiteSettingsDraftSchema,
@@ -26,11 +24,14 @@ import type { ActionResult as WebsiteVisibilityResult } from "@/lib/result";
 import { hasTenantAboutPhotos, isTenantWebsitePhoto, saveWebsiteAsset, setWebsiteVisibility, websiteVisibilitySchema } from "@/features/website-settings";
 import { stripSetupMeta } from "@/features/website-setup/model";
 import { hasPlanFeature } from "@/features/plans/limits";
+import { checkDomainDns } from "@/features/tenant-hosts/dns";
+import { saveDomainCheck } from "@/features/tenant-hosts/queries";
+import { domainVerificationToken } from "@/lib/tenant/domain-dns";
 
 const CUSTOM_DOMAIN_NOT_IN_PLAN = "A custom domain is not part of your plan. Change plan under Subscription to use one.";
 
 export type ActionResult<T = unknown> =
-  | { success: true; message: string; data?: T; isDemo?: boolean }
+  | { success: true; message: string; data?: T }
   | { success: false; error: string };
 
 type TenantMemberAuth =
@@ -41,9 +42,8 @@ type TenantMemberAuth =
       tenantSlug: string;
       tenantStatus: string;
       isOwner: boolean;
-      isDemo: false;
     }
-  | { success: false; error: string; statusCode: number; isDemo?: boolean };
+  | { success: false; error: string; statusCode: number };
 
 function normalizeIanaTimezone(raw: string | null | undefined): string {
   const candidate = (raw ?? "").trim().split(/\s+/)[0] || "Asia/Manila";
@@ -56,8 +56,6 @@ function normalizeIanaTimezone(raw: string | null | undefined): string {
 }
 
 function revalidateWebsitePaths(slug?: string | null, previousSlug?: string | null) {
-  revalidatePath("/dashboard/settings/website");
-  revalidatePath("/website-settings");
   revalidatePath("/");
 
   const slugs = new Set([slug, previousSlug].filter((s): s is string => Boolean(s)));
@@ -72,54 +70,16 @@ function revalidateWebsitePaths(slug?: string | null, previousSlug?: string | nu
 }
 
 /**
- * Authenticates the current user and verifies membership in the target tenant.
- * Returns `isOwner` so reads can allow Staff read-only access while writes require Owner.
+ * The signed-in member's access to a business, through the shared tenant guard.
+ * Suspended businesses can still be read here; writes are refused in authenticateOwner.
+ * Returns `isOwner` so reads can allow staff read-only access while writes require the owner.
  */
 async function authenticateTenantMember(
   tenantIdParam?: string
 ): Promise<TenantMemberAuth> {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (!user || authError) {
-    return {
-      success: false,
-      error: "Authentication required.",
-      statusCode: 401,
-      isDemo: true,
-    };
-  }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("tenant_id")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const targetTenantId = tenantIdParam || profile?.tenant_id;
-
-  if (!targetTenantId) {
-    return {
-      success: false,
-      error: "No active tenant associated with this account.",
-      statusCode: 403,
-    };
-  }
-
-  const { data: membership } = await supabase
-    .from("tenant_memberships")
-    .select("role")
-    .eq("tenant_id", targetTenantId)
-    .eq("profile_id", user.id)
-    .maybeSingle();
-
-  const isMember =
-    Boolean(membership) || profile?.tenant_id === targetTenantId;
-
-  if (!isMember) {
+  const access = await resolveTenantAccess(supabase, tenantIdParam, { allowSuspended: true });
+  if (!access) {
     return {
       success: false,
       error: "Access Denied: You do not belong to this workspace.",
@@ -127,22 +87,19 @@ async function authenticateTenantMember(
     };
   }
 
-  const isOwner = membership?.role === "owner";
-
   const { data: tenant } = await supabase
     .from("tenants")
     .select("slug, status")
-    .eq("id", targetTenantId)
+    .eq("id", access.tenantId)
     .maybeSingle();
 
   return {
     success: true,
-    userId: user.id,
-    tenantId: targetTenantId,
+    userId: access.userId,
+    tenantId: access.tenantId,
     tenantSlug: tenant?.slug ?? "",
     tenantStatus: tenant?.status ?? "",
-    isOwner,
-    isDemo: false,
+    isOwner: access.role === "owner",
   };
 }
 
@@ -191,14 +148,6 @@ export async function getWebsiteSettingsAction(
 > {
   const auth = await authenticateTenantMember(tenantIdParam);
   if (!auth.success) {
-    if (auth.isDemo) {
-      return {
-        success: true,
-        message: "Demo mode active.",
-        isDemo: true,
-        data: { live: {}, draft: null, canEdit: true, customDomainToken: "" },
-      };
-    }
     return { success: false, error: auth.error };
   }
 
@@ -292,9 +241,7 @@ export async function getWebsiteSettingsAction(
       live: liveData,
       draft: draftData,
       canEdit: auth.isOwner,
-      customDomainToken:
-        settings?.custom_domain_token ||
-        `fides-verify=${auth.tenantId.slice(0, 12)}`,
+      customDomainToken: domainVerificationToken(auth.tenantId, settings?.custom_domain_token),
     },
   };
 }
@@ -316,13 +263,6 @@ export async function saveWebsiteDraftAction(
 
   const auth = await authenticateOwner(tenantIdParam);
   if (!auth.success) {
-    if (auth.isDemo) {
-      return {
-        success: true,
-        message: "Draft saved (Demo mode: session retained).",
-        isDemo: true,
-      };
-    }
     return { success: false, error: auth.error };
   }
   if (!auth.tenantSlug) {
@@ -397,17 +337,6 @@ export async function publishWebsiteSettingsAction(
 ): Promise<ActionResult<{ subdomain: string }>> {
   const auth = await authenticateOwner(tenantIdParam);
   if (!auth.success) {
-    if (auth.isDemo) {
-      if (data?.isPublished && (typeof data.coverPhotoUrl !== "string" || !data.coverPhotoUrl.trim())) {
-        return { success: false, error: COVER_PHOTO_REQUIRED };
-      }
-      return {
-        success: true,
-        message: "Website published (Demo mode).",
-        data: { subdomain: data?.subdomain || "bellavita" },
-        isDemo: true,
-      };
-    }
     return { success: false, error: auth.error };
   }
 
@@ -590,13 +519,6 @@ export async function discardWebsiteDraftAction(
 ): Promise<ActionResult> {
   const auth = await authenticateOwner(tenantIdParam);
   if (!auth.success) {
-    if (auth.isDemo) {
-      return {
-        success: true,
-        message: "Draft discarded (Demo mode).",
-        isDemo: true,
-      };
-    }
     return { success: false, error: auth.error };
   }
 
@@ -632,14 +554,6 @@ export async function checkTenantSubdomainAvailabilityAction(
 
   const auth = await authenticateOwner(tenantIdParam);
   if (!auth.success) {
-    if (auth.isDemo) {
-      return {
-        success: true,
-        message: "Website address is available (Demo mode).",
-        data: { subdomain: parsed.data },
-        isDemo: true,
-      };
-    }
     return { success: false, error: auth.error };
   }
 
@@ -694,14 +608,6 @@ export async function checkCustomDomainDnsAction(
 
   const auth = await authenticateOwner(tenantIdParam);
   if (!auth.success) {
-    if (auth.isDemo) {
-      return {
-        success: true,
-        message: "DNS check simulated (Demo mode).",
-        data: { status: "pending_dns", recordsChecked: ["TXT", "CNAME"] },
-        isDemo: true,
-      };
-    }
     return { success: false, error: auth.error };
   }
   if (!(await hasPlanFeature(auth.tenantId, "custom_domain_qr"))) {
@@ -716,78 +622,27 @@ export async function checkCustomDomainDnsAction(
     .eq("tenant_id", auth.tenantId)
     .maybeSingle();
 
-  const expectedToken =
-    currentSettings?.custom_domain_token ||
-    `fides-verify=${auth.tenantId.slice(0, 12)}`;
+  const expectedToken = domainVerificationToken(auth.tenantId, currentSettings?.custom_domain_token);
 
-  let isTxtVerified = false;
-  let isRoutingVerified = false;
-  const recordsChecked: string[] = [];
+  const { ownershipVerified, routingVerified, recordsChecked } = await checkDomainDns(targetDomain, expectedToken);
 
-  const resolveWithTimeout = async <R>(
-    promise: Promise<R>,
-    timeoutMs = 5000
-  ): Promise<R | null> => {
-    try {
-      const timeoutPromise = new Promise<null>((_, reject) =>
-        setTimeout(() => reject(new Error("DNS timeout")), timeoutMs)
-      );
-      return await Promise.race([promise, timeoutPromise]);
-    } catch {
-      return null;
+  const newStatus = ownershipVerified && routingVerified ? "active" : "pending_dns";
+  const checkedAt = new Date().toISOString();
+
+  const { error: saveError } = await saveDomainCheck(supabase, {
+    tenantId: auth.tenantId,
+    domain: targetDomain,
+    token: expectedToken,
+    status: newStatus,
+    at: checkedAt,
+  });
+  if (saveError) {
+    // the unique index allows one verified business per domain
+    if (saveError.code === "23505") {
+      return { success: false, error: "This domain is already connected to another Fides website." };
     }
-  };
-
-  try {
-    const txtRecords = await resolveWithTimeout(dns.resolveTxt(targetDomain));
-    recordsChecked.push("TXT");
-    if (txtRecords && Array.isArray(txtRecords)) {
-      const flatTxt = txtRecords.flat().join(" ");
-      if (
-        flatTxt.includes("fides-site-verification=") ||
-        flatTxt.includes("fides-verify=") ||
-        (expectedToken && flatTxt.includes(expectedToken))
-      ) {
-        isTxtVerified = true;
-      }
-    }
-
-    if (targetDomain.startsWith("www.")) {
-      const cnames = await resolveWithTimeout(dns.resolveCname(targetDomain));
-      recordsChecked.push("CNAME");
-      if (
-        cnames &&
-        Array.isArray(cnames) &&
-        cnames.some((c) => c.includes("fides.app"))
-      ) {
-        isRoutingVerified = true;
-      }
-    } else {
-      const aRecords = await resolveWithTimeout(dns.resolve4(targetDomain));
-      recordsChecked.push("A");
-      if (aRecords && Array.isArray(aRecords) && aRecords.length > 0) {
-        isRoutingVerified = true;
-      }
-    }
-  } catch {
-    // DNS lookup failure or propagation delay
+    return { success: false, error: dbErrorMessage("website.domain", saveError, "The domain check could not be saved.") };
   }
-
-  const newStatus =
-    isTxtVerified && isRoutingVerified ? "active" : "pending_dns";
-
-  await supabase
-    .from("tenant_settings")
-    .upsert(
-      {
-        tenant_id: auth.tenantId,
-        custom_domain: targetDomain,
-        custom_domain_status: newStatus,
-        custom_domain_token: expectedToken,
-        custom_domain_last_checked_at: new Date().toISOString(),
-      },
-      { onConflict: "tenant_id" }
-    );
 
   revalidateWebsitePaths(auth.tenantSlug);
 
@@ -810,17 +665,6 @@ export async function uploadTenantMediaAction(
 ): Promise<ActionResult<{ url: string; filename: string }>> {
   const auth = await authenticateOwner(tenantIdParam);
   if (!auth.success) {
-    if (auth.isDemo) {
-      return {
-        success: true,
-        message: "Media upload simulated (Demo mode).",
-        data: {
-          url: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=600&q=80",
-          filename: "uploaded-asset.jpg",
-        },
-        isDemo: true,
-      };
-    }
     return { success: false, error: auth.error };
   }
 

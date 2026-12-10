@@ -57,59 +57,27 @@ function slugify(name: string): string {
   return `${base || "service"}-${suffix}`;
 }
 
-/**
- * Verifies that the authenticated user is an owner, admin, or platform admin of the given tenant.
- */
+/** the caller must be an owner or admin of this business, and it must not be suspended */
 async function verifyMerchantPermission(tenantId: string) {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return { authorized: false, error: "Authentication required.", supabase, user: null, slug: undefined };
+  // suspended workspaces are let through here so the owner sees the suspension message
+  const access = await resolveTenantAccess(supabase, tenantId, { allowSuspended: true });
+  if (!access) {
+    return { authorized: false, error: "Unauthorized. Merchant admin privileges required.", supabase, slug: undefined };
   }
 
-  // Fetch tenant info to resolve slug and status
-  const { data: tenant } = await supabase
-    .from("tenants")
-    .select("id, slug, status")
-    .eq("id", tenantId)
-    .single();
-
+  const { data: tenant } = await supabase.from("tenants").select("slug, status").eq("id", access.tenantId).maybeSingle();
   if (!tenant) {
-    return { authorized: false, error: "Tenant not found.", supabase, user, slug: undefined };
+    return { authorized: false, error: "Tenant not found.", supabase, slug: undefined };
   }
   if (tenant.status === "suspended" || tenant.status === "archived") {
-    return { authorized: false, error: SUSPENDED_MESSAGE, supabase, user, slug: tenant.slug };
+    return { authorized: false, error: SUSPENDED_MESSAGE, supabase, slug: tenant.slug };
+  }
+  if (access.role !== "owner" && access.role !== "admin") {
+    return { authorized: false, error: "Unauthorized. Merchant admin privileges required.", supabase, slug: tenant.slug };
   }
 
-  // Check profile role & tenant membership
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role, tenant_id")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const { data: membership } = await supabase
-    .from("tenant_memberships")
-    .select("role")
-    .eq("tenant_id", tenantId)
-    .eq("profile_id", user.id)
-    .maybeSingle();
-
-  const isOwnerOrAdmin =
-    membership && ["owner", "admin"].includes(membership.role);
-  const isDirectProfileOwner =
-    profile?.tenant_id === tenantId &&
-    ["owner", "admin"].includes(profile.role || "");
-
-  if (!isOwnerOrAdmin && !isDirectProfileOwner) {
-    return { authorized: false, error: "Unauthorized. Merchant admin privileges required.", supabase, user, slug: tenant.slug };
-  }
-
-  return { authorized: true, error: null, supabase, user, slug: tenant.slug };
+  return { authorized: true, error: null, supabase, slug: tenant.slug };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

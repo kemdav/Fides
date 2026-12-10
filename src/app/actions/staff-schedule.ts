@@ -7,6 +7,7 @@ import { buildStaffWorkWeek } from "@/lib/merchant/staff-profile";
 import { addScheduleDays, scheduleWeekStart, type StaffSchedule } from "@/lib/merchant/staff-schedule";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { resolveTenantAccess } from "@/lib/merchant/access";
 
 const scheduleRequest = z.object({
   tenantId: z.uuid(),
@@ -19,11 +20,10 @@ export async function loadStaffScheduleAction(input: z.input<typeof scheduleRequ
   if (!parsed.success || parsed.data.date < "1900-01-08" || parsed.data.date > "9998-12-24") return null;
   const { tenantId, staffId, date } = parsed.data;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-  const { data: membership } = await supabase.from("tenant_memberships").select("role, tenants(timezone)")
-    .eq("tenant_id", tenantId).eq("profile_id", user.id).maybeSingle();
-  if (!membership?.tenants || (membership.role !== "owner" && membership.role !== "admin")) return null;
+  const access = await resolveTenantAccess(supabase, tenantId, { allowSuspended: true });
+  if (access?.role !== "owner" && access?.role !== "admin") return null;
+  const { data: tenant } = await supabase.from("tenants").select("timezone").eq("id", access.tenantId).maybeSingle();
+  if (!tenant) return null;
   const db = getAdminClient();
   if (!db) return null;
   const { data: staff, error: staffError } = await db.from("staff_members").select("id")
@@ -31,7 +31,7 @@ export async function loadStaffScheduleAction(input: z.input<typeof scheduleRequ
   if (staffError) throw staffError;
   if (!staff) return null;
 
-  const timezone = membership.tenants.timezone || "Asia/Manila";
+  const timezone = tenant.timezone || "Asia/Manila";
   const monday = scheduleWeekStart(date);
   const nextMonday = addScheduleDays(monday, 7);
   const from = zonedDateToUtc(monday, timezone).toISOString();

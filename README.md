@@ -34,7 +34,7 @@ cp .env.example .env.local        # then fill in real values (see docs/ENVIRONME
 docker compose up -d redis        # local Redis for rate limiting (host port 6380)
 supabase start                    # local Supabase stack
 supabase db reset                 # apply all migrations + seed data
-                                  # extra or hosted admins: npm run admin:create -- --email you@example.com --name "Your Name"
+                                  # extra or hosted admins: npm run --silent admin:create -- --email you@example.com --name "Your Name"
 
 npm run dev
 ```
@@ -60,8 +60,11 @@ needs a platform admin account and every protected rate-limited form works best 
 | `npm run typecheck` | `next typegen && tsc --noEmit` |
 | `npm test`          | Unit tests (`src/lib/__tests__`) |
 | `npm run test:db` | Database access checks against the local Supabase stack |
-| `npm run email:test` / `email:check` | Send a test email / verify mail setup |
-| `npm run admin:create -- --email <email> --name "<name>"` | Create a platform admin (`--disable` turns one off) |
+| `supabase test db` | Database catalog checks (pgTAP, `supabase/tests`) |
+| `npm run test:e2e` | Playwright smoke tests (`e2e/`). Needs the local stack and `npm run build`; reuses a server already on port 3000. Set `PLAYWRIGHT_CHANNEL=chrome` to use installed Chrome instead of `npx playwright install chromium` |
+| `npm run db:types` | Regenerate database types from the local stack (`--workdir <dir>` for another stack) |
+| `npm run --silent email:test` / `email:check` | Send a test email / verify mail setup |
+| `npm run --silent admin:create -- --email <email> --name "<name>"` | Create a platform admin (`--disable` turns one off) |
 
 ## Project structure
 
@@ -92,7 +95,8 @@ src/
     rate-limit.ts          Redis-backed rate limiter (in-memory fallback)
     env.ts                 Validated environment access
   types/
-    database.types.ts      Supabase schema types
+    database.generated.ts  Supabase schema types (generated)
+    database.types.ts      Schema types to import, with generator adjustments
   proxy.ts                 Next.js 16 proxy (session refresh + tenant routing)
 supabase/
   migrations/              SQL migrations, named <utc timestamp>_<name>.sql
@@ -131,7 +135,7 @@ system will be mapped into the Tailwind `@theme` block in
 ```bash
 supabase start           # local Supabase stack (requires Docker)
 supabase db reset        # apply migrations + seed
-supabase gen types typescript --local > src/types/database.types.ts
+npm run db:types         # regenerate src/types/database.generated.ts
 ```
 
 ## Next steps
@@ -154,7 +158,7 @@ appointment actions send queued mail immediately, and `/api/cron/mail` retries d
 3. Set `NEXT_PUBLIC_SITE_URL` to the public URL: the "log in" link in the approval email is built from it.
    For production retry delivery, configure `CRON_SECRET` and schedule `/api/cron/mail` every few minutes.
 4. Run `supabase/migrations/*_password_reset_codes.sql` in the Supabase SQL Editor (forgot-password codes). `supabase db reset` already applies it locally.
-5. Check delivery: `npm run email:test` (sends to Resend's `delivered@resend.dev`) or `npm run email:test -- you@example.com`.
+5. Check delivery with `npm run --silent email:test` (sends to Resend's `delivered@resend.dev`) or `npm run --silent email:test -- you@example.com`.
 6. Optional Edge Function (`supabase/functions/send-fides-email`): set `MAIL_TRANSPORT=edge` and
    `FIDES_EMAIL_FUNCTION_SECRET`, then
    `npx supabase secrets set RESEND_API_KEY=... FIDES_EMAIL_FUNCTION_SECRET=... MAIL_FROM_EMAIL=...` and

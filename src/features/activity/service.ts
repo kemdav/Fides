@@ -1,5 +1,4 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { logError } from "@/lib/log";
 import { manilaMidnight } from "@/lib/manila";
 import { readPaged } from "@/lib/paging";
@@ -72,7 +71,7 @@ export async function logAdminEvent(userId: string, action: string, reason: stri
   try {
     const admin = createAdminClient();
     const { data } = await admin.from("platform_admins").select("display_name").eq("user_id", userId).maybeSingle();
-    const { error } = await (admin as SupabaseClient).rpc("log_admin_event", {
+    const { error } = await admin.rpc("log_admin_event", {
       p_actor_id: userId,
       p_actor_name: data?.display_name ?? "Administrator",
       p_action: action,

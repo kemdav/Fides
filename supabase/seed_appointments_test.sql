@@ -224,6 +224,5 @@ BEGIN
         v_tenant_id, 'Liza Soberano', '+63 920 999 8888', v_svc_facial, v_staff_miguel, 'waiting', 'Walk-in requested next available slot'
     );
 
-    RAISE NOTICE 'Sample data successfully seeded for tenant aura-wellness (ID: %)', v_tenant_id;
 END
 $$;

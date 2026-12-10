@@ -14,6 +14,8 @@ import { resolveTenantAccess } from "@/lib/merchant/access";
 import { dbErrorMessage } from "@/lib/db-errors";
 import { id } from "@/lib/validations/fields";
 import { existingAccountId } from "@/features/customer-invites/service";
+import { canDeleteNote, canEditNote } from "@/features/customer-notes/model";
+import { canHandlePrivacy, loadPrivacyLog } from "@/features/customer-privacy/service";
 import { fail, ok, type ActionResult } from "@/lib/result";
 import { isTenantOpen, SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -56,6 +58,7 @@ interface RawCustomerRow {
   birthday: string | null;
   marketing_opt_in: boolean;
   archived_at: string | null;
+  erased_at: string | null;
   created_at: string;
 }
 
@@ -95,6 +98,7 @@ interface RawNoteRow {
   author_id: string;
   body: string;
   created_at: string;
+  edited_at: string | null;
 }
 
 interface RawAppointmentServiceRow {
@@ -121,8 +125,6 @@ interface RawProfileRow {
   full_name: string | null;
   email: string | null;
 }
-
-const OPERATIONAL_ROLES = new Set(["owner", "admin", "receptionist", "staff"]);
 
 function hashInviteToken(rawToken: string): string {
   return crypto.createHash("sha256").update(rawToken).digest("hex");
@@ -176,50 +178,29 @@ async function resolveOperationalAccess(tenantIdParam?: string): Promise<
   | {
       success: true;
       userId: string;
+      role: string;
       meta: MerchantWorkspaceContext;
       supabase: Awaited<ReturnType<typeof createClient>>;
     }
   | { success: false; error: string }
 > {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (!user || authError) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, full_name, email, role, tenant_id")
-    .eq("id", user.id)
-    .maybeSingle();
-
   if (tenantIdParam && !id.safeParse(tenantIdParam).success) {
     return { success: false, error: "Business workspace not found." };
   }
-  const targetTenantId = tenantIdParam || profile?.tenant_id;
-  if (!targetTenantId) {
+  const supabase = await createClient();
+  // suspended workspaces are let through here so the owner sees the suspension message
+  const member = await resolveTenantAccess(supabase, tenantIdParam, { allowSuspended: true });
+  if (!member) {
     return {
       success: false,
-      error: "No active business workspace is associated with this account.",
+      error: "Access denied: merchant staff membership is required.",
     };
   }
 
-  const [{ data: membership }, { data: tenant }] = await Promise.all([
-    supabase
-      .from("tenant_memberships")
-      .select("role")
-      .eq("tenant_id", targetTenantId)
-      .eq("profile_id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("tenants")
-      .select("id, slug, name, status")
-      .eq("id", targetTenantId)
-      .maybeSingle(),
+  const [{ data: { user } }, { data: profile }, { data: tenant }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("profiles").select("full_name, email").eq("id", member.userId).maybeSingle(),
+    supabase.from("tenants").select("id, slug, name, status").eq("id", member.tenantId).maybeSingle(),
   ]);
 
   if (!tenant) {
@@ -229,43 +210,31 @@ async function resolveOperationalAccess(tenantIdParam?: string): Promise<
     return { success: false, error: SUSPENDED_MESSAGE };
   }
 
-  const effectiveRole =
-    membership?.role ??
-    (profile?.tenant_id === targetTenantId ? profile?.role : null);
-
-  if (!effectiveRole || !OPERATIONAL_ROLES.has(effectiveRole)) {
-    return {
-      success: false,
-      error: "Access denied: merchant staff membership is required.",
-    };
-  }
-
+  const metadataName = user?.user_metadata?.full_name;
   const userName =
     profile?.full_name?.trim() ||
-    (typeof user.user_metadata?.full_name === "string"
-      ? user.user_metadata.full_name.trim()
-      : "") ||
-    user.email ||
+    (typeof metadataName === "string" ? metadataName.trim() : "") ||
+    user?.email ||
     "Merchant user";
 
   return {
     success: true,
-    userId: user.id,
+    userId: member.userId,
+    role: member.role,
     supabase,
     meta: {
       tenantId: tenant.id,
       tenantSlug: tenant.slug,
       businessName: tenant.name,
       userName,
-      userEmail: user.email ?? profile?.email ?? "",
-      userRole: formatRoleLabel(effectiveRole),
+      userEmail: user?.email ?? profile?.email ?? "",
+      userRole: formatRoleLabel(member.role),
     },
   };
 }
 
 function revalidateCustomerPaths(tenantSlug: string, customerId?: string) {
   revalidatePath(`/${tenantSlug}/dashboard/customers`);
-  revalidatePath("/dashboard/customers");
   if (customerId) {
     revalidatePath(`/${tenantSlug}/dashboard/customers/${customerId}`);
   }
@@ -387,12 +356,12 @@ export async function getCustomerProfileAction(
   }
 
   const { supabase, meta } = resolved;
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
 
   const { data: rawCustomer, error: customerError } = await db
     .from("customers")
     .select(
-      "id, tenant_id, profile_id, full_name, email, phone, birthday, marketing_opt_in, archived_at, created_at"
+      "id, tenant_id, profile_id, full_name, email, phone, birthday, marketing_opt_in, archived_at, erased_at, created_at"
     )
     .eq("tenant_id", meta.tenantId)
     .eq("id", customerId)
@@ -423,7 +392,7 @@ export async function getCustomerProfileAction(
         .eq("customer_id", customerId),
       db
         .from("customer_notes")
-        .select("id, customer_id, author_id, body, created_at")
+        .select("id, customer_id, author_id, body, created_at, edited_at")
         .eq("tenant_id", meta.tenantId)
         .eq("customer_id", customerId)
         .order("created_at", { ascending: false }),
@@ -567,7 +536,11 @@ export async function getCustomerProfileAction(
     id: n.id,
     body: n.body,
     createdAt: n.created_at,
+    editedAt: n.edited_at,
+    authorId: n.author_id,
     authorName: profileNameMap.get(n.author_id) ?? "Staff member",
+    canEdit: canEditNote({ authorId: n.author_id }, resolved.userId),
+    canDelete: canDeleteNote({ authorId: n.author_id }, resolved.userId, resolved.role),
   }));
 
   const detail: CustomerProfileDetail = {
@@ -584,6 +557,7 @@ export async function getCustomerProfileAction(
       nowMs
     ),
     archivedAt: rawCustomer.archived_at,
+    erasedAt: rawCustomer.erased_at,
     lastVisitAt: rawAppointments[0]?.starts_at ?? null,
     totalVisits: rawAppointments.length,
     lifetimeSpendCents,
@@ -596,7 +570,14 @@ export async function getCustomerProfileAction(
   return {
     success: true,
     message: "Customer profile loaded.",
-    data: { meta, customer: detail },
+    data: {
+      meta,
+      customer: detail,
+      privacy: {
+        canManage: canHandlePrivacy(resolved.role),
+        log: await loadPrivacyLog(supabase, { userId: resolved.userId, tenantId: meta.tenantId, role: resolved.role }, customerId),
+      },
+    },
   };
 }
 
@@ -635,7 +616,7 @@ export async function createCustomerAction(
   }
 
   const { supabase, meta, userId } = resolved;
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
   const clean = parsed.data;
 
   const { data: created, error: createError } = await db
@@ -727,7 +708,7 @@ export async function updateCustomerAction(
   }
 
   const { supabase, meta } = resolved;
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
   const clean = parsed.data;
 
   const { error } = await db
@@ -765,7 +746,7 @@ export async function setCustomerArchivedAction(
   }
 
   const { supabase, meta } = resolved;
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
 
   const { error } = await db
     .from("customers")
@@ -807,7 +788,7 @@ export async function addCustomerNoteAction(
   }
 
   const { supabase, meta, userId } = resolved;
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
 
   const { data: created, error } = await db
     .from("customer_notes")
@@ -836,7 +817,11 @@ export async function addCustomerNoteAction(
       id: created.id,
       body: created.body,
       createdAt: created.created_at,
+      editedAt: null,
+      authorId: userId,
       authorName: meta.userName,
+      canEdit: true,
+      canDelete: true,
     },
   };
 }
@@ -858,7 +843,7 @@ export async function sendCustomerInviteAction(
   }
 
   const { supabase, meta, userId } = resolved;
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
 
   const { data: customer, error: fetchError } = await db
     .from("customers")
@@ -923,7 +908,7 @@ export async function cancelCustomerInviteAction(
   }
 
   const { supabase, meta } = resolved;
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
 
   const { error } = await db
     .from("customer_invitations")
@@ -961,7 +946,7 @@ export async function previewCustomerInviteAction(
     return { valid: false, reason: "invalid" };
   }
 
-  const db = admin as unknown as SupabaseClient;
+  const db = admin;
   const tokenHash = hashInviteToken(rawToken.trim());
 
   const { data: invite } = await db
@@ -1050,7 +1035,7 @@ export async function acceptCustomerInviteAction(
     };
   }
 
-  const db = admin as unknown as SupabaseClient;
+  const db = admin;
   const tokenHash = hashInviteToken(rawToken.trim());
 
   const { data: invite } = await db

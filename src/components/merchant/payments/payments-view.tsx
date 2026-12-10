@@ -129,9 +129,9 @@ function PaymentFilterSection<T extends string>({
 interface PaymentsViewProps {
   initialData: PaymentsDashboardDTO;
   businessName?: string;
-  userName?: string;
-  userEmail?: string;
-  userRole?: WorkspaceRole | string;
+  userName: string;
+  userEmail: string;
+  userRole: WorkspaceRole | string;
   tenantId: string;
   slug: string;
 }
@@ -139,9 +139,9 @@ interface PaymentsViewProps {
 export function PaymentsView({
   initialData,
   businessName = "Bella Vita",
-  userName = "Maria Santos",
-  userEmail = "maria@bellavita.ph",
-  userRole = "owner",
+  userName,
+  userEmail,
+  userRole,
   tenantId,
   slug,
 }: PaymentsViewProps): React.JSX.Element {

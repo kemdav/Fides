@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { resolveTenantAccess } from "@/lib/merchant/access";
 import { SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { dbErrorMessage } from "@/lib/db-errors";
 import { bookingSettingsSchema } from "@/lib/validations/booking-settings";
@@ -66,86 +66,48 @@ function formatRoleLabel(role: string): string {
   }
 }
 
-async function resolveTenantAccess(
+async function loadBookingAccess(
   tenantIdParam?: string
 ): Promise<
   | { success: true; access: ResolvedAccess; supabase: Awaited<ReturnType<typeof createClient>> }
   | { success: false; error: string }
 > {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (!user || authError) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, full_name, email, role, tenant_id")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const targetTenantId = tenantIdParam || profile?.tenant_id;
-  if (!targetTenantId) {
-    return {
-      success: false,
-      error: "No active business workspace is associated with this account.",
-    };
-  }
-
-  const [{ data: membership }, { data: tenant }] = await Promise.all([
-    supabase
-      .from("tenant_memberships")
-      .select("role")
-      .eq("tenant_id", targetTenantId)
-      .eq("profile_id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("tenants")
-      .select("id, slug, name, status, timezone")
-      .eq("id", targetTenantId)
-      .maybeSingle(),
-  ]);
-
-  if (!tenant) {
-    return { success: false, error: "Business workspace not found." };
-  }
-
-  const isMember =
-    Boolean(membership) || profile?.tenant_id === targetTenantId;
-  if (!isMember) {
+  // suspended workspaces may still read settings; saving checks the status below
+  const member = await resolveTenantAccess(supabase, tenantIdParam, { allowSuspended: true });
+  if (!member) {
     return {
       success: false,
       error: "Access denied: you are not a member of this business workspace.",
     };
   }
 
-  const effectiveRole =
-    membership?.role ??
-    (profile?.tenant_id === targetTenantId ? profile?.role : null) ??
-    "staff";
+  const [{ data: { user } }, { data: profile }, { data: tenant }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("profiles").select("full_name, email").eq("id", member.userId).maybeSingle(),
+    supabase.from("tenants").select("id, slug, name, status, timezone").eq("id", member.tenantId).maybeSingle(),
+  ]);
 
-  const canEdit = effectiveRole === "owner";
+  if (!tenant) {
+    return { success: false, error: "Business workspace not found." };
+  }
+
+  const metadataName = user?.user_metadata?.full_name;
   const userName =
     profile?.full_name?.trim() ||
-    (typeof user.user_metadata?.full_name === "string"
-      ? user.user_metadata.full_name.trim()
-      : "") ||
-    user.email ||
+    (typeof metadataName === "string" ? metadataName.trim() : "") ||
+    user?.email ||
     "Merchant user";
 
   return {
     success: true,
     supabase,
     access: {
-      userId: user.id,
+      userId: member.userId,
       userName,
-      userEmail: user.email ?? profile?.email ?? "",
-      role: formatRoleLabel(effectiveRole),
-      canEdit,
+      userEmail: user?.email ?? profile?.email ?? "",
+      role: formatRoleLabel(member.role),
+      canEdit: member.role === "owner",
       tenantId: tenant.id,
       tenantSlug: tenant.slug,
       tenantStatus: tenant.status,
@@ -158,13 +120,13 @@ async function resolveTenantAccess(
 export async function getBookingSettingsAction(
   tenantIdParam?: string
 ): Promise<BookingSettingsActionResult<BookingSettingsWorkspaceData>> {
-  const resolved = await resolveTenantAccess(tenantIdParam);
+  const resolved = await loadBookingAccess(tenantIdParam);
   if (!resolved.success) {
     return { success: false, error: resolved.error };
   }
 
   const { supabase, access } = resolved;
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
 
   const { data: row, error } = await db
     .from("tenant_settings")
@@ -261,7 +223,7 @@ export async function saveBookingSettingsAction(
     lastSavedByName: string;
   }>
 > {
-  const resolved = await resolveTenantAccess(tenantIdParam);
+  const resolved = await loadBookingAccess(tenantIdParam);
   if (!resolved.success) {
     return { success: false, error: resolved.error };
   }
@@ -300,7 +262,7 @@ export async function saveBookingSettingsAction(
 
   const clean = parsed.data;
   const nowIso = new Date().toISOString();
-  const db = supabase as unknown as SupabaseClient;
+  const db = supabase;
 
   const { error } = await db.from("tenant_settings").upsert(
     {
@@ -328,7 +290,6 @@ export async function saveBookingSettingsAction(
   }
 
   revalidatePath(`/${access.tenantSlug}/dashboard/settings/booking`);
-  revalidatePath("/dashboard/settings/booking");
 
   return {
     success: true,

@@ -7,6 +7,12 @@ import type { Database } from "../../types/database.types.ts";
 
 export type BookingStatus = Database["public"]["Enums"]["appointment_status"];
 export type BookingGroup = "upcoming" | "past" | "closed";
+export type PaymentStatus = "unpaid" | "partial" | "paid";
+
+/** payment_status is text with a check constraint in the database, so the row type is only string */
+export function readPaymentStatus(value: string): PaymentStatus {
+  return value === "paid" || value === "partial" ? value : "unpaid";
+}
 export type BookingTone = "success" | "warning" | "neutral" | "danger" | "info";
 
 export const BOOKING_STATUS: Record<BookingStatus, { label: string; tone: BookingTone; group: BookingGroup }> = {

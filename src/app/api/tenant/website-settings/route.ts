@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { publicWebsiteSettings, WEBSITE_SETTINGS_COLUMNS } from "@/lib/storefront/public-view";
 import { isSitePublic } from "@/lib/storefront/visibility";
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -56,9 +57,7 @@ export async function GET(request: NextRequest) {
 
     const { data: settings } = await admin
       .from("tenant_settings")
-      .select(
-        "is_published, typography, headline, supporting_message, cover_photo_name, cover_photo_url, show_featured_services, show_contact_details, business_category, about, business_email, phone_number, instagram, street_address, city_province, postal_code, hours_mon_fri, hours_sat, hours_sun, time_zone, show_opening_hours, custom_domain, custom_domain_status, page_title, meta_description, allow_indexing, social_title, social_description, social_image_url, social_image_name, published_at"
-      )
+      .select(WEBSITE_SETTINGS_COLUMNS)
       .eq("tenant_id", tenant.id)
       .maybeSingle();
 
@@ -76,7 +75,7 @@ export async function GET(request: NextRequest) {
         secondaryColor: tenant.secondary_color,
         accentColor: tenant.accent_color,
       },
-      settings: settings || null,
+      settings: settings ? publicWebsiteSettings(settings) : null,
     });
   } catch (error) {
     logError("api.website-settings", error);

@@ -58,19 +58,15 @@ async function revalidateTenantDashboard(tenantSlug?: string) {
   revalidatePath("/[slug]/dashboard/appointments", "page");
   revalidatePath("/[slug]/dashboard/reports", "page");
   revalidatePath("/[slug]/dashboard/reports/bir", "page");
-  revalidatePath("/dashboard", "layout");
-  revalidatePath("/appointments", "layout");
 }
 
 export async function loadAppointmentDetailsAction(tenantId: string, appointmentId: string) {
   if (!z.uuid().safeParse(tenantId).success || !z.uuid().safeParse(appointmentId).success) return null;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-  const { data: membership } = await supabase.from("tenant_memberships").select("role, tenants(timezone)")
-    .eq("tenant_id", tenantId).eq("profile_id", user.id).maybeSingle();
-  if (!canManageBookings(membership?.role)) return null;
+  const access = await resolveTenantAccess(supabase, tenantId, { allowSuspended: true });
+  if (!access || !canManageBookings(workspaceRoleFromLabel(access.role))) return null;
 
+  const { data: tenant } = await supabase.from("tenants").select("timezone").eq("id", access.tenantId).maybeSingle();
   const { data, error } = await supabase.from("appointments").select(`
     id, starts_at, ends_at, status, source, notes, total_cents,
     customers(full_name, phone, email), staff_members(full_name),
@@ -85,7 +81,7 @@ export async function loadAppointmentDetailsAction(tenantId: string, appointment
     ...data,
     customerName: resolveCustomerName(data.customers, data.notes),
     amountDue: Math.max(0, data.total_cents - paid),
-    timezone: membership?.tenants?.timezone || "Asia/Manila",
+    timezone: tenant?.timezone || "Asia/Manila",
   };
 }
 
@@ -135,22 +131,12 @@ async function updateStatus(
   label: string
 ): Promise<ActionResult> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Authentication required." };
-  }
-
   const access = await resolveTenantAccess(supabase, tenantIdParam);
   if (!access) {
     return { success: false, error: "Access Denied: You do not have permissions for this business." };
   }
   const targetTenantId = access.tenantId;
-  const { data: membership } = await supabase.from("tenant_memberships").select("role")
-    .eq("tenant_id", targetTenantId).eq("profile_id", user.id).maybeSingle();
-  if (!canManageBookings(membership?.role)) return { success: false, error: "You do not have permission to manage bookings in this workspace." };
+  if (!canManageBookings(workspaceRoleFromLabel(access.role))) return { success: false, error: "You do not have permission to manage bookings in this workspace." };
   const { data: tenant } = await supabase.from("tenants").select("slug").eq("id", targetTenantId).maybeSingle();
 
   const updatePayload: Database["public"]["Tables"]["appointments"]["Update"] = {

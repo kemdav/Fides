@@ -7,7 +7,9 @@ export const landingLinks = {
   getStarted: "/register",
   bookDemo: "/contact",
   contact: "/contact",
-  help: "/contact",
+  help: "/help",
+  privacy: "/privacy",
+  terms: "/terms",
 } as const;
 
 export const navLinks = [

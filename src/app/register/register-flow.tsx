@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { sendRegistrationCodeAction } from "@/app/actions/registration-email";
+import { landingLinks } from "@/components/landing/links";
 import { buttonClasses } from "@/components/ui/button";
 import { Icon } from "@/components/admin/icon";
 import {
@@ -1087,11 +1088,11 @@ function AccountStep({
             label={
               <span>
                 I agree to the{" "}
-                <Link href="/#contact" className="font-semibold text-burnt hover:underline">
+                <Link href={landingLinks.terms} target="_blank" rel="noopener noreferrer" className="font-semibold text-burnt hover:underline">
                   Terms of Service
                 </Link>{" "}
                 and{" "}
-                <Link href="/#contact" className="font-semibold text-burnt hover:underline">
+                <Link href={landingLinks.privacy} target="_blank" rel="noopener noreferrer" className="font-semibold text-burnt hover:underline">
                   Privacy Policy
                 </Link>{" "}
                 of Fides.

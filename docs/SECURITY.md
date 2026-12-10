@@ -27,6 +27,8 @@ How the layers fit together (entry, DTO, guard, service, queries, database) is i
 | Plan limits | `save_plan`, `set_plan_active`, `tenant_can_book_online`, `tenant_has_feature`, limit triggers | Server only. Staff seats and online booking are refused by the database itself. |
 | Appointment balances | `sync_appointment_balance` trigger | Derived from `payments`; clients cannot set them. |
 | Applicant private link | `features/application-updates`, `/application-update` | "Request changes" emails a one-time link (7 days, only its hash is stored). It can only add or replace the requested documents and the business details named in the request (the database refuses anything else). An expired link can email a new one to the address on the application. Signing in with the application's password while changes are wanted replaces the link and opens the page, without keeping a session. Server only, rate limited. |
+| Business addresses | `lib/supabase/middleware.ts`, `lib/tenant/host-routing.ts`, `tenant_slug_for_domain` | The business is read from the host only; an `x-fides-tenant` header sent by a browser is dropped. Admin and other platform pages never open on a business host. A custom domain routes only after the DNS check finds this business's exact TXT token and a record pointing at Fides; a changed domain must be checked again, and one domain can be verified by one business. Fides addresses cannot be added as custom domains. |
+| Public storefront APIs | `lib/storefront/public-view.ts` | `/api/storefront/[slug]`, `/api/storefront/[slug]/services` and `/api/tenant/website-settings` read with the server key but return an explicit allow list: contact details and opening hours only when the owner shows them, a custom domain only once verified, and no publishing state, file names or dates. A new column is never published unless added there. |
 | Public business sites | `lib/storefront/visibility.ts` | Public access requires an active business and an explicitly published website. Storefront content pages may permit draft preview after verifying ownership with the shared tenant guard. |
 | Admin portal | `src/lib/admin/access.ts`, `requireAdminPortal()` / `assertAdminAction()` | Supabase Auth session plus an active row in `platform_admins`, checked on every request. An admin who turned on two-step verification (`/admin/account`) is treated as signed out until the authenticator code is entered (assurance level `aal2` in `getAdmin`). `is_platform_admin()` reads the same table, so RLS agrees with the app. |
 | Rate limiting | `src/lib/rate-limit.ts` | See `docs/ENVIRONMENT.md` for Redis. |
@@ -35,7 +37,8 @@ How the layers fit together (entry, DTO, guard, service, queries, database) is i
 
 - Supabase grants every new table and function to `anon` and `authenticated` by default. `grant update (column)` or `revoke ... from public` does not undo that: **revoke from `anon, authenticated` first**, then grant only what is needed.
 - Server-only functions: `revoke all on function ... from public, anon, authenticated`.
-- Add a check to `scripts/tests/` for anything clients must not do, and run `npm run test:db` against the local stack.
+- Add a check to `scripts/tests/` for anything clients must not do, and run `npm run test:db` against the local stack. `tenant-isolation.test.mjs` already covers every table with a `tenant_id`, so a new table is checked without edits.
+- `supabase test db` (pgTAP, `supabase/tests`) fails when a table has RLS off, a view is not `security_invoker`, a security definer function has no `search_path`, or `anon` can call a security definer function outside its allow list. Extend the allow list only after a review. CI runs both on every pull request.
 
 - **Server actions and API routes always authenticate.** If a route is public on purpose (for example `/api/storefront/[slug]`),
   say so in a comment and return only published data.
@@ -47,14 +50,27 @@ How the layers fit together (entry, DTO, guard, service, queries, database) is i
   The contact forms also carry a hidden `website` honeypot field.
 - **Validate action input with a zod schema** and wrap the work in `safely` (`lib/safe-action.ts`). Never return a database message to the browser: use `dbErrorMessage` (`lib/db-errors.ts`), which passes through only what our own functions raise.
 - **Do not raise `40001` for a condition a retry cannot clear.** The API layer retries it until the request times out. Use `PT409`.
-- **Do not log personal data.** The mailer masks recipients (`m***@domain`). Keep it that way.
+- **Do not log personal data.** Use the shared logger with code-defined event names. Mail events omit recipients, subjects, and attachment names.
 - **Secrets stay out of git.** Only placeholders in `.env.example`. `supabase/.temp` and `supabase/snippets` are ignored.
+
+## Customer data requests (Data Privacy Act)
+
+Owners and admins handle these from the customer profile, under "Data privacy". Front desk and staff cannot.
+
+- **Access request:** "Download JSON" or "Download CSV" calls `export_customer_data`. The file holds the profile, notes, appointments with services, payments, reviews, waitlist entries and invitations. Check who is asking before sharing it, and send it only to the customer.
+- **Erasure request:** "Erase personal data" calls `erase_customer_data` after the person types ERASE. It removes the name, email, phone and birthday, deletes notes and invitations, clears free text on appointments, payments, reviews and the waitlist, scrubs queued and sent emails, and unlinks the sign-in account. The customer row, appointments and payments stay, so totals, receipts and BIR records are unchanged. It is refused while the customer has upcoming appointments or waitlist entries.
+- Both functions require owner or admin through `assert_tenant_manager`, run as `SECURITY DEFINER` with a fixed `search_path`, and are revoked from `anon`.
+- Each request is recorded in `customer_privacy_log` (who, when, counts only, no personal data). Only owners and admins can read it.
+- An erased record is final: a trigger blocks further changes and new notes.
+- Notes: only the author edits a note; the author, an owner or an admin deletes it. Row level security enforces this, not just the screen.
+- Erasure ledger: after each erasure the id pair is written to the private `privacy-ledger` bucket (ids only). After any database restore, run `node --env-file=.env.local scripts/replay-erasures.mjs` (dry run) then with `--apply` so erased people stay erased. Set Supabase backup retention to 30 days; the privacy policy says so.
+- Customers can delete their own account from My Account (password re-check). It erases their data at every business and removes the login. Erasing from the merchant side queues the unlinked login for removal; the mail cron (`CRON_SECRET`) removes it only if no other business still uses it.
 
 ## Before going to production
 
 - [ ] Create each admin with `npm run admin:create` and have them store the password in a password manager.
 - [ ] Set `REDIS_URL` to a managed Redis.
-- [ ] Release migrations and code together: the old code cannot work with the new database. Back up first, check `supabase db push --dry-run` (add `--include-all` if it reports older unapplied migrations), push, then deploy. `seed.sql` is not applied.
+- [ ] Stage and promote database and app changes in order. Confirm the backup and the previewed migration list before applying production changes. Follow the [operations runbook](OPERATIONS.md#release-database-changes).
 - [ ] Change or delete any hosted account created by the old test script under `supabase/snippets/`. Its password is in git history.
 - [ ] Rotate any credential that was ever committed (the old Gmail app password is still in git history).
 - [ ] Run `npm audit --omit=dev` (currently clean) and keep `next`, `zod` and `nodemailer` up to date.

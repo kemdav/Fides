@@ -49,9 +49,9 @@ export interface StaffItem {
 
 interface StaffViewProps {
   businessName?: string;
-  userName?: string;
-  userEmail?: string;
-  userRole?: WorkspaceRole;
+  userName: string;
+  userEmail: string;
+  userRole: WorkspaceRole;
   tenantId?: string;
   canViewProfiles?: boolean;
   activeMembers?: number;
@@ -92,8 +92,8 @@ const EMPTY_ITEMS: StaffItem[] = [];
 
 export function StaffView({
   businessName = "Bella Vita",
-  userName = "Maria Santos",
-  userEmail = "Maria Santos",
+  userName,
+  userEmail,
   userRole,
   tenantId,
   canViewProfiles = false,

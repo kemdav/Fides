@@ -77,7 +77,11 @@ export interface CustomerNoteItem {
   id: string;
   body: string;
   createdAt: string;
+  editedAt: string | null;
+  authorId: string;
   authorName: string;
+  canEdit: boolean;
+  canDelete: boolean;
 }
 
 export interface CustomerVisitItem {
@@ -100,6 +104,7 @@ export interface CustomerProfileDetail {
   accountType: CustomerAccountType;
   inviteStatus: CustomerInviteDisplayStatus;
   archivedAt: string | null;
+  erasedAt: string | null;
   lastVisitAt: string | null;
   totalVisits: number;
   lifetimeSpendCents: number;
@@ -109,9 +114,16 @@ export interface CustomerProfileDetail {
   visits: CustomerVisitItem[];
 }
 
+export interface CustomerPrivacyLogItem {
+  id: string;
+  kind: "export" | "erasure";
+  createdAt: string;
+}
+
 export interface CustomerProfileWorkspaceData {
   meta: MerchantWorkspaceContext;
   customer: CustomerProfileDetail;
+  privacy: { canManage: boolean; log: CustomerPrivacyLogItem[] };
 }
 
 export interface CreateCustomerInput {

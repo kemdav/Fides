@@ -1,4 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { AdminClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
@@ -39,18 +38,23 @@ export function updateBranchActive(admin: AdminClient, tenantId: string, id: str
   return admin.from("branches").update({ active }).eq("tenant_id", tenantId).eq("id", id).select("id").maybeSingle();
 }
 
+// the sql functions can return null (no plan, or no limit), which the generated return types leave out, so results are parsed
+function settled<T>(fn: string, result: { data: unknown; error: { message: string } | null }, schema: z.ZodType<T>): T {
+  if (result.error) throw new Error(`could not read the branch allowance (${fn}): ${result.error.message}`);
+  return schema.parse(result.data);
+}
+
 export async function readPlanAllowance(admin: AdminClient, tenantId: string) {
-  const db = admin as unknown as SupabaseClient;
-  const call = async <T>(fn: string, args: Record<string, string>, schema: z.ZodType<T>): Promise<T> => {
-    const { data, error } = await db.rpc(fn, args);
-    if (error) throw new Error(`could not read the branch allowance (${fn}): ${error.message}`);
-    return schema.parse(data);
-  };
   const [limit, addOn, multiple, planId] = await Promise.all([
-    call("tenant_branch_limit", { p_tenant_id: tenantId }, z.number().nullable()),
-    call("tenant_add_on_branches", { p_tenant_id: tenantId }, z.number()),
-    call("tenant_has_feature", { p_tenant_id: tenantId, p_feature: "multiple_branches" }, z.boolean()),
-    call("tenant_plan_id", { p_tenant_id: tenantId }, z.string().nullable()),
+    admin.rpc("tenant_branch_limit", { p_tenant_id: tenantId }),
+    admin.rpc("tenant_add_on_branches", { p_tenant_id: tenantId }),
+    admin.rpc("tenant_has_feature", { p_tenant_id: tenantId, p_feature: "multiple_branches" }),
+    admin.rpc("tenant_plan_id", { p_tenant_id: tenantId }),
   ]);
-  return { limit, addOn, multiple, hasPlan: planId !== null };
+  return {
+    limit: settled("tenant_branch_limit", limit, z.number().nullable()),
+    addOn: settled("tenant_add_on_branches", addOn, z.number()),
+    multiple: settled("tenant_has_feature", multiple, z.boolean()),
+    hasPlan: settled("tenant_plan_id", planId, z.string().nullable()) !== null,
+  };
 }

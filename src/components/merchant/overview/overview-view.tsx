@@ -70,9 +70,9 @@ export interface DayChartStat {
 
 export interface OverviewViewProps {
   businessName?: string;
-  userName?: string;
-  userEmail?: string;
-  userRole?: WorkspaceRole;
+  userName: string;
+  userEmail: string;
+  userRole: WorkspaceRole;
   tenantId?: string;
   websiteSetupUserId?: string;
   websiteSetupResolved?: boolean;
@@ -136,8 +136,8 @@ const periodOptions: SelectOption<"Today" | "This Week" | "This Month">[] = [
 
 export function OverviewView({
   businessName = "Bella Vita",
-  userName = "Maria Santos",
-  userEmail = "Maria Santos",
+  userName,
+  userEmail,
   userRole,
   tenantId,
   websiteSetupUserId,

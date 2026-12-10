@@ -56,9 +56,9 @@ export type { AppointmentItem };
 
 interface AppointmentsViewProps {
   businessName?: string;
-  userName?: string;
-  userEmail?: string;
-  userRole?: string;
+  userName: string;
+  userEmail: string;
+  userRole: string;
   tenantId?: string;
   todayCount?: number;
   awaitingCount?: number;
@@ -212,9 +212,9 @@ const EMPTY_CALENDAR: CalendarData = { rows: [], partial: false };
 
 export function AppointmentsView({
   businessName = "Bella Vita",
-  userName = "Maria Santos",
-  userEmail = "Maria Santos",
-  userRole = "Business owner",
+  userName,
+  userEmail,
+  userRole,
   tenantId,
   todayCount = 0,
   awaitingCount = 0,

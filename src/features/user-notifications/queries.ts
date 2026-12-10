@@ -93,8 +93,7 @@ export async function savePreferenceRows(db: Db, inbox: Inbox, choices: readonly
 }
 
 export async function readInquiryRow(db: Db, tenantId: string, id: string) {
-  // the generated types predate this table
-  const { data, error } = await (db as SupabaseClient)
+  const { data, error } = await db
     .from("inquiries")
     .select("name, email, phone, topic, message, created_at")
     .eq("tenant_id", tenantId)
