@@ -1,7 +1,8 @@
-import type { ActivityCategory as DatabaseActivityCategory, Enums, Tables, TablesInsert } from "./database.types";
+import type { Enums, Tables, TablesInsert } from "./database.types";
 
 export type AppRole = Enums<"app_role">;
-export type ActivityCategory = DatabaseActivityCategory;
+// admin_activity_log.category is text in the database. these are the values the app writes
+export type ActivityCategory = "verification" | "account" | "pricing" | "billing" | "security";
 
 export type AccountApplicationRow = Tables<"account_applications">;
 export type RejectedAccountRow = Tables<"rejected_accounts">;

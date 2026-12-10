@@ -7,7 +7,7 @@ import type {
   DbReviewStatus,
   RawCustomerAppointmentRow,
 } from "./mappers";
-import type { BookingStatus } from "./model";
+import { readPaymentStatus, type BookingStatus } from "./model";
 
 export type AppSupabase = SupabaseClient<Database>;
 
@@ -297,7 +297,7 @@ export async function readBookingRows(
       createdAt: row.created_at,
       cancelledAt: row.cancelled_at,
       cancellationReason: row.cancellation_reason,
-      paymentStatus: row.payment_status,
+      paymentStatus: readPaymentStatus(row.payment_status),
       payments: (payments.data ?? []).filter((payment) => payment.appointment_id === row.id).map((payment) => ({
         id: payment.id,
         amountCents: payment.amount_cents,
