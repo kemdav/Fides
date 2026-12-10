@@ -101,7 +101,7 @@ export async function bookingStatusFor(email: string): Promise<string | null> {
   return appointments[0]?.status ?? null;
 }
 
-export type NewBusiness = { slug: string; email: string; password: string; cleanup: () => Promise<void> };
+export type NewBusiness = { tenantId: string; slug: string; email: string; password: string; cleanup: () => Promise<void> };
 
 // an approved but unpublished business, the state an owner is in right after approval
 export async function createApprovedBusiness(): Promise<NewBusiness> {
@@ -160,14 +160,67 @@ export async function createApprovedBusiness(): Promise<NewBusiness> {
   const tenant = must(await db.from("tenants").select("slug").eq("id", tenantId).single(), "read tenant");
 
   return {
+    tenantId,
     slug: tenant.slug,
     email,
     password,
     cleanup: async () => {
+      // logo and cover uploads from the website setup
+      for (const folder of ["logo", "cover"]) {
+        const files = await db.storage.from("tenant-assets").list(`${tenantId}/${folder}`);
+        const paths = (files.data ?? []).map((file) => `${tenantId}/${folder}/${file.name}`);
+        if (paths.length) await db.storage.from("tenant-assets").remove(paths);
+      }
       await db.from("admin_activity_log").delete().eq("application_id", application.id);
       await db.from("account_applications").delete().eq("id", application.id);
       await db.from("tenants").delete().eq("id", tenantId);
       await db.auth.admin.deleteUser(userId);
     },
   };
+}
+
+export async function websiteState(tenantId: string): Promise<{ slug: string; published: boolean }> {
+  const db = service();
+  const tenant = must(await db.from("tenants").select("slug").eq("id", tenantId).single(), "read tenant");
+  const settings = must(await db.from("tenant_settings").select("is_published").eq("tenant_id", tenantId).single(), "read settings");
+  return { slug: tenant.slug, published: settings.is_published };
+}
+
+export type CustomerAccount = { email: string; password: string; name: string; cleanup: () => Promise<void> };
+
+// a verified customer account at the seeded business, as registration leaves it
+export async function createCustomerAccount(): Promise<CustomerAccount> {
+  const db = service();
+  const email = `e2e-customer-${randomUUID().slice(0, 8)}@example.test`;
+  const password = `Aa1!${randomUUID()}`;
+  const name = "E2E Customer";
+  const user = await db.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    app_metadata: { role: "customer", customer_signup_slug: SEED.slug },
+    user_metadata: { full_name: name },
+  });
+  if (user.error) throw new Error(`create customer: ${user.error.message}`);
+  const userId = user.data.user.id;
+  return {
+    email,
+    password,
+    name,
+    cleanup: async () => {
+      await removeCustomersByEmail(email);
+      await db.auth.admin.deleteUser(userId);
+    },
+  };
+}
+
+export async function addService(tenantId: string): Promise<void> {
+  must(
+    await service()
+      .from("services")
+      .insert({ tenant_id: tenantId, name: "E2E Haircut", slug: `e2e-haircut-${randomUUID().slice(0, 8)}`, duration_minutes: 30, price_cents: 50000, active: true })
+      .select("id")
+      .single(),
+    "create service"
+  );
 }
