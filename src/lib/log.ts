@@ -4,7 +4,7 @@ const diagnosticCodes = new Set([
   "EAUTH", "ECONNECTION", "ECONNREFUSED", "EDNS", "ENOENT", "ESOCKET", "ETIMEDOUT",
 ]);
 
-function diagnosticCode(error: unknown): string | undefined {
+export function diagnosticCode(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null) return undefined;
   try {
     const code: unknown = Object.getOwnPropertyDescriptor(error, "code")?.value;

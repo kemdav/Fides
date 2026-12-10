@@ -330,7 +330,7 @@ Audit snapshot (honest, so we can measure progress):
 | Security controls | Rate limiter (Redis), admins on Supabase Auth (`platform_admins`), no unauthenticated legacy APIs, 0 audit findings | Keep; add request ids and structured logs |
 | Tests | 21 unit tests (date utils only) | No service, RLS or e2e tests |
 | Type safety and code standards | See the compliance snapshot below. Most rules are now enforced by the compiler and ESLint | Remaining gaps are listed in KNOWN-ISSUES |
-| Observability | Structured JSON logs and `/api/health` | Error tracking and uptime checks |
+| Observability | Structured JSON logs, Sentry server error reporting, and a scheduled `/api/health` workflow | Activate and verify hosted monitoring using the [operations runbook](OPERATIONS.md#error-tracking-and-uptime) |
 | UI consistency | Shared button/field/modal/icon/tokens in place | Good. Keep enforcing via [FRONTEND](FRONTEND.md) |
 
 ### 10.1 Code standards compliance snapshot

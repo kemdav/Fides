@@ -135,6 +135,13 @@ const serverEnvSchema = z
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
+export function getErrorTrackingEnv(): { dsn: string | undefined; environment: string | undefined } {
+  return {
+    dsn: normalizeEnvValue("SENTRY_DSN", process.env.SENTRY_DSN),
+    environment: normalizeEnvValue("ERROR_TRACKING_ENVIRONMENT", process.env.ERROR_TRACKING_ENVIRONMENT),
+  };
+}
+
 let cachedServerEnv: ServerEnv | null = null;
 
 export function getServerEnv(): ServerEnv {

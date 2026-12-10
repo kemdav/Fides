@@ -13,6 +13,7 @@ Restart `npm run dev` after any change.
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | yes | Supabase anon/publishable key. |
 | `SUPABASE_SECRET_KEY` | yes (server) | Service-role key. Server only, never expose it to the browser. |
 | `REDIS_URL` | production | Redis connection for rate limiting (below). |
+| `SENTRY_DSN`, `ERROR_TRACKING_ENVIRONMENT` | for error tracking | Server-side Sentry SaaS project DSN and `staging` or `production`. See the [operations runbook](OPERATIONS.md#error-tracking-and-uptime). |
 | `MAIL_TRANSPORT`, `SMTP_*`, `MAIL_FROM_*` | for email | Transactional email. See the email section in the README. |
 | `CRON_SECRET` | production | At least 16 characters. `GET /api/cron/mail` with `Authorization: Bearer <CRON_SECRET>` sends queued billing and notification email and deletes uploads that were never sent. Without it the route answers 404, and mail is sent only right after the action that caused it. See [Mail scheduler](#mail-scheduler). |
 | `RESEND_API_KEY` | optional | Only if you switch the mailer to Resend. |

@@ -104,9 +104,9 @@ The legacy S7 admin environment issue was superseded by Supabase Auth and `platf
 | --- | --- | --- | --- |
 | O1 | No CI workflow (no `.github/workflows`). Typecheck, lint, tests and audit are only run by hand. | P1 | S |
 | O2 | No PR template with the review checklist from [ARCHITECTURE 13](ARCHITECTURE.md). | P2 | S |
-| O3 | No error tracking, uptime monitor or log drain. `/api/health` exists but nothing watches it. Hosting and Supabase access logs and uncaught-error streams still need a privacy review before collection. | P1 | M |
-| O4 | Migrations are applied by hand. Staging and production pipelines are not defined. | P1 | M |
-| O5 | Backup and restore drill not documented or tested. | P1 | S |
+| O3 | Server error reporting and the uptime workflow are implemented. Set the hosted DSNs and GitHub variables, confirm both alert deliveries, and review any platform log collection. See [Operations](OPERATIONS.md#error-tracking-and-uptime). | P1 | S |
+| O4 | The protected staging and production migration workflow is defined. Set up the GitHub environments and verify the workflow against staging before enabling production. See [Operations](OPERATIONS.md#release-database-changes). | P1 | S |
+| O5 | Backup and restore procedures are documented. Run the first isolated drill and record recovery time and data loss. See [Operations](OPERATIONS.md#back-up-and-rehearse-recovery). | P1 | S |
 | O6 | Data privacy procedures (export and deletion of customer data) not written. | P2 | M |
 | O7 | Lint is type-aware now, so `npm run lint` is slower. Cache it in CI. | P3 | S |
 
