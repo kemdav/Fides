@@ -24,7 +24,7 @@ const faqJsonLd = JSON.stringify({
       acceptedAnswer: { "@type": "Answer", text: faq.answer },
     }))
   ),
-}).replace(/</g, "\u003c");
+}).replace(/</g, "\\u003c");
 
 export default function HelpPage() {
   return (
