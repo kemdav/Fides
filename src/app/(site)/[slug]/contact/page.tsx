@@ -7,9 +7,8 @@ import {
   StorefrontHeader,
 } from "@/components/storefront";
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
-import { getTenantBySlug } from "@/lib/supabase/queries";
 import { canViewStorefront, getStorefrontTenant } from "@/lib/storefront";
-import { isSitePublic } from "@/lib/storefront/visibility";
+import { isSitePublic, storefrontRobots } from "@/lib/storefront/visibility";
 
 interface ContactPageProps {
   params: Promise<{ slug: string }>;
@@ -19,16 +18,17 @@ export async function generateMetadata({
   params,
 }: ContactPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const tenant = await getTenantBySlug(slug);
-  if (!tenant || !isSitePublic(tenant.status, tenant.is_published)) {
+  const tenant = await getStorefrontTenant(slug);
+  if (!tenant || !isSitePublic(tenant.status, tenant.isPublished)) {
     return { robots: { index: false, follow: false } };
   }
 
   const businessName =
-    tenant?.display_name?.trim() || tenant?.name || "Storefront";
+    tenant.displayName?.trim() || tenant.name || "Storefront";
 
   return {
     title: `${businessName} – Contact`,
+    robots: storefrontRobots(tenant.allowIndexing),
     description: `Contact ${businessName}. Have questions about our services or need guidance? We are here to help.`,
     openGraph: {
       title: `${businessName} – Contact`,

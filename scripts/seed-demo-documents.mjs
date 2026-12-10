@@ -1,13 +1,13 @@
 // uploads a placeholder PDF for every demo document that supabase/seed.sql lists, so the
 // admin verification screen can open them. local stack only: npm run seed:documents
 import { createClient } from "@supabase/supabase-js";
+import { config } from "dotenv";
+import { logError, logInfo } from "../src/lib/log.ts";
+
+config({ path: ".env.local", quiet: true });
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-
-if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
-  throw new Error("This only writes demo files, so it only runs against a local Supabase stack.");
-}
 
 const BUCKET = "application-documents";
 
@@ -33,14 +33,22 @@ function placeholderPdf(label) {
   return Buffer.from(body, "latin1");
 }
 
-const client = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
-const { data, error } = await client.from("application_documents").select("storage_path, file_name").like("storage_path", "%-demo.pdf");
-if (error) throw error;
+try {
+  if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
+    logError("cli.seed-documents.local-supabase-required");
+    process.exit(1);
+  }
 
-let uploaded = 0;
-for (const row of data ?? []) {
-  const result = await client.storage.from(BUCKET).upload(row.storage_path, placeholderPdf(row.file_name ?? "Document"), { contentType: "application/pdf", upsert: true });
-  if (result.error) throw result.error;
-  uploaded += 1;
+  const client = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
+  const { data, error } = await client.from("application_documents").select("storage_path, file_name").like("storage_path", "%-demo.pdf");
+  if (error) throw error;
+
+  for (const row of data ?? []) {
+    const result = await client.storage.from(BUCKET).upload(row.storage_path, placeholderPdf(row.file_name ?? "Document"), { contentType: "application/pdf", upsert: true });
+    if (result.error) throw result.error;
+  }
+  logInfo("cli.seed-documents.completed");
+} catch (error) {
+  logError("cli.seed-documents.failed", error);
+  process.exitCode = 1;
 }
-console.log(`Uploaded ${uploaded} placeholder documents.`);

@@ -73,6 +73,7 @@ import { useTenantBranding } from "@/providers/tenant-branding";
 import { Switch } from "@/components/ui/switch";
 import { PlanUpgradeNotice } from "@/components/merchant/plan-upgrade-notice";
 import { PhoneCollapse } from "@/components/ui/phone-collapse";
+import { domainVerificationToken } from "@/lib/tenant/domain-dns";
 
 function formatOpeningDayRange(days: readonly ContactWeekday[]): string {
   const selectedDays = contactWeekdays.filter((day) => days.includes(day));
@@ -2157,8 +2158,7 @@ export function WebsiteSettingsView({
         onClose={() => setIsConnectDomainOpen(false)}
         domainName={form.customDomain}
         verificationToken={
-          customDomainToken ||
-          `fides-verify=${(tenantId || form.subdomain).slice(0, 12)}`
+          customDomainToken || domainVerificationToken(tenantId || form.subdomain)
         }
         tenantId={tenantId}
         onVerified={() => handleChange("isDomainVerified", true)}

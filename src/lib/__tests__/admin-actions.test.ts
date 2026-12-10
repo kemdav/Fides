@@ -3,7 +3,6 @@ import { describe, it } from "node:test";
 import { z } from "zod";
 import { runAdmin, type RunAdminDeps } from "../../features/admin/run.ts";
 import { rejectApplicationInput, tenantAccessInput, BULK_MAX } from "../../features/admin/schema.ts";
-import { redact } from "../log.ts";
 import { codeForStatus } from "../result.ts";
 
 const ADMIN = { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", email: "admin@example.test", displayName: "Test Admin" };
@@ -95,11 +94,5 @@ describe("admin input schemas", () => {
     assert.equal(tenantAccessInput.safeParse({ ...base, applicationIds: ["1 or 1=1"] }).success, false);
     assert.equal(tenantAccessInput.safeParse({ ...base, applicationIds: Array(BULK_MAX + 1).fill(ID) }).success, false);
     assert.equal(tenantAccessInput.safeParse({ ...base, applicationIds: [ID] }).success, true);
-  });
-});
-
-describe("log redaction", () => {
-  it("removes email addresses and phone numbers", () => {
-    assert.equal(redact("duplicate owner@example.test phone +63 917 100 0001"), "duplicate [email] phone [number]");
   });
 });

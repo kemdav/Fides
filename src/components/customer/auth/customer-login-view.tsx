@@ -6,6 +6,7 @@ import type { ReactElement } from "react";
 import { workspaceLogin } from "@/app/actions/workspace-login";
 import { AuthBanner } from "@/components/auth/auth-ui";
 import { ForgotPasswordFlow } from "@/components/auth/forgot-password-flow";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { tenantLoginPath } from "@/lib/tenant/login-path";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerAuthShell } from "./customer-auth-shell";
@@ -113,6 +114,7 @@ export function CustomerLoginView({
             </Link>
           </p>
         )}
+        <LegalLinks className="justify-center" linkClassName="hover:text-ink" />
       </div>
       )}
       <ForgotPasswordFlow open={resetEmail !== null} initialEmail={resetEmail ?? ""} signInPath={tenantLoginPath(slug)}

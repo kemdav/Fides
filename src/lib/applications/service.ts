@@ -282,7 +282,7 @@ export async function submitApplication(
         referenceCode: application.reference_code,
       });
     } catch (mailError) {
-      console.error("Submission confirmation email failed:", mailError instanceof Error ? mailError.message : mailError);
+      logError("applications.confirmation-email-failed", mailError);
     }
 
     return { referenceCode: application.reference_code };

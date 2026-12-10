@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { getServerEnv } from "@/lib/env";
+import { logError } from "@/lib/log";
 import { sendPasswordResetCodeEmail } from "@/lib/mail/emails";
 import { isMailConfigured } from "@/lib/mail/mailer";
 import { isStrongPassword } from "@/lib/registration/schema";
@@ -106,7 +107,7 @@ export async function requestResetCode(rawEmail: string, audience: ResetAudience
     await sendPasswordResetCodeEmail({ to: email, code, minutesValid: CODE_MINUTES });
   } catch (mailError) {
     await admin.from("password_reset_codes").delete().eq("id", id);
-    console.error("Password reset email failed:", mailError instanceof Error ? mailError.message : mailError);
+    logError("password-reset.email-failed", mailError);
     throw new ResetError("We could not send the code email. Please try again in a moment.");
   }
 }

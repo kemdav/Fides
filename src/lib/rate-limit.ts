@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import Redis from "ioredis";
 import { getServerEnv } from "@/lib/env";
+import { logWarn } from "@/lib/log";
 
 /**
  * Fixed-window rate limiter.
@@ -45,17 +46,17 @@ let client: Redis | null | undefined;
 let initialConnection: Promise<void> | undefined;
 let warned = false;
 
-function warnOnce(message: string) {
+function warnOnce(event: "rate-limit.redis-missing" | "rate-limit.redis-fallback", error?: unknown): void {
   if (warned) return;
   warned = true;
-  console.warn(`[rate-limit] ${message}`);
+  logWarn(event, error);
 }
 
 function redis(): Redis | null {
   if (client !== undefined) return client;
   const url = getServerEnv().REDIS_URL;
   if (!url) {
-    if (process.env.NODE_ENV === "production") warnOnce("REDIS_URL is not set: rate limits are per server instance only.");
+    if (process.env.NODE_ENV === "production") warnOnce("rate-limit.redis-missing");
     return (client = null);
   }
   client = new Redis(url, {
@@ -66,7 +67,7 @@ function redis(): Redis | null {
     autoResendUnfulfilledCommands: false,
     lazyConnect: true,
   });
-  client.on("error", () => warnOnce("Redis unavailable, using in-memory limits."));
+  client.on("error", (error) => warnOnce("rate-limit.redis-fallback", error));
   return client;
 }
 
@@ -79,8 +80,8 @@ async function hit(key: string, rule: RateLimit): Promise<number> {
       }
       await initialConnection;
       return Number(await store.eval(INCREMENT, 1, `fides:rl:${key}`, rule.windowMs));
-    } catch {
-      warnOnce("Redis unavailable, using in-memory limits.");
+    } catch (error) {
+      warnOnce("rate-limit.redis-fallback", error);
     }
   }
   return memoryHit(key, rule);

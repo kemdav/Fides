@@ -15,6 +15,7 @@ import type {
 } from "@/components/merchant/website-settings/types";
 import { tenantLoginPath } from "@/lib/tenant/login-path";
 import { loadMerchantTourProgress } from "@/features/tutorial/service";
+import { domainVerificationToken } from "@/lib/tenant/domain-dns";
 
 interface MerchantWebsiteSettingsPageProps {
   params: Promise<{ slug: string }>;
@@ -206,8 +207,7 @@ export default async function MerchantWebsiteSettingsPage({
       isPublished={settings?.is_published === true}
       previewServices={previewServices}
       customDomainToken={
-        settings?.custom_domain_token ||
-        `fides-verify=${tenant.id.slice(0, 12)}`
+        domainVerificationToken(tenant.id, settings?.custom_domain_token)
       }
       userName={profile?.full_name || user.email || "Merchant User"}
       userEmail={user.email || ""}
