@@ -60,6 +60,7 @@ export const privacyPolicy: LegalDocument = {
       heading: "How long we keep it",
       paragraphs: [
         "We keep personal information only as long as needed for the purposes above, including any period the law requires for accounting and records. When it is no longer needed we delete or anonymize it.",
+        "Database backups are kept for up to 30 days and then deleted. Information we erase leaves our live systems right away and is gone from backups once they expire.",
       ],
     },
     {

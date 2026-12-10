@@ -108,7 +108,7 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | O5 | Backup and restore drill not documented or tested. | P1 | S |
 | O6 | Data privacy procedures (export and deletion of customer data) not written. | P2 | M |
 | O7 | Lint is type-aware now, so `npm run lint` is slower. Cache it in CI. | P3 | S |
-| O8 | The Terms, Privacy Policy and Help copy in `src/lib/legal/` is a draft: it names no legal entity, registered address or Data Protection Officer contact. Needs legal review and those details before launch. | P1 | S |
+| O8 | The Terms, Privacy Policy and Help copy in `src/lib/legal/` is a draft. The entity name, address and privacy email in `src/lib/legal/entity.ts` are placeholders. Needs legal review and the real details before launch. | P1 | S |
 | O9 | The sitemap lists up to 50,000 URLs (one file, four pages per published storefront, about 12,000 storefronts). Beyond that it needs `generateSitemaps` to split into several files. | P3 | S |
 
 ## 6. Frontend and UX
