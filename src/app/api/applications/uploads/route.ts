@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logError } from "@/lib/log";
 import { ServiceError } from "@/lib/applications/service";
 import { signDocumentUpload } from "@/lib/applications/staged-documents";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
     if (error instanceof ServiceError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
-    console.error("[application-uploads] could not authorize verification upload");
+    logError("applications.upload-authorization-failed", error);
     return NextResponse.json({ error: "Could not start the upload. Please retry." }, { status: 500 });
   }
 }

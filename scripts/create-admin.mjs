@@ -1,42 +1,45 @@
-// usage: npm run admin:create -- --email you@example.com --name "Your Name"
-//        npm run admin:create -- --email you@example.com --disable
+// usage: npm run --silent admin:create -- --email you@example.com --name "Your Name"
+//        npm run --silent admin:create -- --email you@example.com --disable
 // creates a platform admin in Supabase Auth and prints a one-time password.
 // it never promotes an existing account, so a merchant login can't become an admin by accident.
 import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { config } from "dotenv";
+import { logError, logInfo } from "../src/lib/log.ts";
+
+config({ path: ".env.local", quiet: true });
 
 const args = process.argv.slice(2);
 const option = (name) => {
   const index = args.indexOf(`--${name}`);
   return index >= 0 ? args[index + 1] : undefined;
 };
-const stop = (message) => {
-  console.error(message);
+const stop = (event, error) => {
+  logError(event, error);
   process.exit(1);
 };
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-if (!url || !secret) stop("set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY in .env.local");
+if (!url || !secret) stop("cli.admin.supabase-config-missing");
 
 const email = option("email")?.trim().toLowerCase();
-if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) stop('usage: npm run admin:create -- --email you@example.com --name "Your Name"');
+if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) stop("cli.admin.invalid-email");
 
-const supabase = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
-console.log(`project: ${new URL(url).host}`);
-
-async function disable() {
-  const { data: profile } = await supabase.from("profiles").select("id").eq("email", email).maybeSingle();
-  if (!profile) stop("no account with that email");
+async function disable(supabase) {
+  const { data: profile, error: profileError } = await supabase.from("profiles").select("id").eq("email", email).maybeSingle();
+  if (profileError) stop("cli.admin.profile-lookup-failed", profileError);
+  if (!profile) stop("cli.admin.account-not-found");
   const { data, error } = await supabase.from("platform_admins").update({ active: false }).eq("user_id", profile.id).select("user_id");
-  if (error) stop(`could not disable: ${error.message}`);
-  if (!data.length) stop("that account is not a platform admin");
-  console.log(`${email} can no longer use the admin portal.`);
+  if (error) stop("cli.admin.disable-failed", error);
+  if (!data.length) stop("cli.admin.account-is-not-admin");
+  logInfo("cli.admin.disabled");
 }
 
-async function create() {
+async function create(supabase) {
   const name = option("name")?.trim();
-  if (!name) stop('add --name "Your Name"');
+  if (!name) stop("cli.admin.name-missing");
+  if (!process.stdout.isTTY || process.env.CI) stop("cli.admin.interactive-terminal-required");
 
   const password = randomBytes(15).toString("base64url");
   const { data, error } = await supabase.auth.admin.createUser({
@@ -46,16 +49,27 @@ async function create() {
     app_metadata: { role: "admin" },
     user_metadata: { full_name: name },
   });
-  if (error) stop(`could not create the account: ${error.message}`);
+  if (error) stop("cli.admin.account-create-failed", error);
 
   const { error: adminError } = await supabase.from("platform_admins").insert({ user_id: data.user.id, display_name: name });
   if (adminError) {
-    await supabase.auth.admin.deleteUser(data.user.id);
-    stop(`could not register the admin (did you run the migrations?): ${adminError.message}`);
+    logError("cli.admin.registration-failed", adminError);
+    const { error: cleanupError } = await supabase.auth.admin.deleteUser(data.user.id);
+    if (cleanupError) stop("cli.admin.account-cleanup-failed", cleanupError);
+    process.exitCode = 1;
+    return;
   }
 
-  console.log(`admin created. sign in at /admin/login\n  email:    ${email}\n  password: ${password}\n(shown once)`);
+  logInfo("cli.admin.created");
+  // show the generated credential only as an interactive command result
+  process.stdout.write(`One-time password for /admin/login: ${password}\n`);
 }
 
 // no process.exit on success: exiting while sockets are open crashes node on windows
-await (args.includes("--disable") ? disable() : create());
+try {
+  const supabase = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
+  await (args.includes("--disable") ? disable(supabase) : create(supabase));
+} catch (error) {
+  logError("cli.admin.unexpected-failure", error);
+  process.exitCode = 1;
+}

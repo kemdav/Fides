@@ -113,7 +113,7 @@ export async function drainMail(limit: number = DRAIN_LIMIT): Promise<DrainResul
     } catch (error) {
       const giveUp = row.attempts >= MAX_ATTEMPTS;
       logError("mail.drain", error);
-      await markFailed(admin, row.id, error instanceof Error ? error.message : "send failed", giveUp).catch((markError) => logError("mail.mark", markError));
+      await markFailed(admin, row.id, "send failed", giveUp).catch((markError) => logError("mail.mark", markError));
       if (giveUp) {
         result.gaveUp += 1;
         await logGaveUp(admin, row.tenant_id, kindLabels[row.kind]).catch((logErrorCause) => logError("mail.log", logErrorCause));

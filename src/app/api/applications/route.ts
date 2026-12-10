@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logError } from "@/lib/log";
 import { DocumentUploadError, ServiceError, submitApplication, type DocumentUploads } from "@/lib/applications/service";
 import { applicationDocumentsFor, BUSINESS_LOGO_REQUIRED, documentFieldName } from "@/lib/registration/options";
 import { loadStagedDocuments } from "@/lib/applications/staged-documents";
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
     if (error instanceof ServiceError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
-    console.error("[applications] submission could not be completed");
+    logError("applications.submit-failed", error);
     return NextResponse.json({ error: "We could not submit your application. Please try again." }, { status: 500 });
   }
 }

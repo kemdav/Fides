@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { completeCustomerRegistration, sendCustomerRegistrationCode } from "@/app/(site)/[slug]/register/actions";
 import { AuthBanner, AuthCard, AuthField, AuthFootnote, AuthPasswordField, AuthSubmit, AuthTextLink } from "@/components/auth/auth-ui";
 import { PasswordRequirements } from "@/components/auth/password-requirements";
+import { landingLinks } from "@/components/landing/links";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PageLoading } from "@/components/ui/page-loading";
@@ -225,8 +226,8 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
                   aria-describedby={errors.acceptTerms ? "customer-register-terms-error" : undefined}
                   onChange={(checked) => { setAcceptTerms(checked); clearError("acceptTerms"); }}
                   label={<span>
-                    I agree to the <Link href="/#contact" target="_blank" className="font-semibold text-burnt underline">Terms of Service</Link>
-                    {" and "}<Link href="/#contact" target="_blank" className="font-semibold text-burnt underline">Privacy Policy</Link>.
+                    I agree to the <Link href={landingLinks.terms} target="_blank" rel="noopener noreferrer" className="font-semibold text-burnt underline">Terms of Service</Link>
+                    {" and "}<Link href={landingLinks.privacy} target="_blank" rel="noopener noreferrer" className="font-semibold text-burnt underline">Privacy Policy</Link>.
                   </span>} />
                 {errors.acceptTerms && <p id="customer-register-terms-error" role="alert" className="text-sm text-danger-text">{errors.acceptTerms}</p>}
               </div>

@@ -5,6 +5,8 @@ import {
   SETUP_COVER_PHOTO_REQUIRED,
   SETUP_PHONE_ERROR,
 } from "./model.ts";
+import { isPlatformOwnedDomain } from "../../lib/tenant/domain-dns.ts";
+import { PLATFORM_DOMAIN } from "../../lib/tenant/constants.ts";
 
 const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
 const CUSTOM_DOMAIN_REGEX = /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
@@ -151,7 +153,7 @@ const setupPublishDataSchema = z
       .toLowerCase()
       .max(100, "Domain name is too long")
       .refine(
-        (value) => value === "" || CUSTOM_DOMAIN_REGEX.test(value),
+        (value) => value === "" || (CUSTOM_DOMAIN_REGEX.test(value) && !isPlatformOwnedDomain(value, PLATFORM_DOMAIN)),
         "Please enter a valid domain name (e.g. www.yourbusiness.com)"
       )
       .default(""),

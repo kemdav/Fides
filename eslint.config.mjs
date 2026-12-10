@@ -25,6 +25,11 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    files: ["src/**/*.{ts,tsx}", "scripts/**/*.mjs", "test-resend.mjs", "public/**/*.js", "supabase/functions/**/*.ts"],
+    ignores: ["src/lib/log.ts"],
+    rules: { "no-console": "error" },
+  },
+  {
     // node:test callbacks return promises on purpose
     files: ["src/**/__tests__/**"],
     rules: { "@typescript-eslint/no-floating-promises": "off" },
@@ -39,8 +44,8 @@ const eslintConfig = defineConfig([
     // playwright output
     "test-results/**",
     "playwright-report/**",
-    // Static assets served verbatim (service worker, PWA fallbacks, icons).
-    "public/**",
+    // static assets are served verbatim, but executable files still follow the logging rule
+    "public/**/!(*.js)",
     // Archived legacy code kept for reference only.
     "docs/archived/**",
   ]),

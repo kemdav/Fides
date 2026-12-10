@@ -20,7 +20,7 @@ export function ContactForm() {
 
   if (state.status === "sent") {
     return (
-      <div role="status" className="flex flex-col gap-2 rounded-2xl border border-hairline bg-white p-6 sm:p-9">
+      <div role="status" className="flex flex-col justify-center gap-2 p-6 sm:p-10">
         <h2 className="font-display text-3xl text-body">Message sent</h2>
         <p className="text-sm text-subtle">Thanks for reaching out. We will get back to you by email soon.</p>
       </div>
@@ -28,7 +28,11 @@ export function ContactForm() {
   }
 
   return (
-    <form action={action} noValidate aria-busy={pending} className="flex min-w-0 flex-col gap-4 rounded-2xl border border-hairline bg-white p-6 shadow-card sm:p-9">
+    <form action={action} noValidate aria-busy={pending} className="flex min-w-0 flex-col gap-4 p-6 sm:p-10">
+      <div className="flex flex-col gap-1">
+        <h2 className="font-display text-2xl text-ink">Send us a message</h2>
+        <p className="text-sm text-muted">Fill in the form and we will reply to your email.</p>
+      </div>
       {state.status === "error" && state.message ? <AuthBanner title={state.message} /> : null}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       <input type="hidden" name="formToken" value={formToken} />

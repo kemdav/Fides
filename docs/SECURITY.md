@@ -27,6 +27,8 @@ How the layers fit together (entry, DTO, guard, service, queries, database) is i
 | Plan limits | `save_plan`, `set_plan_active`, `tenant_can_book_online`, `tenant_has_feature`, limit triggers | Server only. Staff seats and online booking are refused by the database itself. |
 | Appointment balances | `sync_appointment_balance` trigger | Derived from `payments`; clients cannot set them. |
 | Applicant private link | `features/application-updates`, `/application-update` | "Request changes" emails a one-time link (7 days, only its hash is stored). It can only add or replace the requested documents and the business details named in the request (the database refuses anything else). An expired link can email a new one to the address on the application. Signing in with the application's password while changes are wanted replaces the link and opens the page, without keeping a session. Server only, rate limited. |
+| Business addresses | `lib/supabase/middleware.ts`, `lib/tenant/host-routing.ts`, `tenant_slug_for_domain` | The business is read from the host only; an `x-fides-tenant` header sent by a browser is dropped. Admin and other platform pages never open on a business host. A custom domain routes only after the DNS check finds this business's exact TXT token and a record pointing at Fides; a changed domain must be checked again, and one domain can be verified by one business. Fides addresses cannot be added as custom domains. |
+| Public storefront APIs | `lib/storefront/public-view.ts` | `/api/storefront/[slug]`, `/api/storefront/[slug]/services` and `/api/tenant/website-settings` read with the server key but return an explicit allow list: contact details and opening hours only when the owner shows them, a custom domain only once verified, and no publishing state, file names or dates. A new column is never published unless added there. |
 | Public business sites | `lib/storefront/visibility.ts` | Public access requires an active business and an explicitly published website. Storefront content pages may permit draft preview after verifying ownership with the shared tenant guard. |
 | Admin portal | `src/lib/admin/access.ts`, `requireAdminPortal()` / `assertAdminAction()` | Supabase Auth session plus an active row in `platform_admins`, checked on every request. An admin who turned on two-step verification (`/admin/account`) is treated as signed out until the authenticator code is entered (assurance level `aal2` in `getAdmin`). `is_platform_admin()` reads the same table, so RLS agrees with the app. |
 | Rate limiting | `src/lib/rate-limit.ts` | See `docs/ENVIRONMENT.md` for Redis. |
@@ -48,14 +50,14 @@ How the layers fit together (entry, DTO, guard, service, queries, database) is i
   The contact forms also carry a hidden `website` honeypot field.
 - **Validate action input with a zod schema** and wrap the work in `safely` (`lib/safe-action.ts`). Never return a database message to the browser: use `dbErrorMessage` (`lib/db-errors.ts`), which passes through only what our own functions raise.
 - **Do not raise `40001` for a condition a retry cannot clear.** The API layer retries it until the request times out. Use `PT409`.
-- **Do not log personal data.** The mailer masks recipients (`m***@domain`). Keep it that way.
+- **Do not log personal data.** Use the shared logger with code-defined event names. Mail events omit recipients, subjects, and attachment names.
 - **Secrets stay out of git.** Only placeholders in `.env.example`. `supabase/.temp` and `supabase/snippets` are ignored.
 
 ## Before going to production
 
 - [ ] Create each admin with `npm run admin:create` and have them store the password in a password manager.
 - [ ] Set `REDIS_URL` to a managed Redis.
-- [ ] Release migrations and code together: the old code cannot work with the new database. Back up first, check `supabase db push --dry-run` (add `--include-all` if it reports older unapplied migrations), push, then deploy. `seed.sql` is not applied.
+- [ ] Stage and promote database and app changes in order. Confirm the backup and the previewed migration list before applying production changes. Follow the [operations runbook](OPERATIONS.md#release-database-changes).
 - [ ] Change or delete any hosted account created by the old test script under `supabase/snippets/`. Its password is in git history.
 - [ ] Rotate any credential that was ever committed (the old Gmail app password is still in git history).
 - [ ] Run `npm audit --omit=dev` (currently clean) and keep `next`, `zod` and `nodemailer` up to date.

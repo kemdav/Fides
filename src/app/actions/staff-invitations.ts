@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { logError } from "@/lib/log";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { publicEnv } from "@/lib/env";
 import { staffInvitationMessage } from "@/lib/mail/emails";
@@ -89,7 +90,7 @@ export async function sendStaffInvitationAction(input: z.input<typeof inviteSche
   } catch {
     const result = await admin.from("staff_invitations").update({ cancelled_at: new Date().toISOString(), token_hash: null })
       .eq("id", invitationId).eq("tenant_id", fields.tenantId).is("accepted_at", null);
-    if (result.error) console.error("Failed to release staff invitation after SMTP error", result.error.code);
+    if (result.error) logError("staff-invitations.release-failed", result.error);
     revalidatePath(`/${tenant.slug}/dashboard/staff`);
     return { error: "The invitation email could not be sent. Check the SMTP settings and try again." };
   }
@@ -177,7 +178,7 @@ export async function resendStaffInvitationAction(tenantId: string, invitationId
       token_hash: invitation.token_hash, expires_at: invitation.expires_at, last_resent_at: invitation.last_resent_at,
     }).eq("tenant_id", tenantId).eq("id", invitationId).eq("token_hash", hash)
       .is("accepted_at", null).is("cancelled_at", null);
-    if (restore.error) console.error("Failed to restore staff invitation after SMTP error", restore.error.code);
+    if (restore.error) logError("staff-invitations.restore-failed", restore.error);
     return { error: restore.error ? "Email could not be resent, and the previous link could not be restored."
       : "The invitation email could not be resent. Try again." };
   }

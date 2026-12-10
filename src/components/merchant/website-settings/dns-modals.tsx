@@ -6,6 +6,7 @@ import { checkCustomDomainDnsAction } from "@/app/actions/website-settings";
 import { Modal } from "@/components/ui/modal";
 import { Icon } from "@/components/admin/icon";
 import { buttonClasses } from "@/components/ui/button";
+import { domainVerificationToken } from "@/lib/tenant/domain-dns";
 
 interface ConnectDomainModalProps {
   isOpen: boolean;
@@ -44,7 +45,7 @@ export function ConnectDomainModal({
   const domain = domainName || "www.bellavita.example";
   const rootDomain = domain.replace(/^www\./, "");
   const dynamicTxtToken =
-    verificationToken || `fides-site-verification=${tenantId || "site"}`;
+    verificationToken || domainVerificationToken(tenantId ?? "");
   const cnameHost = `domains.${PLATFORM_DOMAIN}`;
 
   const handleCheckDnsStatus = async () => {
