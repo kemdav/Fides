@@ -1348,6 +1348,7 @@ export type Database = {
                     "body": string;
                     "created_at": string;
                     "customer_id": string;
+                    "edited_at": string | null;
                     "id": string;
                     "tenant_id": string;
                 };
@@ -1357,6 +1358,7 @@ export type Database = {
                     "body": string;
                     "created_at"?: string;
                     "customer_id": string;
+                    "edited_at"?: string | null;
                     "id"?: string;
                     "tenant_id": string;
                 };
@@ -1365,6 +1367,7 @@ export type Database = {
                     "body"?: string;
                     "created_at"?: string;
                     "customer_id"?: string;
+                    "edited_at"?: string | null;
                     "id"?: string;
                     "tenant_id"?: string;
                 };
@@ -1419,6 +1422,88 @@ export type Database = {
                     }
                 ];
             };
+            "customer_privacy_log": {
+                Row: {
+                    "created_at": string;
+                    "customer_id": string | null;
+                    "id": string;
+                    "kind": string;
+                    "ledgered_at": string | null;
+                    "performed_by": string | null;
+                    "summary": NonNullable<Json>;
+                    "tenant_id": string;
+                    "unlinked_profile_id": string | null;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "created_at"?: string;
+                    "customer_id"?: string | null;
+                    "id"?: string;
+                    "kind": string;
+                    "ledgered_at"?: string | null;
+                    "performed_by"?: string | null;
+                    "summary"?: NonNullable<Json>;
+                    "tenant_id": string;
+                    "unlinked_profile_id"?: string | null;
+                };
+                Update: {
+                    "created_at"?: string;
+                    "customer_id"?: string | null;
+                    "id"?: string;
+                    "kind"?: string;
+                    "ledgered_at"?: string | null;
+                    "performed_by"?: string | null;
+                    "summary"?: NonNullable<Json>;
+                    "tenant_id"?: string;
+                    "unlinked_profile_id"?: string | null;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "customer_privacy_log_customer_id_fkey";
+                        columns: [
+                            "customer_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "customer_registry";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "customer_privacy_log_customer_id_fkey";
+                        columns: [
+                            "customer_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "customers";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "customer_privacy_log_performed_by_fkey";
+                        columns: [
+                            "performed_by"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "profiles";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "customer_privacy_log_tenant_id_fkey";
+                        columns: [
+                            "tenant_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "tenants";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    }
+                ];
+            };
             "customers": {
                 Row: {
                     "address": string | null;
@@ -1426,6 +1511,7 @@ export type Database = {
                     "birthday": string | null;
                     "created_at": string;
                     "email": string | null;
+                    "erased_at": string | null;
                     "full_name": string;
                     "id": string;
                     "marketing_opt_in": boolean;
@@ -1441,6 +1527,7 @@ export type Database = {
                     "birthday"?: string | null;
                     "created_at"?: string;
                     "email"?: string | null;
+                    "erased_at"?: string | null;
                     "full_name": string;
                     "id"?: string;
                     "marketing_opt_in"?: boolean;
@@ -1455,6 +1542,7 @@ export type Database = {
                     "birthday"?: string | null;
                     "created_at"?: string;
                     "email"?: string | null;
+                    "erased_at"?: string | null;
                     "full_name"?: string;
                     "id"?: string;
                     "marketing_opt_in"?: boolean;
@@ -4955,6 +5043,16 @@ export type Database = {
                 };
                 Returns: undefined;
             };
+            "apply_customer_erasure": {
+                Args: {
+                    "p_actor": string;
+                    "p_check_upcoming": boolean;
+                    "p_customer_id": string;
+                    "p_replay": boolean;
+                    "p_tenant_id": string;
+                };
+                Returns: Json;
+            };
             "apply_due_plan_changes": {
                 Args: Record<PropertyKey, never>;
                 Returns: number;
@@ -4974,6 +5072,12 @@ export type Database = {
                     "p_trial_days": number;
                 };
                 Returns: string;
+            };
+            "assert_tenant_manager": {
+                Args: {
+                    "p_tenant_id": string;
+                };
+                Returns: undefined;
             };
             "assert_tenant_operator": {
                 Args: {
@@ -5146,6 +5250,18 @@ export type Database = {
                     "tenant_id": string;
                 }[];
             };
+            "customer_account_deletable": {
+                Args: {
+                    "p_profile": string;
+                };
+                Returns: boolean;
+            };
+            "customer_account_orphaned": {
+                Args: {
+                    "p_profile": string;
+                };
+                Returns: boolean;
+            };
             "customer_payments": {
                 Args: {
                     "p_tenant_id": string;
@@ -5218,6 +5334,26 @@ export type Database = {
                     "p_tenant_id": string;
                 };
                 Returns: undefined;
+            };
+            "erase_customer_data": {
+                Args: {
+                    "p_customer_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: Json;
+            };
+            "erase_own_customer_data": {
+                Args: {
+                    "p_profile": string;
+                };
+                Returns: number;
+            };
+            "export_customer_data": {
+                Args: {
+                    "p_customer_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: Json;
             };
             "extend_invoice_due": {
                 Args: {
@@ -5422,6 +5558,15 @@ export type Database = {
                     "topic": string;
                 }[];
             };
+            "pending_account_cleanups": {
+                Args: {
+                    "p_limit"?: number;
+                };
+                Returns: {
+                    "log_id": string;
+                    "profile_id": string;
+                }[];
+            };
             "purge_notifications": {
                 Args: Record<PropertyKey, never>;
                 Returns: Json;
@@ -5491,6 +5636,13 @@ export type Database = {
                     "p_tenant_id": string;
                 };
                 Returns: undefined;
+            };
+            "replay_customer_erasure": {
+                Args: {
+                    "p_customer_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: Json;
             };
             "report_ledger_totals": {
                 Args: {
