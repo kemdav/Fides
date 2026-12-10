@@ -1,11 +1,18 @@
 import { z } from "zod";
 import { reviewDisplaySchema } from "./review-display.ts";
 import { isWebsitePhone } from "../website-phone.ts";
-import { RESERVED_SUBDOMAINS } from "../tenant/constants.ts";
+import { PLATFORM_DOMAIN, RESERVED_SUBDOMAINS } from "../tenant/constants.ts";
+import { isPlatformOwnedDomain } from "../tenant/domain-dns.ts";
 
 export const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
 export const SUBDOMAIN_REGEX = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])?$/;
 export const CUSTOM_DOMAIN_REGEX = /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+export const PLATFORM_DOMAIN_TAKEN = "Use your own domain. Fides addresses are set under Website address.";
+
+/** a domain the business can connect: well formed and not a fides address */
+export function isConnectableDomain(value: string): boolean {
+  return CUSTOM_DOMAIN_REGEX.test(value) && !isPlatformOwnedDomain(value, PLATFORM_DOMAIN);
+}
 
 export const subdomainSchema = z
   .string()
@@ -26,7 +33,8 @@ export const customDomainSchema = z
   .regex(
     CUSTOM_DOMAIN_REGEX,
     "Please enter a valid domain name (e.g. www.yourbusiness.com)"
-  );
+  )
+  .refine((value) => !isPlatformOwnedDomain(value, PLATFORM_DOMAIN), PLATFORM_DOMAIN_TAKEN);
 
 export const aboutPageFields = {
   heading: { label: "About page headline", maxLength: 200, rows: 1 },
@@ -233,7 +241,9 @@ const baseWebsiteSettingsFields = {
 
   // Website address & custom domain
   subdomain: subdomainSchema,
-  customDomain: z.string().max(100).default(""),
+  customDomain: z.string().trim().toLowerCase().max(100)
+    .refine((value) => value === "" || isConnectableDomain(value), "Enter a domain you own, e.g. www.yourbusiness.com")
+    .default(""),
   isDomainVerified: z.boolean().default(false),
   isPublished: z.boolean().default(true),
 
