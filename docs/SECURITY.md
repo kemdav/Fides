@@ -35,7 +35,8 @@ How the layers fit together (entry, DTO, guard, service, queries, database) is i
 
 - Supabase grants every new table and function to `anon` and `authenticated` by default. `grant update (column)` or `revoke ... from public` does not undo that: **revoke from `anon, authenticated` first**, then grant only what is needed.
 - Server-only functions: `revoke all on function ... from public, anon, authenticated`.
-- Add a check to `scripts/tests/` for anything clients must not do, and run `npm run test:db` against the local stack.
+- Add a check to `scripts/tests/` for anything clients must not do, and run `npm run test:db` against the local stack. `tenant-isolation.test.mjs` already covers every table with a `tenant_id`, so a new table is checked without edits.
+- `supabase test db` (pgTAP, `supabase/tests`) fails when a table has RLS off, a view is not `security_invoker`, a security definer function has no `search_path`, or `anon` can call a security definer function outside its allow list. Extend the allow list only after a review. CI runs both on every pull request.
 
 - **Server actions and API routes always authenticate.** If a route is public on purpose (for example `/api/storefront/[slug]`),
   say so in a comment and return only published data.
