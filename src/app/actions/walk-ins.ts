@@ -24,10 +24,8 @@ import { likeLiteral } from "@/lib/search";
 import { firstIssue } from "@/lib/validations/fields";
 import type { z } from "zod";
 import {
-  buildManilaIso,
   buildTenantIso,
   computeAvailableSlotsForStaff,
-  getManilaDateString,
   getWalkInWorkspaceData,
   resolveMerchantTenantId,
 } from "@/lib/merchant/walk-ins";
@@ -41,19 +39,14 @@ export type WalkInActionResult<T = unknown> =
   | { success: true; message: string; data?: T }
   | { success: false; error: string; code?: "SLOT_UNAVAILABLE" | "VALIDATION" | "AUTH" | "UNKNOWN" };
 
-const MANILA_OFFSET = "+08:00";
-
 function revalidateWalkInPaths() {
   deliverSoon();
-  revalidatePath("/dashboard/walk-ins");
   revalidatePath("/[slug]/dashboard/walk-ins", "page");
   revalidatePath("/[slug]/dashboard/appointments", "page");
   revalidatePath("/[slug]/dashboard/payments", "page");
   revalidatePath("/[slug]/dashboard/reports", "page");
   revalidatePath("/[slug]/dashboard/reports/bir", "page");
   revalidatePath("/[slug]/dashboard", "page");
-  revalidatePath("/dashboard");
-  revalidatePath("/dashboard/appointments");
 }
 
 function parseRpcError(failure?: DbError | null): {
@@ -282,10 +275,6 @@ async function createWalkIn(
 
   const cleanName = input.customerName;
   const cleanPhone = input.customerPhone;
-
-  void buildManilaIso;
-  void getManilaDateString;
-  void MANILA_OFFSET;
 
   const [rules, catalog] = await Promise.all([
     getTenantBookingRules(supabase, tenantId),
@@ -603,15 +592,7 @@ async function convertEntry(input: z.output<typeof convertEntryInput>): Promise<
 
   const rules = await getTenantBookingRules(supabase, tenantId);
 
-  const rpc = supabase.rpc.bind(supabase) as unknown as (
-    fn: string,
-    args: Record<string, unknown>
-  ) => Promise<{
-    data: Array<{ appointment_id: string; waitlist_entry_id: string }> | null;
-    error: DbError | null;
-  }>;
-
-  const { data: rows, error } = await rpc("convert_waitlist_entry_to_appointment", {
+  const { data: rows, error } = await supabase.rpc("convert_waitlist_entry_to_appointment", {
     p_tenant_id: tenantId,
     p_waitlist_entry_id: input.waitlistEntryId,
     p_staff_id: input.staffId,

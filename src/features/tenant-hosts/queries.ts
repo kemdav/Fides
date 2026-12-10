@@ -1,19 +1,15 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AdminClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
 
-// the generated types predate these functions and the verified column
-const untyped = (client: AdminClient): SupabaseClient => client;
-
 /** the slug of the active business whose verified custom domain is this host, if any */
 export async function rpcSlugForDomain(admin: AdminClient, host: string) {
-  return untyped(admin).rpc("tenant_slug_for_domain", { p_host: host });
+  return admin.rpc("tenant_slug_for_domain", { p_host: host });
 }
 
 /** verified domains whose daily check is due */
 export async function rpcDomainsDue(admin: AdminClient, limit: number) {
-  return untyped(admin).rpc("custom_domains_due", { p_limit: limit });
+  return admin.rpc("custom_domains_due", { p_limit: limit });
 }
 
 /** records a daily check; only the dropped case changes the status */
@@ -23,7 +19,7 @@ export async function writeDomainCheck(
   domain: string,
   result: { passed: boolean; drop: boolean; at: string },
 ) {
-  return untyped(admin)
+  return admin
     .from("tenant_settings")
     .update({
       custom_domain_last_checked_at: result.at,
@@ -42,8 +38,7 @@ export async function saveDomainCheck(
   supabase: UserClient,
   row: { tenantId: string; domain: string; token: string; status: "active" | "pending_dns"; at: string },
 ) {
-  const client: SupabaseClient = supabase;
-  return client.from("tenant_settings").upsert(
+  return supabase.from("tenant_settings").upsert(
     {
       tenant_id: row.tenantId,
       custom_domain: row.domain,
