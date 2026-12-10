@@ -48,7 +48,6 @@ export async function fetchCustomerAppointmentsForTenant(
           packages(name),
           service_addons(name)
         ),
-        payments(id, amount_cents, method, status, reference, reference_number, paid_at),
         appointment_status_history(id, from_status, to_status, note, changed_at),
         qr_passes(token, expires_at, used_at),
         reviews(id, rating, comment, status, created_at)
@@ -62,11 +61,20 @@ export async function fetchCustomerAppointmentsForTenant(
     throw new Error(`Failed to load customer appointments: ${error.message}`);
   }
 
-  const rows: RawCustomerAppointmentRow[] = (data ?? []).map((row) => ({
+  if (!data || data.length === 0) return [];
+
+  // customers read payments only through customer_payments, which leaves out merchant notes and reasons
+  const { data: payments, error: paymentsError } = await supabase.rpc("customer_payments", { p_tenant_id: tenantId });
+  if (paymentsError) {
+    throw new Error(`Failed to load customer payments: ${paymentsError.message}`);
+  }
+  const paymentsByAppointment = Map.groupBy(payments ?? [], (payment) => payment.appointment_id);
+
+  const rows: RawCustomerAppointmentRow[] = data.map((row) => ({
     ...row,
     branches: null,
+    payments: paymentsByAppointment.get(row.id) ?? [],
   }));
-  if (rows.length === 0) return [];
 
   const branchIds = Array.from(
     new Set(

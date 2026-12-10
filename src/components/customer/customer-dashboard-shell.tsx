@@ -25,7 +25,6 @@ type BookingDetailsDialog = { kind: "booking"; booking: PreviewBooking };
 export type CustomerDialog =
   | BookingDetailsDialog
   | { kind: "reschedule" | "cancel"; booking: PreviewBooking; returnTo?: BookingDetailsDialog }
-  | { kind: "receipt"; visit: PreviewVisit }
   | { kind: "book"; service?: PreviewService }
   | { kind: "logout" };
 

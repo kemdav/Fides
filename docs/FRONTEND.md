@@ -48,6 +48,7 @@ Buttons never move on hover (colour change only) and always show a hand cursor a
 - `PageLoading` for `loading.tsx`: it shows the business inside its pages and Fides elsewhere. `Spinner` for waiting.
 - `FilterButton` for table filters, `MobileMenu` for small-screen navigation.
 - Busy labels end with a single ellipsis character (Saving…).
+- PDFs are built on the server with `src/lib/pdf-document.ts` (no PDF library). Show them in a preview dialog from a blob URL with a Download button, as `CustomerReceiptPreview` does, since some phones do not render PDFs inline.
 
 ## Phones
 
