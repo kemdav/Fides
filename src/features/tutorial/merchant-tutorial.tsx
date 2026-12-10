@@ -20,6 +20,7 @@ export function MerchantTutorial({ workspace, children }: { workspace: string; c
         surface="merchant_dashboard"
         workspace={workspace}
         steps={steps}
+        autoStart
         welcome={{
           title: "Welcome to Your Studio Workspace",
           description: isManager

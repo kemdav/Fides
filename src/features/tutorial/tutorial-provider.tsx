@@ -13,6 +13,8 @@ import type { TutorialProgress, TutorialStep, TutorialWelcomeCopy } from "./type
 type TutorialControls = { replay: (trigger: HTMLElement) => void };
 const TutorialContext = createContext<TutorialControls | null>(null);
 
+export const MERCHANT_TUTORIAL_HANDOFF_KEY = "fides:tutorial:merchant_dashboard:handoff";
+
 export function useTutorial(): TutorialControls | null {
   return useContext(TutorialContext);
 }
@@ -57,6 +59,8 @@ export function TutorialProvider({ surface, workspace, steps, welcome, completio
   const [focusReturn, setFocusReturn] = useState<HTMLElement | null>(null);
   const checked = useRef(false);
   const arrived = useRef<TutorialSelection | null>(null);
+  const [handoffChecked, setHandoffChecked] = useState(surface !== "merchant_dashboard");
+  const [hasMerchantHandoff, setHasMerchantHandoff] = useState(false);
   const step = selection && enabled ? steps[selection.index] : undefined;
   const targetResolution = useTutorialTargets(selection, step, pathname);
   const resolution = targetResolution.current;
@@ -114,16 +118,44 @@ export function TutorialProvider({ surface, workspace, steps, welcome, completio
   }, [isStepReady, move, resolution, selection, step, steps]);
 
   const available = enabled && steps.length > 0;
+  const merchantDashboardPath = `/${encodeURIComponent(workspace)}/dashboard`;
+
   useEffect(() => {
-    if (!available || !autoStart || checked.current) return;
+    if (surface !== "merchant_dashboard") return;
+    const frame = requestAnimationFrame(() => {
+      let hasHandoff = false;
+      try {
+        hasHandoff = window.sessionStorage.getItem(MERCHANT_TUTORIAL_HANDOFF_KEY) === workspace;
+      } catch {
+        // auto-start remains available if browser storage is blocked
+      }
+      setHasMerchantHandoff(hasHandoff);
+      setHandoffChecked(true);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [surface, workspace]);
+
+  useEffect(() => {
+    const waitingForMerchantHandoff =
+      surface === "merchant_dashboard" &&
+      hasMerchantHandoff &&
+      pathname !== merchantDashboardPath;
+    if (!available || !autoStart || !handoffChecked || waitingForMerchantHandoff || checked.current) return;
     const frame = requestAnimationFrame(() => {
       if (checked.current) return;
       checked.current = true;
+      if (surface === "merchant_dashboard" && hasMerchantHandoff) {
+        try {
+          window.sessionStorage.removeItem(MERCHANT_TUTORIAL_HANDOFF_KEY);
+        } catch {
+          // stale handoff flags cannot block the tutorial
+        }
+      }
       const progress = readProgress(key);
       if (!progress) setWelcomeOpen(true);
     });
     return () => cancelAnimationFrame(frame);
-  }, [autoStart, available, key]);
+  }, [autoStart, available, handoffChecked, hasMerchantHandoff, key, merchantDashboardPath, pathname, surface]);
 
   useEffect(() => {
     if (!selection) return;

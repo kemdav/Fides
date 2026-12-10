@@ -18,6 +18,7 @@ import {
   type WebsiteSetupFields,
   type WebsiteSetupMeta,
 } from "@/features/website-setup/model";
+import { MERCHANT_TUTORIAL_HANDOFF_KEY } from "@/features/tutorial/tutorial-provider";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Icon } from "@/components/admin/icon";
 import { Surface } from "@/components/admin/primitives";
@@ -289,6 +290,11 @@ export function SetupWizard({
     if (simulated) {
       router.replace(dashboardPath);
       return;
+    }
+    try {
+      window.sessionStorage.setItem(MERCHANT_TUTORIAL_HANDOFF_KEY, activeSlug);
+    } catch {
+      // the dashboard tutorial still auto-starts from its workspace progress
     }
     // full navigation replaces old-slug history and refreshes tenant layout branding
     window.location.replace(dashboardPath);
