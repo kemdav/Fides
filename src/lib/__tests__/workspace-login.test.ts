@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { tenantLoginPath, workspaceDashboardRedirect, workspaceSlugFromDashboardPath } from "../tenant/login-path.ts";
+import {
+  isStorefrontBookingPath,
+  storefrontBookingLoginPath,
+  storefrontBookingReturnRedirect,
+  tenantLoginPath,
+  workspaceDashboardRedirect,
+  workspaceSlugFromDashboardPath,
+} from "../tenant/login-path.ts";
 
 test("workspace login preserves the requested dashboard page and query", () => {
   const target = "/bella-vita/dashboard/appointments?view=list";
@@ -21,5 +28,25 @@ test("workspace login keeps the redirect inside the selected workspace dashboard
     "/bella-vita/appointments",
   ]) {
     assert.equal(workspaceDashboardRedirect(target, "bella-vita"), "/bella-vita/dashboard");
+  }
+});
+
+test("storefront booking login preserves same-tenant booking return paths and blocks external redirects", () => {
+  const resumeTarget = "/bella-vita/book?resume=1&checkout=1";
+  assert.equal(storefrontBookingReturnRedirect(resumeTarget, "bella-vita"), resumeTarget);
+  assert.equal(isStorefrontBookingPath(resumeTarget, "bella-vita"), true);
+  assert.equal(isStorefrontBookingPath("/bella-vita/dashboard", "bella-vita"), false);
+  const loginUrl = new URL(storefrontBookingLoginPath("bella-vita", resumeTarget), "https://example.test");
+  assert.equal(loginUrl.pathname, "/bella-vita/login");
+  assert.equal(loginUrl.searchParams.get("audience"), "customer");
+  assert.equal(loginUrl.searchParams.get("redirect"), resumeTarget);
+
+  for (const unsafe of [
+    "/other-shop/book?resume=1",
+    "/bella-vita/dashboard",
+    "//evil.example/bella-vita/book",
+    "/bella-vita/book/../../dashboard",
+  ]) {
+    assert.equal(storefrontBookingReturnRedirect(unsafe, "bella-vita"), "/bella-vita/book");
   }
 });

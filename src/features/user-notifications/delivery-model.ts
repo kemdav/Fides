@@ -9,6 +9,7 @@ export const DRAIN_LIMIT = 20;
 
 export const delivery = z.object({
   id: z.string(),
+  tenant_id: z.string(),
   audience,
   type: z.string(),
   payload: z.unknown(),
@@ -17,6 +18,8 @@ export const delivery = z.object({
   recipient_name: z.string().nullable(),
   business_name: z.string(),
   business_slug: z.string(),
+  /** booked without an account */
+  guest: z.boolean(),
 });
 
 export type Delivery = z.infer<typeof delivery>;
@@ -32,6 +35,11 @@ export function unsubscribeUrls(siteUrl: string, link: UnsubscribeLink): { page:
   return { page: `${site}/unsubscribe?${query}`, oneClick: `${site}/api/unsubscribe?${query}` };
 }
 
+export function appointmentIdOf(payload: unknown): string | null {
+  const parsed = z.object({ appointmentId: z.guid() }).safeParse(payload);
+  return parsed.success ? parsed.data.appointmentId : null;
+}
+
 export function wordsFor(row: Delivery): { title: string; description: string } {
   const { title, description } = toInboxItem(
     { id: row.id, type: row.type, payload: row.payload, read_at: null, created_at: new Date(0).toISOString() },
@@ -40,7 +48,8 @@ export function wordsFor(row: Delivery): { title: string; description: string } 
   return { title, description };
 }
 
-/** where the button in the email goes */
-export function workspacePath(row: Pick<Delivery, "audience" | "business_slug">): string {
+/** where the button in the email goes. a guest has nothing to sign in to */
+export function workspacePath(row: Pick<Delivery, "audience" | "business_slug" | "guest">): string {
+  if (row.guest) return `/${row.business_slug}`;
   return `/${row.business_slug}/${row.audience === "team" ? "dashboard" : "customer/dashboard"}`;
 }

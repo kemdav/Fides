@@ -622,6 +622,8 @@ export function StaffView({
         <InviteStaffModal
           tenantId={tenantId}
           canInviteAdmins={userRole === "owner"}
+          basePath={basePath}
+          canChangePlan={userRole === "owner"}
           onClose={() => setIsInviteOpen(false)}
           onSent={(email) => {
             setIsInviteOpen(false);

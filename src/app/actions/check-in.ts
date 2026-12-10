@@ -5,6 +5,7 @@ import type { ActionResult } from "@/app/actions/appointments";
 import { createClient } from "@/lib/supabase/server";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { checkInSchema, invalidCheckInCodeMessage } from "@/features/check-in/schema";
+import { redeemCheckInPass, resolveCheckInTarget } from "@/features/qr-passes/service";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -43,10 +44,21 @@ export async function verifyCheckInCodeAction(input: {
   const access = await resolveTenantAccess(supabase, parsed.data.tenantId);
   if (!access) return { success: false, error: "Access denied." };
 
+  let targetAppointmentId = parsed.data.code;
+  try {
+    const resolved = await resolveCheckInTarget(supabase, access.tenantId, parsed.data.code);
+    if (!resolved.ok) {
+      return { success: false, error: resolved.message };
+    }
+    targetAppointmentId = resolved.appointmentId;
+  } catch {
+    return { success: false, error: "Could not verify the check-in code. Try again." };
+  }
+
   const { data: appointment, error: fetchError } = await supabase
     .from("appointments")
     .select("id, status, starts_at, ends_at, total_cents, source, customer_id, staff_id")
-    .eq("id", parsed.data.code)
+    .eq("id", targetAppointmentId)
     .eq("tenant_id", access.tenantId)
     .maybeSingle();
 
@@ -93,7 +105,7 @@ export async function verifyCheckInCodeAction(input: {
       .maybeSingle(),
     supabase
       .from("appointment_services")
-      .select("service_id")
+      .select("service_id, item_name, services(name), packages(name), service_addons(name)")
       .eq("appointment_id", appointment.id)
       .eq("tenant_id", access.tenantId),
   ]);
@@ -106,17 +118,20 @@ export async function verifyCheckInCodeAction(input: {
     (Date.parse(appointment.ends_at) - Date.parse(appointment.starts_at)) / 60_000,
   );
 
-  // resolve service names
-  let serviceName = "No service listed";
-  const serviceIds = (svcResult.data ?? []).map((r) => r.service_id);
-  if (serviceIds.length > 0) {
-    const { data: serviceRows } = await supabase
-      .from("services")
-      .select("name")
-      .in("id", serviceIds);
-    const names = (serviceRows ?? []).map((s) => s.name).filter(Boolean);
-    if (names.length > 0) serviceName = names.join(", ");
-  }
+  // resolve service, package, and add-on names
+  const names = (svcResult.data ?? [])
+    .map((r) => {
+      if (r.item_name?.trim()) return r.item_name.trim();
+      const svc = Array.isArray(r.services) ? r.services[0] : r.services;
+      if (svc?.name?.trim()) return svc.name.trim();
+      const pkg = Array.isArray(r.packages) ? r.packages[0] : r.packages;
+      if (pkg?.name?.trim()) return pkg.name.trim();
+      const addon = Array.isArray(r.service_addons) ? r.service_addons[0] : r.service_addons;
+      if (addon?.name?.trim()) return addon.name.trim();
+      return null;
+    })
+    .filter((name): name is string => Boolean(name));
+  const serviceName = names.length > 0 ? names.join(", ") : "No service listed";
 
   return {
     success: true,
@@ -150,12 +165,31 @@ export async function checkInAppointmentAction(
       error: invalidCheckInCodeMessage,
     };
 
+  const supabase = await createClient();
+  const access = await resolveTenantAccess(supabase, parsed.data.tenantId);
+  if (!access) return { success: false, error: "Access denied." };
+
+  let targetAppointmentId = parsed.data.code;
+  let passId: string | null = null;
+  try {
+    const resolved = await resolveCheckInTarget(supabase, access.tenantId, parsed.data.code);
+    if (!resolved.ok) return { success: false, error: resolved.message };
+    targetAppointmentId = resolved.appointmentId;
+    passId = resolved.passId;
+  } catch {
+    return { success: false, error: "Could not verify the check-in code. Try again." };
+  }
+
   const result = await updateAppointmentStatusAction({
-    appointmentId: parsed.data.code,
+    appointmentId: targetAppointmentId,
     tenantIdParam: parsed.data.tenantId,
     newStatus: "Check In",
     expectedStatus: "confirmed",
   });
+
+  if (result.success && passId) {
+    await redeemCheckInPass(supabase, access.tenantId, passId).catch(() => false);
+  }
 
   return result.success
     ? { success: true, message: "Appointment checked in successfully." }

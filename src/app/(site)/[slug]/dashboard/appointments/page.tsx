@@ -5,6 +5,7 @@ import { appointmentAllowance } from "@/features/plans/limits";
 import { loadAppointmentCounts, loadAppointmentPage, resolveScope } from "@/features/appointments/service";
 import { createClient } from "@/lib/supabase/server";
 import { getAppointmentBookingOptions } from "@/lib/merchant/appointment-booking-options";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface MerchantAppointmentsPageProps {
   params: Promise<{ slug: string }>;
@@ -46,9 +47,7 @@ export default async function MerchantAppointmentsPage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect(
-      `/login?redirect=${encodeURIComponent(`/${slug}/dashboard/appointments${requestedStaffId ? `?staff=${requestedStaffId}` : ""}`)}`,
-    );
+    redirect(tenantLoginPath(slug, `/${slug}/dashboard/appointments${requestedStaffId ? `?staff=${requestedStaffId}` : ""}`));
   }
 
   const { data: tenant } = await supabase
@@ -94,7 +93,7 @@ export default async function MerchantAppointmentsPage({
 
   const viewer = { tenantId: tenant.id, userId: user.id, role: userRole };
   const scope = await resolveScope(supabase, viewer, requestedStaffId ?? null);
-  const [initialPage, counts, { services: serviceOptions, staff: staffOptions, rules: bookingRules }, allowance] = await Promise.all([
+  const [initialPage, counts, { services: serviceOptions, packages: packageOptions, addons: addonOptions, staff: staffOptions, rules: bookingRules }, allowance] = await Promise.all([
     loadAppointmentPage(supabase, viewer, scope, { query: "", status: "All", when: "upcoming", page: 1 }),
     loadAppointmentCounts(supabase, viewer, scope),
     getAppointmentBookingOptions(supabase, tenant.id),
@@ -120,6 +119,8 @@ export default async function MerchantAppointmentsPage({
       completedTodayCount={counts.completedToday}
       initialPage={initialPage}
       services={serviceOptions}
+      packages={packageOptions}
+      addons={addonOptions}
       staff={staffOptions}
       bookingRules={bookingRules}
       focusedStaffName={

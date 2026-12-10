@@ -7,6 +7,7 @@ import { buttonClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { MobileMenu } from "@/components/landing/mobile-menu";
 import { TutorialReplayButton } from "@/features/tutorial";
+import { BookingTourTrigger } from "@/features/tutorial/booking-tour";
 
 export type StorefrontNav = { label: string; href: string };
 
@@ -75,7 +76,7 @@ export function StorefrontHeader({
         {/* Logo */}
         <Link
           href={homeHref}
-          className="flex min-w-0 items-center gap-2 rounded-sm font-display text-2xl leading-[normal] text-burnt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus lg:text-4xl"
+          className="flex min-w-0 items-center gap-2 rounded-sm font-display text-2xl leading-[normal] text-burnt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus lg:max-w-1/4 lg:text-4xl"
         >
           {logoUrl ? (
             <Image src={logoUrl} alt={businessName} width={44} height={44} className="size-11 shrink-0 rounded object-contain" unoptimized />
@@ -85,10 +86,10 @@ export function StorefrontHeader({
         </Link>
 
         {/* Desktop nav */}
-        <div className="hidden items-center gap-10 lg:flex">
+        <div className="hidden flex-1 items-center justify-end gap-3 lg:flex">
           <nav
             aria-label="Primary"
-            className="absolute left-1/2 flex -translate-x-1/2 items-center gap-1"
+            className="mx-auto flex items-center gap-1"
           >
             {navLinks.map((link) => {
               const isActive = activeHref === link.href;
@@ -115,10 +116,11 @@ export function StorefrontHeader({
                 </Link>
               );
             })}
-            <TutorialReplayButton startLabel="How booking works" compact />
+            <TutorialReplayButton startLabel="Interactive walkthrough" compact />
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2">
+            <BookingTourTrigger className="px-2" />
             <Link
               href={contactHref}
               className={buttonClasses({
@@ -137,6 +139,7 @@ export function StorefrontHeader({
           </div>
         </div>
 
+        <BookingTourTrigger className="ml-auto shrink-0 px-2 text-xs lg:hidden" />
         {/* Mobile hamburger */}
         <button
           type="button"
@@ -144,7 +147,7 @@ export function StorefrontHeader({
           aria-expanded={open}
           aria-controls="storefront-mobile-menu"
           onClick={() => setOpen((v) => !v)}
-          className="flex size-10 flex-col items-center justify-center gap-1.5 rounded-lg text-burnt focus-visible:outline-2 focus-visible:outline-focus lg:hidden"
+          className="flex size-10 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg text-burnt focus-visible:outline-2 focus-visible:outline-focus lg:hidden"
         >
           <span
             className={cn(
@@ -177,7 +180,7 @@ export function StorefrontHeader({
             { label: "Contact us", href: contactHref, variant: "brand-outline" },
             { label: "Book now", href: bookHref, variant: "brand" },
           ]}
-          footerContent={<TutorialReplayButton startLabel="How booking works" onReplay={() => setOpen(false)} />}
+          footerContent={<TutorialReplayButton startLabel="Interactive walkthrough" onReplay={() => setOpen(false)} />}
           onClose={() => setOpen(false)}
         />
       )}

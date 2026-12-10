@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { MerchantSidebar } from "../merchant-sidebar";
+import { PlanUpgradeNotice } from "../plan-upgrade-notice";
 import { useDashboardDetailLink } from "../use-dashboard-detail-link";
 import { AppointmentDetailsModal } from "@/components/merchant/overview/appointment-details-modal";
 import { Icon } from "@/components/admin/icon";
@@ -26,7 +27,11 @@ import { AppointmentStatusPill, statusText } from "@/components/merchant/appoint
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { QrCheckInButton } from "@/components/merchant/appointments/qr-check-in-button";
-import type { BookingRulesDto } from "@/lib/booking/dtos";
+import type {
+  BookableAddonDto,
+  BookablePackageDto,
+  BookingRulesDto,
+} from "@/lib/booking/dtos";
 import type { AppointmentServiceOption, AppointmentStaffOption } from "@/types/appointments";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectField } from "@/components/ui/select-field";
@@ -66,6 +71,8 @@ interface AppointmentsViewProps {
   focusedStaffName?: string;
   basePath?: string;
   services?: AppointmentServiceOption[];
+  packages?: BookablePackageDto[];
+  addons?: BookableAddonDto[];
   staff?: AppointmentStaffOption[];
   bookingRules?: BookingRulesDto;
 }
@@ -184,16 +191,17 @@ const HOURS = Array.from(
 );
 
 /** warns from 90% of the monthly limit */
-function AllowanceNotice({ allowance }: { allowance?: AppointmentAllowance }) {
-  if (!allowance?.limit || allowance.used < allowance.limit * 0.9) return null;
+function AllowanceNotice({ allowance, basePath, canChangePlan }: { allowance?: AppointmentAllowance; basePath: string; canChangePlan: boolean }) {
+  // a limit of 0 still has to be said; only an empty limit means unlimited
+  if (!allowance || allowance.limit === null || allowance.used < allowance.limit * 0.9) return null;
   const reached = allowance.used >= allowance.limit;
   return (
-    <p role="status" className="rounded-lg bg-warn-bg p-3 text-sm text-warn-fg">
+    <PlanUpgradeNotice basePath={basePath} canChangePlan={canChangePlan}>
       {allowance.used.toLocaleString()} of {allowance.limit.toLocaleString()} appointments used this month.{" "}
       {reached
-        ? "Online booking is paused until next month. You can still add phone bookings and walk-ins. Change plan under Subscription to raise the limit."
+        ? "Online booking is paused until next month. You can still add phone bookings and walk-ins."
         : "Online booking pauses when the limit is reached."}
-    </p>
+    </PlanUpgradeNotice>
   );
 }
 
@@ -218,6 +226,8 @@ export function AppointmentsView({
   focusedStaffName,
   basePath = "",
   services,
+  packages,
+  addons,
   staff,
   bookingRules,
 }: AppointmentsViewProps): React.JSX.Element {
@@ -485,7 +495,7 @@ export function AppointmentsView({
             />
           </MetricGrid>
 
-          <AllowanceNotice allowance={allowance} />
+          <AllowanceNotice allowance={allowance} basePath={basePath} canChangePlan={workspaceRoleFromLabel(userRole) === "owner"} />
 
           {focusedStaffName && <p className="rounded-lg bg-burnt/5 px-4 py-2 text-sm font-semibold text-burnt-dark">Schedule for {focusedStaffName}</p>}
           {/* Main Appointments Surface */}
@@ -1517,6 +1527,8 @@ export function AppointmentsView({
         isOpen={isNewBookingOpen}
         tenantId={tenantId}
         services={services}
+        packages={packages}
+        addons={addons}
         staff={staff}
         rules={bookingRules}
         onClose={() => setIsNewBookingOpen(false)}
@@ -1525,6 +1537,9 @@ export function AppointmentsView({
       <WalkInModal
         isOpen={isWalkInOpen}
         tenantId={tenantId}
+        services={services}
+        packages={packages}
+        addons={addons}
         rules={bookingRules}
         onClose={() => setIsWalkInOpen(false)}
         onCreated={() => router.refresh()}

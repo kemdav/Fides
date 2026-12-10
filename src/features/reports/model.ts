@@ -79,7 +79,7 @@ export function trendMonths(end: string): string[] {
 
 export type SummaryDocument = {
   daily: { day: string; source: string; count: number; gross: number }[];
-  outcomes: { staff_id: string; status: string; count: number }[];
+  outcomes: { staff_id: string | null; status: string; count: number }[];
   staff: { staff_id: string; services: number; revenue: number; commission: number }[];
   months: { month: string; gross: number }[];
 };
@@ -116,6 +116,7 @@ export function buildReportSummary(args: {
     const outcome = OUTCOME_BY_STATUS[row.status];
     if (!outcome) continue;
     counts[outcome] += row.count;
+    if (!row.staff_id) continue;
     const mine = byStaff.get(row.staff_id) ?? noOutcomes();
     mine[outcome] += row.count;
     byStaff.set(row.staff_id, mine);

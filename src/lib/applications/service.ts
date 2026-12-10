@@ -4,6 +4,7 @@ import { publicEnv } from "@/lib/env";
 import { normalizeSlugInput, slugSchema, type SlugValidationResult } from "@/lib/registration/slug";
 import { logError } from "@/lib/log";
 import { sendApprovalEmail, sendRejectionEmail, sendSubmissionEmail } from "@/lib/mail/emails";
+import { getTenantSlugById } from "@/lib/supabase/queries";
 import { formatRegistrationStreetAddress } from "@/lib/registration/address";
 import { readMissingApprovalDocuments } from "./document-queries";
 import { prepareDocument, safeFileName, type PreparedDocument } from "./documents";
@@ -11,7 +12,7 @@ import { DocumentUploadError, ServiceError } from "./errors";
 import type { AdminActor } from "@/lib/admin/identity";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
 import {
-  ALL_DOCUMENTS,
+  ALL_DOCUMENTS, namedDocumentTitle,
   DOCUMENT_BUCKET,
   FILE_LIMITS,
   GOVERNMENT_ID_SLOT,
@@ -388,7 +389,10 @@ async function dispatchApprovalEmail(admin: AdminClient, id: string): Promise<{ 
   try {
     const { app, identity, business } = await getJoined(admin, id);
     const plan = await findTier(admin, app.plan_code);
+    const workspace = app.tenant_id ? await getTenantSlugById(app.tenant_id) : null;
+    if (!workspace) throw new Error("the business workspace was not found");
     await sendApprovalEmail({
+      workspace,
       to: app.email,
       ownerName: identity?.owner_legal_name ?? app.full_name,
       businessName: business?.business_name ?? "your business",
@@ -596,15 +600,16 @@ export async function setAccess(ids: string[], access: "active" | "suspended", r
 
 export type AccountAccess =
   | { ok: true; applicationId: string; tenantId: string | null }
-  | { ok: false; reason: "none" | "pending" | "rejected" | "suspended" };
+  | { ok: false; reason: "none" | "pending" | "rejected" | "suspended" }
+  | { ok: false; reason: "changes_requested"; applicationId: string };
 
 export async function getAccountAccess(userId: string): Promise<AccountAccess> {
   const admin = createAdminClient();
   const { data } = await admin.from("account_applications").select("id, status, tenant_id").eq("user_id", userId).maybeSingle();
   if (!data) return { ok: false, reason: "none" };
   if (data.status === "approved") return { ok: true, applicationId: data.id, tenantId: data.tenant_id };
-  // waiting on the applicant is still waiting
-  return { ok: false, reason: data.status === "changes_requested" ? "pending" : data.status };
+  if (data.status === "changes_requested") return { ok: false, reason: data.status, applicationId: data.id };
+  return { ok: false, reason: data.status };
 }
 
 export async function getDashboardProfile(userId: string) {
@@ -640,6 +645,6 @@ export async function createDocumentLink(documentId: string, download: boolean):
     url: data.signedUrl,
     fileName,
     mimeType: row.mime_type ?? "application/octet-stream",
-    label: ALL_DOCUMENTS.find((doc) => doc.key === row.document_type)?.title ?? row.document_type,
+    label: namedDocumentTitle(row.document_type, row.label),
   };
 }

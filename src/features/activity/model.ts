@@ -61,7 +61,7 @@ export type ActivityEvent = {
 export type ActivityPage = { now: string; events: ActivityEvent[]; total: number; page: number; pages: number };
 
 /** log actions that count on the overview chart */
-export const SUBMITTED_ACTIONS = ["Application submitted", "Documents resubmitted"];
+export const SUBMITTED_ACTIONS = ["Application submitted", "Application resubmitted", "Documents resubmitted"];
 export const REVIEWED_ACTIONS = ["Verification completed", "Application rejected", "Changes requested"];
 
 const DAY = 86_400_000;

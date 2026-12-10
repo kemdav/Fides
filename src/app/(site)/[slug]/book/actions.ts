@@ -12,22 +12,16 @@ import type {
   ConflictPreviewDto,
   PublicBookingResultDto,
 } from "@/lib/booking/dtos";
-import { resolveOnlineBookingStatus } from "@/lib/booking/policies";
 import {
   getBookingAvailabilityContext,
   getBookingConflictContextForTimestamp,
-  getBookingConflictContextWithMeta,
 } from "@/lib/booking/queries";
-import { resolveTenantAccess } from "@/lib/merchant/access";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
-import { isSitePublic } from "@/lib/storefront/visibility";
-import { getAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { submitPublicBookingData } from "@/lib/booking/submission";
 import {
   createPublicBookingInputSchema,
   getAvailableSlotsInputSchema,
   previewAppointmentConflictInputSchema,
-  type CreatePublicBookingInput,
   type GetAvailableSlotsInput,
   type PreviewAppointmentConflictInput,
 } from "@/lib/validations/booking";
@@ -101,15 +95,29 @@ export async function getAvailableSlots(
       return fail("NOT_FOUND", "This booking portal is unavailable.");
     }
 
-    const serviceExists = context.services.some(
-      (service) => service.id === input.serviceId
-    );
-    if (!serviceExists) {
-      return fail(
-        "NOT_FOUND",
-        "The selected service is no longer available for booking.",
-        { serviceId: ["Service not found or inactive."] }
+    if (input.serviceId) {
+      const serviceExists = context.services.some(
+        (service) => service.id === input.serviceId
       );
+      if (!serviceExists) {
+        return fail(
+          "NOT_FOUND",
+          "The selected service is no longer available for booking.",
+          { serviceId: ["Service not found or inactive."] }
+        );
+      }
+    }
+
+    if (input.packageIds.length > 0) {
+      const availablePkgIds = new Set((context.packages ?? []).map((pkg) => pkg.id));
+      const missingPkg = input.packageIds.some((id) => !availablePkgIds.has(id));
+      if (missingPkg) {
+        return fail(
+          "NOT_FOUND",
+          "One or more selected packages are no longer available for booking.",
+          { packageIds: ["Package not found or inactive."] }
+        );
+      }
     }
 
     if (input.staffId) {
@@ -126,8 +134,9 @@ export async function getAvailableSlots(
     }
 
     const result = computeAvailableSlots(context, {
-      serviceId: input.serviceId,
+      serviceId: input.serviceId ?? null,
       extraServiceIds: input.extraServiceIds,
+      packageIds: input.packageIds,
       addonIds: input.addonIds,
       staffId: input.staffId,
       fromDate: input.fromDate,
@@ -189,15 +198,29 @@ export async function previewAppointmentConflict(
       return fail("NOT_FOUND", "This booking portal is unavailable.");
     }
 
-    const serviceExists = context.services.some(
-      (service) => service.id === input.serviceId
-    );
-    if (!serviceExists) {
-      return fail(
-        "NOT_FOUND",
-        "The selected service is no longer available for booking.",
-        { serviceId: ["Service not found or inactive."] }
+    if (input.serviceId) {
+      const serviceExists = context.services.some(
+        (service) => service.id === input.serviceId
       );
+      if (!serviceExists) {
+        return fail(
+          "NOT_FOUND",
+          "The selected service is no longer available for booking.",
+          { serviceId: ["Service not found or inactive."] }
+        );
+      }
+    }
+
+    if (input.packageIds.length > 0) {
+      const availablePkgIds = new Set((context.packages ?? []).map((pkg) => pkg.id));
+      const missingPkg = input.packageIds.some((id) => !availablePkgIds.has(id));
+      if (missingPkg) {
+        return fail(
+          "NOT_FOUND",
+          "One or more selected packages are no longer available for booking.",
+          { packageIds: ["Package not found or inactive."] }
+        );
+      }
     }
 
     if (input.staffId) {
@@ -214,8 +237,9 @@ export async function previewAppointmentConflict(
     }
 
     const preview = evaluateAppointmentConflict(context, {
-      serviceId: input.serviceId,
+      serviceId: input.serviceId ?? null,
       extraServiceIds: input.extraServiceIds,
+      packageIds: input.packageIds,
       addonIds: input.addonIds,
       staffId: input.staffId,
       startsAt: input.startsAt,
@@ -230,34 +254,6 @@ export async function previewAppointmentConflict(
   }
 }
 
-function stripPgErrorCode(rawMessage: string): string {
-  return rawMessage.replace(/^[A-Z0-9_]+:\s*/, "").trim() || rawMessage;
-}
-
-function mapPublicBookingRpcError<T>(message: string): ActionResult<T> {
-  if (message.includes("ONLINE_BOOKING_LIMIT")) {
-    return fail(
-      "UNAVAILABLE",
-      "This business has reached its monthly online booking limit. Please contact the business directly to schedule."
-    );
-  }
-  if (message.includes("SERVICE_UNAVAILABLE") || message.includes("UNAVAILABLE")) {
-    return fail("UNAVAILABLE", stripPgErrorCode(message));
-  }
-  if (message.includes("VALIDATION_ERROR") || message.includes("INVALID_TIME")) {
-    return fail("VALIDATION_ERROR", stripPgErrorCode(message));
-  }
-  if (
-    message.includes("LEAD_TIME_VIOLATION") ||
-    message.includes("OUTSIDE_BOOKING_WINDOW") ||
-    message.includes("SLOT_TAKEN") ||
-    message.includes("STAFF_UNAVAILABLE")
-  ) {
-    return fail("CONFLICT", stripPgErrorCode(message));
-  }
-  return fail("INTERNAL_ERROR", "Unable to complete your booking right now. Please try again.");
-}
-
 export async function submitPublicBooking(
   rawInput: z.input<typeof createPublicBookingInputSchema>
 ): Promise<ActionResult<PublicBookingResultDto>> {
@@ -270,146 +266,12 @@ export async function submitPublicBooking(
     );
   }
 
-  const input: CreatePublicBookingInput = parsed.data;
-
-  if (
-    await limitByClient(
-      "public-booking-submit",
-      { limit: 15, windowMs: MINUTES },
-      input.slug
-    )
-  ) {
-    return fail(
-      "RATE_LIMITED",
-      "Too many booking attempts. Please wait a moment and try again."
-    );
-  }
-
-  try {
-    const resolved = await getBookingConflictContextWithMeta({
-      slug: input.slug,
-      startsAtIso: input.startsAt,
-      allowTeamPreview: true,
-      branchId: input.branchId,
-    });
-    if (!resolved) {
-      return fail("NOT_FOUND", "This booking portal is unavailable.");
-    }
-
-    const sessionClient = await createClient();
-    if (!isSitePublic("active", resolved.isPublished)) {
-      const teamAccess = await resolveTenantAccess(sessionClient, resolved.tenantId);
-      if (!teamAccess) {
-        return fail(
-          "UNAVAILABLE",
-          "This storefront is currently offline and not accepting online bookings."
-        );
-      }
-    }
-
-    const preview = evaluateAppointmentConflict(resolved.context, {
-      serviceId: input.serviceId,
-      extraServiceIds: input.extraServiceIds,
-      addonIds: input.addonIds,
-      staffId: input.staffId,
-      startsAt: input.startsAt,
-    });
-
-    if (preview.hasConflict) {
-      const code =
-        preview.reasonCode === "INVALID_TIME"
-          ? "VALIDATION_ERROR"
-          : preview.reasonCode === "SERVICE_UNAVAILABLE"
-            ? "UNAVAILABLE"
-            : "CONFLICT";
-      return fail(
-        code,
-        preview.message ?? "That time slot is no longer available. Please choose another time."
-      );
-    }
-
-    const admin = getAdminClient();
-    if (!admin) {
-      return fail(
-        "INTERNAL_ERROR",
-        "Online booking service is temporarily unavailable."
-      );
-    }
-
-    // Attach customer profile if signed in (skipping internal merchant operators testing public flow)
-    const {
-      data: { user },
-    } = await sessionClient.auth.getUser();
-
-    let customerProfileId: string | null = null;
-    if (user) {
-      const { data: membership } = await admin
-        .from("tenant_memberships")
-        .select("role")
-        .eq("tenant_id", resolved.tenantId)
-        .eq("profile_id", user.id)
-        .maybeSingle();
-      if (!membership || membership.role === "customer") {
-        customerProfileId = user.id;
-      }
-    }
-
-    const targetStaffId = input.staffId ?? preview.assignedStaffId;
-    const { data, error } = await admin.rpc("create_public_booking", {
-      p_tenant_id: resolved.tenantId,
-      p_service_id: input.serviceId,
-      p_extra_service_ids: input.extraServiceIds,
-      p_addon_ids: input.addonIds,
-      p_staff_id: targetStaffId ?? undefined,
-      p_starts_at: input.startsAt,
-      p_customer_name: input.customerName,
-      p_customer_email: input.customerEmail,
-      p_customer_phone: input.customerPhone,
-      p_notes: input.notes ?? null,
-      p_customer_profile_id: customerProfileId,
-    });
-
-    if (error || !data?.[0]) {
-      if (error?.message) {
-        return mapPublicBookingRpcError(error.message);
-      }
-      return fail(
-        "INTERNAL_ERROR",
-        "Unable to complete your booking right now. Please try again."
-      );
-    }
-
-    const created = data[0];
-    const resolvedStatus =
-      created.status === "confirmed" || created.status === "pending_approval"
-        ? created.status
-        : resolveOnlineBookingStatus(resolved.context.rules.autoConfirm);
-
+  const result = await submitPublicBookingData(parsed.data);
+  if (result.ok) {
     deliverSoon();
-    revalidatePath(`/${resolved.slug}/book`);
-    revalidatePath(`/${resolved.slug}/dashboard`);
-    revalidatePath(`/${resolved.slug}/dashboard/appointments`);
-
-    return {
-      ok: true,
-      data: {
-        appointmentId: created.appointment_id,
-        status: resolvedStatus,
-        startsAt: created.starts_at,
-        endsAt: created.ends_at,
-        assignedStaffId: created.staff_id,
-        assignedStaffName: created.staff_name,
-        totalDurationMinutes: created.total_duration_minutes,
-        bufferMinutes: created.buffer_minutes,
-        totalPriceCents: created.total_cents,
-        timezone: created.timezone,
-        autoConfirmed: resolved.context.rules.autoConfirm,
-      },
-    };
-  } catch {
-    return fail(
-      "INTERNAL_ERROR",
-      "Unable to complete your booking right now. Please try again."
-    );
+    revalidatePath(`/${parsed.data.slug}/book`);
+    revalidatePath(`/${parsed.data.slug}/dashboard`);
+    revalidatePath(`/${parsed.data.slug}/dashboard/appointments`);
   }
+  return result;
 }

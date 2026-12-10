@@ -76,12 +76,14 @@ function reportRows(mode: Mode, result: ReportSummary, section: ExportSection): 
 export function ReportsView({
   slug,
   tenantId,
+  canChangePlan,
   initialMode,
   initial,
   defaults,
 }: {
   slug: string;
   tenantId: string;
+  canChangePlan: boolean;
   initialMode: Mode;
   initial: ReportSummary;
   defaults: { operational: DateRange; business: DateRange };
@@ -165,7 +167,7 @@ export function ReportsView({
             </p>
           )
         ) : business ? (
-          <BusinessReport summary={summary} sourceLabel={sourceLabel} />
+          <BusinessReport summary={summary} sourceLabel={sourceLabel} plan={{ basePath: `/${slug}`, canChangePlan }} />
         ) : (
           <OperationalReport summary={summary} />
         )}

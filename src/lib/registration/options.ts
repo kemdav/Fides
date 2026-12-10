@@ -83,6 +83,16 @@ export function applicationDocumentsFor(businessType: string) {
   return [...IDENTITY_DOCUMENT_SLOTS, ...businessDocumentsFor(businessType)];
 }
 
+/** the slot a document typed by an administrator is uploaded into */
+export const OTHER_DOCUMENT_KEY = "other_permit";
+export const OTHER_LABEL_MIN = 3;
+export const OTHER_LABEL_MAX = 80;
+
+/** a typed name wins over the catalog name, for that slot only */
+export function namedDocumentTitle(key: string, label: string | null | undefined): string {
+  return key === OTHER_DOCUMENT_KEY && label ? label : documentTitle(key);
+}
+
 export function documentTitle(key: string): string {
   return ALL_DOCUMENTS.find((doc) => doc.key === key)?.title ?? key;
 }

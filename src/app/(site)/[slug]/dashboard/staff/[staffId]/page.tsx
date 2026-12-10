@@ -9,6 +9,7 @@ import { StaffAvatar } from "@/components/merchant/staff/staff-avatar";
 import { getStaffProfile, staffDateKey } from "@/lib/merchant/staff-profile";
 import { Icon } from "@/components/admin/icon";
 import { EmptyState } from "@/components/ui/empty-state";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 export const metadata = { title: "Staff Profile" };
 
@@ -21,7 +22,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
   const rosterPath = `${basePath}/dashboard/staff`;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect(`/login?redirect=${encodeURIComponent(`${rosterPath}/${staffId}`)}`);
+  if (!user) redirect(tenantLoginPath(slug, `${rosterPath}/${staffId}`));
 
   const { data: tenant } = await supabase.from("tenants").select("id, name, timezone").eq("slug", slug).maybeSingle();
   if (!tenant) notFound();

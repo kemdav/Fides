@@ -2,55 +2,51 @@
 
 import type { JSX, ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Icon } from "@/components/admin/icon";
-import { MetricCard } from "@/components/admin/metric-card";
 import { PageHeading, Surface } from "@/components/admin/primitives";
 import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import type { CustomerDashboardAppointment } from "@/features/customer-dashboard";
+import { CustomerVisitSummary } from "./customer-visit-summary";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerAppointmentRow } from "./customer-appointment-row";
+import { CustomerBookAppointmentButton } from "./customer-book-appointment-button";
 import { CustomerBusinessCard } from "./customer-business-card";
 import { useCustomerDashboard } from "./customer-dashboard-shell";
 import { CustomerRowActions } from "./customer-row-actions";
+import { customerDashboardPath, receiptHref, tenantLoginPath } from "@/lib/tenant/login-path";
 import {
-  formatPreviewAppointment, formatPreviewDay, formatPreviewPrice, formatPreviewServices,
-  manilaTimeLabel, previewCustomer,
+  formatPreviewPrice, manilaTimeLabel,
 } from "./customer-preview-data";
+import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
+import type { PreviewBooking, PreviewService, PreviewVisit } from "./customer-preview-data";
+
+type RecentVisit = Pick<PreviewVisit, "id" | "service" | "startsAt">;
 
 export function CustomerOverview(): JSX.Element {
   const { businessName, slug } = useTenant();
-  const { bookings, visits, unreadCount, openDialog } = useCustomerDashboard();
-  const upcoming = bookings.filter((booking) => booking.status !== "Cancelled")
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  const nextAppointment = upcoming[0];
+  const router = useRouter();
+  const { dashboardData, dashboardMessage, customerName, openDialog } = useCustomerDashboard();
+  const firstName = dashboardData?.customerName.trim().split(/\s+/)[0]
+    || customerName.trim().split(/\s+/)[0]
+    || "there";
+  const upcoming = dashboardData?.upcomingAppointments.map(toPreviewBooking) ?? [];
+  const recentVisits = dashboardData?.recentVisits.map(toPreviewVisit) ?? [];
 
   return (
     <>
       <PageHeading
-        title={`Welcome Back, ${previewCustomer.firstName}`}
+        title={`Welcome Back, ${firstName}`}
         description={`View your upcoming appointments, check-in passes, and recent visits with ${businessName}.`}
-        actions={
-          <Button variant="brand" aria-haspopup="dialog" onClick={() => openDialog({ kind: "book" })} className="shrink-0">
-            <span aria-hidden="true" className="text-lg leading-none">+</span>
-            Book Appointment
-          </Button>
-        }
+        actions={<CustomerBookAppointmentButton />}
       />
 
-      <section aria-label="Your visit summary" className="grid min-w-0 grid-cols-2 gap-5 md:grid-cols-3">
-        <div className="col-span-2 grid min-w-0 md:col-span-1">
-          <MetricCard compact featured label="Next Appointment" icon="calendar"
-            value={nextAppointment ? formatPreviewAppointment(nextAppointment.startsAt) : "None scheduled"}
-            caption={nextAppointment ? formatPreviewServices(nextAppointment.services) : "Book an appointment to plan your next visit."} />
-        </div>
-        <MetricCard compact stackOnMobile label="Completed Visits" icon="check-circle" value={visits.length}
-          valueSuffix=" visits" caption="Total visits with this business" />
-        <div aria-live="polite" aria-atomic="true" className="grid min-w-0">
-          <MetricCard compact stackOnMobile label="Unread Updates" icon="bell" value={unreadCount}
-            caption={unreadCount ? "In your notifications" : "You’re all caught up"} />
-        </div>
-      </section>
+      {dashboardData
+        ? <CustomerVisitSummary status="ready" metrics={dashboardData.metrics} />
+        : <CustomerVisitSummary status="unavailable" message={dashboardMessage === "Sign in to see your customer dashboard."
+          ? <><Link href={`${tenantLoginPath(slug, customerDashboardPath(slug))}&audience=customer`} className="font-semibold underline">Sign in</Link> to see your visit summary.</>
+          : dashboardMessage ?? "Your customer dashboard is temporarily unavailable."} />}
 
       <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <Surface aria-labelledby="customer-upcoming" className="min-w-0 rounded-xl border border-hairline p-0!">
@@ -58,13 +54,15 @@ export function CustomerOverview(): JSX.Element {
             description={<><Icon name="clock" className="size-4" />{manilaTimeLabel}</>}
             href={`/${slug}/customer/bookings`} linkLabel="View all bookings" />
           {upcoming.length ? (
-            <ul className="divide-y divide-hairline">
+            <ul className="max-h-96 divide-y divide-hairline overflow-y-auto overscroll-contain">
               {upcoming.map((booking) => (
                 <CustomerAppointmentRow key={booking.id} booking={booking} />
               ))}
             </ul>
-          ) : (
+          ) : dashboardData ? (
             <EmptyState compact title="No Upcoming Appointments" description="When you book a visit, it will appear here." className="px-4" />
+          ) : (
+            <p className="px-4 py-5 text-sm text-muted">Upcoming appointments are unavailable.</p>
           )}
         </Surface>
 
@@ -72,41 +70,73 @@ export function CustomerOverview(): JSX.Element {
           <OverviewSectionHeader id="customer-recent" title="Recent Visits & Quick Rebook"
             description="Revisit a service or pull up a receipt."
             href={`/${slug}/customer/receipts`} linkLabel="View visit history" />
-          <ul className="divide-y divide-hairline">
-            {visits.slice(0, 2).map((visit) => (
-              <li key={visit.id} className="@container px-4 py-5 sm:px-6">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
-                  <div className="min-w-0 space-y-2">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 @min-[25rem]:flex-nowrap">
-                        <h3 className="min-w-0 wrap-anywhere font-semibold text-ink">{visit.service.name}</h3>
-                        <AppointmentStatusPill status="Completed" className="shrink-0 rounded-full!" />
+          {recentVisits.length ? (
+            <ul className="divide-y divide-hairline">
+              {recentVisits.slice(0, 2).map((visit) => (
+                <li key={visit.id} className="@container px-4 py-5 sm:px-6">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+                    <div className="min-w-0 space-y-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 @min-[25rem]:flex-nowrap">
+                          <h3 className="min-w-0 wrap-anywhere font-semibold text-ink">{visit.service.name}</h3>
+                          <AppointmentStatusPill status="Completed" className="shrink-0 rounded-full!" />
+                        </div>
+                        <p className="mt-0.5 wrap-anywhere text-sm text-muted">With {visit.service.specialist}</p>
                       </div>
-                      <p className="mt-0.5 wrap-anywhere text-sm text-muted">With {visit.service.specialist}</p>
+                      <div className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm text-body">
+                        <time dateTime={visit.startsAt} className="flex items-start gap-1.5 font-semibold">
+                          <Icon name="calendar" className="mt-0.5 size-4 text-glyph" />
+                          <CustomerResponsiveDateTimeText value={visit.startsAt} />
+                        </time>
+                        <span>{formatPreviewPrice(visit.service.price)}</span>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm text-body">
-                      <time dateTime={visit.startsAt} className="flex items-start gap-1.5 font-semibold">
-                        <Icon name="calendar" className="mt-0.5 size-4 text-glyph" />
-                        <span>{formatPreviewDay(visit.startsAt)}</span>
-                      </time>
-                      <span>{formatPreviewPrice(visit.service.price)}</span>
-                    </div>
+                    <CustomerRowActions
+                      primary={{ label: "Book Again", variant: "outline", onClick: () => openDialog({ kind: "book", service: visit.service }) }}
+                      menuLabel={`More actions for ${visit.service.name} visit`}
+                      items={[{ label: "View Receipt", onClick: () => router.push(receiptHref(slug, visit.id)) }]}
+                    />
                   </div>
-                  <CustomerRowActions
-                    primary={{ label: "Book Again", variant: "outline", onClick: () => openDialog({ kind: "book", service: visit.service }) }}
-                    menuLabel={`More actions for ${visit.service.name} visit`}
-                    items={[{ label: "View Receipt", onClick: () => openDialog({ kind: "receipt", visit }) }]}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          ) : dashboardData ? (
+            <EmptyState compact title="No Recent Visits" description="Completed appointments will appear here." className="px-4" />
+          ) : (
+            <p className="px-4 py-5 text-sm text-muted">Recent visits are unavailable.</p>
+          )}
         </Surface>
       </div>
 
       <CustomerBusinessCard />
     </>
   );
+}
+
+function toPreviewService(appointment: CustomerDashboardAppointment): PreviewService {
+  return {
+    name: appointment.serviceNames.join(", ") || "Appointment",
+    specialist: appointment.specialist,
+    duration: appointment.durationMinutes,
+    price: appointment.totalCents / 100,
+  };
+}
+
+function toPreviewBooking(appointment: CustomerDashboardAppointment): PreviewBooking {
+  return {
+    id: appointment.id,
+    services: [toPreviewService(appointment)],
+    serviceIds: appointment.serviceIds,
+    specialist: appointment.specialist,
+    staffId: appointment.staffId,
+    branchId: appointment.branchId,
+    startsAt: appointment.startsAt,
+    status: appointment.status === "confirmed" ? "Confirmed" : "Pending approval",
+  };
+}
+
+function toPreviewVisit(appointment: CustomerDashboardAppointment): RecentVisit {
+  return { id: appointment.id, service: toPreviewService(appointment), startsAt: appointment.startsAt };
 }
 
 function OverviewSectionHeader({ id, title, description, href, linkLabel }: {

@@ -7,6 +7,7 @@ import type { IconName } from "@/components/admin/icon";
 import { PageHeading, Surface } from "@/components/admin/primitives";
 import { buttonClasses } from "@/components/ui/button";
 import { TutorialReplayButton } from "@/features/tutorial";
+import { BookingTourTrigger } from "@/features/tutorial/booking-tour";
 import { useTenant } from "@/providers/tenant-provider";
 
 const sections = {
@@ -20,7 +21,7 @@ export function CustomerPlaceholder({ section }: { section: keyof typeof section
   const { title, description, icon } = sections[section];
   return (
     <>
-      <PageHeading title={title} />
+      <PageHeading title={title} actions={section === "account" ? <BookingTourTrigger /> : undefined} />
       <Surface className="max-w-2xl space-y-4 rounded-xl border border-hairline">
         <span className="grid size-10 place-items-center rounded-full bg-brand-tint text-ink">
           <Icon name={icon} className="size-5" />

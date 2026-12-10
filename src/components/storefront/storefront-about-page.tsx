@@ -68,11 +68,11 @@ export function StorefrontAboutPage({
   showOpeningHours = true,
   showPlaceholders = false,
 }: StorefrontAboutPageProps): JSX.Element {
-  const storySection = useScrollAnimation({ threshold: 0.1 });
-  const missionSection = useScrollAnimation({ threshold: 0.1 });
-  const expectationsSection = useScrollAnimation({ threshold: 0.1 });
-  const locationSection = useScrollAnimation({ threshold: 0.1 });
-  const closingSection = useScrollAnimation({ threshold: 0.2 });
+  const { ref: storyRef, isVisible: isStoryVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: missionRef, isVisible: isMissionVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: expectationsRef, isVisible: isExpectationsVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: locationRef, isVisible: isLocationVisible } = useScrollAnimation({ threshold: 0.1 });
+  const { ref: closingRef, isVisible: isClosingVisible } = useScrollAnimation({ threshold: 0.2 });
 
   const missionPhoto = content?.missionPhotoUrl;
   const cards = Array.from({ length: ABOUT_EXPECTATION_COUNT }, (_, index) => {
@@ -94,12 +94,12 @@ export function StorefrontAboutPage({
       />
 
       {(showPlaceholders || content?.storyHeading || content?.story) && (
-        <section 
-          ref={storySection.ref as React.RefObject<HTMLElement>}
+        <section
+          ref={storyRef}
           className="bg-white"
           style={{
-            opacity: storySection.isVisible ? 1 : 0,
-            transform: storySection.isVisible ? "translateY(0)" : "translateY(30px)",
+            opacity: isStoryVisible ? 1 : 0,
+            transform: isStoryVisible ? "translateY(0)" : "translateY(30px)",
             transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
           }}
         >
@@ -113,12 +113,12 @@ export function StorefrontAboutPage({
       )}
 
       {(showPlaceholders || content?.missionHeading || content?.mission || missionPhoto) && (
-        <section 
-          ref={missionSection.ref as React.RefObject<HTMLElement>}
+        <section
+          ref={missionRef}
           className="bg-powder"
           style={{
-            opacity: missionSection.isVisible ? 1 : 0,
-            transform: missionSection.isVisible ? "translateY(0)" : "translateY(30px)",
+            opacity: isMissionVisible ? 1 : 0,
+            transform: isMissionVisible ? "translateY(0)" : "translateY(30px)",
             transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
           }}
         >
@@ -147,12 +147,12 @@ export function StorefrontAboutPage({
       )}
 
       {(content?.expectationsHeading || content?.expectations || cards.length > 0) && (
-        <section 
-          ref={expectationsSection.ref as React.RefObject<HTMLElement>}
+        <section
+          ref={expectationsRef}
           className="bg-white"
           style={{
-            opacity: expectationsSection.isVisible ? 1 : 0,
-            transform: expectationsSection.isVisible ? "translateY(0)" : "translateY(30px)",
+            opacity: isExpectationsVisible ? 1 : 0,
+            transform: isExpectationsVisible ? "translateY(0)" : "translateY(30px)",
             transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
           }}
         >
@@ -181,12 +181,12 @@ export function StorefrontAboutPage({
       )}
 
       {(showPlaceholders || address || hasHours) && (
-        <section 
-          ref={locationSection.ref as React.RefObject<HTMLElement>}
+        <section
+          ref={locationRef}
           className="border-t border-hairline bg-powder"
           style={{
-            opacity: locationSection.isVisible ? 1 : 0,
-            transform: locationSection.isVisible ? "translateY(0)" : "translateY(30px)",
+            opacity: isLocationVisible ? 1 : 0,
+            transform: isLocationVisible ? "translateY(0)" : "translateY(30px)",
             transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
           }}
         >
@@ -245,12 +245,12 @@ export function StorefrontAboutPage({
         </section>
       )}
 
-      <section 
-        ref={closingSection.ref as React.RefObject<HTMLElement>}
+      <section
+        ref={closingRef}
         className="bg-white"
         style={{
-          opacity: closingSection.isVisible ? 1 : 0,
-          transform: closingSection.isVisible ? "translateY(0)" : "translateY(30px)",
+          opacity: isClosingVisible ? 1 : 0,
+          transform: isClosingVisible ? "translateY(0)" : "translateY(30px)",
           transition: "opacity 0.8s ease-out, transform 0.8s ease-out",
         }}
       >

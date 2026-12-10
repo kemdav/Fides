@@ -8,10 +8,10 @@ import type { IconName } from "@/components/admin/icon";
 import { DashboardSidebar, dashboardMobileBrandClasses, dashboardNavListClasses } from "@/components/ui/dashboard-sidebar";
 import { DashboardSidebarFooter, DashboardSidebarLogoutButton } from "@/components/ui/dashboard-sidebar-footer";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { BookingTourTrigger } from "@/features/tutorial/booking-tour";
 import { merchantNameTypography } from "@/lib/brand-colors";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
-import { previewCustomer } from "./customer-preview-data";
 
 const navigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/dashboard", label: "Overview", icon: "grid" },
@@ -20,7 +20,9 @@ const navigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/receipts", label: "Receipts", icon: "document" },
 ];
 
-export function CustomerSidebar({ onLogout }: {
+export function CustomerSidebar({ customerName, onLogout, onOpenBooking }: {
+  customerName: string;
+  onOpenBooking: (id: string) => void;
   onLogout: () => void;
 }): JSX.Element {
   const tenant = useTenant();
@@ -33,12 +35,12 @@ export function CustomerSidebar({ onLogout }: {
     <DashboardSidebar
       mobileBrand={<TenantBrand mobile />}
       brand={<TenantBrand />}
-      mobileHeaderExtra={<div className="ml-auto shrink-0"><NotificationBell compact /></div>}
+      mobileHeaderExtra={<div className="ml-auto flex shrink-0 items-center gap-1"><BookingTourTrigger className="px-1.5 text-xs" /><NotificationBell compact onOpenBooking={onOpenBooking} /></div>}
       footer={(closeMenu, mobile) => (
         <DashboardSidebarFooter
-          profile={{ href: accountHref, active: pathname === accountHref, name: previewCustomer.name, subtitle: previewCustomer.role }}
+          profile={{ href: accountHref, active: pathname === accountHref, name: customerName, subtitle: "Customer" }}
           onNavigate={closeMenu}
-          notifications={mobile ? null : <NotificationBell onNavigate={closeMenu} />}
+          notifications={mobile ? null : <NotificationBell onNavigate={closeMenu} onOpenBooking={onOpenBooking} />}
           logout={<DashboardSidebarLogoutButton onClick={() => {
             closeMenu();
             onLogout();
@@ -61,6 +63,7 @@ export function CustomerSidebar({ onLogout }: {
               </Link>
             );
           })}
+          {!mobile && <BookingTourTrigger className="justify-start" />}
         </nav>
       )}
     </DashboardSidebar>
@@ -73,7 +76,7 @@ function TenantBrand({ mobile = false }: { mobile?: boolean }): JSX.Element {
   return (
     <Link href={`/${slug}`} aria-label={`${businessName} storefront`}
       className={cn(
-        "block rounded-sm text-burnt decoration-1 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph",
+        "block rounded-sm text-burnt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glyph",
         mobile ? dashboardMobileBrandClasses : merchantNameTypography,
       )}>
       {businessName}

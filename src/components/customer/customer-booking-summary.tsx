@@ -3,7 +3,8 @@ import { Icon } from "@/components/admin/icon";
 import { StatusPill } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
 import { formatTimeManila } from "@/lib/date-utils";
-import { formatPreviewDay, formatPreviewPrice, getPreviewBookingEstimate, getPreviewEndTime, manilaTimeLabel } from "./customer-preview-data";
+import { formatPreviewPrice, getPreviewBookingEstimate, getPreviewEndTime, manilaTimeLabel } from "./customer-preview-data";
+import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
 import type { PreviewAddOn, PreviewTreatment } from "./customer-preview-data";
 
 export function BookingServiceCount({ count }: { count: number }): JSX.Element {
@@ -60,7 +61,9 @@ export function BookingSummaryDetails({ services, addOns, branch, specialist, da
         <div className="grid grid-cols-[auto_1fr] gap-3">
           <dt className="text-muted">Schedule</dt>
           <dd className="min-w-0 text-right font-semibold">
-            {day ? <time dateTime={day}>{formatPreviewDay(`${day}T12:00:00+08:00`)}</time> : "Choose a date"}
+            {day
+              ? <time dateTime={day}><CustomerResponsiveDateTimeText value={`${day}T12:00:00+08:00`} /></time>
+              : "Choose a date"}
             {startsAt && (
               <span className="block">
                 <time dateTime={startsAt}>{formatTimeManila(startsAt)}</time>

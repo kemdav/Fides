@@ -8,6 +8,7 @@ import { TextField } from "@/components/admin/fields";
 import { Icon } from "@/components/admin/icon";
 import { Modal } from "@/components/ui/modal";
 import { Listbox } from "../new-appointment-modal";
+import { PlanUpgradeNotice } from "../plan-upgrade-notice";
 import { ServiceCheckboxDropdown, type StaffServiceOption } from "./service-checkbox-dropdown";
 
 interface InviteStaffModalProps {
@@ -18,9 +19,11 @@ interface InviteStaffModalProps {
   seatsUsed: number;
   staffLimit?: number | null;
   services: StaffServiceOption[];
+  basePath: string;
+  canChangePlan: boolean;
 }
 
-export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, seatsUsed, staffLimit, services }: InviteStaffModalProps) {
+export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, seatsUsed, staffLimit, services, basePath, canChangePlan }: InviteStaffModalProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [title, setTitle] = useState("");
@@ -93,6 +96,12 @@ export function InviteStaffModal({ onClose, onSent, tenantId, canInviteAdmins, s
               )}
             </span>
           </div>
+
+          {atCapacity && (
+            <PlanUpgradeNotice basePath={basePath} canChangePlan={canChangePlan}>
+              Every staff seat on your plan is taken, including invitations still waiting.
+            </PlanUpgradeNotice>
+          )}
 
           <h3 className="text-base font-semibold">Profile and Access</h3>
           <div className="grid gap-4 sm:grid-cols-2">

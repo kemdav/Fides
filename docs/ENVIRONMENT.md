@@ -14,13 +14,13 @@ Restart `npm run dev` after any change.
 | `SUPABASE_SECRET_KEY` | yes (server) | Service-role key. Server only, never expose it to the browser. |
 | `REDIS_URL` | production | Redis connection for rate limiting (below). |
 | `MAIL_TRANSPORT`, `SMTP_*`, `MAIL_FROM_*` | for email | Transactional email. See the email section in the README. |
-| `CRON_SECRET` | production | At least 16 characters. `GET /api/cron/mail` with `Authorization: Bearer <CRON_SECRET>` sends queued billing and notification email. Without it the route answers 404, and mail is sent only right after the action that caused it. See [Mail scheduler](#mail-scheduler). |
+| `CRON_SECRET` | production | At least 16 characters. `GET /api/cron/mail` with `Authorization: Bearer <CRON_SECRET>` sends queued billing and notification email and deletes uploads that were never sent. Without it the route answers 404, and mail is sent only right after the action that caused it. See [Mail scheduler](#mail-scheduler). |
 | `RESEND_API_KEY` | optional | Only if you switch the mailer to Resend. |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_CONCIERGE_TIMEOUT_MS` | optional | AI concierge. |
 
 ## Mail scheduler
 
-The database calls the mail route every 5 minutes, and only when something is waiting. It is free: `pg_cron` and `pg_net` come with Supabase.
+The database calls the mail route every 5 minutes, and only when email is waiting or an upload was left unsent for 24 hours. It is free: `pg_cron` and `pg_net` come with Supabase.
 Run this once per database, in the SQL editor, with the same secret the app has:
 
 ```sql
@@ -42,7 +42,7 @@ Only the server can write that table. There are no admin environment variables.
 - **Turn one off:** `npm run admin:create -- --email you@example.com --disable`. It takes effect on their next request.
 - The script refuses to promote an existing account, so a merchant login can never become an admin by accident.
 
-Admins sign in at `/admin/login`. `/login` rejects them. A browser holds one Supabase session at a time, so
+Admins sign in at `/admin/login`. A business sign-in page (`/[slug]/login`) rejects them. A browser holds one Supabase session at a time, so
 signing in as an admin signs that browser out of a merchant account.
 
 ## Redis (rate limiting)
@@ -64,6 +64,7 @@ Login, admin login, password reset, staff access and email verification, custome
 | Who | Login | Password |
 | --- | --- | --- |
 | Bella Vita owner | `owner@bellavita.com` | `Password123!` |
+| Bella Vita customer | `hannah@example.com` | `Password123!` |
 | Platform administrator | `admin@fides.app` | `Password123!` |
 | Second administrator | `ops@fides.app` | `Password123!` |
 | Demo business owners | for example `katrina@luminailbar.ph`, `imelda@sunrisewellness.ph` | `Password123!` |

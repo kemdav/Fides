@@ -69,6 +69,7 @@ import {
 } from "@/lib/brand-colors";
 import { useTenantBranding } from "@/providers/tenant-branding";
 import { Switch } from "@/components/ui/switch";
+import { PlanUpgradeNotice } from "@/components/merchant/plan-upgrade-notice";
 import { PhoneCollapse } from "@/components/ui/phone-collapse";
 
 function formatOpeningDayRange(days: readonly ContactWeekday[]): string {
@@ -207,6 +208,7 @@ interface WebsiteSettingsViewProps {
   tenantId?: string;
   basePath?: string;
   canEdit?: boolean;
+  customDomainAllowed?: boolean;
   isPublished?: boolean;
   previewServices?: PreviewServiceItem[];
   customDomainToken?: string;
@@ -222,6 +224,7 @@ export function WebsiteSettingsView({
   tenantId,
   basePath,
   canEdit = true,
+  customDomainAllowed = true,
   isPublished = true,
   previewServices = [],
   customDomainToken,
@@ -272,6 +275,8 @@ export function WebsiteSettingsView({
   const origin = useStorefrontOrigin();
   const websiteUrl = storefrontUrl(origin, form.subdomain);
   const liveWebsiteUrl = storefrontUrl(origin, tenantSlug ?? savedSettings.subdomain);
+  // a domain connected before a downgrade can still be changed back or removed
+  const canUseDomain = canEdit && (customDomainAllowed || Boolean(savedSettings.customDomain));
   const [hasSavedDraft, setHasSavedDraft] = React.useState<boolean>(
     Boolean(initialDraft),
   );
@@ -729,7 +734,7 @@ export function WebsiteSettingsView({
         <PageContent>
           {/* Page Heading */}
           <PageHeading
-            title="Website settings"
+            title="Website Settings"
             description="Set your logo, colors and storefront content. Preview your changes before publishing."
             actions={
               <div className="flex flex-wrap items-center gap-2">
@@ -1802,13 +1807,19 @@ export function WebsiteSettingsView({
                       as a fallback.
                     </p>
                   </div>
+                  {!customDomainAllowed && (
+                    <PlanUpgradeNotice basePath={basePath ?? `/${tenantSlug ?? ""}`} canChangePlan={userRole === "Business owner"}>
+                      A custom domain is not part of your plan.
+                    </PlanUpgradeNotice>
+                  )}
                   <div>
-                    <label className="block text-xs font-semibold text-ink mb-1.5">
+                    <label htmlFor="custom-domain" className="block text-xs font-semibold text-ink mb-1.5">
                       Domain name
                     </label>
                     <input
+                      id="custom-domain"
                       type="text"
-                      disabled={!canEdit}
+                      disabled={!canUseDomain}
                       value={form.customDomain}
                       onChange={(e) =>
                         handleChange("customDomain", e.target.value)
@@ -1818,7 +1829,7 @@ export function WebsiteSettingsView({
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg bg-mist border border-hairline">
                     <Button variant="brand" size="xs"
-                      disabled={!canEdit}
+                      disabled={!canUseDomain}
                       onClick={() => setIsConnectDomainOpen(true)}
                     >
                       View connection steps

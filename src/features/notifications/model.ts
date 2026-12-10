@@ -22,9 +22,20 @@ export const mailPayloads = {
   }),
   payment_rejected: z.object({ invoice_number: invoiceNumber, reason: z.string() }),
   restriction_warning: z.object({ invoice_number: invoiceNumber, balance_cents: z.number(), restrict_on: z.string() }),
+  renewal_reminder: z.object({ invoice_number: invoiceNumber, plan: z.string(), balance_cents: z.number(), due_at: z.string() }),
+  trial_ending: z.object({ plan: z.string(), ends_at: z.string() }),
   account_restricted: z.object({}),
   account_restored: z.object({}),
   plan_price: z.object({ plan: z.string(), old_price: z.string(), new_price: z.string(), from: z.string().nullable() }),
+  appointment_event: z.object({
+    event: z.enum(["created", "rescheduled", "cancelled"]),
+    appointment_id: z.string().uuid(),
+    customer_name: z.string().min(1),
+    staff_name: z.string().min(1),
+    starts_at: z.iso.datetime({ offset: true }),
+    ends_at: z.iso.datetime({ offset: true }),
+    timezone: z.string().min(1),
+  }),
 } as const;
 
 export type MailKind = keyof typeof mailPayloads;

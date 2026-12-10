@@ -44,7 +44,7 @@ Admin accounts (no environment variables):
 1. `supabase db reset` seeds `admin@fides.app` for local use (password in `supabase/seed.sql`).
 2. On a hosted project, create admins with `npm run admin:create` (see `docs/ENVIRONMENT.md`).
 
-Admins sign in at `/admin/login`. The normal `/login` is for business owners only and never accepts admin accounts.
+Admins sign in at `/admin/login`. Owners, staff and customers sign in at their business page, `/[slug]/login`, which never accepts admin accounts.
 
 The app still boots with missing values (integrations report misconfiguration at request time), but admin login
 needs a platform admin account and every protected rate-limited form works best with Redis running.
@@ -143,14 +143,16 @@ exports, and Figma token mapping.
 
 ## Email setup (Resend + Supabase)
 
-The app sends three emails through [Resend](https://resend.com): **account request submitted**, **account approved**
-(with a login link) and the **forgot-password code** (4 characters, valid 10 minutes).
+The app sends account, password-reset, and appointment-update emails through its configured mail transport. Appointment
+creation, rescheduling, and cancellation messages are queued for the business owner and assigned staff member; successful
+appointment actions send queued mail immediately, and `/api/cron/mail` retries delivery failures.
 
 1. Create an API key in Resend (key name `FIDES-Development`) and put it in `.env.local` as `RESEND_API_KEY`
    (see `.env.example`). Never commit it.
 2. Set `MAIL_FROM_EMAIL`. `onboarding@resend.dev` is a test sender that only delivers to your own Resend account
    email. To email real applicants, verify a domain at <https://resend.com/domains> and use an address on it.
 3. Set `NEXT_PUBLIC_SITE_URL` to the public URL: the "log in" link in the approval email is built from it.
+   For production retry delivery, configure `CRON_SECRET` and schedule `/api/cron/mail` every few minutes.
 4. Run `supabase/migrations/*_password_reset_codes.sql` in the Supabase SQL Editor (forgot-password codes). `supabase db reset` already applies it locally.
 5. Check delivery: `npm run email:test` (sends to Resend's `delivered@resend.dev`) or `npm run email:test -- you@example.com`.
 6. Optional Edge Function (`supabase/functions/send-fides-email`): set `MAIL_TRANSPORT=edge` and

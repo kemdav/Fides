@@ -3,7 +3,9 @@ import { getStorefrontInitials } from "@/lib/utils";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { hasPlanFeature } from "@/features/plans/limits";
 import { WebsiteSettingsEditor } from "@/components/merchant/website-settings/website-settings-editor";
+import { stripSetupMeta } from "@/features/website-setup/model";
 import { DEFAULT_BRAND_COLORS } from "@/lib/brand-colors";
 import { readAboutPageContent } from "@/lib/validations/website-settings";
 import { getStorefrontServices } from "@/lib/storefront";
@@ -11,6 +13,7 @@ import type {
   PreviewServiceItem,
   WebsiteSettingsData,
 } from "@/components/merchant/website-settings/types";
+import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface MerchantWebsiteSettingsPageProps {
   params: Promise<{ slug: string }>;
@@ -56,7 +59,7 @@ export default async function MerchantWebsiteSettingsPage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect(`/login?redirect=/${slug}/dashboard/settings/website`);
+    redirect(tenantLoginPath(slug, `/${slug}/dashboard/settings/website`));
   }
 
   const { data: tenant, error: tenantError } = await supabase
@@ -153,13 +156,18 @@ export default async function MerchantWebsiteSettingsPage({
     socialImageName: settings?.social_image_name || "",
   };
 
-  const draftData =
+  const cleanDraft = stripSetupMeta(settings?.draft_settings);
+  const draftRecord =
     settings?.draft_settings &&
     typeof settings.draft_settings === "object" &&
     !Array.isArray(settings.draft_settings)
+      ? settings.draft_settings
+      : null;
+  const draftData =
+    cleanDraft && draftRecord
       ? {
-          ...(settings.draft_settings as Partial<WebsiteSettingsData>),
-          aboutPage: readAboutPageContent(settings.draft_settings.aboutPage ?? liveData.aboutPage),
+          ...(cleanDraft as Partial<WebsiteSettingsData>),
+          aboutPage: readAboutPageContent(draftRecord.aboutPage ?? liveData.aboutPage),
           subdomain: tenant.slug,
         }
       : null;
@@ -187,6 +195,7 @@ export default async function MerchantWebsiteSettingsPage({
       tenantId={tenant.id}
       basePath={`/${tenant.slug}`}
       canEdit={canEdit}
+      customDomainAllowed={await hasPlanFeature(tenant.id, "custom_domain_qr")}
       isPublished={settings?.is_published === true}
       previewServices={previewServices}
       customDomainToken={

@@ -195,8 +195,8 @@ export const FEATURE_CATALOG: {
   },
   {
     key: "customDomainQr",
-    title: "Custom domain & QR",
-    description: "Connect your domain and check in.",
+    title: "Custom domain",
+    description: "Connect a domain you already own.",
   },
   {
     key: "reportsCommissions",

@@ -6,6 +6,7 @@ import { listTiers, type PlanTier } from "@/lib/applications/tiers";
 import { logError } from "@/lib/log";
 import { countAppointmentsThisMonth } from "@/features/plans/limits";
 import { sendBillingReminderEmail } from "@/lib/mail/emails";
+import { getTenantSlugById } from "@/lib/supabase/queries";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
 import type { AccountApplicationRow } from "@/types/database.helpers";
 import { readPaged, type Paged } from "@/lib/paging";
@@ -297,7 +298,10 @@ export async function sendRenewalReminders(applicationIds: string[]): Promise<Re
   let sent = 0;
   for (const tenant of due) {
     try {
+      const workspace = await getTenantSlugById(tenant.tenantId);
+      if (!workspace) throw new Error("the business no longer exists");
       await sendBillingReminderEmail({
+        workspace,
         to: tenant.email,
         ownerName: tenant.owner,
         businessName: tenant.name,

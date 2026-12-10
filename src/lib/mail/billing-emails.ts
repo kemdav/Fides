@@ -7,7 +7,7 @@ import { sendMail } from "./mailer";
 const day = new Intl.DateTimeFormat("en-PH", { timeZone: MANILA_TIMEZONE, month: "long", day: "numeric", year: "numeric" });
 const when = (iso: string) => day.format(new Date(iso));
 
-export type BillingMailTarget = { to: string; ownerName: string | null; businessName: string };
+export type BillingMailTarget = { to: string; ownerName: string | null; businessName: string; /** the business slug, for the sign-in link */ workspace: string };
 
 type Content = {
   subject: string;
@@ -28,7 +28,7 @@ function send(target: BillingMailTarget, content: Content) {
       heading: content.heading,
       preheader: content.preheader,
       body: content.body,
-      action: { label: "Open your billing", url: loginUrl() },
+      action: { label: "Open your billing", url: loginUrl(target.workspace) },
       steps: [{ text: content.step }],
       closing: content.closing ?? "If you have any questions about your subscription, reply to this email.",
     }),
@@ -90,6 +90,32 @@ export function sendRestrictionWarningEmail(target: BillingMailTarget, input: { 
       `If it is not paid by ${when(input.restrictOn)}, ${target.businessName} will be restricted: your website is hidden and your team cannot make changes. Access returns once we verify your payment.`,
     ],
     step: "Pay the invoice by bank transfer, then send your proof of payment in Settings and Subscription.",
+  });
+}
+
+export function sendRenewalReminderEmail(target: BillingMailTarget, input: { invoiceNumber: string; plan: string; balanceCents: number; dueAt: string }) {
+  return send(target, {
+    subject: `Reminder: invoice ${input.invoiceNumber} is due ${when(input.dueAt)}`,
+    heading: "Your renewal is coming up",
+    preheader: `${formatCents(input.balanceCents)} is due on ${when(input.dueAt)}.`,
+    body: [
+      `The ${input.plan} plan for ${target.businessName} renews soon.`,
+      `Invoice ${input.invoiceNumber} has ${formatCents(input.balanceCents)} to pay by ${when(input.dueAt)}.`,
+    ],
+    step: "Pay by bank transfer, then send your proof of payment in Settings and Subscription.",
+  });
+}
+
+export function sendTrialEndingEmail(target: BillingMailTarget, input: { plan: string; endsAt: string }) {
+  return send(target, {
+    subject: `The free trial for ${target.businessName} ends ${when(input.endsAt)}`,
+    heading: "Your free trial is ending",
+    preheader: `Choose to continue before ${when(input.endsAt)}.`,
+    body: [
+      `The free trial of the ${input.plan} plan for ${target.businessName} ends on ${when(input.endsAt)}.`,
+      "To keep going, convert your trial to a paid plan. If you do not, the trial expires and the account is restricted a week later.",
+    ],
+    step: "Sign in, open Settings and Subscription, and choose Convert trial to paid.",
   });
 }
 

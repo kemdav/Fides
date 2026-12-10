@@ -1,3 +1,4 @@
+import { OTHER_DOCUMENT_KEY, OTHER_LABEL_MAX, OTHER_LABEL_MIN } from "../../lib/registration/options.ts";
 import { z } from "zod";
 import { businessFieldKeys } from "../application-updates/fields.ts";
 
@@ -31,16 +32,29 @@ export const changePlanInput = z.strictObject({ applicationId: id, planCode, rea
 
 export const remindersInput = z.strictObject({ applicationIds: ids });
 
+export const MAX_REQUESTED_DOCUMENTS = 20;
+
 export const requestChangesInput = z.strictObject({
   applicationId: id,
   documents: z
     .array(z.string().regex(/^[a-z][a-z0-9_]{1,59}$/, "Choose a valid document."))
-    .max(20, "Select 20 documents or fewer."),
+    .max(MAX_REQUESTED_DOCUMENTS, `Select ${MAX_REQUESTED_DOCUMENTS} documents or fewer.`),
   businessFields: z.array(z.enum(businessFieldKeys)).max(businessFieldKeys.length).default([]),
+  /** a document that is not in the catalog, by name */
+  otherDocument: z
+    .string()
+    .trim()
+    .max(OTHER_LABEL_MAX, `Keep the document name under ${OTHER_LABEL_MAX} characters.`)
+    .refine((name) => name === "" || name.length >= OTHER_LABEL_MIN, `Use at least ${OTHER_LABEL_MIN} characters for the document name.`)
+    .refine((name) => !/[\u0000-\u001f]/.test(name), "Use plain text for the document name.")
+    .default(""),
   note: z.string().trim().max(REASON_MAX, `Keep the message under ${REASON_MAX} characters.`),
-}).refine((input) => input.documents.length + input.businessFields.length > 0, {
+}).refine((input) => input.documents.length + input.businessFields.length > 0 || input.otherDocument !== "", {
   path: ["documents"],
   message: "Choose at least one document or business detail.",
+}).refine((input) => new Set([...input.documents, ...(input.otherDocument ? [OTHER_DOCUMENT_KEY] : [])]).size <= MAX_REQUESTED_DOCUMENTS, {
+  path: ["documents"],
+  message: `Select ${MAX_REQUESTED_DOCUMENTS} documents or fewer.`,
 });
 
 const pageNumber = z.number().int().min(1).max(100000);
