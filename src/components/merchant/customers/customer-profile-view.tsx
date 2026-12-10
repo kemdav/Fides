@@ -14,6 +14,11 @@ import {
   setCustomerArchivedAction,
   updateCustomerAction,
 } from "@/app/actions/customers";
+import { deleteCustomerNoteAction, editCustomerNoteAction } from "@/app/actions/customer-notes";
+import { eraseCustomerDataAction, exportCustomerDataAction } from "@/app/actions/customer-privacy";
+import { downloadTextFile } from "@/lib/download";
+import { ERASE_CONFIRMATION } from "@/features/customer-privacy/schema";
+import type { ExportFormat } from "@/features/customer-privacy/model";
 import type {
   CustomerProfileWorkspaceData,
   CustomerVisitItem,
@@ -22,6 +27,7 @@ import type {
 import {
   ConfirmActionModal,
   EditCustomerModal,
+  EraseCustomerModal,
   StatusFeedbackModal,
 } from "./customer-modals";
 import {
@@ -34,6 +40,8 @@ import {
 import { inputClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { DbAppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
+import { CustomerNoteRow } from "./customer-note-row";
+import { CustomerPrivacyCard } from "./customer-privacy-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StackTable } from "@/components/ui/stack-table";
 
@@ -74,12 +82,20 @@ export function CustomerProfileView({
 }: CustomerProfileViewProps) {
   const [data, setData] =
     React.useState<CustomerProfileWorkspaceData>(initialData);
-  const { meta, customer } = data;
+  const { meta, customer, privacy } = data;
+  const erased = customer.erasedAt !== null;
 
   const [noteInput, setNoteInput] = React.useState("");
   const [postingNote, setPostingNote] = React.useState(false);
   const [showInviteHistory, setShowInviteHistory] = React.useState(false);
   const [showAllVisits, setShowAllVisits] = React.useState(false);
+  const [editingNoteId, setEditingNoteId] = React.useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = React.useState("");
+  const [savingNote, setSavingNote] = React.useState(false);
+  const [noteToDelete, setNoteToDelete] = React.useState<string | null>(null);
+  const [exporting, setExporting] = React.useState<ExportFormat | null>(null);
+  const [showEraseModal, setShowEraseModal] = React.useState(false);
+  const [eraseError, setEraseError] = React.useState<string | null>(null);
 
   const [showEditModal, setShowEditModal] = React.useState(false);
   const [showArchiveModal, setShowArchiveModal] = React.useState(false);
@@ -207,6 +223,82 @@ export function CustomerProfileView({
     }
   };
 
+  const startEditNote = (noteId: string, body: string) => {
+    setEditingNoteId(noteId);
+    setNoteDraft(body);
+    setErrorBanner(null);
+  };
+
+  const handleSaveNote = async () => {
+    if (!editingNoteId || savingNote) return;
+    setSavingNote(true);
+    setErrorBanner(null);
+    try {
+      const res = await editCustomerNoteAction({ tenantId: meta.tenantId, noteId: editingNoteId, body: noteDraft });
+      if (!res.ok) {
+        setErrorBanner(res.error);
+        return;
+      }
+      setEditingNoteId(null);
+      await refreshProfile();
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
+  const handleDeleteNote = async () => {
+    if (!noteToDelete) return;
+    setActionBusy(true);
+    setErrorBanner(null);
+    try {
+      const res = await deleteCustomerNoteAction({ tenantId: meta.tenantId, noteId: noteToDelete });
+      if (!res.ok) {
+        setNoteToDelete(null);
+        setErrorBanner(res.error);
+        return;
+      }
+      setNoteToDelete(null);
+      await refreshProfile();
+      setStatusModal({ title: "Note Deleted", description: "The note was removed from this customer." });
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleExport = async (format: ExportFormat) => {
+    setExporting(format);
+    setErrorBanner(null);
+    try {
+      const res = await exportCustomerDataAction({ tenantId: meta.tenantId, customerId: customer.id, format });
+      if (!res.ok) {
+        setErrorBanner(res.error);
+        return;
+      }
+      downloadTextFile(res.value.fileName, res.value.content, res.value.mimeType);
+      await refreshProfile();
+      setStatusModal({ title: "Data Exported", description: "The customer's personal data was downloaded. Share it only with the customer who asked for it." });
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const handleErase = async () => {
+    setActionBusy(true);
+    setEraseError(null);
+    try {
+      const res = await eraseCustomerDataAction({ tenantId: meta.tenantId, customerId: customer.id, confirmation: ERASE_CONFIRMATION });
+      if (!res.ok) {
+        setEraseError(res.error);
+        return;
+      }
+      setShowEraseModal(false);
+      await refreshProfile();
+      setStatusModal({ title: "Personal Data Erased", description: "The customer's personal details were removed. Appointments and payments are kept anonymously." });
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
   const visibleVisits = showAllVisits
     ? customer.visits
     : customer.visits.slice(0, 5);
@@ -293,7 +385,12 @@ export function CustomerProfileView({
                       Walk-in record
                     </span>
                   )}
-                  {customer.archivedAt && (
+                  {erased && (
+                    <span className="inline-flex items-center rounded-full bg-danger-bg px-2.5 py-0.5 text-xs font-semibold text-danger">
+                      Data erased
+                    </span>
+                  )}
+                  {customer.archivedAt && !erased && (
                     <span className="inline-flex items-center rounded-full bg-hairline px-2.5 py-0.5 text-xs font-semibold text-muted">
                       Archived
                     </span>
@@ -303,6 +400,7 @@ export function CustomerProfileView({
             </div>
 
             <div className="flex items-center gap-2.5">
+              {erased ? null : (<>
               <button
                 type="button"
                 onClick={() => setShowEditModal(true)}
@@ -328,6 +426,7 @@ export function CustomerProfileView({
                   Archive customer
                 </button>
               )}
+              </>)}
             </div>
           </div>
 
@@ -395,7 +494,11 @@ export function CustomerProfileView({
               </span>
             </div>
 
-            {customer.accountType === "registered" ? (
+            {erased ? (
+              <p className="mt-3 text-xs leading-relaxed text-muted">
+                This record was erased, so it can no longer be invited or edited.
+              </p>
+            ) : customer.accountType === "registered" ? (
               <p className="mt-3 text-xs leading-relaxed text-muted">
                 This customer has a registered account. No invitation is needed.
               </p>
@@ -545,6 +648,7 @@ export function CustomerProfileView({
               Visible to staff only. Newest notes appear first.
             </p>
 
+            {erased ? null : (
             <form onSubmit={handlePostNote} className="mt-4">
               <label
                 htmlFor="internal-note-input"
@@ -571,24 +675,41 @@ export function CustomerProfileView({
                 </button>
               </div>
             </form>
+            )}
 
             {customer.notes.length > 0 && (
               <div className="mt-5 divide-y divide-mist border-t border-mist">
                 {customer.notes.map((note) => (
-                  <div key={note.id} className="py-3.5">
-                    <p className="whitespace-pre-wrap text-xs leading-relaxed text-ink">
-                      {note.body}
-                    </p>
-                    <p className="mt-1 text-xs text-glyph">
-                      {note.authorName} &middot;{" "}
-                      {formatDateTimeManila(note.createdAt)}
-                    </p>
-                  </div>
+                  <CustomerNoteRow
+                    key={note.id}
+                    note={note}
+                    editing={editingNoteId === note.id}
+                    draft={noteDraft}
+                    saving={savingNote}
+                    onEdit={() => startEditNote(note.id, note.body)}
+                    onDraftChange={setNoteDraft}
+                    onSave={() => void handleSaveNote()}
+                    onCancel={() => setEditingNoteId(null)}
+                    onDelete={() => setNoteToDelete(note.id)}
+                  />
                 ))}
               </div>
             )}
           </Surface>
         </div>
+
+        {privacy.canManage ? (
+          <CustomerPrivacyCard
+            erased={erased}
+            log={privacy.log}
+            exporting={exporting}
+            onExport={(format) => void handleExport(format)}
+            onErase={() => {
+              setEraseError(null);
+              setShowEraseModal(true);
+            }}
+          />
+        ) : null}
 
         {/* Visit History Card */}
         <Surface className="rounded-xl border border-hairline bg-white p-0">
@@ -716,6 +837,27 @@ export function CustomerProfileView({
         isLoading={actionBusy}
         onCancel={() => setShowCancelInviteModal(false)}
         onConfirm={handleCancelInvite}
+      />
+
+      <ConfirmActionModal
+        isOpen={noteToDelete !== null}
+        title="Delete this note?"
+        description="The note is removed for everyone on your team. This cannot be undone."
+        cancelLabel="Keep note"
+        confirmLabel="Delete note"
+        confirmTone="danger"
+        isLoading={actionBusy}
+        onCancel={() => setNoteToDelete(null)}
+        onConfirm={handleDeleteNote}
+      />
+
+      <EraseCustomerModal
+        isOpen={showEraseModal}
+        confirmationWord={ERASE_CONFIRMATION}
+        isLoading={actionBusy}
+        error={eraseError}
+        onCancel={() => setShowEraseModal(false)}
+        onConfirm={handleErase}
       />
 
       <StatusFeedbackModal

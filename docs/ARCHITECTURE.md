@@ -378,7 +378,7 @@ docs updated if a convention changed.
 - **Rate limiting:** Redis required in production (`REDIS_URL`).
 - **Backups:** Supabase point-in-time recovery enabled; restore drill documented and tested.
 - **Monitoring:** error tracking (for example Sentry), uptime check on `/api/health`, log drain with request/tenant ids, alerts on 5xx and rate-limit spikes.
-- **Privacy:** no personal data in logs. Customer data export/deletion procedure documented (Philippine Data Privacy Act).
+- **Privacy:** no personal data in logs. Customer data export and erasure follow the procedure in [SECURITY.md](SECURITY.md) (Philippine Data Privacy Act).
 - **Lists:** page in the database (`lib/paging.ts` `readPaged`, which counts first because the API errors past the last row), never by slicing in the browser. A list that searches across tables gets a server-only view. Search text goes to a server action, not the URL, because it holds names and emails.
 - **Performance:** index every `tenant_id` + filter column, paginate list queries, cache public storefront reads with revalidation.
 - **Release safety:** feature flags (env or table) for risky changes, forward-only migrations, rollback plan per release.
