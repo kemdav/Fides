@@ -764,3 +764,84 @@ export function EditCustomerModal({
     </>
   );
 }
+
+/* ------------------------------------------------------------ Erase Modal */
+
+interface EraseCustomerModalProps {
+  isOpen: boolean;
+  confirmationWord: string;
+  isLoading?: boolean;
+  error?: string | null;
+  onCancel: () => void;
+  onConfirm: () => void | Promise<void>;
+}
+
+/** a typed confirmation, because erasing cannot be undone */
+export function EraseCustomerModal({ isOpen, isLoading = false, onCancel, ...form }: EraseCustomerModalProps) {
+  return (
+    <ModalShell isOpen={isOpen} onClose={isLoading ? () => {} : onCancel} maxWidthClass="max-w-[460px]" ariaLabelledBy="customer-erase-modal-title">
+      <EraseCustomerForm isLoading={isLoading} onCancel={onCancel} {...form} />
+    </ModalShell>
+  );
+}
+
+// mounted only while the dialog is open, so the typed word starts empty each time
+function EraseCustomerForm({ confirmationWord, isLoading = false, error, onCancel, onConfirm }: Omit<EraseCustomerModalProps, "isOpen">) {
+  const [typed, setTyped] = React.useState("");
+  const inputId = React.useId();
+  const matches = typed.trim() === confirmationWord;
+
+  return (
+      <form
+        className="px-7 py-8 text-center"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (matches && !isLoading) void onConfirm();
+        }}
+      >
+        <WarningDialogIcon className="mx-auto mb-5 size-14" />
+        <h2 id="customer-erase-modal-title" className="text-xl font-semibold text-ink">
+          Erase personal data?
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-subtle">
+          The name, contact details, birthday, notes and invitations will be permanently removed. Appointments and payments stay without any personal details.
+          Export the data first if the customer asked for a copy. This cannot be undone.
+        </p>
+
+        <label htmlFor={inputId} className="mt-5 block text-left text-xs font-semibold text-ink">
+          Type {confirmationWord} to confirm
+        </label>
+        <input
+          id={inputId}
+          value={typed}
+          autoComplete="off"
+          disabled={isLoading}
+          onChange={(event) => setTyped(event.target.value)}
+          className={cn(inputClasses(false), "mt-2")}
+        />
+        {error ? (
+          <p role="alert" className="mt-3 text-left text-xs font-medium text-danger-text">
+            {error}
+          </p>
+        ) : null}
+
+        <div className="mt-6 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={onCancel}
+            className="min-w-[120px] rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-semibold text-body transition-colors hover:bg-mist disabled:opacity-50"
+          >
+            Keep data
+          </button>
+          <button
+            type="submit"
+            disabled={!matches || isLoading}
+            className="min-w-[130px] rounded-lg bg-danger px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-danger-dark disabled:opacity-50"
+          >
+            {isLoading ? "Erasing…" : "Erase data"}
+          </button>
+        </div>
+      </form>
+  );
+}

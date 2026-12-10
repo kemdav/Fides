@@ -18,7 +18,7 @@ How to read this:
 | --- | --- |
 | `npm run typecheck` | Clean (with `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride` on) |
 | `npm run lint` | 0 errors, 0 warnings, and now type-aware: no floating or misused promises, no unnecessary assertions, no non-null `!`, no `any`, no `@ts-ignore`, `import type` enforced |
-| `npm test` | 306 passing. `npm run test:db`: 126 of 126 passing. `supabase test db`: 6 of 6. `npm run test:e2e`: 10 of 10. All of them run in CI on every pull request (`.github/workflows/ci.yml`) |
+| `npm test` | 315 passing. `npm run test:db`: 135 of 135 passing. `supabase test db`: 6 of 6. `npm run test:e2e`: 10 of 10. All of them run in CI on every pull request (`.github/workflows/ci.yml`) |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run typecheck:strict` (adds `noUncheckedIndexedAccess`) | 130 errors, tracked in issue T1 |
 
@@ -103,7 +103,6 @@ The legacy S7 admin environment issue was superseded by Supabase Auth and `platf
 | O3 | Server error reporting and the uptime workflow are implemented. Set the hosted DSNs and GitHub variables, confirm both alert deliveries, and review any platform log collection. See [Operations](OPERATIONS.md#error-tracking-and-uptime). | P1 | S |
 | O4 | The protected staging and production migration workflow is defined. Set up the GitHub environments and verify the workflow against staging before enabling production. See [Operations](OPERATIONS.md#release-database-changes). | P1 | S |
 | O5 | Backup and restore procedures are documented. Run the first isolated drill and record recovery time and data loss. See [Operations](OPERATIONS.md#back-up-and-rehearse-recovery). | P1 | S |
-| O6 | Data privacy procedures (export and deletion of customer data) not written. | P2 | M |
 | O8 | The Terms, Privacy Policy and Help copy in `src/lib/legal/` is a draft. The entity name, address and privacy email in `src/lib/legal/entity.ts` are placeholders. Needs legal review and the real details before launch. | P1 | S |
 | O9 | The sitemap lists up to 50,000 URLs (one file, four pages per published storefront, about 12,000 storefronts). Beyond that it needs `generateSitemaps` to split into several files. | P3 | S |
 

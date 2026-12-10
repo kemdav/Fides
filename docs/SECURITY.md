@@ -53,6 +53,19 @@ How the layers fit together (entry, DTO, guard, service, queries, database) is i
 - **Do not log personal data.** Use the shared logger with code-defined event names. Mail events omit recipients, subjects, and attachment names.
 - **Secrets stay out of git.** Only placeholders in `.env.example`. `supabase/.temp` and `supabase/snippets` are ignored.
 
+## Customer data requests (Data Privacy Act)
+
+Owners and admins handle these from the customer profile, under "Data privacy". Front desk and staff cannot.
+
+- **Access request:** "Download JSON" or "Download CSV" calls `export_customer_data`. The file holds the profile, notes, appointments with services, payments, reviews, waitlist entries and invitations. Check who is asking before sharing it, and send it only to the customer.
+- **Erasure request:** "Erase personal data" calls `erase_customer_data` after the person types ERASE. It removes the name, email, phone and birthday, deletes notes and invitations, clears free text on appointments, payments, reviews and the waitlist, scrubs queued and sent emails, and unlinks the sign-in account. The customer row, appointments and payments stay, so totals, receipts and BIR records are unchanged. It is refused while the customer has upcoming appointments or waitlist entries.
+- Both functions require owner or admin through `assert_tenant_manager`, run as `SECURITY DEFINER` with a fixed `search_path`, and are revoked from `anon`.
+- Each request is recorded in `customer_privacy_log` (who, when, counts only, no personal data). Only owners and admins can read it.
+- An erased record is final: a trigger blocks further changes and new notes.
+- Notes: only the author edits a note; the author, an owner or an admin deletes it. Row level security enforces this, not just the screen.
+- Erasure ledger: after each erasure the id pair is written to the private `privacy-ledger` bucket (ids only). After any database restore, run `node --env-file=.env.local scripts/replay-erasures.mjs` (dry run) then with `--apply` so erased people stay erased. Set Supabase backup retention to 30 days; the privacy policy says so.
+- Customers can delete their own account from My Account (password re-check). It erases their data at every business and removes the login. Erasing from the merchant side queues the unlinked login for removal; the mail cron (`CRON_SECRET`) removes it only if no other business still uses it.
+
 ## Before going to production
 
 - [ ] Create each admin with `npm run admin:create` and have them store the password in a password manager.
