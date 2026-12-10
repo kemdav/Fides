@@ -56,7 +56,7 @@ export function CustomerProfileCard({ account, onNotify }: {
   }
 
   return (
-    <Surface className="w-full min-w-0 border border-hairline">
+    <Surface data-tutorial-target="customer-dashboard-account" className="w-full min-w-0 border border-hairline">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">Profile Information</h2>
         <Button variant="brand-outline" size="xs" aria-haspopup="dialog" onClick={(event) => open("profile", event.currentTarget)}>

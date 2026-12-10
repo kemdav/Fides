@@ -27,12 +27,13 @@ type TutorialCardProps = {
   transitioning: boolean;
   modal: boolean;
   merchant: boolean;
+  reserveBookingSpace: boolean;
   onBack: () => void;
   onNext: () => void;
   onSkip: () => void;
 };
 
-export function TutorialCard({ step, index, total, targets, anchorFallback, direction, isStepReady, initialEntrance, entrySelection, pending, transitioning, modal, merchant, onBack, onNext, onSkip }: TutorialCardProps): JSX.Element {
+export function TutorialCard({ step, index, total, targets, anchorFallback, direction, isStepReady, initialEntrance, entrySelection, pending, transitioning, modal, merchant, reserveBookingSpace, onBack, onNext, onSkip }: TutorialCardProps): JSX.Element {
   const titleId = useId();
   const descriptionId = useId();
   const progressId = useId();
@@ -55,6 +56,27 @@ export function TutorialCard({ step, index, total, targets, anchorFallback, dire
   const dismiss = useEffectEvent(onSkip);
   const restoreOnClose = useRef(false);
   const previousMobileHeight = useRef<number | null>(null);
+  const bookingSpacer = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const card = panel.current;
+    const spacer = bookingSpacer.current;
+    if (!reserveBookingSpace || !card || !spacer) return;
+    const root = document.documentElement;
+    const previousPadding = root.style.scrollPaddingBottom;
+    const update = (): void => {
+      const padding = `${card.offsetHeight + 16}px`;
+      spacer.style.height = padding;
+      root.style.scrollPaddingBottom = padding;
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(card);
+    return () => {
+      observer.disconnect();
+      root.style.scrollPaddingBottom = previousPadding;
+    };
+  }, [panel, reserveBookingSpace]);
 
   useLayoutEffect(() => {
     if (!isStepReady || !initialEntrance) return;
@@ -243,5 +265,10 @@ export function TutorialCard({ step, index, total, targets, anchorFallback, dire
       className="tutorial-step-dialog fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-ink backdrop:bg-transparent! backdrop:backdrop-blur-none!">
       {contents}
     </Modal>
-  ) : <div className="pointer-events-none fixed inset-0 z-[60] text-ink">{contents}</div>;
+  ) : (
+    <>
+      {reserveBookingSpace && <div ref={bookingSpacer} aria-hidden="true" className="print:hidden" />}
+      <div className="pointer-events-none fixed inset-0 z-[60] text-ink">{contents}</div>
+    </>
+  );
 }

@@ -7,6 +7,7 @@ import type { JSX, ReactNode } from "react";
 import { Icon } from "@/components/admin/icon";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { StorefrontTutorial } from "./storefront-tutorial";
 
 export const RECEIPTS_TOUR_TARGET = "customer-receipts";
 const receiptsPath = "/customer/receipts";
@@ -64,13 +65,19 @@ export function BookingTourProvider({ slug, children }: { slug: string; children
   const pathname = usePathname();
   const base = `/${slug}`;
   const path = pathname === base ? "/" : pathname.startsWith(`${base}/`) ? pathname.slice(base.length) : pathname;
-  const inPortal = path === "/customer" || path.startsWith("/customer/");
-  const eligible = inPortal || ["/", "/services", "/book", "/about", "/contact"].includes(path);
+  if (path === "/customer" || path.startsWith("/customer/")) {
+    return <CustomerBookingTour slug={slug} path={path}>{children}</CustomerBookingTour>;
+  }
+  return <StorefrontTutorial workspace={slug}>{children}</StorefrontTutorial>;
+}
+
+function CustomerBookingTour({ slug, path, children }: { slug: string; path: string; children: ReactNode }): JSX.Element {
+  const base = `/${slug}`;
   const storage = useMemo(() => tourStorage(`fides:customer-booking-tour:${slug}`), [slug]);
   const stored = useSyncExternalStore(storage.subscribe, storage.snapshot, serverSnapshot);
   const index = steps.findIndex((_, position) => String(position) === stored);
-  const step = eligible ? steps[index] : undefined;
-  const stepPath = inPortal && step && step.path !== receiptsPath ? "/customer/services" : step?.path;
+  const step = steps[index];
+  const stepPath = step && step.path !== receiptsPath ? "/customer/services" : step?.path;
   const current = stepPath === path;
   const titleId = useId();
   const panel = useRef<HTMLElement>(null);
@@ -90,10 +97,10 @@ export function BookingTourProvider({ slug, children }: { slug: string; children
   }, [showing]);
 
   return (
-    <BookingTourContext.Provider value={eligible ? {
+    <BookingTourContext.Provider value={{
       start: () => storage.save("0"),
       activeTarget: current && step && "target" in step ? step.target : undefined,
-    } : null}>
+    }}>
       {children}
       {step && stepPath && (
         <>

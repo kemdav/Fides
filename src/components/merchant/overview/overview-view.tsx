@@ -75,6 +75,7 @@ export interface OverviewViewProps {
   userRole?: WorkspaceRole;
   tenantId?: string;
   websiteSetupUserId?: string;
+  websiteSetupResolved?: boolean;
   bookingOptions?: {
     services: AppointmentServiceOption[];
     packages?: BookablePackageDto[];
@@ -140,6 +141,7 @@ export function OverviewView({
   userRole,
   tenantId,
   websiteSetupUserId,
+  websiteSetupResolved,
   bookingOptions,
   todayCount = 0,
   confirmedCount = 0,
@@ -427,7 +429,7 @@ export function OverviewView({
 
           {tenantId && websiteSetupUserId
             ? <WebsiteSetupPrompt tenantId={tenantId} userId={websiteSetupUserId} basePath={basePath} />
-            : <MerchantTutorialReady />}
+            : websiteSetupResolved && <MerchantTutorialReady />}
 
           {/* KPI Metric Cards (QA #1: Real loaded counts and amounts) */}
           <MetricGrid data-tutorial-target="overview-metrics">

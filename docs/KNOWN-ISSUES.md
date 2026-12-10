@@ -164,14 +164,6 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 
 ### Fixed recently (for context)
 
-The merchant dashboard loads both the interactive tutorial and the team notification inbox for active workspaces.
-
-The browser records completion when the ending dialog closes. Skipping or closing the tour before then leaves the current route in place.
-
-The merchant tour uses one content spotlight per step with 6px of padding, a full-viewport 55% ink scrim, and a bottom sheet below 640px. Same-route changes scroll to the next target and ease the positioned spotlight and card over 300ms. The scrim stays in place across route changes while the tour waits for the destination to settle. Card content enters over 250ms, and the tour respects reduced-motion preferences. Role-filtered steps match dashboard access, and confirming completion returns merchants to the overview. The role-aware welcome starts on the overview after website setup is completed, dismissed, or deferred, subject to the workspace's local tutorial progress. Publishing and deferring setup use a tab-scoped handoff to the destination workspace slug. The **Guided Tour** panel at the bottom of the merchant Account page replays the tour. Storefront guests can open the booking guide from the header without an automatic prompt.
-
-The customer dashboard tour has four heading-safe spotlights for booking, the next appointment, receipts and My Account. Completing registration sets a browser-only, tenant-scoped welcome marker; the welcome opens on the customer's first dashboard visit unless the tour was already completed or dismissed. The ending dialog returns to the customer dashboard, and the Guided Tour bar on My Account replays the walkthrough. The existing storefront booking guide remains separate.
-
 Customers no longer select `payments` directly. `payments_customer_select` is dropped, and the receipts and My Bookings pages read through `customer_payments(p_tenant_id)`, which returns only the caller's rows and leaves out notes, refund and void reasons and who recorded the payment (`20261210045157_customer_payments_columns.sql`).
 
 Merchant and customer portal navigation, page and card headings, and dialog titles use Title Case.
@@ -231,3 +223,11 @@ find src -name "*.ts" -o -name "*.tsx" | xargs wc -l | sort -nr | head   # A9
 ## 12. Owners
 
 Assign an owner per row in the project board, not in this file, so it does not go stale.
+
+## 13. Guided tours
+
+The merchant dashboard tour and team notification inbox load for active workspaces. The tour has one spotlight per step with 6px padding, a 55% ink scrim, and a bottom sheet below 640px. Same-route spotlights and cards ease over 300ms, and card content enters over 250ms. The scrim stays in place while the destination settles. The tour respects reduced-motion preferences.
+
+The merchant welcome opens on the overview after setup is completed, dismissed, or deferred. Publishing and deferring use a tab-scoped handoff, and the publish handoff can recover an old dismissal from before onboarding was gated. Completed tours stay completed. The **Guided Tour** panel at the bottom of Account replays the role-filtered tour. The browser records completion when the ending dialog closes and returns merchants to the overview. Closing or skipping earlier leaves the current route in place.
+
+The customer dashboard tour covers booking, the next appointment, receipts, and My Account. Registration sets a browser-only, workspace-scoped welcome marker. My Account offers replay and confirming completion returns to the customer dashboard. Storefront headers and the branch chooser open the same six-step public booking guide on demand. Guests can replay it from **How booking works**.

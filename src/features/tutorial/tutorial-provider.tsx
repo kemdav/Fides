@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { consumeMerchantTutorialHandoff } from "./merchant-tutorial-handoff";
 import { TutorialCard } from "./tutorial-card";
 import { TutorialCompletion } from "./tutorial-completion";
 import { TutorialWelcome } from "./tutorial-welcome";
@@ -10,13 +11,12 @@ import { useTutorialTargets } from "./use-tutorial-targets";
 import type { TutorialSelection } from "./use-tutorial-targets";
 import type { TutorialProgress, TutorialStep, TutorialWelcomeCopy } from "./types";
 
-type TutorialControls = { replay: (trigger: HTMLElement) => void };
+type TutorialControls = { surface: string; replay: (trigger: HTMLElement) => void };
 const TutorialContext = createContext<TutorialControls | null>(null);
 
-export const MERCHANT_TUTORIAL_HANDOFF_KEY = "fides:tutorial:merchant_dashboard:handoff";
-
-export function useTutorial(): TutorialControls | null {
-  return useContext(TutorialContext);
+export function useTutorial(surface?: string): TutorialControls | null {
+  const tutorial = useContext(TutorialContext);
+  return surface && tutorial?.surface !== surface ? null : tutorial;
 }
 
 function readProgress(key: string): TutorialProgress | null {
@@ -127,19 +127,15 @@ export function TutorialProvider({ surface, workspace, steps, welcome, completio
     if (!available || checked.current || (merchant ? pathname !== merchantDashboardPath : !autoStart)) return;
     const frame = requestAnimationFrame(() => {
       if (checked.current) return;
-      if (merchant) {
-        let hasHandoff = false;
-        try {
-          hasHandoff = window.sessionStorage.getItem(MERCHANT_TUTORIAL_HANDOFF_KEY) === workspace;
-          if (hasHandoff) window.sessionStorage.removeItem(MERCHANT_TUTORIAL_HANDOFF_KEY);
-        } catch {
-          // dashboard readiness remains available when session storage is blocked
-        }
-        if (!autoStart && !hasHandoff) return;
-      }
+      const handoff = merchant ? consumeMerchantTutorialHandoff(workspace) : null;
+      if (!autoStart && !handoff) return;
       checked.current = true;
       const progress = readProgress(key);
-      if (!progress) setWelcomeOpen(true);
+      // old builds could dismiss the tour before the first website was published
+      if (handoff === "published" && progress === "dismissed") {
+        writeProgress(key, null);
+        setWelcomeOpen(true);
+      } else if (!progress) setWelcomeOpen(true);
     });
     return () => cancelAnimationFrame(frame);
   }, [autoStart, available, key, merchant, merchantDashboardPath, pathname, workspace]);
@@ -217,7 +213,7 @@ export function TutorialProvider({ surface, workspace, steps, welcome, completio
   }
 
   return (
-    <TutorialContext.Provider value={available ? { replay } : null}>
+    <TutorialContext.Provider value={available ? { surface, replay } : null}>
       {children}
       {welcomeOpen && available && (
         <TutorialWelcome
@@ -233,6 +229,8 @@ export function TutorialProvider({ surface, workspace, steps, welcome, completio
       {!welcomeOpen && selection && step && displayStep && (
         <TutorialCard step={displayStep} targets={targets} anchorFallback={anchorFallback} index={outgoingIndex ?? selection.index} total={steps.length}
           direction={direction} merchant={merchant}
+          reserveBookingSpace={surface === "customer_storefront" &&
+            (pathname === "/book" || pathname === `/${encodeURIComponent(workspace)}/book`)}
           isStepReady={isStepReady}
           initialEntrance={initialEntrance}
           entrySelection={selection}

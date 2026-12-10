@@ -9,6 +9,7 @@ import { MerchantTutorialReady } from "@/features/tutorial";
 import { loadSetupDraft } from "./draft-storage";
 
 type PromptState = {
+  confirmed: boolean;
   published: boolean;
   dismissed: boolean;
   step: number;
@@ -25,6 +26,7 @@ export function WebsiteSetupPrompt({ tenantId, userId, basePath }: { tenantId: s
         const result = await getWebsiteSetupStateAction({ tenantId });
         if (!cancelled && result.ok) {
           setState({
+            confirmed: true,
             published: result.value.published || Boolean(result.value.setupCompletedAt),
             dismissed: Boolean(result.value.dismissedAt),
             step: result.value.step,
@@ -38,13 +40,14 @@ export function WebsiteSetupPrompt({ tenantId, userId, basePath }: { tenantId: s
         const local = await loadSetupDraft(`${tenantId}:${userId}`);
         if (!cancelled) {
           setState({
+            confirmed: false,
             published: Boolean(local?.published),
             dismissed: false,
             step: local?.step ?? 0,
           });
         }
       } catch {
-        if (!cancelled) setState({ published: false, dismissed: false, step: 0 });
+        if (!cancelled) setState({ confirmed: false, published: false, dismissed: false, step: 0 });
       }
     }
     void load();
@@ -52,7 +55,7 @@ export function WebsiteSetupPrompt({ tenantId, userId, basePath }: { tenantId: s
   }, [tenantId, userId]);
 
   if (!state) return null;
-  if (state.published || state.dismissed) return <MerchantTutorialReady />;
+  if (state.published || state.dismissed) return state.confirmed ? <MerchantTutorialReady /> : null;
   const started = state.step > 0;
 
   async function handleDismiss() {
@@ -60,7 +63,7 @@ export function WebsiteSetupPrompt({ tenantId, userId, basePath }: { tenantId: s
     try {
       const result = await dismissWebsiteSetupAction({ tenantId });
       if (result.ok) {
-        setState((current) => (current ? { ...current, dismissed: true } : current));
+        setState((current) => (current ? { ...current, confirmed: true, dismissed: true } : current));
       }
     } finally {
       setDismissing(false);

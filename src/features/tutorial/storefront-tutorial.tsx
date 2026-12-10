@@ -3,13 +3,17 @@
 import { useMemo } from "react";
 import type { JSX, ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { TutorialProvider } from "./tutorial-provider";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { TutorialProvider, useTutorial } from "./tutorial-provider";
 import type { TutorialStep } from "./types";
+
+const storefrontPaths = ["", "/services", "/book", "/about", "/contact"] as const;
 
 export function StorefrontTutorial({ workspace, children }: { workspace: string; children: ReactNode }): JSX.Element {
   const pathname = usePathname();
   const base = `/${encodeURIComponent(workspace)}` as const;
-  const enabled = [base, `${base}/services`, `${base}/book`, `${base}/about`, `${base}/contact`, `${base}/customer/account`].includes(pathname);
+  const enabled = storefrontPaths.some((path) => pathname === `${base}${path}` || pathname === (path || "/"));
   const steps = useMemo<readonly TutorialStep[]>(() => [
     {
       id: "browse-services", section: "Services", href: `${base}/services`, targets: ["storefront-services"],
@@ -56,8 +60,21 @@ export function StorefrontTutorial({ workspace, children }: { workspace: string;
         title: "Quick Booking Guide",
         description: "Take a short interactive walkthrough to see how to choose a service, personalize your visit, and review your booking.",
       }}
+      completionDescription="To revisit this guide, select How booking works on the storefront."
       enabled={enabled} autoStart={false} modal={false}>
       {children}
     </TutorialProvider>
+  );
+}
+
+export function StorefrontBookingGuideButton({ className }: { className?: string }): JSX.Element | null {
+  const tutorial = useTutorial("customer_storefront");
+  if (!tutorial) return null;
+
+  return (
+    <Button variant="ghost" size="sm" className={cn("whitespace-nowrap text-burnt", className)}
+      aria-haspopup="dialog" data-tutorial-replay onClick={(event) => tutorial.replay(event.currentTarget)}>
+      How booking works
+    </Button>
   );
 }

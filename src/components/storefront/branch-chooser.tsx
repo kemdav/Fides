@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TutorialReplayButton } from "@/features/tutorial";
+import { StorefrontBookingGuideButton } from "@/features/tutorial";
 
 type ChooserBranch = { id: string; name: string; address: string | null };
 
@@ -29,7 +29,7 @@ export function BranchChooser({ slug, service, branches }: { slug: string; servi
           </li>
         ))}
       </ul>
-      <TutorialReplayButton startLabel="How booking works" />
+      <StorefrontBookingGuideButton />
     </main>
   );
 }

@@ -18,7 +18,7 @@ import {
   type WebsiteSetupFields,
   type WebsiteSetupMeta,
 } from "@/features/website-setup/model";
-import { MERCHANT_TUTORIAL_HANDOFF_KEY } from "@/features/tutorial/tutorial-provider";
+import { markMerchantTutorialHandoff } from "@/features/tutorial";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Icon } from "@/components/admin/icon";
 import { Surface } from "@/components/admin/primitives";
@@ -144,6 +144,10 @@ export function SetupWizard({
   React.useEffect(() => {
     if (ready && setupFinished && modal !== "published") router.replace(dashboardPath);
   }, [dashboardPath, modal, ready, router, setupFinished]);
+
+  React.useEffect(() => {
+    if (publishedSlug) markMerchantTutorialHandoff(publishedSlug, "published");
+  }, [publishedSlug]);
 
   const checkAddress = React.useCallback(async (address: string) => {
     if (address === tenant.slug) return true;
@@ -286,20 +290,11 @@ export function SetupWizard({
 
   const stepProps = { data, onChange: patch };
   const preview = () => setModal("preview");
-  const markTutorialHandoff = () => {
-    if (simulated) return;
-    try {
-      window.sessionStorage.setItem(MERCHANT_TUTORIAL_HANDOFF_KEY, activeSlug);
-    } catch {
-      // published setups can also start the tour from the dashboard
-    }
-  };
   const exitPublished = () => {
     if (simulated) {
       router.replace(dashboardPath);
       return;
     }
-    markTutorialHandoff();
     // full navigation replaces old-slug history and refreshes tenant layout branding
     window.location.replace(dashboardPath);
   };
@@ -390,7 +385,7 @@ export function SetupWizard({
           <>
             <Button size="xs" variant="secondary" onClick={() => setModal(null)}>Keep editing</Button>
             <Button variant="brand" size="xs" onClick={() => {
-              markTutorialHandoff();
+              if (tenantId) markMerchantTutorialHandoff(activeSlug, "deferred");
               router.push(dashboardPath);
             }}>Back to dashboard</Button>
           </>

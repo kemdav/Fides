@@ -18,7 +18,7 @@ export default async function DashboardLayout({ children, params }: { children: 
   if (tenant?.status !== "suspended") {
     return (
       <InboxProvider key={slug} slug={slug} audience="team">
-        <MerchantTutorial workspace={slug}>{children}</MerchantTutorial>
+        <MerchantTutorial workspace={slug} published={tenant?.is_published === true}>{children}</MerchantTutorial>
       </InboxProvider>
     );
   }

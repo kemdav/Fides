@@ -3,7 +3,6 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { reviewsWorkspace } from "@/components/reviews/review-data";
 import { ReviewsProvider } from "@/components/reviews/reviews-context";
-import { StorefrontTutorial } from "@/features/tutorial";
 import { BookingTourProvider } from "@/features/tutorial/booking-tour";
 import {
   DEFAULT_BRAND_COLORS,
@@ -122,11 +121,9 @@ export default async function TenantLayout({
             {showOfflineGate && canPreviewOffline ? (
               <StorefrontPreviewBanner slug={tenant.slug} />
             ) : null}
-            <StorefrontTutorial workspace={slug}>
-              <BookingTourProvider slug={tenant.slug}>
-                {tenant.slug === reviewsWorkspace ? <ReviewsProvider>{children}</ReviewsProvider> : children}
-              </BookingTourProvider>
-            </StorefrontTutorial>
+            <BookingTourProvider slug={tenant.slug}>
+              {tenant.slug === reviewsWorkspace ? <ReviewsProvider>{children}</ReviewsProvider> : children}
+            </BookingTourProvider>
           </>
         )}
       </TenantProvider>
