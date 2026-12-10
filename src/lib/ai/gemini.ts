@@ -13,6 +13,8 @@ export interface GenerateReplyOptions {
   systemInstruction?: string;
   /** Sampling temperature; lower values are more deterministic. */
   temperature?: number;
+  /** Optional MIME type for structured responses, e.g. "application/json". */
+  responseMimeType?: string;
   /** Caller-supplied signal so a request can be cancelled upstream. */
   signal?: AbortSignal;
 }
@@ -55,6 +57,7 @@ export async function generateConciergeReply(
         abortSignal: controller.signal,
         systemInstruction: options.systemInstruction,
         temperature: options.temperature,
+        responseMimeType: options.responseMimeType,
       },
     });
 
