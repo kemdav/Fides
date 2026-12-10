@@ -70,7 +70,6 @@ Full target in [ARCHITECTURE](ARCHITECTURE.md). Open items:
 | A6 | Feature code is spread across `lib/merchant`, `lib/storefront`, `lib/admin`, `lib/applications`, `lib/validations` and `components/*`. | `src/lib/**` | P3 | L |
 | A8 | Stray files: `database.types.new.ts` (repo root, unused), `test-resend.mjs`, stale `CHANGES.md`, `docs/archived/`. | repo root | P3 | S |
 | A9 | 29 files are over about 300 lines. Largest: `appointments-view` 1,575, `customers.ts` 1,305, `register-flow` 1,108, `overview-view` 1,086, `website-settings-view` 1,069, `lib/applications/service.ts` 1,068, `booking-settings-view` 917, `new-appointment-modal` 911, `customer-modals` 789, `customers-registry-view` 773, `customer-profile-view` 736, `register/controls` 718. | See [ARCHITECTURE 10.1](ARCHITECTURE.md) | P3 | L |
-| A10 | No structured logger. 1 `console.log` (mailer sends) and 14 `console.warn/error` in routes, services and mailer. | `lib/mail/mailer.ts` (4), `lib/applications/service.ts`, `lib/auth/password-reset.ts`, `actions/password-reset.ts`, `api/**`, `lib/merchant/overview.ts`, `lib/rate-limit.ts`, `pwa/service-worker-register.tsx` | P2 | S |
 
 ## 3. Security and data
 
@@ -88,6 +87,8 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | S11 | The merchant who sends a customer invitation also gets the link, so they can create a confirmed account for a new email address they do not own. Existing accounts are safe: they need their current password. | P2 | M | Email the link to the customer only, or confirm the address before the account is usable. |
 | S12 | Row security lets any member of a business read its `subscription_invoices`. The PDF route is limited to owners and admins. | P2 | S | Narrow the select policy in a new migration. |
 
+The legacy S7 admin environment issue was superseded by Supabase Auth and `platform_admins`. Production Node.js startup rejects missing Supabase and Redis settings. Hosted access still depends on the admin migrations and account setup described in [ENVIRONMENT](ENVIRONMENT.md).
+
 ## 4. Testing
 
 | ID | Issue | Sev | Effort |
@@ -102,9 +103,9 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | --- | --- | --- | --- |
 | O1 | No CI workflow (no `.github/workflows`). Typecheck, lint, tests and audit are only run by hand. | P1 | S |
 | O2 | No PR template with the review checklist from [ARCHITECTURE 13](ARCHITECTURE.md). | P2 | S |
-| O3 | No error tracking, uptime monitor or log drain. `/api/health` exists but nothing watches it. | P1 | M |
-| O4 | Migrations are applied by hand. Staging and production pipelines are not defined. | P1 | M |
-| O5 | Backup and restore drill not documented or tested. | P1 | S |
+| O3 | Server error reporting and the uptime workflow are implemented. Set the hosted DSNs and GitHub variables, confirm both alert deliveries, and review any platform log collection. See [Operations](OPERATIONS.md#error-tracking-and-uptime). | P1 | S |
+| O4 | The protected staging and production migration workflow is defined. Set up the GitHub environments and verify the workflow against staging before enabling production. See [Operations](OPERATIONS.md#release-database-changes). | P1 | S |
+| O5 | Backup and restore procedures are documented. Run the first isolated drill and record recovery time and data loss. See [Operations](OPERATIONS.md#back-up-and-rehearse-recovery). | P1 | S |
 | O6 | Data privacy procedures (export and deletion of customer data) not written. | P2 | M |
 | O7 | Lint is type-aware now, so `npm run lint` is slower. Cache it in CI. | P3 | S |
 | O8 | The Terms, Privacy Policy and Help copy in `src/lib/legal/` is a draft. The entity name, address and privacy email in `src/lib/legal/entity.ts` are placeholders. Needs legal review and the real details before launch. | P1 | S |
@@ -213,7 +214,6 @@ npm test                   # unit tests
 npm audit --omit=dev       # dependencies
 
 grep -rn "as unknown as" src --include=*.ts --include=*.tsx            # T2
-grep -rnE "console\.(log|warn|error)" src                                # A10
 grep -rn "eslint-disable" src                                            # T8
 grep -rlE "\.from\(" src/app --include=page.tsx                          # A5
 find src -name "*.ts" -o -name "*.tsx" | xargs wc -l | sort -nr | head   # A9

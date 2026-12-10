@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { logError } from "@/lib/log";
 
 /**
  * Registers the PWA service worker (`/sw.js`).
@@ -16,7 +17,7 @@ export function ServiceWorkerRegister() {
 
     const register = () => {
       navigator.serviceWorker.register("/sw.js").catch((error) => {
-        console.error("Service worker registration failed:", error);
+        logError("pwa.service-worker.registration-failed", error);
       });
     };
 

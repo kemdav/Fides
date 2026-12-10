@@ -14,6 +14,7 @@ Restart `npm run dev` after any change.
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | yes | Supabase anon/publishable key. |
 | `SUPABASE_SECRET_KEY` | yes (server) | Service-role key. Server only, never expose it to the browser. |
 | `REDIS_URL` | production | Redis connection for rate limiting (below). |
+| `SENTRY_DSN`, `ERROR_TRACKING_ENVIRONMENT` | for error tracking | Server-side Sentry SaaS project DSN and `staging` or `production`. See the [operations runbook](OPERATIONS.md#error-tracking-and-uptime). |
 | `MAIL_TRANSPORT`, `SMTP_*`, `MAIL_FROM_*` | for email | Transactional email. See the email section in the README. |
 | `CRON_SECRET` | production | At least 16 characters. `GET /api/cron/mail` with `Authorization: Bearer <CRON_SECRET>` sends queued billing and notification email and deletes uploads that were never sent. Without it the route answers 404, and mail is sent only right after the action that caused it. See [Mail scheduler](#mail-scheduler). |
 | `RESEND_API_KEY` | optional | Only if you switch the mailer to Resend. |
@@ -51,12 +52,14 @@ To check it, look at `cron.job_run_details` and `net._http_response`.
 ## Admin accounts
 
 Platform admins are ordinary Supabase Auth accounts that also have an active row in `public.platform_admins`.
-Only the server can write that table. There are no admin environment variables.
+Only the server can write that table. Platform admin authentication uses the same Supabase URL and public key as other sign-ins. Admin server operations use the Supabase secret key, which also serves as a fallback signing key for recovery passes.
+
+Production Node.js startup requires `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`), `SUPABASE_SECRET_KEY` (or the legacy `SUPABASE_SERVICE_ROLE_KEY`), and `REDIS_URL`. Set the public variables at build time so Next.js can inline them. The startup check validates configuration without connecting to Supabase or Redis. Before release, verify that a provisioned admin can sign in against the target database.
 
 - **Local:** `supabase db reset` seeds `admin@fides.app`; the password is the seed password in `supabase/seed.sql`.
 - **Hosted:** apply the migrations, point `.env.local` at that project, then run
-  `npm run admin:create -- --email you@example.com --name "Your Name"`. It prints a one-time password.
-- **Turn one off:** `npm run admin:create -- --email you@example.com --disable`. It takes effect on their next request.
+  `npm run --silent admin:create -- --email you@example.com --name "Your Name"`. Run creation in a private interactive terminal. The one-time password is shown there only and is excluded from structured diagnostics. The silent npm flag keeps command arguments out of npm's banner.
+- **Turn one off:** `npm run --silent admin:create -- --email you@example.com --disable`. It takes effect on their next request.
 - The script refuses to promote an existing account, so a merchant login can never become an admin by accident.
 
 Admins sign in at `/admin/login`. A business sign-in page (`/[slug]/login`) rejects them. A browser holds one Supabase session at a time, so
