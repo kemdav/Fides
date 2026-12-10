@@ -2490,6 +2490,25 @@ type DatabaseCore = {
           status: Database["public"]["Enums"]["appointment_status"];
         }[];
       }
+      customer_payments: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          id: string;
+          appointment_id: string | null;
+          customer_id: string | null;
+          amount_cents: number;
+          net_cents: number;
+          vat_cents: number;
+          method: Database["public"]["Enums"]["payment_method"];
+          status: Database["public"]["Enums"]["payment_status"];
+          reference: string | null;
+          reference_number: string | null;
+          paid_at: string | null;
+          created_at: string;
+          refunded_at: string | null;
+          voided_at: string | null;
+        }[];
+      }
       reschedule_customer_appointment: {
         Args: { p_tenant_id: string; p_appointment_id: string; p_starts_at: string; p_expected_start: string }
         Returns: {

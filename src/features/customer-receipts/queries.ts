@@ -7,9 +7,9 @@ import type { ReceiptAppointmentRow, ReceiptPaymentRow, ReceiptSummaryRow } from
 
 type Client = SupabaseClient<Database>;
 
-// every read here runs as the signed-in customer, so RLS (payments_customer_select,
-// appointments_customer_read_own, appointment_services_customer_read_own) is the boundary.
-// the column lists leave out merchant notes, customer notes and refund or void reasons on purpose.
+// every read here runs as the signed-in customer. payments come from customer_payments, which returns
+// only the caller's rows and only receipt columns. appointments_customer_read_own and
+// appointment_services_customer_read_own guard the rest, and the column lists leave out notes on purpose.
 
 export async function findCustomer(supabase: Client, tenantId: string, userId: string): Promise<{ id: string; name: string } | null> {
   const { data, error } = await supabase.from("customers").select("id, full_name")
@@ -19,7 +19,6 @@ export async function findCustomer(supabase: Client, tenantId: string, userId: s
   return data ? { id: data.id, name: data.full_name } : null;
 }
 
-const PAYMENT_COLUMNS = "id, appointment_id, amount_cents, net_cents, vat_cents, method, status, reference, reference_number, paid_at, created_at, refunded_at, voided_at";
 const SHOWN_STATUSES: ReceiptPaymentRow["status"][] = ["paid", "partial", "refunded", "voided"];
 
 function toPaymentRow(row: {
@@ -37,19 +36,23 @@ function toPaymentRow(row: {
   };
 }
 
-export async function findPayments(supabase: Client, tenantId: string, customerId: string): Promise<ReceiptPaymentRow[]> {
-  const { data, error } = await supabase.from("payments").select(PAYMENT_COLUMNS)
-    .eq("tenant_id", tenantId).eq("customer_id", customerId).in("status", SHOWN_STATUSES)
-    .order("paid_at", { ascending: false }).limit(500);
+/** the payments of this customer record, from the fixed column list customers are allowed to read */
+async function customerPayments(supabase: Client, tenantId: string, customerId: string): Promise<Database["public"]["Functions"]["customer_payments"]["Returns"]> {
+  const { data, error } = await supabase.rpc("customer_payments", { p_tenant_id: tenantId });
   if (error) throw error;
-  return (data ?? []).flatMap((row) => toPaymentRow(row) ?? []);
+  return (data ?? []).filter((row) => row.customer_id === customerId);
+}
+
+export async function findPayments(supabase: Client, tenantId: string, customerId: string): Promise<ReceiptPaymentRow[]> {
+  const rows = await customerPayments(supabase, tenantId, customerId);
+  return rows.flatMap((row) => toPaymentRow(row) ?? [])
+    .sort((first, second) => Date.parse(second.paidAt) - Date.parse(first.paidAt))
+    .slice(0, 500);
 }
 
 export async function findPayment(supabase: Client, tenantId: string, customerId: string, paymentId: string): Promise<ReceiptPaymentRow | null> {
-  const { data, error } = await supabase.from("payments").select(PAYMENT_COLUMNS)
-    .eq("tenant_id", tenantId).eq("customer_id", customerId).eq("id", paymentId).maybeSingle();
-  if (error) throw error;
-  return data ? toPaymentRow(data) : null;
+  const row = (await customerPayments(supabase, tenantId, customerId)).find((payment) => payment.id === paymentId);
+  return row ? toPaymentRow(row) : null;
 }
 
 type DefaultBranchAddress = { address: string | null };
@@ -84,14 +87,17 @@ export async function findAppointments(supabase: Client, tenantId: string, custo
 
 /** every booking of this customer with only what the receipt cards need */
 export async function findSummaryRows(supabase: Client, tenantId: string, customerId: string): Promise<ReceiptSummaryRow[]> {
-  const { data, error } = await supabase.from("appointments")
-    .select("status, total_cents, payment_status, payments(amount_cents, status)")
-    .eq("tenant_id", tenantId).eq("customer_id", customerId);
-  if (error) throw error;
-  return (data ?? []).map((row) => ({
+  const [appointments, payments] = await Promise.all([
+    supabase.from("appointments").select("id, status, total_cents, payment_status")
+      .eq("tenant_id", tenantId).eq("customer_id", customerId),
+    customerPayments(supabase, tenantId, customerId),
+  ]);
+  if (appointments.error) throw appointments.error;
+  const paidByAppointment = Map.groupBy(payments.filter((payment) => paymentCountsAsPaid(payment.status)), (payment) => payment.appointment_id);
+  return (appointments.data ?? []).map((row) => ({
     status: row.status,
     totalCents: row.total_cents,
     paymentStatus: row.payment_status,
-    paidAmounts: row.payments.filter((payment) => paymentCountsAsPaid(payment.status)).map((payment) => payment.amount_cents),
+    paidAmounts: (paidByAppointment.get(row.id) ?? []).map((payment) => payment.amount_cents),
   }));
 }

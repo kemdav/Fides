@@ -88,7 +88,6 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | S11 | The merchant who sends a customer invitation also gets the link, so they can create a confirmed account for a new email address they do not own. Existing accounts are safe: they need their current password. | P2 | M | Email the link to the customer only, or confirm the address before the account is usable. |
 | S12 | Row security lets any member of a business read its `subscription_invoices`. The PDF route is limited to owners and admins. | P2 | S | Narrow the select policy in a new migration. |
 | S14 | The report test for packages inserts an appointment without `staff_id`, which the column does not allow, so `npm run test:db` fails. | P2 | S | Decide whether `staff_id` may be empty; fix the test or the column. |
-| S15 | `payments_customer_select` lets a customer read every column of their own payments through the API, including `notes`, `refund_reason`, `void_reason` and `recorded_by`. The receipts queries select only the columns a receipt needs. | P2 | S | Expose customer payment reads through a view or RPC with a fixed column list, then narrow the policy. |
 
 ## 4. Testing
 
@@ -164,6 +163,8 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 5. **Hardening:** T1 `noUncheckedIndexedAccess`, S2 admin reset/MFA, Q2 e2e, F8 accessibility.
 
 ### Fixed recently (for context)
+
+Customers no longer select `payments` directly. `payments_customer_select` is dropped, and the receipts and My Bookings pages read through `customer_payments(p_tenant_id)`, which returns only the caller's rows and leaves out notes, refund and void reasons and who recorded the payment (`20261210045157_customer_payments_columns.sql`).
 
 Merchant and customer portal navigation, page and card headings, and dialog titles use Title Case.
 
