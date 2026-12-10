@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
-import { customerPhotoSchema, customerProfileSchema, requireCustomer, sessionIdSchema, signOutDevice, signOutOtherDevices, updatePhoto, updateProfile, workspaceSchema } from "@/features/customer-account";
+import { customerPhotoSchema, customerProfileSchema, requireCustomer, updatePhoto, updateProfile, workspaceSchema } from "@/features/customer-account";
+import { sessionIdSchema, signOutDevice, signOutOtherDevices } from "@/features/account-sessions";
 import { confirmAuthenticatorSchema, disableAuthenticatorSchema } from "@/features/merchant-account/schema";
 import type { AuthenticatorSetup } from "@/features/merchant-account/service";
 import { confirmAuthenticator, disableAuthenticator, startAuthenticatorSetup } from "@/features/merchant-account/service";
