@@ -34,7 +34,9 @@ To check it, look at `cron.job_run_details` and `net._http_response`.
 ## Admin accounts
 
 Platform admins are ordinary Supabase Auth accounts that also have an active row in `public.platform_admins`.
-Only the server can write that table. There are no admin environment variables.
+Only the server can write that table. Platform admin authentication uses the same Supabase URL and public key as other sign-ins. Admin server operations use the Supabase secret key, which also serves as a fallback signing key for recovery passes.
+
+Production Node.js startup requires `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`), `SUPABASE_SECRET_KEY` (or the legacy `SUPABASE_SERVICE_ROLE_KEY`), and `REDIS_URL`. Set the public variables at build time so Next.js can inline them. The startup check validates configuration without connecting to Supabase or Redis. Before release, verify that a provisioned admin can sign in against the target database.
 
 - **Local:** `supabase db reset` seeds `admin@fides.app`; the password is the seed password in `supabase/seed.sql`.
 - **Hosted:** apply the migrations, point `.env.local` at that project, then run

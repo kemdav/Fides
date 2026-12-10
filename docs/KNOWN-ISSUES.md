@@ -89,6 +89,8 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | S12 | Row security lets any member of a business read its `subscription_invoices`. The PDF route is limited to owners and admins. | P2 | S | Narrow the select policy in a new migration. |
 | S14 | The report test for packages inserts an appointment without `staff_id`, which the column does not allow, so `npm run test:db` fails. | P2 | S | Decide whether `staff_id` may be empty; fix the test or the column. |
 
+The legacy S7 admin environment issue was superseded by Supabase Auth and `platform_admins`. Production Node.js startup rejects missing Supabase and Redis settings. Hosted access still depends on the admin migrations and account setup described in [ENVIRONMENT](ENVIRONMENT.md).
+
 ## 4. Testing
 
 | ID | Issue | Sev | Effort |

@@ -152,3 +152,21 @@ export function requireServerEnv(key: keyof ServerEnv): string {
   }
   return String(value);
 }
+
+export function assertProductionStartupEnv(): void {
+  const env = getServerEnv();
+  const missing: string[] = [];
+
+  if (!env.REDIS_URL) missing.push("REDIS_URL");
+  if (!publicEnv.supabaseUrl) missing.push("NEXT_PUBLIC_SUPABASE_URL");
+  if (!publicEnv.supabaseKey) {
+    missing.push("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or NEXT_PUBLIC_SUPABASE_ANON_KEY)");
+  }
+  if (!(env.SUPABASE_SECRET_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY)) {
+    missing.push("SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY)");
+  }
+
+  if (missing.length > 0) {
+    throw new Error(`Missing required production environment configuration: ${missing.join(", ")}. See .env.example.`);
+  }
+}
