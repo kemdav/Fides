@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { logError } from "@/lib/log";
+import { publicStorefrontTenant } from "@/lib/storefront/public-view";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { z } from "zod";
 import {
@@ -59,7 +60,7 @@ export async function GET(
 
     return NextResponse.json(
       {
-        tenant: data.tenant,
+        tenant: publicStorefrontTenant(data.tenant),
         services,
         packages: data.packages,
         addons: data.addons,
