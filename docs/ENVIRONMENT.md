@@ -40,8 +40,8 @@ Production Node.js startup requires `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUP
 
 - **Local:** `supabase db reset` seeds `admin@fides.app`; the password is the seed password in `supabase/seed.sql`.
 - **Hosted:** apply the migrations, point `.env.local` at that project, then run
-  `npm run admin:create -- --email you@example.com --name "Your Name"`. It prints a one-time password.
-- **Turn one off:** `npm run admin:create -- --email you@example.com --disable`. It takes effect on their next request.
+  `npm run --silent admin:create -- --email you@example.com --name "Your Name"`. Run creation in a private interactive terminal. The one-time password is shown there only and is excluded from structured diagnostics. The silent npm flag keeps command arguments out of npm's banner.
+- **Turn one off:** `npm run --silent admin:create -- --email you@example.com --disable`. It takes effect on their next request.
 - The script refuses to promote an existing account, so a merchant login can never become an admin by accident.
 
 Admins sign in at `/admin/login`. A business sign-in page (`/[slug]/login`) rejects them. A browser holds one Supabase session at a time, so

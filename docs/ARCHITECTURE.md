@@ -210,6 +210,7 @@ Role model: platform admin (Supabase Auth account listed in `platform_admins`, s
 - Validation: zod at the entry layer for **every** action and route (including internal ones). Schemas are exported so forms can reuse them client-side.
 - Rate limiting: `limitByClient` on every endpoint an anonymous user can reach and on auth endpoints. Redis in production.
 - Logging: use `src/lib/log.ts` for application diagnostics. Each JSON line has a timestamp, severity, code-defined event name, and an optional allowlisted diagnostic code. Keep request data out of event names. Error messages, stacks, and request payloads are excluded.
+- The logging rule also covers operator script diagnostics. ESLint rejects direct console calls outside the logger. Next.js development request, Server Function, and browser forwarding logs are disabled. Configure hosting and Supabase collectors separately for platform-generated access logs and uncaught errors. Keep those streams out of the application diagnostic sink unless sensitive fields are removed.
 
 ### 6.4 Configuration
 

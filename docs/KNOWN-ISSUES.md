@@ -104,7 +104,7 @@ The legacy S7 admin environment issue was superseded by Supabase Auth and `platf
 | --- | --- | --- | --- |
 | O1 | No CI workflow (no `.github/workflows`). Typecheck, lint, tests and audit are only run by hand. | P1 | S |
 | O2 | No PR template with the review checklist from [ARCHITECTURE 13](ARCHITECTURE.md). | P2 | S |
-| O3 | No error tracking, uptime monitor or log drain. `/api/health` exists but nothing watches it. | P1 | M |
+| O3 | No error tracking, uptime monitor or log drain. `/api/health` exists but nothing watches it. Hosting and Supabase access logs and uncaught-error streams still need a privacy review before collection. | P1 | M |
 | O4 | Migrations are applied by hand. Staging and production pipelines are not defined. | P1 | M |
 | O5 | Backup and restore drill not documented or tested. | P1 | S |
 | O6 | Data privacy procedures (export and deletion of customer data) not written. | P2 | M |
