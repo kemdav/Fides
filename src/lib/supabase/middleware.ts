@@ -4,7 +4,9 @@ import { publicEnv } from "@/lib/env";
 import { resolveSuspendedRouteAction, suspendedWorkspacePath } from "@/lib/merchant/tenant-status";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { RESERVED_SUBDOMAINS, TENANT_HEADER } from "@/lib/tenant/constants";
+import { slugForCustomDomain } from "@/features/tenant-hosts/service";
 import { resolveTenantFromHostname } from "@/lib/tenant/get-tenant";
+import { routeTenantHost } from "@/lib/tenant/host-routing";
 import { isWorkspaceSlug, tenantLoginPath, workspaceSlugFromDashboardPath } from "@/lib/tenant/login-path";
 
 function redirectWithCookies(url: URL, base: NextResponse, request: NextRequest, clearAuthCookies = false) {
@@ -20,6 +22,7 @@ function redirectWithCookies(url: URL, base: NextResponse, request: NextRequest,
 
 // the shared sign-in and dashboard addresses from before each business had its own
 const LEGACY_PATH = /^\/(?:login|tenant-dashboard|dashboard(?:\/.*)?)$/;
+const LOCAL_HOSTNAME = /^(?:localhost|127\.0\.0\.1|\[::1\])$/;
 const OPERATIONAL_ROLES = ["owner", "admin", "receptionist", "staff"] as const;
 
 /** old links go to the signed-in person's own workspace dashboard, and everyone else to the home page */
@@ -43,30 +46,41 @@ async function legacyDestination(request: NextRequest): Promise<URL> {
 }
 
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
-  const host = request.headers.get("host") ?? "";
-  const resolved = resolveTenantFromHostname(host);
-  const pathname = request.nextUrl.pathname;
-  if (LEGACY_PATH.test(pathname)) {
-    // on a business address the path belongs to that business, elsewhere it goes by who is signed in
-    if (isWorkspaceSlug(resolved.slug)) {
-      const destination = request.nextUrl.clone();
-      destination.pathname = `/${resolved.slug}${pathname === "/tenant-dashboard" ? "/dashboard" : pathname}`;
-      return NextResponse.redirect(destination);
+  const resolved = resolveTenantFromHostname(request.headers.get("host") ?? "");
+  // the business is only ever taken from the host, never from a header the browser sent
+  const tenantSlug = resolved.slug ?? (resolved.customDomain ? await slugForCustomDomain(resolved.customDomain) : null);
+  const { pathname, search } = request.nextUrl;
+
+  // on a business host, "/services" is served by "/<slug>/services"
+  let internalPath = pathname;
+  if (tenantSlug) {
+    const route = routeTenantHost(tenantSlug, pathname);
+    // admin and other platform pages never open on a business host
+    if (route.kind === "platform") {
+      const target = new URL(pathname + search, publicEnv.siteUrl);
+      // next points a localhost redirect back at the current host, which would loop in local development
+      if (LOCAL_HOSTNAME.test(target.hostname)) return new NextResponse(null, { status: 404 });
+      return NextResponse.redirect(target);
     }
+    if (route.kind === "rewrite") internalPath = route.path;
+  } else if (LEGACY_PATH.test(pathname)) {
     return NextResponse.redirect(await legacyDestination(request));
   }
-  const tenantSlug = resolved.slug ?? request.headers.get(TENANT_HEADER) ?? null;
+  const rewriteUrl = internalPath === pathname ? null : new URL(internalPath + search, request.url);
 
   const requestHeaders = new Headers(request.headers);
   if (tenantSlug) requestHeaders.set(TENANT_HEADER, tenantSlug);
   else requestHeaders.delete(TENANT_HEADER);
-  requestHeaders.set("x-pathname", pathname);
+  requestHeaders.set("x-pathname", internalPath);
 
-  let response = NextResponse.next({ request: { headers: requestHeaders } });
+  const forward = (): NextResponse => rewriteUrl
+    ? NextResponse.rewrite(rewriteUrl, { request: { headers: requestHeaders } })
+    : NextResponse.next({ request: { headers: requestHeaders } });
+  let response = forward();
 
   if (!publicEnv.supabaseUrl || !publicEnv.supabaseKey) return response;
 
-  const pathSlug = workspaceSlugFromDashboardPath(pathname);
+  const pathSlug = workspaceSlugFromDashboardPath(internalPath);
   const dashboardTenant = pathSlug && !RESERVED_SUBDOMAINS.has(pathSlug) ? pathSlug : undefined;
 
   let isDashboardTenantSuspended = false;
@@ -80,7 +94,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
         .maybeSingle();
       if (tenant?.status === "suspended") {
         isDashboardTenantSuspended = true;
-        if (resolveSuspendedRouteAction(dashboardTenant, pathname) === "redirect") {
+        if (resolveSuspendedRouteAction(dashboardTenant, internalPath) === "redirect") {
           return redirectWithCookies(new URL(suspendedWorkspacePath(dashboardTenant), request.url), response, request);
         }
       }
@@ -97,7 +111,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       },
       setAll(cookiesToSet, headers) {
         for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
-        response = NextResponse.next({ request: { headers: requestHeaders } });
+        response = forward();
         for (const { name, value, options } of cookiesToSet) response.cookies.set(name, value, options);
         for (const [key, value] of Object.entries(headers)) response.headers.set(key, value);
       },
@@ -114,7 +128,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       return redirectWithCookies(new URL(suspendedWorkspacePath(dashboardTenant), request.url), response, request, true);
     }
     const loginUrl = new URL(tenantLoginPath(dashboardTenant), request.url);
-    const returnTo = pathname + request.nextUrl.search;
+    const returnTo = internalPath + search;
     loginUrl.searchParams.set("redirect", returnTo);
     return redirectWithCookies(loginUrl, response, request, true);
   }
