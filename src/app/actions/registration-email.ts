@@ -2,10 +2,11 @@
 
 import { RegistrationEmailError, sendRegistrationCode, verifyRegistrationCode } from "@/lib/auth/registration-email";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
+import { logError } from "@/lib/log";
 
 function fail(error: unknown) {
   if (error instanceof RegistrationEmailError) return { ok: false as const, error: error.message };
-  console.error("[registration-email] verification could not be completed");
+  logError("registration-email.verification-failed", error);
   return { ok: false as const, error: "We couldn’t verify your email right now. Please try again." };
 }
 

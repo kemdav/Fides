@@ -11,6 +11,7 @@ import {
   toStorefrontPackageCard,
   toStorefrontServiceCard,
 } from "@/lib/storefront";
+import { storefrontRobots } from "@/lib/storefront/visibility";
 
 interface ServicesPageProps {
   params: Promise<{ slug: string }>;
@@ -29,6 +30,7 @@ export async function generateMetadata({
   return {
     title: `${businessName} – Services`,
     description: `Browse all services offered by ${businessName}`,
+    robots: storefrontRobots(data.tenant.allowIndexing),
     openGraph: {
       title: `${businessName} – Services`,
       description: `Browse all services offered by ${businessName}`,

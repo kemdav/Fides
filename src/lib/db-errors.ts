@@ -14,12 +14,12 @@ const BY_CODE: Record<string, string> = {
 
 /**
  * The text a person may see for a database failure. Only messages our own functions raise are
- * passed through. Anything else would expose table and column names, so it is logged instead.
+ * passed through. Unexpected errors are logged by event and allowlisted code.
  */
 export function dbErrorMessage(scope: string, error: DbError | null | undefined, fallback: string): string {
   if (!error) return fallback;
   if (error.code === "P0001") return error.message.replace(/^[A-Z0-9_]+:\s*/, "").trim() || fallback;
   if (error.message.startsWith(SUSPENDED)) return error.message;
-  logError(scope, new Error(`${error.code ?? "unknown"}: ${error.message}`));
+  logError(scope, error);
   return BY_CODE[error.code ?? ""] ?? fallback;
 }

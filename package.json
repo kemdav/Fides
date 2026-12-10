@@ -14,10 +14,10 @@
     "db:types": "node scripts/db-types.mjs",
     "test": "node --experimental-strip-types --test src/lib/__tests__/*.test.ts",
     "test:db": "node --env-file=.env.local --test scripts/tests/*.test.mjs",
-    "admin:create": "node --env-file=.env.local scripts/create-admin.mjs",
-    "seed:documents": "node --env-file=.env.local scripts/seed-demo-documents.mjs",
-    "email:test": "node scripts/send-test-email.mjs",
-    "email:check": "node scripts/check-email-setup.mjs"
+    "admin:create": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/create-admin.mjs",
+    "seed:documents": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/seed-demo-documents.mjs",
+    "email:test": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/send-test-email.mjs",
+    "email:check": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-email-setup.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.27.0",

@@ -1,0 +1,55 @@
+name: Fides uptime
+
+on:
+  schedule:
+    - cron: "3-58/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    if: github.event_name == 'workflow_dispatch' || vars.UPTIME_ENABLED == 'true'
+    name: Health (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: staging
+            url: ${{ vars.STAGING_HEALTH_URL }}
+            bypass_secret: STAGING_HEALTH_BYPASS_SECRET
+          - target: production
+            url: ${{ vars.PRODUCTION_HEALTH_URL }}
+            bypass_secret: PRODUCTION_HEALTH_BYPASS_SECRET
+    env:
+      HEALTH_URL: ${{ matrix.url }}
+    steps:
+      - name: Check the public liveness endpoint
+        shell: bash
+        env:
+          HEALTH_BYPASS_SECRET: ${{ secrets[matrix.bypass_secret] }}
+        run: |
+          if [[ ! "$HEALTH_URL" =~ ^https://[A-Za-z0-9.-]+(:443)?/api/health$ ]]; then
+            echo "::error::Set the target's HTTPS /api/health URL."
+            exit 1
+          fi
+
+          body="$RUNNER_TEMP/fides-health.json"
+          headers=()
+          if [[ -n "$HEALTH_BYPASS_SECRET" ]]; then
+            headers=(--header "x-vercel-protection-bypass: $HEALTH_BYPASS_SECRET")
+          fi
+          for attempt in 1 2 3; do
+            if status=$(curl --silent --proto '=https' --max-time 10 --max-filesize 4096 "${headers[@]}" \
+                --output "$body" --write-out '%{http_code}' "$HEALTH_URL") &&
+              [[ "$status" == 200 ]] &&
+              jq -e '.status == "ok" and .service == "fides"' "$body" >/dev/null 2>&1; then
+              exit 0
+            fi
+            if [[ "$attempt" != 3 ]]; then sleep 10; fi
+          done
+
+          echo "::error::Fides /api/health failed three consecutive attempts."
+          exit 1

@@ -2,7 +2,6 @@
 
 import { readReviewDisplay } from "@/lib/validations/review-display";
 import { getStorefrontInitials } from "@/lib/utils";
-import dns from "node:dns/promises";
 import { revalidatePath } from "next/cache";
 import { normalizeWebsitePhone } from "@/lib/website-phone";
 import { createClient } from "@/lib/supabase/server";
@@ -25,6 +24,9 @@ import type { ActionResult as WebsiteVisibilityResult } from "@/lib/result";
 import { hasTenantAboutPhotos, isTenantWebsitePhoto, saveWebsiteAsset, setWebsiteVisibility, websiteVisibilitySchema } from "@/features/website-settings";
 import { stripSetupMeta } from "@/features/website-setup/model";
 import { hasPlanFeature } from "@/features/plans/limits";
+import { checkDomainDns } from "@/features/tenant-hosts/dns";
+import { saveDomainCheck } from "@/features/tenant-hosts/queries";
+import { domainVerificationToken } from "@/lib/tenant/domain-dns";
 
 const CUSTOM_DOMAIN_NOT_IN_PLAN = "A custom domain is not part of your plan. Change plan under Subscription to use one.";
 
@@ -239,9 +241,7 @@ export async function getWebsiteSettingsAction(
       live: liveData,
       draft: draftData,
       canEdit: auth.isOwner,
-      customDomainToken:
-        settings?.custom_domain_token ||
-        `fides-verify=${auth.tenantId.slice(0, 12)}`,
+      customDomainToken: domainVerificationToken(auth.tenantId, settings?.custom_domain_token),
     },
   };
 }
@@ -622,78 +622,27 @@ export async function checkCustomDomainDnsAction(
     .eq("tenant_id", auth.tenantId)
     .maybeSingle();
 
-  const expectedToken =
-    currentSettings?.custom_domain_token ||
-    `fides-verify=${auth.tenantId.slice(0, 12)}`;
+  const expectedToken = domainVerificationToken(auth.tenantId, currentSettings?.custom_domain_token);
 
-  let isTxtVerified = false;
-  let isRoutingVerified = false;
-  const recordsChecked: string[] = [];
+  const { ownershipVerified, routingVerified, recordsChecked } = await checkDomainDns(targetDomain, expectedToken);
 
-  const resolveWithTimeout = async <R>(
-    promise: Promise<R>,
-    timeoutMs = 5000
-  ): Promise<R | null> => {
-    try {
-      const timeoutPromise = new Promise<null>((_, reject) =>
-        setTimeout(() => reject(new Error("DNS timeout")), timeoutMs)
-      );
-      return await Promise.race([promise, timeoutPromise]);
-    } catch {
-      return null;
+  const newStatus = ownershipVerified && routingVerified ? "active" : "pending_dns";
+  const checkedAt = new Date().toISOString();
+
+  const { error: saveError } = await saveDomainCheck(supabase, {
+    tenantId: auth.tenantId,
+    domain: targetDomain,
+    token: expectedToken,
+    status: newStatus,
+    at: checkedAt,
+  });
+  if (saveError) {
+    // the unique index allows one verified business per domain
+    if (saveError.code === "23505") {
+      return { success: false, error: "This domain is already connected to another Fides website." };
     }
-  };
-
-  try {
-    const txtRecords = await resolveWithTimeout(dns.resolveTxt(targetDomain));
-    recordsChecked.push("TXT");
-    if (txtRecords && Array.isArray(txtRecords)) {
-      const flatTxt = txtRecords.flat().join(" ");
-      if (
-        flatTxt.includes("fides-site-verification=") ||
-        flatTxt.includes("fides-verify=") ||
-        (expectedToken && flatTxt.includes(expectedToken))
-      ) {
-        isTxtVerified = true;
-      }
-    }
-
-    if (targetDomain.startsWith("www.")) {
-      const cnames = await resolveWithTimeout(dns.resolveCname(targetDomain));
-      recordsChecked.push("CNAME");
-      if (
-        cnames &&
-        Array.isArray(cnames) &&
-        cnames.some((c) => c.includes("fides.app"))
-      ) {
-        isRoutingVerified = true;
-      }
-    } else {
-      const aRecords = await resolveWithTimeout(dns.resolve4(targetDomain));
-      recordsChecked.push("A");
-      if (aRecords && Array.isArray(aRecords) && aRecords.length > 0) {
-        isRoutingVerified = true;
-      }
-    }
-  } catch {
-    // DNS lookup failure or propagation delay
+    return { success: false, error: dbErrorMessage("website.domain", saveError, "The domain check could not be saved.") };
   }
-
-  const newStatus =
-    isTxtVerified && isRoutingVerified ? "active" : "pending_dns";
-
-  await supabase
-    .from("tenant_settings")
-    .upsert(
-      {
-        tenant_id: auth.tenantId,
-        custom_domain: targetDomain,
-        custom_domain_status: newStatus,
-        custom_domain_token: expectedToken,
-        custom_domain_last_checked_at: new Date().toISOString(),
-      },
-      { onConflict: "tenant_id" }
-    );
 
   revalidateWebsitePaths(auth.tenantSlug);
 

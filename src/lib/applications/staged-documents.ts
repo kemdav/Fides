@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { logError } from "@/lib/log";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ALL_DOCUMENTS, DOCUMENT_BUCKET, FILE_LIMITS, documentByteLimit, type DocumentKey } from "@/lib/registration/options";
 import { DocumentUploadError, ServiceError, type DocumentUploads } from "./service";
@@ -57,9 +58,9 @@ export async function loadStagedDocuments(raw: FormDataEntryValue | null, requir
     async cleanup() {
       try {
         const { error } = await bucket.remove(paths);
-        if (error) console.error("Could not remove staged application documents", error.message);
+        if (error) logError("applications.staged-documents.cleanup-failed", error);
       } catch (error) {
-        console.error("Could not remove staged application documents", error);
+        logError("applications.staged-documents.cleanup-failed", error);
       }
     },
   };
