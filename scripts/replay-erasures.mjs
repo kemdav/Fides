@@ -11,7 +11,7 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 if (!url || !secret) throw new Error("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY (or run with --env-file=.env.local).");
 
-console.log(`${apply ? "Applying to" : "Dry run against"} ${new URL(url).host}`);
+process.stdout.write(`${apply ? "Applying to" : "Dry run against"} ${new URL(url).host}\n`);
 const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
 const storage = admin.storage.from(BUCKET);
 
@@ -41,11 +41,11 @@ for (const folder of await listAll("")) {
     const result = await admin.rpc("replay_customer_erasure", { p_tenant_id: entry.tenantId, p_customer_id: entry.customerId });
     if (result.error) {
       failed += 1;
-      console.error(`failed ${entry.tenantId}/${entry.customerId}: ${result.error.message}`);
+      process.stderr.write(`failed ${entry.tenantId}/${entry.customerId}: ${result.error.code ?? "unknown error"}\n`);
     } else if (result.data === null) alreadyDone += 1;
     else erased += 1;
   }
 }
 
-console.log(apply ? `Ledger entries: ${seen}. Erased again: ${erased}. Already erased or gone: ${alreadyDone}. Failed: ${failed}.` : `Ledger entries: ${seen}. Run again with --apply to erase them.`);
+process.stdout.write(`${apply ? `Ledger entries: ${seen}. Erased again: ${erased}. Already erased or gone: ${alreadyDone}. Failed: ${failed}.` : `Ledger entries: ${seen}. Run again with --apply to erase them.`}\n`);
 process.exitCode = failed > 0 ? 1 : 0;
