@@ -18,6 +18,7 @@ import {
   getStorefrontTypographyStyle,
   tenantColorStyle,
 } from "@/lib/brand-colors";
+import { getServicePhotoFallback } from "@/lib/service-photo-fallback";
 import { storefrontBookPath } from "@/lib/tenant/login-path";
 import type { PreviewServiceItem } from "./types";
 import type { WebsitePreviewSnapshot } from "./website-preview-session";
@@ -39,7 +40,7 @@ const FALLBACK_PREVIEW_SERVICES: PreviewServiceItem[] = [
   },
   {
     id: "fallback-3",
-    name: "Facial treatment",
+    name: "Hydra facial treatment",
     durationMinutes: 50,
     priceCents: 95000,
     categoryName: "Skin care",
@@ -71,6 +72,7 @@ export function StorefrontLiveReplica({
     duration: `${svc.durationMinutes} min`,
     price: `₱${Math.round(svc.priceCents / 100).toLocaleString("en-PH")}`,
     imageSrc: svc.imageUrl ?? null,
+    fallbackImageSrc: getServicePhotoFallback(resolvedSlug, svc.name),
     href: `/${resolvedSlug}/book?service=${encodeURIComponent(svc.id)}`,
   }));
 
