@@ -390,7 +390,7 @@ docs updated if a convention changed.
 
 - [ ] Entry file only authenticates, validates, calls a service, returns `ActionResult`.
 - [ ] Input parsed by a zod schema; no `FormData`/body fields read in services.
-- [ ] Uses `requireTenantAccess` (or admin guard); no tenant id taken from the client without it.
+- [ ] Uses `resolveTenantAccess` (or admin guard); no tenant id taken from the client without it.
 - [ ] No Supabase call outside `queries.ts` (and generated types used).
 - [ ] New table or RPC: RLS/guard + policies + indexes in the same migration, `anon` execute revoked where needed.
 - [ ] Public endpoint or form: rate limited.

@@ -50,7 +50,6 @@ The live site runs `main`, which now includes the plan, list and report code, so
 | T1 | `noUncheckedIndexedAccess` is off. Turning it on gives 130 errors. | `laptop-svg` 26, `overview-view` 24, `lib/merchant/overview.ts` 11, `date-utils.test` 11, `appointments-view` 8, `new-appointment-modal` 7, `admin/select` 4, `register-flow` 4, ~25 more files (3 or fewer each) | P3 | M | Narrow array and record reads (`const x = list[i]; if (!x) return`), or use `.at()` / `find`. Fix file by file, then add the flag to `tsconfig.json`. Check progress with `npm run typecheck:strict`. |
 | T4 | About 68 `as X` casts on rows or request data (22 in `actions/customers.ts`, 5 in `new-appointment-modal`, 3 in `booking-settings-view`, then 1-2 elsewhere). | See counts | P2 | M | Typed mappers (`row -> view model`) and zod parsing at the boundary. |
 | T6 | Exported functions without explicit return types, and result unions that are not discriminated. | Most of `lib/` and `actions/` | P3 | L | Add as each feature migrates. |
-| T7 | One default export outside Next special files. | `components/landing/provider-header.tsx` | P3 | S | Switch to a named export and update the import. |
 | T8 | 9 `eslint-disable` lines. Two for `<img>` previews are fine; seven silence `react-hooks/set-state-in-effect` or `exhaustive-deps` in modals. | `new-appointment-modal` (457, 459, 464), `walk-in-modal` (86, 91, 128), `assign-slot-modal` (92), `register/controls` 515, `register-flow` 664 | P3 | M | Rework the modals so state resets by `key` or derived state instead of effects, then drop the disables. |
 
 ## 2. Architecture and structure
@@ -91,7 +90,6 @@ The legacy S7 admin environment issue was superseded by Supabase Auth and `platf
 
 | ID | Issue | Sev | Effort |
 | --- | --- | --- | --- |
-| O2 | No PR template with the review checklist from [ARCHITECTURE 13](ARCHITECTURE.md). | P2 | S |
 | O3 | Server error reporting and the uptime workflow are implemented. Set the hosted DSNs and GitHub variables, confirm both alert deliveries, and review any platform log collection. See [Operations](OPERATIONS.md#error-tracking-and-uptime). | P1 | S |
 | O4 | The protected staging and production migration workflow is defined. Set up the GitHub environments and verify the workflow against staging before enabling production. See [Operations](OPERATIONS.md#release-database-changes). | P1 | S |
 | O5 | Backup and restore procedures are documented. Run the first isolated drill and record recovery time and data loss. See [Operations](OPERATIONS.md#back-up-and-rehearse-recovery). | P1 | S |
@@ -127,7 +125,6 @@ The legacy S7 admin environment issue was superseded by Supabase Auth and `platf
 
 | ID | Issue | Sev | Effort |
 | --- | --- | --- | --- |
-| D1 | `README.md` email section describes Resend while the default is Gmail SMTP. | P3 | S |
 | D3 | No `CONTRIBUTING.md` (branching, commit style, PR checklist). `AGENTS.md` has the rules for agents. | P2 | S |
 | D4 | No architecture decision records (ADRs). Start with "single Next.js app on Supabase, no separate backend". | P3 | S |
 
@@ -144,6 +141,8 @@ Nothing open. Admin sign-in, plans and limits, billing, verification, business d
 5. **Hardening:** T1 `noUncheckedIndexedAccess`, Q3 more e2e flows, F8 accessibility.
 
 ### Fixed recently (for context)
+
+The README email section describes the Gmail SMTP default (D1), `provider-header` has only its named export (T7), and pull requests open with the review checklist (`.github/pull_request_template.md`, O2).
 
 Only owners and admins can read a business's subscription invoices (S12). The appointments list shows phone bookings as Phone (F14). Package and add-on prices accept centavos (F21). A booking with no free staff is refused with a reason, never given a made-up staff member (F22). A signed-in customer who opens the workspace address is sent to their own dashboard (F29).
 
