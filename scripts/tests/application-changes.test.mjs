@@ -100,6 +100,28 @@ after(async () => {
   for (const id of created.users) await service.auth.admin.deleteUser(id);
 });
 
+test("application identities accept current and legacy registration ID types", async () => {
+  const applicationId = await application();
+  const identity = service.from("application_identities");
+  const types = [
+    "passport", "philhealth",
+    "drivers_license", "national_id", "sss_gsis",
+    "drivers license", "national id", "sss gsis",
+  ];
+
+  for (const idType of types) {
+    await must(identity.upsert({
+      application_id: applicationId,
+      owner_legal_name: "Changes Applicant",
+      date_of_birth: "1990-01-01",
+      id_type: idType,
+    }, { onConflict: "application_id" }));
+  }
+
+  const { error } = await identity.update({ id_type: "unsupported" }).eq("application_id", applicationId);
+  assert.equal(error?.code, "23514");
+});
+
 test("clients cannot read requests or call any of the functions", async () => {
   const id = await application();
   const hash = randomUUID();
