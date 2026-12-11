@@ -1,7 +1,9 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatTimeManila } from "@/lib/date-utils";
+import { viewerBranches } from "@/features/branches/service";
 import { hasPlanFeature } from "@/features/plans/limits";
+import { ServiceError } from "@/lib/applications/errors";
 import { manilaDateKey } from "@/lib/manila";
 import { formatStaffCommission } from "@/lib/merchant/staff-profile";
 import { readPaged } from "@/lib/paging";
@@ -22,11 +24,13 @@ import {
   type LedgerRow,
   type LedgerSetup,
   type PaymentChannel,
+  type ReportBranch,
   type ReportSummary,
   type SourceFilter,
   type TaxClass,
 } from "./model";
 import {
+  readLedgerBranchTotals,
   readLedgerRows,
   readLedgerSetup,
   readLedgerTotals,
@@ -43,15 +47,28 @@ const DB_SOURCE: Record<BookingSource, string> = { online: "online", walkIn: "wa
 
 export { trendMonths };
 
+/** the branches the viewer can filter reports by */
+export async function loadReportBranches(tenantId: string, userId: string): Promise<ReportBranch[]> {
+  return viewerBranches(tenantId, userId);
+}
+
+/** refuses a branch outside the viewer's reach. row security would only hide its figures, this says why */
+export async function assertReportBranch(tenantId: string, userId: string, branchId: string | null): Promise<void> {
+  if (!branchId) return;
+  const branches = await viewerBranches(tenantId, userId);
+  if (!branches.some((branch) => branch.id === branchId)) throw new ServiceError("You do not have access to that branch.", 403);
+}
+
 export async function loadReportSummary(
   supabase: SupabaseClient,
   tenantId: string,
-  { start, end, source, mode }: DateRange & { source: SourceFilter; mode: "operational" | "business" }
+  { start, end, source, mode, branchId }: DateRange & { source: SourceFilter; mode: "operational" | "business"; branchId: string | null }
 ): Promise<ReportSummary> {
   const months = trendMonths(end);
   const [document, members, commissionsIncluded] = await Promise.all([
     readSummary(supabase, {
       tenantId,
+      branchId,
       from: start,
       to: end,
       source: source === "all" ? null : DB_SOURCE[source],
@@ -64,6 +81,7 @@ export async function loadReportSummary(
   return buildReportSummary({
     range: { start, end },
     source,
+    branchId,
     months,
     document,
     commissionsIncluded,
@@ -80,6 +98,7 @@ function ledgerFilter(tenantId: string, query: LedgerQuery): LedgerFilter {
   const range = quarterRange(query.year, query.quarter);
   return {
     tenantId,
+    branchId: query.branchId,
     book: query.book,
     from: range.start,
     to: range.end,
@@ -108,8 +127,34 @@ function toRow(row: LedgerRowRecord): LedgerRow {
   };
 }
 
-export async function loadLedgerPage(supabase: SupabaseClient, tenantId: string, query: LedgerQuery & { page: number }): Promise<LedgerPage> {
+/** one line per branch for the quarter's whole book, so the consolidated figure can be traced back */
+async function branchBreakdown(supabase: SupabaseClient, filter: LedgerFilter, branches: readonly ReportBranch[]): Promise<LedgerPage["branches"]> {
+  if (filter.branchId || branches.length < 2) return [];
+  const rows = await readLedgerBranchTotals(supabase, { tenantId: filter.tenantId, book: filter.book, from: filter.from, to: filter.to });
+  const totals = new Map(rows.map((row) => [row.branch_id, row]));
+  const named: LedgerPage["branches"] = branches.map((branch) => {
+    const row = totals.get(branch.id);
+    return {
+      branchId: branch.id,
+      name: branch.active ? branch.name : `${branch.name} (closed)`,
+      records: row?.records ?? 0,
+      gross: row?.gross_cents ?? 0,
+      vat: row?.vat_cents ?? 0,
+    };
+  });
+  // a payment recorded without an appointment has no branch; it still belongs in the consolidated total
+  const loose = totals.get(null);
+  return loose ? [...named, { branchId: null, name: "No branch", records: loose.records, gross: loose.gross_cents, vat: loose.vat_cents }] : named;
+}
+
+export async function loadLedgerPage(
+  supabase: SupabaseClient,
+  tenantId: string,
+  query: LedgerQuery & { page: number },
+  branches: readonly ReportBranch[] = []
+): Promise<LedgerPage> {
   const filter = ledgerFilter(tenantId, query);
+  const breakdown = branchBreakdown(supabase, filter, branches);
   const totals = readLedgerTotals(supabase, filter);
   const quarters = Promise.all(
     QUARTERS.map(async ({ quarter }) => {
@@ -131,6 +176,7 @@ export async function loadLedgerPage(supabase: SupabaseClient, tenantId: string,
     rows: result.rows.map(toRow),
     totals: { gross: sum.gross_cents, vat: sum.vat_cents },
     quarters: await quarters,
+    branches: await breakdown,
   };
 }
 

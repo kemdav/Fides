@@ -1,8 +1,16 @@
 import { getManilaDateKey, getManilaWeekDays } from "@/lib/date-utils";
 import { formatPeso } from "@/lib/payments";
-import type { DateRange } from "@/features/reports/model";
+import type { DateRange, ReportBranch } from "@/features/reports/model";
 
 export type { DateRange };
+
+/** "all" consolidates every branch the viewer can see */
+export function branchOptions(branches: readonly ReportBranch[]): { value: string; label: string }[] {
+  return [
+    { value: "all", label: "All branches" },
+    ...branches.map((branch) => ({ value: branch.id, label: branch.active ? branch.name : `${branch.name} (closed)` })),
+  ];
+}
 
 export const DATE_PRESETS = [
   { id: "today", label: "Today" },

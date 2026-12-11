@@ -99,6 +99,15 @@ export async function loadBranchWorkspace(supabase: Supabase, slug: string): Pro
   };
 }
 
+/**
+ * every branch this person can see, closed ones included, since past sales stay on the books.
+ * for report filters and the per-branch consolidation
+ */
+export async function viewerBranches(tenantId: string, userId: string): Promise<Pick<Branch, "id" | "name" | "active">[]> {
+  const [all, scope] = await Promise.all([loadBranches(createAdminClient(), tenantId), branchScope(tenantId, userId)]);
+  return scopeBranches(all, scope).map(({ id, name, active }) => ({ id, name, active }));
+}
+
 /** the branches this person is limited to, or null for every branch. owners are never limited */
 export async function branchScope(tenantId: string, userId: string): Promise<string[] | null> {
   const ids = await readMemberScope(createAdminClient(), tenantId, userId);

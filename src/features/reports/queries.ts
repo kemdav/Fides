@@ -35,6 +35,7 @@ const totalsRow = z.object({ records: number, gross_cents: number, vat_cents: nu
 
 export type LedgerFilter = {
   tenantId: string;
+  branchId: string | null;
   book: string;
   from: string;
   to: string;
@@ -59,7 +60,7 @@ export type StaffMemberRecord = {
 
 export async function readSummary(
   supabase: SupabaseClient,
-  args: { tenantId: string; from: string; to: string; source: string | null; trendFrom: string | null }
+  args: { tenantId: string; branchId: string | null; from: string; to: string; source: string | null; trendFrom: string | null }
 ): Promise<SummaryDocument> {
   const { data, error } = await supabase.rpc("report_summary", {
     p_tenant_id: args.tenantId,
@@ -67,6 +68,7 @@ export async function readSummary(
     p_to: args.to,
     p_source: args.source,
     p_trend_from: args.trendFrom,
+    p_branch_id: args.branchId,
   });
   if (error) throw failed("the report", error);
   return summaryDocument.parse(data);
@@ -92,6 +94,7 @@ function ledgerQuery(supabase: SupabaseClient, filter: LedgerFilter) {
     .eq("book", filter.book)
     .gte("day", filter.from)
     .lte("day", filter.to);
+  if (filter.branchId) query = query.eq("branch_id", filter.branchId);
   if (filter.method) query = query.eq("method", filter.method);
   if (filter.category) query = query.eq("category", filter.category);
   if (filter.term) query = query.or(matchAny(["customer", "reference"], escapeLikeLiteral(filter.term)));
@@ -122,10 +125,27 @@ export async function readLedgerTotals(supabase: SupabaseClient, filter: LedgerF
     p_method: filter.method,
     p_category: filter.category,
     p_search: filter.term || null,
+    p_branch_id: filter.branchId,
   });
   if (error) throw failed("the ledger totals", error);
   const [row] = z.array(totalsRow).parse(data);
   return row ?? { records: 0, gross_cents: 0, vat_cents: 0 };
+}
+
+const branchTotalsRow = z.object({ branch_id: z.string().nullable(), records: number, gross_cents: number, vat_cents: number });
+
+export async function readLedgerBranchTotals(
+  supabase: SupabaseClient,
+  args: { tenantId: string; book: string; from: string; to: string }
+): Promise<z.output<typeof branchTotalsRow>[]> {
+  const { data, error } = await supabase.rpc("report_ledger_branch_totals", {
+    p_tenant_id: args.tenantId,
+    p_book: args.book,
+    p_from: args.from,
+    p_to: args.to,
+  });
+  if (error) throw failed("the branch totals", error);
+  return z.array(branchTotalsRow).parse(data);
 }
 
 export async function readLedgerSetup(

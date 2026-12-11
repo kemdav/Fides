@@ -4,7 +4,8 @@
 import { reportAccess, type ReportAccess } from "@/features/reports/access";
 import type { LedgerPage, LedgerRow, ReportSummary, TaxClass } from "@/features/reports/model";
 import { ledgerExportInput, ledgerPageInput, reportSummaryInput, taxClassificationInput } from "@/features/reports/schema";
-import { loadLedgerExport, loadLedgerPage, loadReportSummary, saveTaxClassification } from "@/features/reports/service";
+import { assertReportBranch, loadLedgerExport, loadLedgerPage, loadReportBranches, loadReportSummary, saveTaxClassification } from "@/features/reports/service";
+import { ServiceError } from "@/lib/applications/errors";
 import { logError } from "@/lib/log";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { fail, ok, type ActionResult } from "@/lib/result";
@@ -12,7 +13,7 @@ import type { z } from "zod";
 
 const EXPORT_LIMIT = { limit: 20, windowMs: 5 * MINUTES };
 
-async function guarded<S extends z.ZodType<{ tenantId: string }>, T>(
+async function guarded<S extends z.ZodType<{ tenantId: string; branchId?: string | null }>, T>(
   name: string,
   schema: S,
   input: unknown,
@@ -30,8 +31,10 @@ async function guarded<S extends z.ZodType<{ tenantId: string }>, T>(
     if (options?.rateLimit && (await limitByClient(options.rateLimit.scope, options.rateLimit.rule, access.tenantId))) {
       return fail("RATE_LIMITED", "Too many exports in a short time. Please wait a few minutes and try again.");
     }
+    await assertReportBranch(access.tenantId, access.userId, parsed.data.branchId ?? null);
     return ok(await work(parsed.data, access));
   } catch (error) {
+    if (error instanceof ServiceError && error.status === 403) return fail("FORBIDDEN", error.message);
     logError(`reports.${name}`, error);
     return fail("INTERNAL", "The report could not be loaded.");
   }
@@ -42,7 +45,8 @@ export async function reportSummaryAction(input: unknown): Promise<ActionResult<
 }
 
 export async function ledgerPageAction(input: unknown): Promise<ActionResult<LedgerPage>> {
-  return guarded("ledger", ledgerPageInput, input, (data, access) => loadLedgerPage(access.supabase, access.tenantId, data));
+  return guarded("ledger", ledgerPageInput, input, async (data, access) =>
+    loadLedgerPage(access.supabase, access.tenantId, data, await loadReportBranches(access.tenantId, access.userId)));
 }
 
 export async function ledgerExportAction(input: unknown): Promise<ActionResult<{ rows: LedgerRow[]; total: number }>> {

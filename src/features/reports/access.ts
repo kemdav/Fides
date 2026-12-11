@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 export type ReportAccess = {
   supabase: Awaited<ReturnType<typeof createClient>>;
   tenantId: string;
+  userId: string;
   role: "owner" | "admin";
 };
 
@@ -13,6 +14,6 @@ export async function reportAccess(tenantId: string, allowSuspended = false): Pr
   const supabase = await createClient();
   const access = await resolveTenantAccess(supabase, tenantId, { allowSuspended });
   return access && (access.role === "owner" || access.role === "admin")
-    ? { supabase, tenantId: access.tenantId, role: access.role }
+    ? { supabase, tenantId: access.tenantId, userId: access.userId, role: access.role }
     : null;
 }

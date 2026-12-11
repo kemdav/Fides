@@ -35,6 +35,8 @@ export type StaffReport = {
 export type ReportSummary = {
   range: DateRange;
   source: SourceFilter;
+  /** null for every branch the viewer can see */
+  branchId: string | null;
   counts: Record<Outcome, number>;
   /** completed appointments, in cents */
   gross: number;
@@ -107,6 +109,7 @@ export function buildReportSummary(args: {
   document: SummaryDocument;
   members: readonly StaffMemberSummaryInput[];
   commissionsIncluded: boolean;
+  branchId?: string | null;
 }): ReportSummary {
   const { range, source, months, document, members, commissionsIncluded } = args;
   const counts = noOutcomes();
@@ -156,6 +159,7 @@ export function buildReportSummary(args: {
   return {
     range,
     source,
+    branchId: args.branchId ?? null,
     counts,
     gross: bySource.reduce((sum, item) => sum + item.gross, 0),
     commissions: staff.reduce((sum, member) => sum + member.commission, 0),
@@ -221,7 +225,12 @@ export type LedgerRow = {
   vatCents: number;
 };
 
+/** a branch the viewer may filter reports by. closed branches stay listed for their past figures */
+export type ReportBranch = { id: string; name: string; active: boolean };
+
 export type LedgerQuery = {
+  /** null consolidates every branch the viewer can see */
+  branchId: string | null;
   book: BookType;
   year: number;
   quarter: Quarter;
@@ -240,6 +249,8 @@ export type LedgerPage = {
   /** across every matching entry, not only this page */
   totals: { gross: number; vat: number };
   quarters: { quarter: Quarter; records: number; gross: number; vat: number }[];
+  /** the consolidation by branch for the quarter's whole book. empty for a single branch or when one is chosen */
+  branches: { branchId: string | null; name: string; records: number; gross: number; vat: number }[];
 };
 
 export type LedgerSetup = {
