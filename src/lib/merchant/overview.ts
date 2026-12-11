@@ -149,18 +149,26 @@ async function getMetricsFromTables(
   currentStart: Date,
   currentEnd: Date,
   previousStart: Date,
-  previousEnd: Date
+  previousEnd: Date,
+  branchId: string | null
 ): Promise<OverviewMetrics> {
+  // payments belong to a branch through their appointment, so the branch view joins it in
+  const payments = (start: Date, end: Date) => {
+    const query = supabase.from("payments").select(branchId ? "amount_cents, appointments!inner(branch_id)" : "amount_cents")
+      .eq("tenant_id", tenantId).eq("status", "paid").gte("paid_at", start.toISOString()).lt("paid_at", end.toISOString());
+    return (branchId ? query.eq("appointments.branch_id", branchId) : query).overrideTypes<{ amount_cents: number }[]>();
+  };
+  const bookings = (start: Date, end: Date) => {
+    const query = supabase.from("appointments").select("customer_id, status").eq("tenant_id", tenantId)
+      .gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString());
+    return branchId ? query.eq("branch_id", branchId) : query;
+  };
   const [currentPayments, previousPayments, currentAppointments, previousAppointments] =
     await Promise.all([
-      supabase.from("payments").select("amount_cents").eq("tenant_id", tenantId)
-        .eq("status", "paid").gte("paid_at", currentStart.toISOString()).lt("paid_at", currentEnd.toISOString()),
-      supabase.from("payments").select("amount_cents").eq("tenant_id", tenantId)
-        .eq("status", "paid").gte("paid_at", previousStart.toISOString()).lt("paid_at", previousEnd.toISOString()),
-      supabase.from("appointments").select("customer_id, status").eq("tenant_id", tenantId)
-        .gte("starts_at", currentStart.toISOString()).lt("starts_at", currentEnd.toISOString()),
-      supabase.from("appointments").select("customer_id, status").eq("tenant_id", tenantId)
-        .gte("starts_at", previousStart.toISOString()).lt("starts_at", previousEnd.toISOString()),
+      payments(currentStart, currentEnd),
+      payments(previousStart, previousEnd),
+      bookings(currentStart, currentEnd),
+      bookings(previousStart, previousEnd),
     ]);
 
   const queryError = [
@@ -278,7 +286,7 @@ export async function getMerchantOverview(
   tenantId: string,
   now = new Date(),
   period: OverviewPeriod = "This Week",
-  options: { calendarMonth?: string; staff?: { id: string; full_name: string } | null } = {},
+  options: { calendarMonth?: string; staff?: { id: string; full_name: string } | null; branchId?: string | null } = {},
 ): Promise<OverviewData> {
   if (!tenantId) throw new Error("A tenant is required to load the merchant overview.");
 
@@ -340,12 +348,14 @@ export async function getMerchantOverview(
   assertDateRange(currentStart, currentEnd);
 
   const staff = options.staff;
+  const branchId = options.branchId ?? null;
   const { data: aggregate, error: aggregateError } = staff !== undefined ? { data: null, error: null } : await supabase.rpc("get_merchant_overview_metrics", {
     p_tenant_id: tenantId,
     p_current_start: currentStart.toISOString(),
     p_current_end: currentEnd.toISOString(),
     p_previous_start: previousStart.toISOString(),
     p_previous_end: previousEnd.toISOString(),
+    ...(branchId && { p_branch_id: branchId }),
   });
   let metrics: OverviewMetrics;
   if (staff !== undefined) {
@@ -365,7 +375,8 @@ export async function getMerchantOverview(
       currentStart,
       currentEnd,
       previousStart,
-      previousEnd
+      previousEnd,
+      branchId
     );
   } else {
     const metricsRow = aggregate?.[0];
@@ -382,10 +393,13 @@ export async function getMerchantOverview(
 
   async function loadAppointments(start: Date, end: Date) {
     if (staff === null) return [];
-    const buildQuery = () => supabase.from("appointments")
-      .select("id, starts_at, source, status, customer_id, customers(full_name), staff_members(full_name), appointment_services(item_name, services(name), packages(name), service_addons(name)), assigned:appointment_services()")
-      .eq("tenant_id", tenantId).gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString())
-      .order("starts_at").order("id");
+    const buildQuery = () => {
+      const query = supabase.from("appointments")
+        .select("id, starts_at, source, status, customer_id, customers(full_name), staff_members(full_name), appointment_services(item_name, services(name), packages(name), service_addons(name)), assigned:appointment_services()")
+        .eq("tenant_id", tenantId).gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString())
+        .order("starts_at").order("id");
+      return branchId ? query.eq("branch_id", branchId) : query;
+    };
     if (!staff) {
       const { data, error } = await buildQuery();
       if (error) throw error;

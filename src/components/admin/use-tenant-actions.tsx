@@ -5,9 +5,9 @@ import { useState, type ReactNode } from "react";
 import { changeTenantPlanAction, sendBillingRemindersAction, setTenantAccessAction, type DecisionValue } from "@/app/actions/admin";
 import type { PlanOption, TenantItem } from "@/features/tenants/model";
 import type { ActionResult } from "@/lib/result";
-import { AdminModal } from "./admin-modal";
 import { AccessDialog, PlanDialog, type AccessMode } from "./tenant-dialogs";
-import { ResultDialog } from "./verification-dialogs";
+import { Modal } from "@/components/ui/modal";
+import { adminDialog, ResultDialog } from "./verification-dialogs";
 
 type DialogState =
   | { type: "access"; mode: AccessMode; tenants: TenantItem[]; done?: () => void }
@@ -55,7 +55,7 @@ export function useTenantActions(plans: PlanOption[], now: string) {
   }
 
   const dialogs: ReactNode = (
-    <AdminModal open={dialog !== null} onClose={close}>
+    <Modal {...adminDialog} open={dialog !== null} onClose={close} size="form">
       {dialog?.type === "access" ? (
         <AccessDialog
           mode={dialog.mode}
@@ -91,7 +91,7 @@ export function useTenantActions(plans: PlanOption[], now: string) {
         />
       ) : null}
       {dialog?.type === "result" ? <ResultDialog title={dialog.title} message={dialog.message} onDone={close} /> : null}
-    </AdminModal>
+    </Modal>
   );
 
   return {

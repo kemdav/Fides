@@ -38,6 +38,7 @@ import { StackTable } from "@/components/ui/stack-table";
 import { Pager } from "@/components/ui/pager";
 import { Spinner } from "@/components/ui/spinner";
 import { useServerPage } from "@/components/ui/use-server-page";
+import { CONNECTION_LOST } from "@/lib/connection";
 
 const customerFilterOptions: SelectOption<CustomerFilterOption>[] = [
   { value: "all", label: "Filter: All active" },
@@ -199,6 +200,8 @@ export function CustomersRegistryView({
         inviteUrl: res.data?.inviteUrl ?? null,
         deliveryWarning: res.data?.deliveryWarning ?? null,
       });
+    } catch {
+      setErrorBanner(CONNECTION_LOST);
     } finally {
       setActionBusy(false);
     }
@@ -223,6 +226,8 @@ export function CustomersRegistryView({
         title: "Invitation Canceled",
         description: "The invite link has been canceled successfully.",
       });
+    } catch {
+      setErrorBanner(CONNECTION_LOST);
     } finally {
       setActionBusy(false);
     }
@@ -252,6 +257,8 @@ export function CustomersRegistryView({
           ? "The customer record is now hidden from the active registry. Visit history and notes remain preserved."
           : "The customer record is active in your registry again.",
       });
+    } catch {
+      setErrorBanner(CONNECTION_LOST);
     } finally {
       setActionBusy(false);
     }

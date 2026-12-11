@@ -13,7 +13,7 @@ export type MailTransport = "resend" | "edge" | "smtp";
 
 export class MailNotConfiguredError extends Error {
   constructor() {
-    super("Email delivery is not configured. Set RESEND_API_KEY (and MAIL_FROM_EMAIL) in .env.local. See .env.example.");
+    super("Email delivery is not configured. Set the SMTP_* and MAIL_FROM_* values in .env.local. See .env.example.");
     this.name = "MailNotConfiguredError";
   }
 }

@@ -123,6 +123,7 @@ function mapTierOptions(
         customerRegistry: Boolean(f?.get("customer_registry")?.enabled ?? true),
         customDomainQr: Boolean(f?.get("custom_domain_qr")?.enabled ?? false),
         reportsCommissions: Boolean(f?.get("reports_commissions")?.enabled ?? false),
+        inventory: Boolean(f?.get("inventory")?.enabled ?? false),
         multipleBranches: Boolean(f?.get("multiple_branches")?.enabled ?? false),
       },
     };

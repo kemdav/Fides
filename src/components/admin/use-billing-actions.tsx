@@ -5,9 +5,9 @@ import { useState, type ReactNode } from "react";
 import { extendInvoiceAction, rejectPaymentAction, verifyPaymentAction, voidInvoiceAction, type DecisionValue } from "@/app/actions/admin";
 import type { InvoiceItem, ProofItem } from "@/features/billing/admin/model";
 import type { ActionResult } from "@/lib/result";
-import { AdminModal } from "./admin-modal";
 import { ExtendDueDialog, ReceiptDialog, RejectPaymentDialog, VerifyDialog, VoidInvoiceDialog } from "./billing-dialogs";
-import { ResultDialog } from "./verification-dialogs";
+import { Modal } from "@/components/ui/modal";
+import { adminDialog, ResultDialog } from "./verification-dialogs";
 
 type DialogState =
   | { type: "receipt"; proof: ProofItem }
@@ -56,7 +56,7 @@ export function useBillingActions(now: string) {
   const common = { busy, error, onClose: close };
 
   const dialogs: ReactNode = (
-    <AdminModal open={dialog !== null} onClose={close} wide>
+    <Modal {...adminDialog} open={dialog !== null} onClose={close} size="wide">
       {dialog?.type === "receipt" ? <ReceiptDialog proof={dialog.proof} onClose={close} /> : null}
       {dialog?.type === "verify" ? (
         <VerifyDialog
@@ -88,7 +88,7 @@ export function useBillingActions(now: string) {
         />
       ) : null}
       {dialog?.type === "result" ? <ResultDialog title={dialog.title} message={dialog.message} onDone={close} /> : null}
-    </AdminModal>
+    </Modal>
   );
 
   return {

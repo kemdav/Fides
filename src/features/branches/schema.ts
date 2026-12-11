@@ -27,5 +27,7 @@ export const createBranchInput = z.object(fields);
 export const updateBranchInput = z.object({ id: z.uuid(), ...fields });
 export const branchActiveInput = z.object({ id: z.uuid(), active: z.boolean() });
 export const selectBranchInput = z.object({ branchId: z.uuid() });
+/** an empty list gives every branch */
+export const memberBranchesInput = z.object({ profileId: z.uuid(), branchIds: z.array(z.uuid()).max(200) });
 
 export type BranchFields = z.output<typeof createBranchInput>;

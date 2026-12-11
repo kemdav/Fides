@@ -20,7 +20,13 @@ export function BusinessDocumentsScreen({ items }: { items: ReviewItem[] }) {
 
   function decide(item: ReviewItem, decision: "approve" | "reject", text?: string) {
     startTransition(async () => {
-      const result = await reviewVerificationDocumentAction({ id: item.id, decision, reason: text });
+      const result = await reviewVerificationDocumentAction({ id: item.id, decision, reason: text }).catch(() => null);
+      if (!result) {
+        const message = "The request did not finish. Check your connection, then reload to see whether it went through.";
+        if (decision === "reject") setReasonError(message);
+        else setNotice({ ok: false, text: message });
+        return;
+      }
       if (!result.ok) {
         if (decision === "reject") setReasonError(result.fieldErrors?.reason ?? result.error);
         else setNotice({ ok: false, text: result.error });
@@ -34,9 +40,9 @@ export function BusinessDocumentsScreen({ items }: { items: ReviewItem[] }) {
 
   function open(item: ReviewItem) {
     startTransition(async () => {
-      const result = await verificationDocumentLinkAction({ id: item.id });
-      if (result.ok) window.open(result.value.url, "_blank", "noopener,noreferrer");
-      else setNotice({ ok: false, text: result.error });
+      const result = await verificationDocumentLinkAction({ id: item.id }).catch(() => null);
+      if (result?.ok) window.open(result.value.url, "_blank", "noopener,noreferrer");
+      else setNotice({ ok: false, text: result?.error ?? "The document could not be opened. Check your connection and try again." });
     });
   }
 

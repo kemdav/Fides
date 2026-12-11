@@ -139,7 +139,7 @@ describe("Database Status and Source Mappers", () => {
     assert.equal(mapDbSourceToUi("walk_in"), "Walk-In");
     assert.equal(mapDbSourceToUi("Walk-In"), "Walk-In");
     assert.equal(mapDbSourceToUi("online"), "Online");
-    assert.equal(mapDbSourceToUi("phone"), "Online");
+    assert.equal(mapDbSourceToUi("phone"), "Phone");
     assert.equal(mapDbSourceToUi(null), "Online");
     assert.equal(mapDbSourceToUi(undefined), "Online");
   });

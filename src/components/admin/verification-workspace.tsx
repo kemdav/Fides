@@ -27,12 +27,12 @@ import {
 import type { SubmissionDocument } from "@/lib/applications/admin-types";
 import type { ActionResult } from "@/lib/result";
 import { cn } from "@/lib/utils";
-import { AdminModal } from "./admin-modal";
 import { Icon } from "./icon";
 import { MetricCard } from "./metric-card";
 import { PageContent, PageHeading, StatusPill, Surface } from "./primitives";
 import { ReviewQueue, statusTones, useReviewQueue } from "./review-queue";
-import { ApproveDialog, DocumentDialog, RejectDialog, RequestChangesDialog, ResultDialog } from "./verification-dialogs";
+import { Modal } from "@/components/ui/modal";
+import { adminDialog, ApproveDialog, DocumentDialog, RejectDialog, RequestChangesDialog, ResultDialog } from "./verification-dialogs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MetricGrid } from "@/components/ui/metric-grid";
@@ -176,7 +176,7 @@ export function VerificationWorkspace({ data }: { data: ReviewWorkspaceData }) {
         </div>
       </div>
 
-      <AdminModal open={dialog !== null} onClose={close} wide={dialog?.type === "document"}>
+      <Modal {...adminDialog} open={dialog !== null} onClose={close} size={dialog?.type === "document" ? "wide" : "form"}>
         {dialog?.type === "approve" && (
           <ApproveDialog
             business={dialog.item.business}
@@ -217,7 +217,7 @@ export function VerificationWorkspace({ data }: { data: ReviewWorkspaceData }) {
           <DocumentDialog documentId={dialog.documentId} label={dialog.label} business={dialog.item.business} onClose={close} />
         )}
         {dialog?.type === "result" && <ResultDialog title={dialog.title} message={dialog.message} onDone={close} />}
-      </AdminModal>
+      </Modal>
     </PageContent>
   );
 }

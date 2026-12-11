@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { generatedTopicOf } from "../../lib/plans/catalog.ts";
 
 // used by the form and the server, so both explain a mistake the same way
 
@@ -24,13 +25,24 @@ export const planInput = z.strictObject({
   eyebrow: z.string().trim().max(40, "Keep the label under 40 characters."),
   description: z.string().trim().max(300, "Keep the description under 300 characters."),
   features: z
-    .array(z.string().trim().min(1).max(80, "Keep each feature under 80 characters."))
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1)
+        .max(80, "Keep each feature under 80 characters.")
+        .superRefine((line, ctx) => {
+          const source = generatedTopicOf(line);
+          if (source) ctx.addIssue({ code: "custom", message: `Remove “${line}”: the pricing page already shows ${source}.` });
+        })
+    )
     .max(20, "List 20 features or fewer."),
   staffLimit: limit(100000),
   branchLimit: limit(1000),
   appointmentLimit: limit(1000000),
   customDomain: z.boolean(),
   commissions: z.boolean(),
+  inventory: z.boolean(),
 });
 
 export type PlanInput = z.infer<typeof planInput>;

@@ -247,3 +247,114 @@ export async function addService(tenantId: string): Promise<void> {
     "create service"
   );
 }
+
+export type PlatformAdmin = { email: string; password: string; cleanup: () => Promise<void> };
+
+// a disposable administrator, so the test never depends on the seeded admin's two-step settings
+export async function createPlatformAdmin(): Promise<PlatformAdmin> {
+  const db = service();
+  const email = `e2e-admin-${randomUUID().slice(0, 8)}@example.test`;
+  const password = `Aa1!${randomUUID()}`;
+  const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true });
+  if (error) throw new Error(`create admin: ${error.code ?? "unknown"}`);
+  const userId = data.user.id;
+  try {
+    must(await db.from("platform_admins").insert({ user_id: userId, display_name: "E2E Admin" }).select("user_id").single(), "make admin");
+  } catch (failure) {
+    await db.auth.admin.deleteUser(userId);
+    throw failure;
+  }
+  return {
+    email,
+    password,
+    cleanup: async () => {
+      await db.from("admin_activity_log").delete().eq("actor_id", userId);
+      await db.auth.admin.deleteUser(userId);
+    },
+  };
+}
+
+export type PendingApplication = { applicationId: string; business: string; cleanup: () => Promise<void> };
+
+// a submitted application with every required document on file, ready for an administrator to approve
+export async function createPendingApplication(): Promise<PendingApplication> {
+  const db = service();
+  const mark = randomUUID().slice(0, 8);
+  const email = `e2e-applicant-${mark}@example.test`;
+  const user = await db.auth.admin.createUser({ email, password: `Aa1!${randomUUID()}`, email_confirm: true });
+  if (user.error) throw new Error(`create applicant: ${user.error.message}`);
+  const userId = user.data.user.id;
+  const business = `E2E Review ${mark}`;
+  const now = new Date().toISOString();
+  const application = must(
+    await db
+      .from("account_applications")
+      .insert({
+        reference_code: `FID-E2E-${mark}`,
+        user_id: userId,
+        full_name: "E2E Applicant",
+        email,
+        plan_code: "business",
+        terms_accepted_at: now,
+        consent_accepted_at: now,
+        submitted_at: now,
+      })
+      .select("id")
+      .single(),
+    "create application"
+  );
+  const cleanup = async () => {
+    // approval creates a business for the application
+    const tenantId = (await db.from("account_applications").select("tenant_id").eq("id", application.id).maybeSingle()).data?.tenant_id;
+    await db.from("admin_activity_log").delete().eq("application_id", application.id);
+    await db.from("account_applications").delete().eq("id", application.id);
+    if (tenantId) await db.from("tenants").delete().eq("id", tenantId);
+    await db.auth.admin.deleteUser(userId);
+  };
+  try {
+    must(
+      await db
+        .from("application_businesses")
+        .insert({
+          application_id: application.id,
+          business_name: business,
+          business_type: "Salon",
+          established_year: 2020,
+          street_address: "1 Test Street",
+          city: "Cebu City",
+          province: "Cebu",
+          zip_code: "6000",
+        })
+        .select("application_id")
+        .single(),
+      "create business"
+    );
+    const required = must(await db.rpc("missing_required_documents", { _application_id: application.id }), "list required documents");
+    if (required.length) {
+      must(
+        await db
+          .from("application_documents")
+          .insert(required.map(({ code }) => ({
+            application_id: application.id,
+            user_id: userId,
+            document_type: code,
+            file_name: `${code}.pdf`,
+            storage_path: `${userId}/e2e/${code}.pdf`,
+            mime_type: "application/pdf",
+            size_bytes: 1024,
+          })))
+          .select("id"),
+        "add documents"
+      );
+    }
+  } catch (failure) {
+    await cleanup();
+    throw failure;
+  }
+  return { applicationId: application.id, business, cleanup };
+}
+
+export async function applicationStatus(applicationId: string): Promise<string> {
+  const row = must(await service().from("account_applications").select("status").eq("id", applicationId).single(), "read application");
+  return row.status;
+}

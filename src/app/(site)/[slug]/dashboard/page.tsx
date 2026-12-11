@@ -3,6 +3,10 @@ import { notFound, redirect } from "next/navigation";
 import {
   OverviewView,
 } from "@/components/merchant/overview/overview-view";
+import { selectedBranchId } from "@/features/branches/service";
+import { findCustomer } from "@/features/customer-receipts/queries";
+import { lowStockCount } from "@/features/inventory/service";
+import { resolveTenantAccess } from "@/lib/merchant/access";
 import { getMerchantOverview } from "@/lib/merchant/overview";
 import type { OverviewPeriod } from "@/lib/merchant/overview";
 import { getAppointmentBookingOptions } from "@/lib/merchant/appointment-booking-options";
@@ -11,7 +15,7 @@ import { getWebsitePublished } from "@/lib/merchant/website-workspace";
 import { canManageBookings, workspaceRoleFromLabel, workspaceRole } from "@/lib/merchant/workspace-roles";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { tenantLoginPath } from "@/lib/tenant/login-path";
+import { customerDashboardPath, tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface MerchantDashboardPageProps {
   params: Promise<{ slug: string }>;
@@ -66,15 +70,22 @@ export default async function MerchantDashboardPage({
   const { data: profile } = await supabase.from("profiles").select("full_name, role, tenant_id")
     .eq("id", user.id).maybeSingle();
   const userRole = workspaceRole(membership?.role) ?? (profile?.tenant_id === tenant.id ? workspaceRoleFromLabel(profile.role) : undefined);
-  if (!userRole) notFound();
+  if (!userRole) {
+    // a customer of this business belongs in their own portal, not on the workspace 404
+    if (await findCustomer(supabase, tenant.id, user.id)) redirect(customerDashboardPath(slug));
+    notFound();
+  }
   const userName = membership?.profiles?.full_name?.trim() || profile?.full_name?.trim() || user.email?.split("@")[0] || "My account";
   const canViewBusinessMetrics = userRole === "owner" || userRole === "admin";
   const staff = userRole === "staff" ? await getActiveStaffForProfile(tenant.id, user.id) : undefined;
   const now = new Date();
-  const [overview, bookingOptions, websitePublished] = await Promise.all([
-    getMerchantOverview(supabase, tenant.id, now, period, { staff, calendarMonth: month }),
-    canManageBookings(userRole) ? getAppointmentBookingOptions(supabase, tenant.id) : undefined,
+  const branchId = await selectedBranchId(tenant.id, user.id);
+  const access = canManageBookings(userRole) ? await resolveTenantAccess(supabase, tenant.id, { allowSuspended: true }) : null;
+  const [overview, bookingOptions, websitePublished, lowStock] = await Promise.all([
+    getMerchantOverview(supabase, tenant.id, now, period, { staff, calendarMonth: month, branchId }),
+    canManageBookings(userRole) ? getAppointmentBookingOptions(supabase, tenant.id, branchId) : undefined,
     userRole === "owner" ? getWebsitePublished(supabase, tenant.id) : null,
+    access ? lowStockCount(supabase, access, branchId) : null,
   ]);
   const db = staff ? getAdminClient() : null;
   const commission = staff && db
@@ -100,6 +111,7 @@ export default async function MerchantDashboardPage({
       bookingOptions={bookingOptions}
       websiteSetupUserId={websitePublished === false ? user.id : undefined}
       websiteSetupResolved={websitePublished === true}
+      lowStockCount={lowStock}
       basePath={`/${slug}`}
       todayCount={rows.length}
       confirmedCount={confirmedToday}

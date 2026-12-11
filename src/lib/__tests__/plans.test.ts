@@ -19,6 +19,13 @@ describe("plan form", () => {
     }
   });
 
+  it("refuses a feature line that repeats a limit or option the pricing page adds itself", () => {
+    const result = planInput.safeParse(inputFromDraft({ ...draft, features: "Priority support\nAutomated Commission Tracking" }));
+    assert.equal(result.success, false);
+    assert.match(result.error?.issues[0]?.message ?? "", /commissions option/);
+    assert.deepEqual(result.error?.issues[0]?.path, ["features", 1]);
+  });
+
   it("makes a stable code from the name", () => {
     assert.equal(planCodeFrom("  Pro Plus (2027)! "), "pro-plus-2027");
     // accents are dropped, not the letters they sit on

@@ -44,6 +44,7 @@ export async function loadPlans(): Promise<PlanList> {
         appointmentLimit: mine.get("appointments_per_month")?.limit_value ?? null,
         customDomain: mine.get("custom_domain_qr")?.enabled ?? false,
         commissions: mine.get("reports_commissions")?.enabled ?? false,
+        inventory: mine.get("inventory")?.enabled ?? false,
         active: tier.active,
         subscribers: await countSubscribers(admin, tier.id),
       };

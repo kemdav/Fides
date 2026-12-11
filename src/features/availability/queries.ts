@@ -62,17 +62,20 @@ async function readManagementRows<T>(
   }
 }
 
-export async function readManagement(supabase: Supabase, tenantId: string): Promise<ManagementRows | null> {
+/** a null branch means the business has one, so nothing is filtered */
+const inBranch = (branchId: string | null): { branch_id?: string } => (branchId ? { branch_id: branchId } : {});
+
+export async function readManagement(supabase: Supabase, tenantId: string, branchId: string | null): Promise<ManagementRows | null> {
   const [resources, services, closures, leaves] = await Promise.all([
     readManagementRows((first, last) => supabase.from("resources")
       .select("id, name, type, capacity, active, service_resources(service_id)")
-      .eq("tenant_id", tenantId).order("active", { ascending: false }).order("name").order("id").range(first, last)),
+      .eq("tenant_id", tenantId).match(inBranch(branchId)).order("active", { ascending: false }).order("name").order("id").range(first, last)),
     readManagementRows((first, last) => supabase.from("services").select("id, name")
       .eq("tenant_id", tenantId).order("name").order("id").range(first, last)),
     readManagementRows((first, last) => supabase.from("business_closures").select("id, starts_at, ends_at, reason")
       .eq("tenant_id", tenantId).order("starts_at").order("id").range(first, last)),
-    readManagementRows((first, last) => supabase.from("leaves").select("id, staff_id, starts_on, ends_on, reason, staff_members!leaves_staff_fkey(full_name)")
-      .eq("tenant_id", tenantId).eq("approved", true).order("starts_on").order("id").range(first, last)),
+    readManagementRows((first, last) => supabase.from("leaves").select("id, staff_id, starts_on, ends_on, reason, staff_members!leaves_staff_fkey!inner(full_name)")
+      .eq("tenant_id", tenantId).match(branchId ? { "staff_members.branch_id": branchId } : {}).eq("approved", true).order("starts_on").order("id").range(first, last)),
   ]);
   if (!resources || !services || !closures || !leaves) return null;
   return { resources, services, closures, leaves };
@@ -82,6 +85,7 @@ export async function writeResource(
   supabase: Supabase,
   tenantId: string,
   input: Extract<ManagementMutation, { operation: "saveResource" | "archiveResource" }>,
+  branchId: string | null,
 ): Promise<MutationResult> {
   if (input.operation === "saveResource") {
     const { data, error } = await supabase.rpc("save_shared_resource", {
@@ -91,6 +95,7 @@ export async function writeResource(
       p_capacity: input.capacity,
       p_service_ids: input.serviceIds,
       p_resource_id: input.id,
+      ...(branchId && { p_branch_id: branchId }),
     });
     return { id: data, code: error?.code ?? null };
   }
@@ -131,20 +136,22 @@ export type ScheduleRows = {
   hours: BusinessHours;
 };
 
-function businessHours(supabase: Supabase, tenantId: string) {
+// each branch keeps its own week, so the hours always come from one branch
+function businessHours(supabase: Supabase, tenantId: string, branchId: string | null) {
   return supabase.from("business_hours").select("day_of_week, opens_at, closes_at, is_closed")
-    .eq("tenant_id", tenantId);
+    .eq("tenant_id", tenantId).match(inBranch(branchId));
 }
 
 export async function readSchedule(
   supabase: Supabase,
   tenantId: string,
   week: { start: string; end: string; firstDate: string; lastDate: string },
+  branchId: string | null,
   staffId?: string,
 ): Promise<ScheduleRows | null> {
   const roster = supabase.from("staff_members")
     .select("id, full_name, shifts!shifts_staff_fkey(id, starts_at, ends_at, breaks!breaks_shift_fkey(starts_at, ends_at)), leaves!leaves_staff_fkey(starts_on, ends_on)")
-    .eq("tenant_id", tenantId).eq("active", true)
+    .eq("tenant_id", tenantId).eq("active", true).match(inBranch(branchId))
     .lt("shifts.starts_at", week.end).gt("shifts.ends_at", week.start)
     .eq("leaves.approved", true).lte("leaves.starts_on", week.lastDate).gte("leaves.ends_on", week.firstDate)
     .order("sort_order").order("id")
@@ -154,7 +161,7 @@ export async function readSchedule(
     staffId ? roster.eq("id", staffId) : roster,
     supabase.from("business_closures").select("starts_at, ends_at")
       .eq("tenant_id", tenantId).lt("starts_at", week.end).gt("ends_at", week.start),
-    businessHours(supabase, tenantId),
+    businessHours(supabase, tenantId, branchId),
   ]);
   if (staff.error || closures.error || hours.error) return null;
   return { staff: staff.data, closures: closures.data, hours: hours.data };
@@ -166,19 +173,20 @@ export async function readAvailabilityMetrics(
   weekStart: string,
   weekEnd: string,
   now: string,
+  branchId: string | null,
 ): Promise<AvailabilityRows | null> {
   const [staff, resources, closures, hours] = await Promise.all([
     supabase.from("staff_members")
       .select("id, shifts!shifts_staff_fkey!inner(id)", { count: "exact", head: true })
-      .eq("tenant_id", tenantId).eq("active", true)
+      .eq("tenant_id", tenantId).eq("active", true).match(inBranch(branchId))
       .lt("shifts.starts_at", weekEnd).gt("shifts.ends_at", weekStart),
     supabase.from("resources").select("id", { count: "exact", head: true })
-      .eq("tenant_id", tenantId).eq("active", true),
+      .eq("tenant_id", tenantId).eq("active", true).match(inBranch(branchId)),
     supabase.from("business_closures")
       .select("starts_at, ends_at, reason", { count: "exact" })
       .eq("tenant_id", tenantId).gt("ends_at", now)
       .order("starts_at").order("id").limit(1),
-    businessHours(supabase, tenantId),
+    businessHours(supabase, tenantId, branchId),
   ]);
   if (staff.error || resources.error || closures.error || hours.error ||
       staff.count === null || resources.count === null || closures.count === null) {

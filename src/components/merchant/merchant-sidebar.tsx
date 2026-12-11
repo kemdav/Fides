@@ -76,6 +76,12 @@ const manageItems: NavigationItem[] = [
     access: "operations",
   },
   {
+    label: "Inventory",
+    icon: "box",
+    suffix: "/inventory",
+    access: "operations",
+  },
+  {
     label: "Payments",
     icon: "card",
     suffix: "/payments",

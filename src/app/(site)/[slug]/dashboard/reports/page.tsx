@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { presetRange } from "@/components/merchant/reports/report-data";
 import { ReportsView } from "@/components/merchant/reports/reports-view";
 import { reportAccess } from "@/features/reports/access";
-import { loadReportSummary } from "@/features/reports/service";
+import { loadReportBranches, loadReportSummary } from "@/features/reports/service";
 import { getTenantBySlug } from "@/lib/supabase/queries";
 
 export const metadata: Metadata = { title: "Merchant Reports" };
@@ -24,7 +24,10 @@ export default async function ReportsPage({
 
   const mode = view === "business" ? "business" : "operational";
   const defaults = { operational: presetRange("week"), business: presetRange("month") };
-  const initial = await loadReportSummary(access.supabase, access.tenantId, { ...defaults[mode], source: "all", mode });
+  const [initial, branches] = await Promise.all([
+    loadReportSummary(access.supabase, access.tenantId, { ...defaults[mode], source: "all", mode, branchId: null }),
+    loadReportBranches(access.tenantId, access.userId),
+  ]);
 
-  return <ReportsView slug={slug} tenantId={access.tenantId} canChangePlan={access.role === "owner"} initialMode={mode} initial={initial} defaults={defaults} />;
+  return <ReportsView slug={slug} tenantId={access.tenantId} branches={branches} canChangePlan={access.role === "owner"} initialMode={mode} initial={initial} defaults={defaults} />;
 }

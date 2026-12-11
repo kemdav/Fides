@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { Modal } from "@/components/ui/modal";
 import { Checkbox } from "@/components/ui/checkbox";
 import { buttonClasses } from "@/components/ui/button";
+import { CONNECTION_LOST } from "@/lib/connection";
 
 interface AssignSlotModalProps {
   entry: WaitlistQueueItem | null;
@@ -166,6 +167,8 @@ export function AssignSlotModal({
 
       onConverted();
       setAssignedSuccess(true);
+    } catch {
+      setError(CONNECTION_LOST);
     } finally {
       setIsSubmitting(false);
     }

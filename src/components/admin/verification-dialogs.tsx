@@ -17,6 +17,13 @@ import { SelectField } from "@/components/ui/select-field";
 
 export const DIALOG_TITLE_ID = "admin-dialog-title";
 
+/** spread on the shared Modal: the admin cards draw their own surface and title, so the dialog itself is bare */
+export const adminDialog = {
+  unstyled: true,
+  labelledBy: DIALOG_TITLE_ID,
+  className: "max-h-[calc(100dvh-2rem)] overflow-visible bg-transparent p-0 text-ink",
+} as const;
+
 export const dialogSurface =
   "max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[10px] bg-white shadow-card";
 
@@ -415,10 +422,10 @@ export function DocumentDialog({
   async function download() {
     setDownloading(true);
     setError(null);
-    const result = await documentLinkAction({ documentId, download: true });
+    const result = await documentLinkAction({ documentId, download: true }).catch(() => null);
     setDownloading(false);
-    if (!result.ok) {
-      setError(result.error);
+    if (!result?.ok) {
+      setError(result?.error ?? "The download did not start. Check your connection and try again.");
       return;
     }
     window.location.assign(result.value.url);

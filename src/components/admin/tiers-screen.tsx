@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { limitLabel, subscribersLabel, type Plan, type PlanList } from "@/features/plans/model";
 import type { ActionResult } from "@/lib/result";
-import { AdminModal } from "./admin-modal";
 import { Icon } from "./icon";
 import { PageContent, PageHeading, StatusPill, Surface } from "./primitives";
 import { ArchivePlanDialog, PlanFormDialog } from "./tier-dialogs";
-import { ResultDialog } from "./verification-dialogs";
+import { Modal } from "@/components/ui/modal";
+import { adminDialog, ResultDialog } from "./verification-dialogs";
 
 type DialogState =
   | { type: "create" }
@@ -28,6 +28,7 @@ function entitlements(plan: Plan): string[] {
     limitLabel(plan.appointmentLimit, "booking a month", "bookings a month"),
     ...(plan.customDomain ? ["Custom domain"] : []),
     ...(plan.commissions ? ["Commission reports"] : []),
+    ...(plan.inventory ? ["Inventory"] : []),
   ];
 }
 
@@ -63,6 +64,7 @@ function Comparison({ plans }: { plans: Plan[] }) {
     { label: "Bookings a month", value: (plan) => plan.appointmentLimit?.toLocaleString("en-PH") ?? "Unlimited" },
     { label: "Custom domain", value: (plan) => (plan.customDomain ? "Included" : "—") },
     { label: "Commission reports", value: (plan) => (plan.commissions ? "Included" : "—") },
+    { label: "Inventory", value: (plan) => (plan.inventory ? "Included" : "—") },
   ];
   const columns = { gridTemplateColumns: `minmax(140px,1.2fr) repeat(${plans.length}, minmax(110px,1fr))` };
 
@@ -208,7 +210,7 @@ export function TiersScreen({ data }: { data: PlanList }) {
         </section>
       ) : null}
 
-      <AdminModal open={dialog !== null} onClose={close}>
+      <Modal {...adminDialog} open={dialog !== null} onClose={close} size="form">
         {dialog?.type === "create" ? (
           <PlanFormDialog busy={busy} error={error} onClose={close} onSave={(input) => void run("Plan created", () => savePlanAction(input))} />
         ) : null}
@@ -233,7 +235,7 @@ export function TiersScreen({ data }: { data: PlanList }) {
           />
         ) : null}
         {dialog?.type === "result" ? <ResultDialog title={dialog.title} message={dialog.message} onDone={close} /> : null}
-      </AdminModal>
+      </Modal>
     </PageContent>
   );
 }

@@ -22,9 +22,13 @@ export function AdminNotifications({ initial, variant }: { initial: AdminAttenti
   useEffect(() => {
     if (!open) return;
     let current = true;
-    void attentionAction().then((result) => {
-      if (current && result.ok) setFresh({ from: initial, value: result.value });
-    });
+    void attentionAction().then(
+      (result) => {
+        if (current && result.ok) setFresh({ from: initial, value: result.value });
+      },
+      // a dropped connection keeps the counts the page loaded with
+      () => undefined
+    );
     return () => {
       current = false;
     };

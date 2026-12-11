@@ -111,7 +111,7 @@ export function PlanFormDialog({
         <TextBox label="Description" rows={2} value={draft.description} onChange={(value) => set("description", value)} error={errors.description} />
         <TextBox
           label="Features on the pricing page"
-          hint="One per line. Start with “Everything in Basic” to build on another plan. The limits below are added to the pricing page for you, so do not repeat them."
+          hint="One per line. Start with “Everything in Basic” to build on another plan. The limits and options below are added to the pricing page for you, so do not repeat them."
           rows={5}
           value={draft.features}
           onChange={(value) => set("features", value)}
@@ -138,6 +138,7 @@ export function PlanFormDialog({
         <div className="flex flex-col gap-3 border-t border-hairline pt-3">
           <Toggle label="Custom domain" hint="Use their own web address" checked={draft.customDomain} onChange={() => set("customDomain", !draft.customDomain)} />
           <Toggle label="Commission reports" hint="Commission figures in Reports" checked={draft.commissions} onChange={() => set("commissions", !draft.commissions)} />
+          <Toggle label="Inventory" hint="Stock per location, transfers and supplies used by services" checked={draft.inventory} onChange={() => set("inventory", !draft.inventory)} />
         </div>
 
         <div className="flex items-center gap-[10px] rounded-lg bg-mist p-3 text-xs leading-[18px]">

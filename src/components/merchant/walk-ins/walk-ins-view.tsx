@@ -21,6 +21,7 @@ import { SearchField, SelectField, type SelectOption } from "@/components/ui";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MetricGrid } from "@/components/ui/metric-grid";
 import { StackTable } from "@/components/ui/stack-table";
+import { CONNECTION_LOST } from "@/lib/connection";
 
 interface WalkInsViewProps {
   initialData: WalkInWorkspaceData;
@@ -75,9 +76,13 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
   }, []);
 
   const refreshData = React.useCallback(async () => {
-    const res = await getWalkInWorkspaceAction(data.tenantId);
-    if (res.success && res.data) {
-      setData(res.data);
+    try {
+      const res = await getWalkInWorkspaceAction(data.tenantId);
+      if (res.success && res.data) {
+        setData(res.data);
+      }
+    } catch {
+      // a live refresh that cannot reach the server keeps what is on screen; the next change retries
     }
   }, [data.tenantId]);
 
@@ -153,11 +158,17 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
   ) => {
     setOpenRowMenuId(null);
     setMenuPos(null);
-    const res = await updateWaitlistStatusAction({
-      tenantId: data.tenantId,
-      entryId: entry.id,
-      status,
-    });
+    let res: Awaited<ReturnType<typeof updateWaitlistStatusAction>>;
+    try {
+      res = await updateWaitlistStatusAction({
+        tenantId: data.tenantId,
+        entryId: entry.id,
+        status,
+      });
+    } catch {
+      showToast(CONNECTION_LOST);
+      return;
+    }
     if (res.success) {
       void refreshData();
     } else {

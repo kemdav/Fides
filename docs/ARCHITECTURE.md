@@ -262,7 +262,10 @@ Types are part of the architecture: a layer boundary is only real if the types a
 ### 6.6 Platform and billing decisions
 
 - One plan catalog, `subscription_tiers`, managed under Admin → Subscription tiers (starts as Basic ₱499, Business ₱1,499, Enterprise ₱2,999 per month). Never hard-code a plan code or limit; ask `features/plans/limits.ts`. An empty limit means unlimited.
-- Plan limits: staff seats are enforced in the database; at the monthly appointment limit only online booking stops; commission figures and custom domains need the plan feature; every plan keeps sales, activity, BIR reports and QR check-in. A screen that hits a limit uses `PlanUpgradeNotice`.
+- Plan limits: staff seats are enforced in the database; at the monthly appointment limit only online booking stops; commission figures, custom domains and inventory need the plan feature; every plan keeps sales, activity, BIR reports and QR check-in. A screen that hits a limit uses `PlanUpgradeNotice`.
+- The pricing page lists each plan’s limits, custom domain, commission reports and inventory from its settings (`lib/plans/catalog.ts` `limitLines`). The admin form refuses typed bullets about those, so the page cannot promise more than is enforced.
+- Branches: a screen reads the workspace's branch with `selectedBranchId` (`features/branches/service.ts`), which is null for an unlimited person in a business with one active branch. Pass it down to queries instead of filtering in components. The database enforces the branch limits, so a missed filter shows less, never someone else's branch.
+- Inventory: stock changes only through its functions (`record_inventory_change`, `transfer_inventory`, `set_service_supplies`), each locking the stock row and writing one movement. Completing an appointment deducts its supplies and may go below zero, so the desk is never blocked; a manual change cannot.
 - A new price applies from each subscriber's next invoice, and subscribers are emailed. Plans are archived, never deleted.
 - Plan changes by an admin: upgrades and trial changes apply at once, a downgrade of a paid period waits for renewal (`pg_cron` applies it hourly).
 - Plan changes by an owner: the coming invoice uses the chosen plan (an unpaid one already sent is voided and reissued, unless a proof is waiting). An upgrade starts when that invoice is paid. A downgrade starts when the period ends, even if it was paid early.
@@ -329,7 +332,7 @@ Audit snapshot (honest, so we can measure progress):
 | Sign-in pages | Two only: `/[slug]/login` (owner, staff, customer) and `/admin/login`. Old `/login`, `/dashboard/*` and `/tenant-dashboard` links are forwarded by the proxy (`legacyDestination`) | Remove the forwarding once no old email or bookmark can still use it |
 | Database | RLS on every table, guarded walk-in RPCs, `assert_tenant_operator`, 24 migrations, edge function for email | Good. Cross-tenant and catalog tests run in CI. Add an index review |
 | Security controls | Rate limiter (Redis), admins on Supabase Auth (`platform_admins`), no unauthenticated legacy APIs, 0 audit findings | Keep; add request ids and structured logs |
-| Tests | 265 unit, 121 database, 6 pgTAP catalog and 10 Playwright smoke tests, all run in CI | Few service tests (Q1), more e2e flows (Q3) |
+| Tests | 329 unit, 158 database, 6 pgTAP catalog and 10 Playwright smoke tests, all run in CI | Few service tests (Q1), more e2e flows (Q3) |
 | Type safety and code standards | See the compliance snapshot below. Most rules are now enforced by the compiler and ESLint | Remaining gaps are listed in KNOWN-ISSUES |
 | Observability | Structured JSON logs, Sentry server error reporting, and a scheduled `/api/health` workflow | Activate and verify hosted monitoring using the [operations runbook](OPERATIONS.md#error-tracking-and-uptime) |
 | UI consistency | Shared button/field/modal/icon/tokens in place | Good. Keep enforcing via [FRONTEND](FRONTEND.md) |
@@ -387,7 +390,7 @@ docs updated if a convention changed.
 
 - [ ] Entry file only authenticates, validates, calls a service, returns `ActionResult`.
 - [ ] Input parsed by a zod schema; no `FormData`/body fields read in services.
-- [ ] Uses `requireTenantAccess` (or admin guard); no tenant id taken from the client without it.
+- [ ] Uses `resolveTenantAccess` (or admin guard); no tenant id taken from the client without it.
 - [ ] No Supabase call outside `queries.ts` (and generated types used).
 - [ ] New table or RPC: RLS/guard + policies + indexes in the same migration, `anon` execute revoked where needed.
 - [ ] Public endpoint or form: rate limited.
