@@ -263,6 +263,7 @@ Types are part of the architecture: a layer boundary is only real if the types a
 
 - One plan catalog, `subscription_tiers`, managed under Admin → Subscription tiers (starts as Basic ₱499, Business ₱1,499, Enterprise ₱2,999 per month). Never hard-code a plan code or limit; ask `features/plans/limits.ts`. An empty limit means unlimited.
 - Plan limits: staff seats are enforced in the database; at the monthly appointment limit only online booking stops; commission figures and custom domains need the plan feature; every plan keeps sales, activity, BIR reports and QR check-in. A screen that hits a limit uses `PlanUpgradeNotice`.
+- The pricing page lists each plan’s limits, custom domain and commission reports from its settings (`lib/plans/catalog.ts` `limitLines`). The admin form refuses typed bullets about those, so the page cannot promise more than is enforced.
 - A new price applies from each subscriber's next invoice, and subscribers are emailed. Plans are archived, never deleted.
 - Plan changes by an admin: upgrades and trial changes apply at once, a downgrade of a paid period waits for renewal (`pg_cron` applies it hourly).
 - Plan changes by an owner: the coming invoice uses the chosen plan (an unpaid one already sent is voided and reissued, unless a proof is waiting). An upgrade starts when that invoice is paid. A downgrade starts when the period ends, even if it was paid early.

@@ -1,7 +1,4 @@
 # Known issues and tech-debt backlog
-| F20 | Several screens await a server action without catching a dropped connection, so a spinner can stay or the click does nothing: customer registry and profile, walk-ins and its two dialogs, the services catalog, password reset, customer invitation, staff access, and two admin dialogs. The actions themselves now return a message for server-side failures. | `components/merchant/**`, `components/auth/forgot-password-flow.tsx`, `components/admin/*-dialogs.tsx` | P2 | M |
-| F21 | The package price field steps in whole pesos, so a price with centavos is rejected by the browser. | `components/merchant/services/service-modals.tsx` | P3 | S |
-| F22 | A booking with no available staff creates a placeholder "Lead Specialist" staff member instead of reporting it. | `app/actions/appointments.ts` | P2 | S |
 
 Everything we know is not yet at production standard, in one place, so anyone can pick an item up.
 Companion to the [architecture guide](ARCHITECTURE.md) (rules and target structure). When you fix an item, delete or update its row in the same PR.
@@ -18,7 +15,7 @@ How to read this:
 | --- | --- |
 | `npm run typecheck` | Clean (with `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride` on) |
 | `npm run lint` | 0 errors, 0 warnings, and now type-aware: no floating or misused promises, no unnecessary assertions, no non-null `!`, no `any`, no `@ts-ignore`, `import type` enforced |
-| `npm test` | 315 passing. `npm run test:db`: 135 of 135 passing. `supabase test db`: 6 of 6. `npm run test:e2e`: 10 of 10. All of them run in CI on every pull request (`.github/workflows/ci.yml`) |
+| `npm test` | 322 passing. `npm run test:db`: 141 of 141 passing. `supabase test db`: 6 of 6. `npm run test:e2e`: 16 of 16. All of them run in CI on every pull request (`.github/workflows/ci.yml`) |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run typecheck:strict` (adds `noUncheckedIndexedAccess`) | 130 errors, tracked in issue T1 |
 
@@ -33,7 +30,7 @@ These need the Supabase database password and Vercel access. Do the database fir
 | --- | --- | --- |
 | H1 | Back up the hosted database (schema and data). | Keep the files out of the repo: they hold personal data. |
 | H2 | Record the access fix applied by hand: `supabase migration repair --status applied 20261126140000`. | Do this before any push. |
-| H3 | Apply the 60 migrations this branch needs, in order: `20261126150000`, `20261126160000`, `20261127100000`, `20261127100100`, `20261127110000`, `20261127110100`, `20261129070517`, `20261129070518`, `20261129100614` (needs the `pg_cron` extension), `20261129154438`, `20261129162458`, `20261129173105`, `20261129191450`, `20261202073154` (billing, needs `pg_cron`), `20261202124145` (mail outbox), `20261202131600` (support inbox), `20261202143100` (change requests for business details), `20261202152200` (support retention, needs `pg_cron`), `20261202152300` (admin recovery codes), `20261202183000` (security events in the audit log), `20261204060000` (business verification), `20261204070000` (multiple branches), `20261204215150`, `20261204220338`, `20261205081914`, `20261205094500` (service categories, photos and featured services), `20261205134147` (inquiries written by the server only), `20261205151500` (packages and add-ons), `20261205171946` (category conflicts answered at once), `20261205173835` (in-app notifications), `20261205180219` (booking reminders, needs `pg_cron`), `20261205183611` (notification settings, email delivery, cleanup, needs `pg_cron`), `20261205214106` (mail scheduler, needs `pg_cron` and `pg_net`), `20261206101600` (reports hardening), `20261206155215`, `20261207140427` (website content), `20261207142109` (unsubscribe links, undelivered email in the activity log), `20261207144844`, `20261207145554` (website photos, review display), `20261207152453` (appointment email for guests), `20261207163444` (customers cancel and move their own bookings), `20261207163733` (contact page content), `20261207192800` (inquiries inbox), `20261208045000` (reports with packages and add-ons), `20261208071838`, `20261208072847` (customer registration), `20261208144640` (customer appointments row security), `20261208163341` (website setup markers), `20261208171200`, `20261208175954`, `20261208180224`, `20261208180225`, `20261208180914` (appointment alerts), `20261208190546` (unsent uploads are deleted, needs `pg_cron`), `20261208190900` (merchant account profile), `20261208192001` (documents typed by an administrator), `20261208202058` (subscription lifecycle and renewal reminders), `20261208211243` (trial ending reminder), `20261208221255` (packages and guest booking agree), `20261209110536` (email kinds together), `20261210070516` (custom domain routing). | Check `supabase db push --dry-run` first. Stop if it lists anything else. The code on `main` does not work without all of them. |
+| H3 | Apply every migration in `supabase/migrations` that the hosted database does not have yet, in order. Turn on the `pg_cron` and `pg_net` extensions first: billing, reminders, the mail scheduler, upload cleanup and support retention need them. | Run `supabase db push --dry-run` first and stop if it lists anything that is not in `supabase/migrations`. The code on `main` does not work without all of them. |
 | H4 | Create the hosted admin account: `npm run admin:create` (see [ENVIRONMENT](ENVIRONMENT.md)). | Point it at the hosted project for that one run. |
 | H5 | In Vercel, set `REDIS_URL` (a managed Redis, `rediss://`) and `NEXT_PUBLIC_SITE_URL`, check the Supabase keys and email variables, then redeploy. | New variables apply only after a redeploy. |
 | H6 | After deploying, check `/api/health`, the admin sign-in and one test registration with its email. | Apply `20261211042857_align_application_identity_id_types.sql` through the reviewed migration workflow. Confirm a merchant application with Philippine National ID in staging to exercise a spelling rejected by the original hosted constraint. |
@@ -66,7 +63,6 @@ Full target in [ARCHITECTURE](ARCHITECTURE.md). Open items:
 | A3 | Three result conventions (admin now uses `lib/result.ts`, the target shape): `{ success }` (~89 uses), `{ ok }` (password reset), custom state objects (login, contact, admin login). | `actions/*` | P2 | M |
 | A5 | Pages and one client component talk to Supabase directly: 11 `page.tsx` files, and `walk-ins-view.tsx` creates the browser client. | `(site)/[slug]/dashboard/**` | P2 | M |
 | A6 | Feature code is spread across `lib/merchant`, `lib/storefront`, `lib/admin`, `lib/applications`, `lib/validations` and `components/*`. | `src/lib/**` | P3 | L |
-| A8 | Stray files: `test-resend.mjs`, stale `CHANGES.md`, `docs/archived/`, and `api/merchant/transactions` (no screen calls it). | repo root, `src/app/api` | P3 | S |
 | A9 | 29 files are over about 300 lines. Largest: `appointments-view` 1,575, `customers.ts` 1,305, `register-flow` 1,108, `overview-view` 1,086, `website-settings-view` 1,069, `lib/applications/service.ts` 1,068, `booking-settings-view` 917, `new-appointment-modal` 911, `customer-modals` 789, `customers-registry-view` 773, `customer-profile-view` 736, `register/controls` 718. | See [ARCHITECTURE 10.1](ARCHITECTURE.md) | P3 | L |
 
 ## 3. Security and data
@@ -78,7 +74,6 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | S1 | The old Gmail app password is still in git history. | P1 | S | Revoke it in the Google account (history rewrite is optional). |
 | S8 | **The hosted database does not have the admin migrations yet.** The access hotfix (`20261126140000`) was applied by hand and verified on 2026-11-28, and the checks for earlier misuse returned no rows, but it is not recorded in the hosted migration history. | P1 | S | H1 to H3 above, and the release steps in [SECURITY](SECURITY.md). |
 | S10 | A test account script with an email and password was committed under `supabase/snippets/`. It is untracked now but stays in git history. Change that password anywhere the account exists. | P1 | S | |
-| S2 | The Figma "unauthorized role" state on the admin login is not wired: a valid account that is not an administrator gets the same message as a wrong password, on purpose. | P3 | S | Decide whether to tell them. |
 | S4 | The in-memory rate-limit fallback is per process during a Redis outage. | P2 | S | Production startup requires `REDIS_URL`. Monitor Redis availability so an outage does not extend per-process fallback. |
 | S6 | The storefront contact forms have only a honeypot and a rate limit. The global contact form also needs a signed time stamp that a person takes a few seconds to earn. Neither has a captcha. | P3 | S | Consider a captcha if abuse appears. |
 | S11 | The merchant who sends a customer invitation also gets the link, so they can create a confirmed account for a new email address they do not own. Existing accounts are safe: they need their current password. | P2 | M | Email the link to the customer only, or confirm the address before the account is usable. |
@@ -91,7 +86,7 @@ The legacy S7 admin environment issue was superseded by Supabase Auth and `platf
 | ID | Issue | Sev | Effort |
 | --- | --- | --- | --- |
 | Q1 | Unit tests cover helpers (dates, admin guard, plan catalog and others), and the tenant boundary is covered by database tests. Most services, schemas and merchant actions still have no unit tests of their own. | P2 | L (grows with the migration) |
-| Q3 | These flows were not exercised by automation and need a manual or e2e check: admin "Approve" verification dialog, assign-slot modal (needs a waiting-list entry), appointment cancel dialog on a phone, registration steps 3 to 6, password reset end to end. | P2 | M |
+| Q3 | These flows were not exercised by automation and need a manual or e2e check: assign-slot modal (needs a waiting-list entry), appointment cancel dialog on a phone, registration steps 3 to 6, password reset end to end. | P2 | M |
 
 ## 5. CI, operations and observability
 
@@ -108,11 +103,10 @@ The legacy S7 admin environment issue was superseded by Supabase Auth and `platf
 
 | ID | Issue | Where | Sev | Effort |
 | --- | --- | --- | --- | --- |
-| F1 | `AdminModal` is a thin wrapper kept for admin dialog widths and the title id. Could become a `size` prop on the shared `Modal`. | `components/admin/admin-modal.tsx` | P3 | S |
 | F2 | `ui/CheckIcon` (two-colour disc and tick) has no single-colour Solar equivalent. | `components/ui/check-icon.tsx` | P3 | S |
 | F3 | Literal colours remain in email HTML, `themeColor`, OpenGraph images, brand defaults, colour-picker swatches, mascot and laptop artwork, and one-off shadows. Tenant workspace and customer UI accents use the shared branding palette. | various | P3 | S |
 | F5 | The register flow still owns its step layout. The upload and summary steps share document categories. Browser drafts save form details only. The larger step layout is still a candidate for extraction. | `src/app/register/**` | P3 | L |
-| F6 | `book-settings` icon is a Solar notebook plus gear composed by hand (no single Solar icon). `shield` is only partly Solar. | `admin/icon-data.ts` | P3 | S |
+| F6 | The merchant `book-settings` icon is a Solar notebook and gear put together by hand, as in Figma (Solar has no single icon for it). | `admin/icon-data.ts` | P3 | S |
 | F7 | `loading.tsx` exists only for the merchant dashboard and admin. Other data pages, including storefront pages, have none. | `src/app/**` | P3 | S |
 | F8 | Accessibility pass not done: keyboard order in dialogs with nested dropdowns, screen reader labels on icon-only buttons, colour contrast on `subtle` text over tinted cards. Merchant editors share a discard confirmation with initial focus on Keep editing. The merchant sidebar footer, branch switcher, and mobile notification bell have accessible names and visible focus states. Notification transitions respect reduced motion. | whole app | P2 | M |
 | F9 | Add Business Verification under Website / Account Settings. Group deferred documents under Invoicing & BIR Tax Exports (ATP/PTU, service invoices, registered books), Public Storefront & Online Payouts (address proof, barangay clearance, community tax certificate, zoning clearance, fire safety certificate), and Staff Health & Regulated Services (LGU health cards, pathogen and sterilization training). Apply each group's requirements when enabling the associated capability. **Built:** Business verification panel (`/[slug]/dashboard/settings/verification`), admin review (`/admin/business-documents`) and server-side enabling in `features/business-verification`; the database refuses to enable a capability until its group is approved. **Open:** existing features (BIR exports, publishing, regulated services) do not read `tenant_capabilities` yet. | `src/lib/registration/document-requirements.ts` | P2 | L |
@@ -129,6 +123,9 @@ The legacy S7 admin environment issue was superseded by Supabase Auth and `platf
 | F17 | Customer Overview loads tenant-scoped upcoming appointments, recent completed visits, visit KPIs, and the linked customer name from the signed-in customer profile. The Book Appointment modal loads live services, add-ons, staff, branches, and availability, then creates appointments through the shared booking service. Live Overview rescheduling loads availability for the appointment's services and assigned staff, then uses the authenticated customer reschedule action with server-side ownership, policy, and conflict checks. Booking and rescheduling use the shared success modal; the Next Appointment card shows the Manila weekday with the date and time, abbreviated on mobile. Booking phone numbers prefill from the customer profile and use the registration form's +63, numeric-only, 10-digit format. The customer sidebar and Unread Updates card use stored appointment notifications, and marking updates read persists in the database. The customer bell shares the inbox used by the Unread Updates card. Overview cancellation dialogs, Bella Vita Studio's My Bookings/appointments page, receipts, and My Account remain scaffolded or simulated. The server checks storefront visibility before rendering the portal. The Next.js dev indicator is disabled globally to keep dashboard controls visible. | `src/app/(site)/[slug]/customer/**` | P3 | L |
 | F18 | Customer My Bookings (`/[slug]/customer/appointments`) now loads tenant-scoped Supabase appointments, line items (`appointment_services`), payments/receipts, QR check-in codes, reviews, and live cancel/reschedule slot actions (CPG-126). | `/[slug]/customer/appointments` | P3 | M |
 | F19 | Bella Vita Studio reviews use mock visits and a shared browser store. Bea can rate a completed visit from a reminder with a star and sentiment preview. Merchant owners and admins can moderate and reply, and approved entries update the storefront in the same browser. Reviews uses the Appointments metric cards and shares the responsive status and search toolbar with Inquiries. Reviews persist on the same origin and reset when site storage is cleared. Website Settings publishes the review section visibility, layout, sort order, and selected review IDs. The review picker supports search, shows the selection count, and provides an outlined Clear selection button. Manual ordering uses draggable handles and keyboard arrow keys. The storefront rating summary appears above the review cards, including in the website preview. The preview uses a compact empty state for a custom selection and grows as review cards are added. The review content itself still comes from the demo browser store. | `src/components/reviews`, `src/components/merchant/reviews` | P3 | M |
+| F20 | Several screens await a server action without catching a dropped connection, so a spinner can stay or the click does nothing: customer registry and profile, walk-ins and its two dialogs, the services catalog, password reset, customer invitation and staff access. The actions themselves now return a message for server-side failures. | `components/merchant/**`, `components/auth/forgot-password-flow.tsx` | P2 | M |
+| F21 | The package price field steps in whole pesos, so a price with centavos is rejected by the browser. | `components/merchant/services/service-modals.tsx` | P3 | S |
+| F22 | A booking with no available staff creates a placeholder "Lead Specialist" staff member instead of reporting it. | `app/actions/appointments.ts` | P2 | S |
 | F29 | A signed-in customer who opens `/<slug>/dashboard` gets the merchant 404 page, which offers "Back to dashboard", Appointments and Customers links they cannot use. No data is shown. | `app/(site)/[slug]/dashboard/not-found.tsx` | P3 | S |
 
 ## 7. Documentation and process
@@ -136,17 +133,12 @@ The legacy S7 admin environment issue was superseded by Supabase Auth and `platf
 | ID | Issue | Sev | Effort |
 | --- | --- | --- | --- |
 | D1 | `README.md` email section describes Resend while the default is Gmail SMTP. | P3 | S |
-| D2 | `CHANGES.md` is stale. Replace with release notes generated from PRs, or delete. | P3 | S |
 | D3 | No `CONTRIBUTING.md` (branching, commit style, PR checklist). `AGENTS.md` has the rules for agents. | P2 | S |
 | D4 | No architecture decision records (ADRs). Start with "single Next.js app on Supabase, no separate backend". | P3 | S |
 
 ## 8. Admin portal still to build
 
-The foundations are in place (admin sign-in, guard, one plan catalog, transactional decisions). Order of work:
-
-| ID | Still to build | Sev | Effort |
-| --- | --- | --- | --- |
-| AD3 | Plan leftovers: branch management and plan limits are implemented, but the pricing page bullets are free text and are not tied to what is enforced. | P2 | M |
+Nothing open. Admin sign-in, plans and limits, billing, verification, business documents, support, activity and the admin account are built. What is left for launch is hosting setup (H1 to H10 above).
 
 ## 9. Suggested order of work
 
@@ -154,9 +146,11 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 2. **Pilot migration:** `appointments` and `walk-ins` into `features/` with A3 one result type ([ARCHITECTURE section 9](ARCHITECTURE.md)).
 3. **Type safety:** T4 replace row casts with typed mappers feature by feature.
 4. **Next features:** customers, booking settings, website settings (A1, A5, A9).
-5. **Hardening:** T1 `noUncheckedIndexedAccess`, S2 admin reset/MFA, Q3 more e2e flows, F8 accessibility.
+5. **Hardening:** T1 `noUncheckedIndexedAccess`, Q3 more e2e flows, F8 accessibility.
 
 ### Fixed recently (for context)
+
+The pricing page now lists custom domain and staff commission reports from each plan’s settings, next to the limits, and the admin plan form refuses typed bullets about limits, locations, custom domains or commissions (AD3). A migration removes the two seeded bullets that repeated them. A business account at `/admin/login` is told it is not an administrator (S2). Admin dialogs use the shared `Modal` with a `size` (F1), and the admin downloads, document review and notification refresh show an error instead of a stuck spinner when the connection drops. CI fails when `database.generated.ts` is out of date. The stray files and the unused transactions route are gone (A8, D2). E2E now covers admin approval, both admin sign-in messages and `/help`, `/privacy`, `/terms` at 390px.
 
 The unauthenticated `/website-settings` demo editor and the `isDemo` stubs are gone, and website setup has no browser-only demo mode any more. `/website-settings/preview` stays: the real editor uses it. Database types are regenerated with `npm run db:types` into `database.generated.ts`, and `database.types.ts` adds the few adjustments the generator cannot know (nullable function arguments, trigger-filled `branch_id`). There are no `as unknown as` casts left in `src` (T2, T3). Every merchant action and route now checks access through `lib/merchant/access.ts` `resolveTenantAccess`, including customers, booking settings, subscription, services, staff, website settings, the invoice PDF and transactions (A2). Legacy `/dashboard` revalidations and the empty `(dashboard)/account` layout were removed; the old `/dashboard` and `/tenant-dashboard` addresses still forward in the middleware for old links.
 

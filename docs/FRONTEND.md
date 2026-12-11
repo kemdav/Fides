@@ -79,7 +79,7 @@ A business's colours are configured through `lib/brand-colors.ts`. Orange-filled
 - Dialog scrollbars are styled once in `globals.css`. Do not add `scrollbar-width` classes inside a dialog: they bring back the system scrollbar.
 
 - `MetricCard` (`src/components/admin/metric-card.tsx`) is used by admin and merchant pages. Labels and captions wrap on small screens.
-- `Modal` (`src/components/ui/modal.tsx`) is the dialog. `AdminModal` wraps it.
+- `Modal` (`src/components/ui/modal.tsx`) is the dialog. `size` sets the width (`md`, `form` 540px, `wide` 600px). Admin dialogs spread `adminDialog` from `components/admin/verification-dialogs.tsx`, because their cards draw their own surface and title.
 
 ## Icons and text
 
