@@ -5489,6 +5489,14 @@ export type Database = {
                 };
                 Returns: undefined;
             };
+            "allocate_appointment_resource": {
+                Args: {
+                    "p_appointment_id": string;
+                    "p_resource_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: undefined;
+            };
             "apply_customer_erasure": {
                 Args: {
                     "p_actor": string;
