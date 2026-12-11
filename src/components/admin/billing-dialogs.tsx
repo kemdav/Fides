@@ -242,10 +242,10 @@ export function ReceiptDialog({ proof, onClose }: { proof: ProofItem; onClose: (
   async function download() {
     setDownloading(true);
     setError(null);
-    const result = await receiptLinkAction({ submissionId: proof.id, download: true });
+    const result = await receiptLinkAction({ submissionId: proof.id, download: true }).catch(() => null);
     setDownloading(false);
-    if (!result.ok) {
-      setError(result.error);
+    if (!result?.ok) {
+      setError(result?.error ?? "The download did not start. Check your connection and try again.");
       return;
     }
     window.location.assign(result.value.url);
