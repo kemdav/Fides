@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { SubscriptionInvoice } from "@/types/subscription";
 
 // the signed-in user's client, so row level security applies. `tenantId` must come from the caller's guard.
-// the generated types lack these tables' columns, so rows are parsed here instead
+// kind and status are text columns in the database, so rows are parsed here to their known values
 
 export const INVOICE_PAGE_SIZE = 5;
 
@@ -126,6 +126,21 @@ export async function loadInvoicePage(supabase: SupabaseClient, tenantId: string
     }
   );
   return { ...result, rows: await withSubmissions(supabase, tenantId, result.rows) };
+}
+
+/** one invoice for the pdf download, with its business. row level security limits it to the caller's businesses */
+export async function readInvoiceForPdf(
+  supabase: SupabaseClient,
+  invoiceId: string
+): Promise<{ tenantId: string; timeZone: string; invoice: SubscriptionInvoice } | null> {
+  const { data, error } = await supabase.from("subscription_invoices").select(`tenant_id, ${COLUMNS}`).eq("id", invoiceId).maybeSingle();
+  if (error) throw new Error(`could not load the invoice: ${error.message}`);
+  if (!data) return null;
+  const row = invoiceRow.extend({ tenant_id: z.string() }).parse(data);
+  const [invoice] = await withSubmissions(supabase, row.tenant_id, [row]);
+  if (!invoice) return null;
+  const { data: settings } = await supabase.from("tenant_settings").select("time_zone").eq("tenant_id", row.tenant_id).maybeSingle();
+  return { tenantId: row.tenant_id, timeZone: settings?.time_zone?.trim() || "Asia/Manila", invoice };
 }
 
 /** the newest invoice still to be paid, which may not be on the first page */

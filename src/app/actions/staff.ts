@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { resolveTenantAccess } from "@/lib/merchant/access";
 import { isTenantOpen, SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getStaffProfile, isLastActiveStaffOwner } from "@/lib/merchant/staff-profile";
@@ -14,17 +15,12 @@ const staffEditorKey = z.object({ tenantId: z.uuid(), staffId: z.uuid() });
 export async function loadStaffEditorAction(tenantId: string, staffId: string) {
   if (!staffEditorKey.safeParse({ tenantId, staffId }).success) return null;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+  const access = await resolveTenantAccess(supabase, tenantId, { allowSuspended: true });
+  if (access?.role !== "owner" && access?.role !== "admin") return null;
+  const { data: tenant } = await supabase.from("tenants").select("timezone").eq("id", access.tenantId).maybeSingle();
+  if (!tenant) return null;
 
-  const [{ data: membership }, { data: tenant }] = await Promise.all([
-    supabase.from("tenant_memberships").select("role")
-      .eq("tenant_id", tenantId).eq("profile_id", user.id).maybeSingle(),
-    supabase.from("tenants").select("timezone").eq("id", tenantId).maybeSingle(),
-  ]);
-  if (!tenant || (membership?.role !== "owner" && membership?.role !== "admin")) return null;
-
-  const profile = await getStaffProfile(tenantId, staffId, tenant.timezone, user.id);
+  const profile = await getStaffProfile(tenantId, staffId, tenant.timezone, access.userId);
   return profile?.managedStaff ?? null;
 }
 
@@ -56,11 +52,9 @@ export async function saveStaffProfileAction(form: FormData): Promise<StaffActio
   }
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Sign in to manage staff." };
-  const { data: membership } = await supabase.from("tenant_memberships").select("role")
-    .eq("tenant_id", input.tenantId).eq("profile_id", user.id).maybeSingle();
-  if (membership?.role !== "owner" && membership?.role !== "admin") {
+  const access = await resolveTenantAccess(supabase, input.tenantId, { allowSuspended: true });
+  if (!access) return { success: false, error: "Sign in to manage staff." };
+  if (access.role !== "owner" && access.role !== "admin") {
     return { success: false, error: "You do not have permission to manage staff." };
   }
   if (!(await isTenantOpen(supabase, input.tenantId))) return { success: false, error: SUSPENDED_MESSAGE };
@@ -90,7 +84,7 @@ export async function saveStaffProfileAction(form: FormData): Promise<StaffActio
   }
 
   const { error } = await admin.rpc("manage_staff_profile", {
-    p_actor_id: user.id,
+    p_actor_id: access.userId,
     p_tenant_id: input.tenantId,
     p_staff_id: input.staffId,
     p_full_name: input.fullName,
@@ -144,10 +138,9 @@ async function setStaffActive({ staffId, tenantId, active }: z.output<typeof sta
   if (!user) return { success: false, error: "Not authenticated." };
 
   if (!active) {
-    const { data: membership } = await supabase.from("tenant_memberships").select("role")
-      .eq("tenant_id", tenantId).eq("profile_id", user.id).maybeSingle();
+    const access = await resolveTenantAccess(supabase, tenantId, { allowSuspended: true });
     const admin = getAdminClient();
-    if (!admin || (membership?.role !== "owner" && membership?.role !== "admin")) {
+    if (!admin || (access?.role !== "owner" && access?.role !== "admin")) {
       return { success: false, error: "Staff status could not be changed." };
     }
     if (await isLastActiveStaffOwner(admin, tenantId, staffId)) {

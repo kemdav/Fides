@@ -12,6 +12,7 @@ import { staffEmailVerificationMessage } from "@/lib/mail/emails";
 import { canDeliverVerificationLinks, isSmtpMailConfigured, sendMail, sendSmtpMail } from "@/lib/mail/mailer";
 import { canVerifyStaffEmail, getPendingStaffEmailChange, hashStaffEmailProof, STAFF_EMAIL_CHANGE_COMPLETE_PATH, STAFF_EMAIL_CHANGE_RECEIPT, STAFF_EMAIL_LINK_MINUTES } from "@/lib/merchant/staff-email-change";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { resolveTenantAccess } from "@/lib/merchant/access";
 import { isTenantOpen, SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { createClient } from "@/lib/supabase/server";
 
@@ -28,12 +29,9 @@ export async function requestStaffEmailChangeAction(input: z.input<typeof reques
   if (!parsed.success) return { success: false, error: "Enter a valid new email address." };
   const { tenantId, staffId, email } = parsed.data;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Sign in to request an email change." };
-
-  const { data: membership } = await supabase.from("tenant_memberships").select("role")
-    .eq("tenant_id", tenantId).eq("profile_id", user.id).maybeSingle();
-  if (membership?.role !== "owner" && membership?.role !== "admin") {
+  const access = await resolveTenantAccess(supabase, tenantId, { allowSuspended: true });
+  if (!access) return { success: false, error: "Sign in to request an email change." };
+  if (access.role !== "owner" && access.role !== "admin") {
     return { success: false, error: "You do not have permission to manage staff." };
   }
   if (!(await isTenantOpen(supabase, tenantId))) return { success: false, error: SUSPENDED_MESSAGE };

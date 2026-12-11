@@ -23,7 +23,8 @@ const rad = (d: number) => (d * Math.PI) / 180;
 type M3 = readonly [V, V, V];
 const mul = (A: M3, B: M3): M3 => {
   const col = (j: number): V => [B[0][j], B[1][j], B[2][j]];
-  const row = (i: number) => [0, 1, 2].map((j) => A[i][0] * col(j)[0] + A[i][1] * col(j)[1] + A[i][2] * col(j)[2]) as unknown as V;
+  const cell = (i: number, j: number): number => A[i][0] * col(j)[0] + A[i][1] * col(j)[1] + A[i][2] * col(j)[2];
+  const row = (i: number): V => [cell(i, 0), cell(i, 1), cell(i, 2)];
   return [row(0), row(1), row(2)];
 };
 const rx = (a: number): M3 => [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]];

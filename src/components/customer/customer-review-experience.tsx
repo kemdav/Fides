@@ -189,6 +189,16 @@ export function CustomerReviewExperience({ children, businessName, tenantId, pro
   const nudge = prompt && dismissed && !dismissed.includes(prompt.id) && !reviewed.has(prompt.id) && !request && !suppressNudge
     ? toReviewVisit(prompt) : undefined;
 
+  // the reminder floats over the page, so the page gets that much extra room at the end to scroll its last controls clear of it
+  const [nudgeElement, setNudgeElement] = useState<HTMLElement | null>(null);
+  const [nudgeHeight, setNudgeHeight] = useState(0);
+  useEffect(() => {
+    if (!nudgeElement) return;
+    const observer = new ResizeObserver(([entry]) => setNudgeHeight(entry?.borderBoxSize[0]?.blockSize ?? nudgeElement.offsetHeight));
+    observer.observe(nudgeElement);
+    return () => observer.disconnect();
+  }, [nudgeElement]);
+
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(null), 4500);
@@ -222,8 +232,9 @@ export function CustomerReviewExperience({ children, businessName, tenantId, pro
   return (
     <>
       {children}
+      {nudge && nudgeHeight > 0 && <div aria-hidden="true" className="bg-powder" style={{ height: nudgeHeight + 32 }} />}
       {nudge && (
-        <section aria-label="Rate your recent visit" className="fixed bottom-4 left-4 z-40 w-[calc(100%-2rem)] max-w-sm space-y-3 rounded-2xl border border-burnt/20 bg-brand-tint p-4 shadow-lg sm:left-5 lg:right-6 lg:left-auto">
+        <section ref={setNudgeElement} aria-label="Rate your recent visit" className="fixed bottom-4 left-4 z-40 w-[calc(100%-2rem)] max-w-sm space-y-3 rounded-2xl border border-burnt/20 bg-brand-tint p-4 shadow-lg sm:left-5 lg:right-6 lg:left-auto">
           <div className="flex items-start gap-3">
             <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-xl text-burnt">★</span>
             <div className="min-w-0 flex-1 space-y-1">

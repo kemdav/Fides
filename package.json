@@ -11,6 +11,7 @@
     "lint": "eslint --cache --cache-location .eslintcache",
     "typecheck:strict": "tsc --noEmit --noUncheckedIndexedAccess",
     "typecheck": "next typegen && tsc --noEmit",
+    "db:types": "node scripts/db-types.mjs",
     "test": "node --experimental-strip-types --test src/lib/__tests__/*.test.ts",
     "test:db": "node --env-file=.env.local --test scripts/tests/*.test.mjs",
     "test:e2e": "playwright test",

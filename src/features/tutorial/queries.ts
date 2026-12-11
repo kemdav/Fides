@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
-import { TOUR_STATUSES } from "./model";
+import { MERCHANT_TOUR_KEYS, TOUR_KEYS, TOUR_STATUSES } from "./model";
 import type { MerchantTourKey, TourKey, TourProgress } from "./model";
 
 type Client = SupabaseClient<Database>;
@@ -24,8 +24,9 @@ export async function findProgress(supabase: Client, tenantId: string, userId: s
   if (error) throw error;
   const found: Partial<Record<TourKey, TourProgress>> = {};
   for (const row of data ?? []) {
+    const tour = TOUR_KEYS.find((key) => key === row.tour_key);
     const status = TOUR_STATUSES.find((value) => value === row.status);
-    if (status) found[row.tour_key] = { status, step: row.step };
+    if (tour && status) found[tour] = { status, step: row.step };
   }
   return found;
 }
@@ -47,7 +48,11 @@ export async function findMerchantProgress(supabase: Client, tenantId: string, u
     .eq("tenant_id", tenantId).eq("profile_id", userId);
   if (error) throw error;
   const found: Partial<Record<MerchantTourKey, TourProgress>> = {};
-  for (const row of data ?? []) found[row.tour_key] = { status: row.status, step: row.step };
+  for (const row of data ?? []) {
+    const tour = MERCHANT_TOUR_KEYS.find((key) => key === row.tour_key);
+    const status = TOUR_STATUSES.find((value) => value === row.status);
+    if (tour && status) found[tour] = { status, step: row.step };
+  }
   return found;
 }
 

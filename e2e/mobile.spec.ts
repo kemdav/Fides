@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { SEED } from "./support/data";
-import { overflowsSideways, signIn } from "./support/session";
+import { overflowsSideways, withWorkspaceOwner } from "./support/session";
 
 // the smallest phone width the screens are checked at, see docs/FRONTEND.md
 test.use({ viewport: { width: 390, height: 844 } });
@@ -34,12 +34,13 @@ test("public pages fit a 390px screen", async ({ page }) => {
 });
 
 test("dashboard pages fit a 390px screen", async ({ page }) => {
-  await signIn(page, SEED.slug, SEED.owner, SEED.password);
-  const wide: string[] = [];
-  for (const path of dashboardPages) {
-    const response = await page.goto(path);
-    expect(response?.status(), path).toBeLessThan(400);
-    if (await overflowsSideways(page)) wide.push(path);
-  }
-  expect(wide).toEqual([]);
+  await withWorkspaceOwner(page, async () => {
+    const wide: string[] = [];
+    for (const path of dashboardPages) {
+      const response = await page.goto(path);
+      expect(response?.status(), path).toBeLessThan(400);
+      if (await overflowsSideways(page)) wide.push(path);
+    }
+    expect(wide).toEqual([]);
+  });
 });

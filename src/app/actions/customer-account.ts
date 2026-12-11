@@ -1,17 +1,21 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { z } from "zod";
+import { z } from "zod";
 import { customerPhotoSchema, customerProfileSchema, requireCustomer, updatePhoto, updateProfile, workspaceSchema } from "@/features/customer-account";
 import { sessionIdSchema, signOutDevice, signOutOtherDevices } from "@/features/account-sessions";
 import { confirmAuthenticatorSchema, disableAuthenticatorSchema } from "@/features/merchant-account/schema";
 import type { AuthenticatorSetup } from "@/features/merchant-account/service";
 import { confirmAuthenticator, disableAuthenticator, startAuthenticatorSetup } from "@/features/merchant-account/service";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
-import { fail, fieldErrorsFrom } from "@/lib/result";
+import { codeForStatus, fail, fieldErrorsFrom, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import { safely } from "@/lib/safe-action";
 import { createClient } from "@/lib/supabase/server";
+import { passwordIsRight } from "@/lib/supabase/verify-password";
+import { deleteOwnAccount } from "@/features/customer-privacy/service";
+import { ServiceError } from "@/lib/applications/errors";
+import { logError } from "@/lib/log";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 type Context = Extract<Awaited<ReturnType<typeof requireCustomer>>, { ok: true }>["value"];
@@ -81,4 +85,29 @@ export async function signOutCustomerDeviceAction(slug: unknown, input: unknown)
 
 export async function signOutOtherCustomerDevicesAction(slug: unknown): Promise<ActionResult<null>> {
   return accountAction(slug, workspaceSchema, slug, (client) => signOutOtherDevices(client));
+}
+
+const deleteAccountInput = z.object({ password: z.string().min(1, "Enter your password.").max(200) });
+
+/** deletes the signed-in customer's login and their personal data at every business */
+export async function deleteMyAccountAction(raw: unknown): Promise<ActionResult<{ message: string }>> {
+  const parsed = deleteAccountInput.safeParse(raw);
+  if (!parsed.success) return fail("VALIDATION", parsed.error.issues[0]?.message ?? "Enter your password.");
+  if (await limitByClient("customer-delete-account", { limit: 5, windowMs: 15 * MINUTES })) {
+    return fail("RATE_LIMITED", "Too many attempts. Please wait a few minutes and try again.");
+  }
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getUser();
+    const user = data.user;
+    if (!user?.email) return fail("UNAUTHENTICATED", "Your session has expired. Please log in again.");
+    if (!(await passwordIsRight(user.email, parsed.data.password))) return fail("VALIDATION", "That password is not correct.", { password: "That password is not correct." });
+    await deleteOwnAccount(user.id);
+    await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+    return ok({ message: "Your account was deleted." });
+  } catch (error) {
+    if (error instanceof ServiceError) return fail(codeForStatus(error.status), error.message);
+    logError("customer.delete-account", error);
+    return fail("INTERNAL", "Something went wrong. Please try again.");
+  }
 }

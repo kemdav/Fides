@@ -1,7 +1,7 @@
 import { normalizeWebsitePhone } from "@/lib/website-phone";
 import { validateSetupMediaFile } from "@/features/website-setup/model";
 import type { WebsiteSettingsData } from "@/components/merchant/website-settings/types";
-import { subdomainSchema, websiteSettingsSchema } from "@/lib/validations/website-settings";
+import { websiteSettingsSchema } from "@/lib/validations/website-settings";
 
 export type SetupStep = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type VerificationState = "ready" | "pending" | "suspended";
@@ -89,10 +89,6 @@ export async function readSetupMedia(file: File, asset: "logo" | "cover") {
     reader.readAsDataURL(file);
   });
   return { url, filename: file.name.slice(0, 100) };
-}
-
-export async function mockCheckAddress(subdomain: string) {
-  return subdomainSchema.safeParse(subdomain).success && !["bella-vita", "bellavita", "fides", "demo-studio"].includes(subdomain);
 }
 
 export function websiteAddress(subdomain: string) {

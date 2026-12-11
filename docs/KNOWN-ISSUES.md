@@ -18,7 +18,7 @@ How to read this:
 | --- | --- |
 | `npm run typecheck` | Clean (with `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride` on) |
 | `npm run lint` | 0 errors, 0 warnings, and now type-aware: no floating or misused promises, no unnecessary assertions, no non-null `!`, no `any`, no `@ts-ignore`, `import type` enforced |
-| `npm test` | 306 passing. `npm run test:db`: 126 of 126 passing. `supabase test db`: 6 of 6. `npm run test:e2e`: 10 of 10. All of them run in CI on every pull request (`.github/workflows/ci.yml`) |
+| `npm test` | 315 passing. `npm run test:db`: 135 of 135 passing. `supabase test db`: 6 of 6. `npm run test:e2e`: 10 of 10. All of them run in CI on every pull request (`.github/workflows/ci.yml`) |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run typecheck:strict` (adds `noUncheckedIndexedAccess`) | 130 errors, tracked in issue T1 |
 
@@ -51,7 +51,6 @@ The live site runs `main`, which now includes the plan, list and report code, so
 | ID | Issue | Where | Sev | Effort | Fix |
 | --- | --- | --- | --- | --- | --- |
 | T1 | `noUncheckedIndexedAccess` is off. Turning it on gives 130 errors. | `laptop-svg` 26, `overview-view` 24, `lib/merchant/overview.ts` 11, `date-utils.test` 11, `appointments-view` 8, `new-appointment-modal` 7, `admin/select` 4, `register-flow` 4, ~25 more files (3 or fewer each) | P3 | M | Narrow array and record reads (`const x = list[i]; if (!x) return`), or use `.at()` / `find`. Fix file by file, then add the flag to `tsconfig.json`. Check progress with `npm run typecheck:strict`. |
-| T2 | `as unknown as` double casts (17 in app code). **Some casts stem from stale generated database types; T3 is now resolved.** | `actions/customers.ts` (9), `actions/booking-settings.ts` (2), `actions/walk-ins.ts` (2), `actions/website-settings.ts` (1), `api/merchant/subscription/invoices/[invoiceId]/pdf` (1), `features/branches/queries.ts` (1), `components/landing/laptop-svg.tsx` (1) | P2 | M | Remove casts as each affected query/client is migrated. Any cast that remains needs a one-line reason. |
 | T4 | About 68 `as X` casts on rows or request data (22 in `actions/customers.ts`, 5 in `new-appointment-modal`, 3 in `booking-settings-view`, then 1-2 elsewhere). | See counts | P2 | M | Typed mappers (`row -> view model`) and zod parsing at the boundary. |
 | T6 | Exported functions without explicit return types, and result unions that are not discriminated. | Most of `lib/` and `actions/` | P3 | L | Add as each feature migrates. |
 | T7 | One default export outside Next special files. | `components/landing/provider-header.tsx` | P3 | S | Switch to a named export and update the import. |
@@ -64,11 +63,10 @@ Full target in [ARCHITECTURE](ARCHITECTURE.md). Open items:
 | ID | Issue | Where | Sev | Effort |
 | --- | --- | --- | --- | --- |
 | A1 | Actions mix input parsing, tenant checks, rules and Supabase queries. 35 exported actions in 5 large files. | `customers.ts` 1,305 lines, `website-settings.ts` 609, `walk-ins.ts` 498, `appointments.ts` 465, `booking-settings.ts` 331 | P2 | L (per feature) |
-| A2 | The same tenant check exists 4 times: shared `lib/merchant/access.ts` (appointments, walk-ins) plus inline copies in `customers.ts` (`resolveOperationalAccess`), `booking-settings.ts` (`resolveTenantAccess`) and `website-settings.ts` (`authenticateOwner`). | See left | P1 | M |
 | A3 | Three result conventions (admin now uses `lib/result.ts`, the target shape): `{ success }` (~89 uses), `{ ok }` (password reset), custom state objects (login, contact, admin login). | `actions/*` | P2 | M |
 | A5 | Pages and one client component talk to Supabase directly: 11 `page.tsx` files, and `walk-ins-view.tsx` creates the browser client. | `(site)/[slug]/dashboard/**` | P2 | M |
 | A6 | Feature code is spread across `lib/merchant`, `lib/storefront`, `lib/admin`, `lib/applications`, `lib/validations` and `components/*`. | `src/lib/**` | P3 | L |
-| A8 | Stray files: `database.types.new.ts` (repo root, unused), `test-resend.mjs`, stale `CHANGES.md`, `docs/archived/`. | repo root | P3 | S |
+| A8 | Stray files: `test-resend.mjs`, stale `CHANGES.md`, `docs/archived/`, and `api/merchant/transactions` (no screen calls it). | repo root, `src/app/api` | P3 | S |
 | A9 | 29 files are over about 300 lines. Largest: `appointments-view` 1,575, `customers.ts` 1,305, `register-flow` 1,108, `overview-view` 1,086, `website-settings-view` 1,069, `lib/applications/service.ts` 1,068, `booking-settings-view` 917, `new-appointment-modal` 911, `customer-modals` 789, `customers-registry-view` 773, `customer-profile-view` 736, `register/controls` 718. | See [ARCHITECTURE 10.1](ARCHITECTURE.md) | P3 | L |
 
 ## 3. Security and data
@@ -103,7 +101,6 @@ The legacy S7 admin environment issue was superseded by Supabase Auth and `platf
 | O3 | Server error reporting and the uptime workflow are implemented. Set the hosted DSNs and GitHub variables, confirm both alert deliveries, and review any platform log collection. See [Operations](OPERATIONS.md#error-tracking-and-uptime). | P1 | S |
 | O4 | The protected staging and production migration workflow is defined. Set up the GitHub environments and verify the workflow against staging before enabling production. See [Operations](OPERATIONS.md#release-database-changes). | P1 | S |
 | O5 | Backup and restore procedures are documented. Run the first isolated drill and record recovery time and data loss. See [Operations](OPERATIONS.md#back-up-and-rehearse-recovery). | P1 | S |
-| O6 | Data privacy procedures (export and deletion of customer data) not written. | P2 | M |
 | O8 | The Terms, Privacy Policy and Help copy in `src/lib/legal/` is a draft. The entity name, address and privacy email in `src/lib/legal/entity.ts` are placeholders. Needs legal review and the real details before launch. | P1 | S |
 | O9 | The sitemap lists up to 50,000 URLs (one file, four pages per published storefront, about 12,000 storefronts). Beyond that it needs `generateSitemaps` to split into several files. | P3 | S |
 
@@ -154,12 +151,14 @@ The foundations are in place (admin sign-in, guard, one plan catalog, transactio
 ## 9. Suggested order of work
 
 1. **Safety net first (P1):** S1 revoke the old secret, O3 error tracking. (CI, cross-tenant RLS tests and e2e smoke tests are in place.)
-2. **Pilot migration:** `appointments` and `walk-ins` into `features/` with A2 the single guard, A3 one result type ([ARCHITECTURE section 9](ARCHITECTURE.md)).
-3. **Type safety:** T2/T4 remove casts feature by feature, now that database types have been regenerated.
+2. **Pilot migration:** `appointments` and `walk-ins` into `features/` with A3 one result type ([ARCHITECTURE section 9](ARCHITECTURE.md)).
+3. **Type safety:** T4 replace row casts with typed mappers feature by feature.
 4. **Next features:** customers, booking settings, website settings (A1, A5, A9).
 5. **Hardening:** T1 `noUncheckedIndexedAccess`, S2 admin reset/MFA, Q3 more e2e flows, F8 accessibility.
 
 ### Fixed recently (for context)
+
+The unauthenticated `/website-settings` demo editor and the `isDemo` stubs are gone, and website setup has no browser-only demo mode any more. `/website-settings/preview` stays: the real editor uses it. Database types are regenerated with `npm run db:types` into `database.generated.ts`, and `database.types.ts` adds the few adjustments the generator cannot know (nullable function arguments, trigger-filled `branch_id`). There are no `as unknown as` casts left in `src` (T2, T3). Every merchant action and route now checks access through `lib/merchant/access.ts` `resolveTenantAccess`, including customers, booking settings, subscription, services, staff, website settings, the invoice PDF and transactions (A2). Legacy `/dashboard` revalidations and the empty `(dashboard)/account` layout were removed; the old `/dashboard` and `/tenant-dashboard` addresses still forward in the middleware for old links.
 
 CI runs on every pull request and on `main` (`.github/workflows/ci.yml`). One job runs typecheck, lint (cached on pull requests, full on `main`), unit tests and `npm audit --omit=dev`. The other starts a fresh local Supabase from the migrations and seed, then runs the pgTAP catalog checks (`supabase/tests`: RLS on every table, `security_invoker` views, `search_path` on every security definer function, and an allow list of the four functions `anon` may call), the database tests (including `tenant-isolation.test.mjs`: one owner cannot read, add, change, delete or move rows of another business, or call its business functions), a production build, and the Playwright smoke tests in `e2e/` (staff and customer sign-in, website setup through publishing, guest booking, QR check-in, 390px overflow). The report test no longer inserts an appointment without staff.
 
@@ -216,7 +215,7 @@ npm run lint               # type-aware ESLint, must stay at 0 errors and 0 warn
 npm test                   # unit tests
 npm audit --omit=dev       # dependencies
 
-grep -rn "as unknown as" src --include=*.ts --include=*.tsx            # T2
+grep -rn "as unknown as" src --include=*.ts --include=*.tsx            # must stay empty
 grep -rn "eslint-disable" src                                            # T8
 grep -rlE "\.from\(" src/app --include=page.tsx                          # A5
 find src -name "*.ts" -o -name "*.tsx" | xargs wc -l | sort -nr | head   # A9
