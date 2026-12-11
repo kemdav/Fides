@@ -183,10 +183,10 @@ export function mapDbStatusToUi(
 /**
  * Map database booking_source enum to UI AppointmentItem["source"]
  */
-export function mapDbSourceToUi(source: string | null | undefined): "Online" | "Walk-In" {
-  if (source?.trim().toLowerCase() === "walk_in" || source === "Walk-In") {
-    return "Walk-In";
-  }
+export function mapDbSourceToUi(source: string | null | undefined): "Online" | "Walk-In" | "Phone" {
+  const value = source?.trim().toLowerCase();
+  if (value === "walk_in" || value === "walk-in") return "Walk-In";
+  if (value === "phone") return "Phone";
   return "Online";
 }
 

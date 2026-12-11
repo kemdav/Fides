@@ -186,7 +186,7 @@ export interface NewAppointmentResult {
   customer: string;
   service: string;
   staff: string;
-  source: "Online" | "Walk-In";
+  source: "Walk-In" | "Phone";
   status: "Confirmed";
   startsAt: string;
 }
@@ -343,7 +343,7 @@ export function NewAppointmentModal({
     ? (RESOURCE_OPTIONS[primaryResourceKey] ?? ["Chair A", "Chair B"])
     : [];
   const displayCustomer = customerType === "existing" ? customerSearch.trim() : customerName.trim();
-  const sourceLabel = bookingSource === "Walk-in" ? "Walk-In" : "Online";
+  const sourceLabel = bookingSource === "Walk-in" ? "Walk-In" : "Phone";
   const endTime = time ? addMinutes(time, serviceDuration) : null;
   const bufferEnd = time && effectiveBufferMinutes > 0
     ? addMinutes(time, serviceDuration + effectiveBufferMinutes)

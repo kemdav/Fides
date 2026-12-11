@@ -20,7 +20,7 @@ export type AppointmentItem = {
   customer: string;
   service: string;
   staff: string;
-  source: "Online" | "Walk-In";
+  source: "Online" | "Walk-In" | "Phone";
   status: "Confirmed" | "Check In" | "Pending approval" | "In service" | "Completed" | "Cancelled";
   startsAt?: string;
   staffScheduleMatch?: boolean;
