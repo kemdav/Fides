@@ -41,6 +41,7 @@ import type {
 import { useTenant } from "@/providers/tenant-provider";
 
 const BOOKING_STEPS = ["Service", "Staff", "Date & time", "Review & confirm"] as const;
+const BOOKING_TOUR_PANELS = ["storefront-selection-panel", "storefront-specialist-panel", "storefront-schedule-panel", "storefront-review-panel"];
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 function formatPrice(priceCents: number): string {
@@ -794,7 +795,7 @@ export function StorefrontServicePage({
           <ol
             aria-label="Booking steps"
             data-tour="booking-steps"
-            className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4"
+            className="mb-8 grid scroll-mt-24 grid-cols-2 gap-3 sm:grid-cols-4 lg:scroll-mt-28"
           >
             {BOOKING_STEPS.map((label, index) => {
               const isCurrent = index === step;
@@ -807,6 +808,7 @@ export function StorefrontServicePage({
                 <li key={label}>
                   <button
                     type="button"
+                    data-tutorial-target={index === 1 ? "storefront-specialist-step" : index === 2 ? "storefront-schedule-step" : index === 3 ? "storefront-review-step" : undefined}
                     aria-current={isCurrent ? "step" : undefined}
                     disabled={!isReachable || isCheckingConflict || isBooking}
                     onClick={() => goToStep(index)}
@@ -844,7 +846,7 @@ export function StorefrontServicePage({
             })}
           </ol>
 
-          <section className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8">
+          <section data-tutorial-target={BOOKING_TOUR_PANELS[step]} className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8">
             {step === 0 ? (
               <div>
                 <h2 className="text-xl font-semibold text-ink">
@@ -1350,6 +1352,7 @@ export function StorefrontServicePage({
                   size="lg"
                   data-tour-avoid="booking-steps"
                   onClick={continueToNextStep}
+                  data-tutorial-advance={step === 0 && selectedService ? "booking-specialist" : step === 1 ? "booking-schedule" : undefined}
                   disabled={
                     (step === 0 && services.length === 0 && packages.length === 0) ||
                     isCheckingConflict ||

@@ -199,6 +199,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
           <Button
             variant="brand"
             size="form"
+            data-tutorial-target="add-walk-in"
             onClick={() => {
               setDefaultModalStaffId("any");
               setWalkInOpen(true);
@@ -244,7 +245,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
       </MetricGrid>
 
       {/* Active Waiting Lists Table */}
-      <section className="rounded-xl border border-hairline bg-white p-5 shadow-xs">
+      <section data-tutorial-target="waiting-list" className="rounded-xl border border-hairline bg-white p-5 shadow-xs">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-semibold text-ink">

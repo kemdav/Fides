@@ -733,7 +733,7 @@ export function PaymentsView({
               />
             </MetricGrid>
 
-            <Surface className="!p-0">
+            <Surface data-tutorial-target="payments-ledger" className="!p-0">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline p-4 sm:p-6">
                 <div className="flex items-center gap-2">
                   <Icon name="card" className="size-5 text-glyph" />

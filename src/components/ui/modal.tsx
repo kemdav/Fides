@@ -19,7 +19,9 @@ export type ModalProps = {
   className?: string;
   style?: React.CSSProperties;
   unstyled?: boolean;
+  ariaModal?: boolean;
   labelledBy?: string;
+  describedBy?: string;
   /** Close when the dimmed backdrop is clicked. Leave off for dialogs that hold unsaved input. */
   closeOnBackdrop?: boolean;
 };
@@ -39,7 +41,9 @@ export function Modal({
   className,
   style,
   unstyled = false,
+  ariaModal,
   labelledBy,
+  describedBy,
   closeOnBackdrop = false,
 }: ModalProps) {
   const dialogRef = React.useRef<HTMLDialogElement>(null);
@@ -74,7 +78,9 @@ export function Modal({
   return (
     <dialog
       ref={dialogRef}
+      aria-modal={ariaModal ? "true" : undefined}
       aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
       style={style}
       onClose={(event) => {
         // ignore controlled closes and events queued before the dialog reopened

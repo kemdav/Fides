@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { reviewsWorkspace } from "@/components/reviews/review-data";
 import { ReviewsProvider } from "@/components/reviews/reviews-context";
+import { StorefrontTutorial } from "@/features/tutorial/storefront-tutorial";
 import { BookingTourProvider } from "@/features/tutorial/booking-tour";
 import type { TourState } from "@/features/tutorial/model";
 import { loadTourState } from "@/features/tutorial/service";
@@ -83,9 +84,11 @@ export default async function TenantLayout({
   return (
     <TenantShell tenant={tenant} theme={theme}>
       {showOfflineGate ? <StorefrontPreviewBanner slug={tenant.slug} /> : null}
-      <BookingTourProvider key={tour.kind === "customer" ? `${tenant.id}:${tour.profileId}` : `${tenant.id}:${tour.kind}`} slug={tenant.slug} sync={tour}>
-        {tenant.slug === reviewsWorkspace ? <ReviewsProvider>{children}</ReviewsProvider> : children}
-      </BookingTourProvider>
+      <StorefrontTutorial workspace={tenant.slug}>
+        <BookingTourProvider key={tour.kind === "customer" ? `${tenant.id}:${tour.profileId}` : `${tenant.id}:${tour.kind}`} slug={tenant.slug} sync={tour}>
+          {tenant.slug === reviewsWorkspace ? <ReviewsProvider>{children}</ReviewsProvider> : children}
+        </BookingTourProvider>
+      </StorefrontTutorial>
     </TenantShell>
   );
 }

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { buttonClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { MobileMenu } from "@/components/landing/mobile-menu";
+import { StorefrontBookingGuideButton } from "@/features/tutorial";
 
 export type StorefrontNav = { label: string; href: string };
 
@@ -118,6 +119,7 @@ export function StorefrontHeader({
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
+            <StorefrontBookingGuideButton className="px-2" />
             <Link
               href={contactHref}
               className={buttonClasses({
@@ -137,6 +139,7 @@ export function StorefrontHeader({
           </div>
         </div>
 
+        <StorefrontBookingGuideButton className="ml-auto shrink-0 px-2 text-xs lg:hidden" />
         {/* Mobile hamburger */}
         <button
           type="button"

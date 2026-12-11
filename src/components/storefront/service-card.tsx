@@ -63,6 +63,7 @@ export function ServiceCard({
           </p>
           <Link
             href={href}
+            data-tutorial-advance="select-service"
             className={buttonClasses({
               variant: "brand",
               size: "md",

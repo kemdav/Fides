@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import type { JSX, ReactNode } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { InboxProvider } from "@/components/notifications/inbox-provider";
 import { SuspendedGate } from "@/components/merchant/suspended-gate";
+import { InboxProvider } from "@/components/notifications/inbox-provider";
+import { MerchantTutorial } from "@/features/tutorial";
 import {
   loadSuspendedViewerState,
   resolveSuspendedRouteAction,
@@ -11,10 +12,16 @@ import {
 import { getTenantBySlug } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function DashboardLayout({ children, params }: { children: ReactNode; params: Promise<{ slug: string }> }) {
+export default async function DashboardLayout({ children, params }: { children: ReactNode; params: Promise<{ slug: string }> }): Promise<JSX.Element> {
   const [{ slug }, headerStore] = await Promise.all([params, headers()]);
   const tenant = await getTenantBySlug(slug);
-  if (tenant?.status !== "suspended") return <InboxProvider key={slug} slug={slug} audience="team">{children}</InboxProvider>;
+  if (tenant?.status !== "suspended") {
+    return (
+      <InboxProvider key={slug} slug={slug} audience="team">
+        <MerchantTutorial workspace={slug} published={tenant?.is_published === true}>{children}</MerchantTutorial>
+      </InboxProvider>
+    );
+  }
 
   const supabase = await createClient();
   const viewer = await loadSuspendedViewerState(supabase, tenant.id);

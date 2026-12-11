@@ -1141,8 +1141,8 @@ export function ServicesView({
             title="Services"
             description="Build your service menu, bundles, and optional add-ons."
             actions={
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="brand" size="form"
+              <div data-tutorial-target="service-create-actions" className="flex flex-wrap items-center gap-2">
+                <Button variant="brand" size="form" data-tutorial-advance="catalog-create"
                   onClick={() => {
                     setEditingService(null);
                     setServiceModalOpen(true);
@@ -1150,7 +1150,7 @@ export function ServicesView({
                 >
                   + Add service
                 </Button>
-                <Button variant="brand" size="form"
+                <Button variant="brand" size="form" data-tutorial-advance="catalog-create"
                   onClick={() => {
                     setEditingAddon(null);
                     setAddonModalOpen(true);
@@ -1158,7 +1158,7 @@ export function ServicesView({
                 >
                   + Add add-on
                 </Button>
-                <Button variant="secondary" size="form"
+                <Button variant="secondary" size="form" data-tutorial-advance="catalog-create"
                   onClick={() => {
                     setEditingPackage(null);
                     setPackageModalOpen(true);
@@ -1213,7 +1213,7 @@ export function ServicesView({
             />
           </MetricGrid>
 
-          <Surface className="!p-0">
+          <Surface data-tutorial-target="services-catalog" className="!p-0">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline p-4 sm:p-6">
               <div className="flex items-center gap-2">
                 <Icon name="layers" className="size-5 text-glyph" />

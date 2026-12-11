@@ -18,6 +18,7 @@ import {
   type WebsiteSetupFields,
   type WebsiteSetupMeta,
 } from "@/features/website-setup/model";
+import { markMerchantTutorialHandoff } from "@/features/tutorial";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Icon } from "@/components/admin/icon";
 import { Surface } from "@/components/admin/primitives";
@@ -135,6 +136,10 @@ export function SetupWizard({
   React.useEffect(() => {
     if (ready && setupFinished && modal !== "published") router.replace(dashboardPath);
   }, [dashboardPath, modal, ready, router, setupFinished]);
+
+  React.useEffect(() => {
+    if (publishedSlug) markMerchantTutorialHandoff(publishedSlug, "published");
+  }, [publishedSlug]);
 
   const checkAddress = React.useCallback(async (address: string) => {
     if (address === tenant.slug) return true;
@@ -356,7 +361,10 @@ export function SetupWizard({
         <SetupDialog title="Draft Saved" onClose={() => setModal(null)} actions={
           <>
             <Button size="xs" variant="secondary" onClick={() => setModal(null)}>Keep editing</Button>
-            <Button variant="brand" size="xs" onClick={() => router.push(dashboardPath)}>Back to dashboard</Button>
+            <Button variant="brand" size="xs" onClick={() => {
+              if (tenantId) markMerchantTutorialHandoff(activeSlug, "deferred");
+              router.push(dashboardPath);
+            }}>Back to dashboard</Button>
           </>
         }>
           <p>Your draft and current step are saved to your account. Return from your dashboard whenever you’re ready.</p>

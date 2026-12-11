@@ -330,7 +330,7 @@ export function StaffView({
           {/* ── Main Staff Roster Surface ───────────────────────────────── */}
           <Surface className="!p-0">
             {/* ── Controls Bar ───────────────────────────────────────────── */}
-            <div className="p-4 sm:p-6 border-b border-hairline flex flex-wrap items-center justify-between gap-4">
+            <div data-tutorial-target="staff-roster" className="p-4 sm:p-6 border-b border-hairline flex flex-wrap items-center justify-between gap-4">
               {/* Left: title */}
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-2">

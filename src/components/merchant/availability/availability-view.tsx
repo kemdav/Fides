@@ -224,7 +224,7 @@ export function AvailabilityView({
             />
           </MetricGrid>
 
-          <Surface className={`${surfaceClass} @container`}>
+          <Surface data-tutorial-target="availability-controls" className={`${surfaceClass} @container`}>
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline p-4 sm:p-6">
               {mode === "table" ? (
                 <div className="flex items-center gap-2">

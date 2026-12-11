@@ -7,18 +7,20 @@ import { SidebarAvatar } from "./sidebar-avatar";
 
 type SidebarFooterProps = {
   notifications: ReactNode;
+  actions?: ReactNode;
   logout: ReactNode;
   profile: { href: string; active: boolean; name: string; subtitle: string };
   onNavigate: () => void;
   variant?: "customer" | "merchant";
 };
 
-export function DashboardSidebarFooter({ notifications, logout, profile, onNavigate, variant = "customer" }: SidebarFooterProps): JSX.Element {
+export function DashboardSidebarFooter({ notifications, actions, logout, profile, onNavigate, variant = "customer" }: SidebarFooterProps): JSX.Element {
   const merchant = variant === "merchant";
 
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 border-t border-hairline pt-3">
       {notifications}
+      {actions}
       <div className="flex items-center gap-1">
         <Link href={profile.href} onClick={onNavigate} aria-current={profile.active ? "page" : undefined}
           className={cn(

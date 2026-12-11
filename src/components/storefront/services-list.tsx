@@ -49,7 +49,7 @@ export function ServicesList({
     <section data-tour="service-list" className="flex flex-1 flex-col bg-powder">
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-5 py-10 sm:px-8 sm:py-14 lg:px-[90px] lg:py-20">
         {/* Header: title + search */}
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+        <div data-tutorial-target="storefront-services" className="flex scroll-mt-24 flex-col gap-5 sm:flex-row sm:items-start sm:justify-between lg:scroll-mt-28">
           <div className="flex flex-col gap-2">
             <h1 className="font-display text-3xl leading-[1.1] text-ink sm:text-4xl">
               Services
@@ -86,7 +86,7 @@ export function ServicesList({
         </div>
 
         {/* Cards grid */}
-        <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div data-tutorial-target="storefront-service-cards" className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((service) => (
             <ServiceCard key={service.href || service.name} {...service} />
           ))}

@@ -4,6 +4,7 @@ import { useState, type JSX } from "react";
 import { signOutCustomerDeviceAction, signOutOtherCustomerDevicesAction } from "@/app/actions/customer-account";
 import { ActiveSessionsCard } from "@/components/account/active-sessions-card";
 import { PageHeading } from "@/components/admin/primitives";
+import { TutorialReplayButton } from "@/features/tutorial/tutorial-replay-button";
 import { SuccessFeedbackModal } from "@/components/merchant/services/confirmation-modals";
 import type { CustomerAccountView as Account } from "@/features/customer-account";
 import { CustomerProfileCard } from "./customer-profile-card";
@@ -36,6 +37,13 @@ export function CustomerAccountView({ account }: { account: Account }): JSX.Elem
       </div>
       <SuccessFeedbackModal isOpen={success !== null} onClose={() => setSuccess(null)}
         title={success?.title ?? ""} description={success?.description ?? ""} />
+      <section aria-label="Guided Tour" className="mt-auto flex w-full min-w-0 flex-col gap-3 rounded-xl border border-hairline bg-white p-4 shadow-card sm:flex-row sm:items-center sm:justify-between sm:gap-5">
+        <div className="min-w-0">
+          <h2 className="font-semibold text-ink">Guided Tour</h2>
+          <p className="mt-1 text-sm text-muted">Explore your dashboard and customer account features again anytime.</p>
+        </div>
+        <TutorialReplayButton startLabel="Replay Tutorial" />
+      </section>
     </>
   );
 }

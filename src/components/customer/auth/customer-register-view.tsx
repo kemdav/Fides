@@ -21,6 +21,7 @@ import type { FieldErrors } from "@/lib/result";
 import { customerDashboardPath, tenantLoginPath } from "@/lib/tenant/login-path";
 import { isWebsitePhone, normalizeWebsitePhone, WEBSITE_PHONE_MAX_DIGITS, WEBSITE_PHONE_PREFIX } from "@/lib/website-phone";
 import { useTenant } from "@/providers/tenant-provider";
+import { markCustomerDashboardSignup } from "@/features/tutorial/customer-dashboard-storage";
 import { CustomerAuthShell } from "./customer-auth-shell";
 import { CustomerVerificationCode } from "./customer-verification-code";
 
@@ -117,6 +118,7 @@ export function CustomerRegisterView({ slug }: CustomerRegisterViewProps): React
     try {
       const result = await completeCustomerRegistration(details, submittedCode);
       if (result.ok) {
+        markCustomerDashboardSignup(slug);
         setDetails(null);
         setPassword("");
         setConfirmation("");

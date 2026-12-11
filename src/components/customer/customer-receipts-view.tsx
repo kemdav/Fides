@@ -68,7 +68,7 @@ export function CustomerReceipts({ name, receipts, summary, open }: {
         <MetricCard compact icon="clock" label="Pending Balances" value={formatPeso(summary.pending)} caption="Due across bookings" />
       </MetricGrid>
       <Surface data-tour="payment-history" className="min-w-0 p-0!">
-        <div className="relative space-y-3 rounded-t-[10px] border-b border-hairline p-4 sm:p-5">
+        <div data-tutorial-target="customer-dashboard-receipts" className="relative space-y-3 rounded-t-[10px] border-b border-hairline p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-xl">Payment History</h2>
             <p className="inline-flex items-center gap-1.5 text-xs text-muted">

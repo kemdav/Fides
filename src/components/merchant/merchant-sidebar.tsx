@@ -10,6 +10,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { DashboardSidebar, dashboardMobileBrandClasses, dashboardNavLinkClasses, dashboardNavListClasses } from "@/components/ui/dashboard-sidebar";
 import { DashboardSidebarFooter } from "@/components/ui/dashboard-sidebar-footer";
 import { UnreadCountBadge } from "@/components/ui/unread-count-badge";
+import { useMerchantTutorial } from "@/features/tutorial";
 import { cn } from "@/lib/utils";
 import {
   canManageBookings,
@@ -105,7 +106,9 @@ export function MerchantSidebar({
   const accountPath = `${dashboardPath}/account`;
   const accountActive = pathname === accountPath;
   const displayName = userName?.trim() || userEmail?.trim() || "My Account";
-  const role = workspaceRoleFromLabel(userRole);
+  const role = workspaceRoleFromLabel(userRole) ??
+    (userRole === "Workspace admin" ? "admin" : userRole === "Staff member" ? "staff" : undefined);
+  useMerchantTutorial(role);
   const managesTeam = role === "owner" || role === "admin";
   const visibleItems = manageItems.filter(
     (item) =>
@@ -190,7 +193,7 @@ export function MerchantSidebar({
           >
             {visibleItems.map((item) => renderItem(item, close))}
           </nav>
-          {role === "owner" && (
+          {managesTeam && (
             <>
               <p className="mt-2 text-xs leading-[18px] tracking-[1.3px] text-glyph">
                 CONFIGURATION
@@ -199,31 +202,15 @@ export function MerchantSidebar({
                 aria-label="Merchant configuration"
                 className={dashboardNavListClasses}
               >
-                {renderItem({
-                  label: "Website Settings",
-                  icon: "settings",
-                  suffix: "/settings/website",
-                }, close)}
-                {renderItem({
-                  label: "Booking Settings",
-                  icon: "book-settings",
-                  suffix: "/settings/booking",
-                }, close)}
-                {renderItem({
-                  label: "Subscription",
-                  icon: "card",
-                  suffix: "/settings/subscription",
-                }, close)}
-                {branchNav.manage ? renderItem({
-                  label: "Branches",
-                  icon: "layers",
-                  suffix: "/settings/branches",
-                }, close) : null}
-                {renderItem({
-                  label: "Business Verification",
-                  icon: "shield-check",
-                  suffix: "/settings/verification",
-                }, close)}
+                {renderItem({ label: "Website Settings", icon: "settings", suffix: "/settings/website" }, close)}
+                {role === "owner" && (
+                  <>
+                    {renderItem({ label: "Booking Settings", icon: "book-settings", suffix: "/settings/booking" }, close)}
+                    {renderItem({ label: "Subscription", icon: "card", suffix: "/settings/subscription" }, close)}
+                    {branchNav.manage ? renderItem({ label: "Branches", icon: "layers", suffix: "/settings/branches" }, close) : null}
+                    {renderItem({ label: "Business Verification", icon: "shield-check", suffix: "/settings/verification" }, close)}
+                  </>
+                )}
               </nav>
             </>
           )}

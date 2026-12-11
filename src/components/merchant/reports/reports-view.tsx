@@ -136,7 +136,7 @@ export function ReportsView({
           description="Sales, appointment outcomes and staff commissions · Asia/Manila"
           actions={<Button variant="outline" className="rounded-lg border-line bg-white" disabled={!current || loading} onClick={() => setExportOpen(true)}>Export report</Button>}
         />
-        <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
+        <div data-tutorial-target="business-reports" className="flex flex-wrap items-end justify-between gap-3 print:hidden">
           <SegmentedControl label="Report type" options={modes} value={mode} onChange={setMode} />
           {business ? (
             <div className="grid w-full min-w-0 grid-cols-2 gap-3 sm:w-auto xl:flex xl:flex-wrap xl:items-end">

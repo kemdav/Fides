@@ -462,7 +462,7 @@ export function AppointmentsView({
           />
 
           {/* KPI Metric Cards */}
-          <MetricGrid>
+          <MetricGrid data-tutorial-target="appointments-kpis">
             <MetricCard
               featured
               label="Today's Appointments"
@@ -499,7 +499,7 @@ export function AppointmentsView({
 
           {focusedStaffName && <p className="rounded-lg bg-burnt/5 px-4 py-2 text-sm font-semibold text-burnt-dark">Schedule for {focusedStaffName}</p>}
           {/* Main Appointments Surface */}
-          <Surface className="overflow-hidden !p-0">
+          <Surface data-tutorial-target="appointments-list" className="overflow-hidden !p-0">
             {/* ── Controls Bar ─────────────────────────────────────────────── */}
             <div className="p-4 sm:p-6 border-b border-hairline flex flex-wrap items-center justify-between gap-4">
               {/* Left: title + count */}

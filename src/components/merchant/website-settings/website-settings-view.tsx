@@ -780,7 +780,7 @@ export function WebsiteSettingsView({
           )}
 
           {/* Website Visibility Status & Toggle */}
-          <Surface className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <Surface data-tutorial-target="website-controls" className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h2 className={sectionTitle}>Public website visibility</h2>

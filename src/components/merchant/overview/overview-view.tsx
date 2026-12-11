@@ -29,6 +29,7 @@ import {
 } from "@/components/merchant/walk-in-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { WebsiteSetupPrompt } from "@/components/merchant/onboarding/website-setup/website-setup-prompt";
+import { MerchantTutorialReady } from "@/features/tutorial";
 import type {
   BookableAddonDto,
   BookablePackageDto,
@@ -74,6 +75,7 @@ export interface OverviewViewProps {
   userRole: WorkspaceRole;
   tenantId?: string;
   websiteSetupUserId?: string;
+  websiteSetupResolved?: boolean;
   bookingOptions?: {
     services: AppointmentServiceOption[];
     packages?: BookablePackageDto[];
@@ -139,6 +141,7 @@ export function OverviewView({
   userRole,
   tenantId,
   websiteSetupUserId,
+  websiteSetupResolved,
   bookingOptions,
   todayCount = 0,
   confirmedCount = 0,
@@ -405,27 +408,31 @@ export function OverviewView({
                     router.push(`${basePath}/dashboard?${new URLSearchParams({ period: p, ...(calendarMonthKey && { month: calendarMonthKey }) })}`, { scroll: false });
                   }}
                 />
-                {canManage && <>
-                {tenantId && <QrCheckInButton tenantId={tenantId} />}
-                <Button variant="brand" size="form"
-                  onClick={() => setIsNewBookingOpen(true)}
-                >
-                  + New booking
-                </Button>
-                <Button variant="brand-outline" size="form"
-                  onClick={() => setIsWalkInOpen(true)}
-                >
-                  + Add walk-in
-                </Button>
-                </>}
+                {canManage && (
+                  <div data-tutorial-target="overview-quick-actions" className="flex flex-wrap items-center gap-2">
+                    {tenantId && <QrCheckInButton tenantId={tenantId} />}
+                    <Button variant="brand" size="form"
+                      onClick={() => setIsNewBookingOpen(true)}
+                    >
+                      + New booking
+                    </Button>
+                    <Button variant="brand-outline" size="form"
+                      onClick={() => setIsWalkInOpen(true)}
+                    >
+                      + Add walk-in
+                    </Button>
+                  </div>
+                )}
               </div>
             }
           />
 
-          {tenantId && websiteSetupUserId && <WebsiteSetupPrompt tenantId={tenantId} userId={websiteSetupUserId} basePath={basePath} />}
+          {tenantId && websiteSetupUserId
+            ? <WebsiteSetupPrompt tenantId={tenantId} userId={websiteSetupUserId} basePath={basePath} />
+            : websiteSetupResolved && <MerchantTutorialReady />}
 
           {/* KPI Metric Cards (QA #1: Real loaded counts and amounts) */}
-          <MetricGrid>
+          <MetricGrid data-tutorial-target="overview-metrics">
             <MetricCard
               featured
               label={
@@ -832,11 +839,11 @@ export function OverviewView({
                     {stats.map((item) => (
                       <div
                         key={item.day}
-                        className={`flex-1 flex flex-col items-center gap-1.5 h-full justify-end group ${item.isToday ? "rounded-t-lg bg-burnt/[0.04]" : ""}`}
+                        className={`group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5 ${item.isToday ? "rounded-t-lg bg-burnt/[0.04]" : ""}`}
                       >
                         <div className="w-full flex items-end justify-center gap-0 h-60 sm:gap-1.5">
                           <div
-                            className="w-4 bg-burnt rounded-t-sm transition-all duration-300 relative min-h-[4px] sm:w-7"
+                            className="relative min-h-[4px] min-w-0 max-w-4 flex-1 rounded-t-sm bg-burnt transition-all duration-300 sm:max-w-7"
                             style={{
                               height: `${item.booked > 0 ? (item.booked / maxVal) * 100 : 4}%`,
                             }}
@@ -846,7 +853,7 @@ export function OverviewView({
                             </span>
                           </div>
                           <div
-                            className="w-4 bg-sky-deep rounded-t-sm transition-all duration-300 relative min-h-[4px] sm:w-7"
+                            className="relative min-h-[4px] min-w-0 max-w-4 flex-1 rounded-t-sm bg-sky-deep transition-all duration-300 sm:max-w-7"
                             style={{
                               height: `${item.completed > 0 ? (item.completed / maxVal) * 100 : 4}%`,
                             }}
@@ -869,7 +876,7 @@ export function OverviewView({
             </Surface>
 
             {/* Calendar & Today's Activity (5 cols) */}
-            <Surface className="lg:col-span-5 min-h-[390px] h-full space-y-6">
+            <Surface data-tutorial-target="overview-schedule" className="lg:col-span-5 min-h-[390px] h-full space-y-6">
               <div className="flex items-center justify-between pb-1">
                 <div className="flex items-center gap-2">
                   <Icon name="calendar" className="size-5 text-glyph" />
@@ -925,6 +932,7 @@ export function OverviewView({
                       <button
                         type="button"
                         key={`${day ?? "empty"}-${index}`}
+                        data-tutorial-advance="overview-date"
                         disabled={day === null}
                         onClick={() =>
                           day !== null && setSelectedCalendarDay(day)

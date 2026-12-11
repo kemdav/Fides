@@ -99,6 +99,7 @@ export default async function MerchantDashboardPage({
       tenantId={tenant.id}
       bookingOptions={bookingOptions}
       websiteSetupUserId={websitePublished === false ? user.id : undefined}
+      websiteSetupResolved={websitePublished === true}
       basePath={`/${slug}`}
       todayCount={rows.length}
       confirmedCount={confirmedToday}
