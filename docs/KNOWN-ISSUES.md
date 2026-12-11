@@ -82,7 +82,6 @@ Controls that exist are listed in [SECURITY](SECURITY.md). Still open:
 | S4 | The in-memory rate-limit fallback is per process during a Redis outage. | P2 | S | Production startup requires `REDIS_URL`. Monitor Redis availability so an outage does not extend per-process fallback. |
 | S6 | The storefront contact forms have only a honeypot and a rate limit. The global contact form also needs a signed time stamp that a person takes a few seconds to earn. Neither has a captcha. | P3 | S | Consider a captcha if abuse appears. |
 | S11 | The merchant who sends a customer invitation also gets the link, so they can create a confirmed account for a new email address they do not own. Existing accounts are safe: they need their current password. | P2 | M | Email the link to the customer only, or confirm the address before the account is usable. |
-| S12 | Row security lets any member of a business read its `subscription_invoices`. The PDF route is limited to owners and admins. | P2 | S | Narrow the select policy in a new migration. |
 
 The legacy S7 admin environment issue was superseded by Supabase Auth and `platform_admins`. Production Node.js startup rejects missing Supabase and Redis settings. Hosted access still depends on the admin migrations and account setup described in [ENVIRONMENT](ENVIRONMENT.md).
 
