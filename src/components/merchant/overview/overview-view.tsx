@@ -76,6 +76,8 @@ export interface OverviewViewProps {
   tenantId?: string;
   websiteSetupUserId?: string;
   websiteSetupResolved?: boolean;
+  /** items at or below their reorder level at this branch. absent when inventory is not tracked */
+  lowStockCount?: number | null;
   bookingOptions?: {
     services: AppointmentServiceOption[];
     packages?: BookablePackageDto[];
@@ -142,6 +144,7 @@ export function OverviewView({
   tenantId,
   websiteSetupUserId,
   websiteSetupResolved,
+  lowStockCount,
   bookingOptions,
   todayCount = 0,
   confirmedCount = 0,
@@ -430,6 +433,16 @@ export function OverviewView({
           {tenantId && websiteSetupUserId
             ? <WebsiteSetupPrompt tenantId={tenantId} userId={websiteSetupUserId} basePath={basePath} />
             : websiteSetupResolved && <MerchantTutorialReady />}
+
+          {lowStockCount ? (
+            <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-warn-bg p-3 text-sm text-warn-fg">
+              <Icon name="box" className="size-5 shrink-0" />
+              <span>{lowStockCount === 1 ? "1 item is" : `${lowStockCount} items are`} at or below the reorder level.</span>
+              <Link href={`${basePath}/dashboard/inventory`} className="font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-burnt">
+                View inventory
+              </Link>
+            </p>
+          ) : null}
 
           {/* KPI Metric Cards (QA #1: Real loaded counts and amounts) */}
           <MetricGrid data-tutorial-target="overview-metrics">

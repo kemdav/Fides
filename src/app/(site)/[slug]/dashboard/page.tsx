@@ -4,6 +4,8 @@ import {
   OverviewView,
 } from "@/components/merchant/overview/overview-view";
 import { selectedBranchId } from "@/features/branches/service";
+import { lowStockCount } from "@/features/inventory/service";
+import { resolveTenantAccess } from "@/lib/merchant/access";
 import { getMerchantOverview } from "@/lib/merchant/overview";
 import type { OverviewPeriod } from "@/lib/merchant/overview";
 import { getAppointmentBookingOptions } from "@/lib/merchant/appointment-booking-options";
@@ -73,10 +75,12 @@ export default async function MerchantDashboardPage({
   const staff = userRole === "staff" ? await getActiveStaffForProfile(tenant.id, user.id) : undefined;
   const now = new Date();
   const branchId = await selectedBranchId(tenant.id, user.id);
-  const [overview, bookingOptions, websitePublished] = await Promise.all([
+  const access = canManageBookings(userRole) ? await resolveTenantAccess(supabase, tenant.id, { allowSuspended: true }) : null;
+  const [overview, bookingOptions, websitePublished, lowStock] = await Promise.all([
     getMerchantOverview(supabase, tenant.id, now, period, { staff, calendarMonth: month, branchId }),
     canManageBookings(userRole) ? getAppointmentBookingOptions(supabase, tenant.id, branchId) : undefined,
     userRole === "owner" ? getWebsitePublished(supabase, tenant.id) : null,
+    access ? lowStockCount(supabase, access, branchId) : null,
   ]);
   const db = staff ? getAdminClient() : null;
   const commission = staff && db
@@ -102,6 +106,7 @@ export default async function MerchantDashboardPage({
       bookingOptions={bookingOptions}
       websiteSetupUserId={websitePublished === false ? user.id : undefined}
       websiteSetupResolved={websitePublished === true}
+      lowStockCount={lowStock}
       basePath={`/${slug}`}
       todayCount={rows.length}
       confirmedCount={confirmedToday}
