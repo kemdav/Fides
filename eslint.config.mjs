@@ -25,7 +25,7 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["src/**/*.{ts,tsx}", "scripts/**/*.mjs", "test-resend.mjs", "public/**/*.js", "supabase/functions/**/*.ts"],
+    files: ["src/**/*.{ts,tsx}", "scripts/**/*.mjs", "public/**/*.js", "supabase/functions/**/*.ts"],
     ignores: ["src/lib/log.ts"],
     rules: { "no-console": "error" },
   },
@@ -46,8 +46,6 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     // static assets are served verbatim, but executable files still follow the logging rule
     "public/**/!(*.js)",
-    // Archived legacy code kept for reference only.
-    "docs/archived/**",
   ]),
 ]);
 
