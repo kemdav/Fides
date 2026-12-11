@@ -2,9 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
+import { sessionIdSchema, signOutDevice, signOutOtherDevices } from "@/features/account-sessions";
 import { confirmAuthenticatorSchema, disableAuthenticatorSchema, passwordChangeSchema, photoSchema, profileSchema, workspaceSchema } from "@/features/merchant-account/schema";
 import type { AuthenticatorSetup } from "@/features/merchant-account/service";
-import { changePassword, confirmAuthenticator, disableAuthenticator, endOtherSessions, startAuthenticatorSetup, requireAccount, updatePhoto, updateProfile } from "@/features/merchant-account/service";
+import { changePassword, confirmAuthenticator, disableAuthenticator, startAuthenticatorSetup, requireAccount, updatePhoto, updateProfile } from "@/features/merchant-account/service";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { fail, fieldErrorsFrom } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
@@ -54,7 +55,11 @@ export async function changeAccountPasswordAction(slug: unknown, input: unknown)
 }
 
 export async function signOutAccountDevicesAction(slug: unknown): Promise<ActionResult<null>> {
-  return accountAction(slug, workspaceSchema, slug, (client) => endOtherSessions(client));
+  return accountAction(slug, workspaceSchema, slug, (client) => signOutOtherDevices(client));
+}
+
+export async function signOutAccountDeviceAction(slug: unknown, input: unknown): Promise<ActionResult<null>> {
+  return accountAction(slug, sessionIdSchema, input, (client, values) => signOutDevice(client, values.sessionId));
 }
 
 const AUTHENTICATOR_LIMIT = { limit: 10, windowMs: 15 * MINUTES };

@@ -6,9 +6,10 @@ import type { Database } from "@/types/database.types";
 
 export type WorkspaceLoginClient = SupabaseClient<Database>;
 
-export function createWorkspaceLoginClient(): WorkspaceLoginClient {
+export function createWorkspaceLoginClient(userAgent?: string): WorkspaceLoginClient {
   return createClient<Database>(publicEnv.supabaseUrl, publicEnv.supabaseKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    ...(userAgent ? { global: { headers: { "User-Agent": userAgent } } } : {}),
   });
 }
 

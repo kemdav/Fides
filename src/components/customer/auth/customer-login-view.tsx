@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import type { ReactElement } from "react";
 import { workspaceLogin } from "@/app/actions/workspace-login";
 import { AuthBanner } from "@/components/auth/auth-ui";
@@ -54,7 +54,7 @@ export function CustomerLoginView({
     form.set("email", credentials.email);
     form.set("password", credentials.password);
     form.set("code", code);
-    formAction(form);
+    startTransition(() => formAction(form));
   }
   const email = state.status === "default" || state.status === "rate-limited" ? undefined : state.email;
   const status = pending ? "submitting"

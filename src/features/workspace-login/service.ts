@@ -36,8 +36,13 @@ export async function findSignedInDestination(db: Db, slug: string): Promise<Sig
  * Nothing is signed in until every step passes: without a code, an account that has an authenticator
  * only learns that one is needed, and the half-open session is closed again.
  */
-export async function signInToWorkspace(input: WorkspaceLoginInput, preferCustomer = false, code?: string): Promise<WorkspaceSignInResult> {
-  const db = createWorkspaceLoginClient();
+export async function signInToWorkspace(
+  input: WorkspaceLoginInput,
+  preferCustomer: boolean,
+  code: string | undefined,
+  userAgent: string | undefined,
+): Promise<WorkspaceSignInResult> {
+  const db = createWorkspaceLoginClient(userAgent);
   const { data, error } = await db.auth.signInWithPassword({ email: input.email, password: input.password });
   if (error || !data.user || !data.session) {
     if (error?.code === "email_not_confirmed") {
@@ -54,6 +59,9 @@ export async function signInToWorkspace(input: WorkspaceLoginInput, preferCustom
       ? await hasCustomerAccess(db, workspace.id, data.user.id)
       : false;
     if (!merchant && !customer) return { ok: false, code: "error", error: "This account does not have active access to this workspace." };
+    if (preferCustomer && !customer) {
+      return { ok: false, code: "error", error: "This account is a business workspace account. Sign in with a customer account, or return to booking to finish as a guest." };
+    }
 
     const factors = await db.auth.mfa.listFactors();
     if (factors.error) return { ok: false, code: "error", error: "Could not check your sign-in security. Try again." };

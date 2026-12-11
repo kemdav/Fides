@@ -103,10 +103,10 @@ export function openWebsitePreview(
   slug?: string,
   page: WebsitePreviewPage = "home",
 ): boolean {
-  const tab = window.open("", "_blank");
-  if (!tab) return false;
-
+  let tab: Window | null = null;
   try {
+    tab = window.open("", "_blank");
+    if (!tab) return false;
     const snapshot = websitePreviewSessionSchema.parse(createWebsitePreviewSnapshot(data, services, slug, page));
     // keep the in-progress draft in this tab and disconnect it from the editor
     tab.opener = null;
@@ -114,7 +114,7 @@ export function openWebsitePreview(
     tab.location.replace("/website-settings/preview");
     return true;
   } catch {
-    tab.close();
+    tab?.close();
     return false;
   }
 }

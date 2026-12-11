@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { SEED } from "./support/data";
-import { signIn } from "./support/session";
+import { withWorkspaceOwner } from "./support/session";
 
 test("an owner signs in and lands on the business dashboard", async ({ page }) => {
-  await signIn(page, SEED.slug, SEED.owner, SEED.password);
-  await expect(page).toHaveURL(new RegExp(`/${SEED.slug}/dashboard`));
-  await expect(page.getByRole("button", { name: "QR check in" }).first()).toBeVisible();
+  await withWorkspaceOwner(page, async () => {
+    await expect(page).toHaveURL(new RegExp(`/${SEED.slug}/dashboard`));
+    await expect(page.getByRole("button", { name: "QR check in" }).first()).toBeVisible();
+  });
 });
 
 test("a wrong password is refused with a clear message", async ({ page }) => {

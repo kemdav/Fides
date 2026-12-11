@@ -5,7 +5,7 @@ import { Icon } from "@/components/admin/icon";
 import { storefrontUrl, useStorefrontOrigin } from "@/lib/tenant/use-storefront-origin";
 import { Modal } from "@/components/ui/modal";
 import { StorefrontPreviewFrame } from "./storefront-preview-frame";
-import type { PreviewServiceItem, WebsiteSettingsData } from "./types";
+import type { PreviewServiceItem, WebsitePreviewPage, WebsiteSettingsData } from "./types";
 
 interface LivePreviewModalProps {
   isOpen: boolean;
@@ -13,6 +13,7 @@ interface LivePreviewModalProps {
   data: WebsiteSettingsData;
   slug?: string;
   services?: PreviewServiceItem[];
+  page?: WebsitePreviewPage;
 }
 
 export function LivePreviewModal({
@@ -21,6 +22,7 @@ export function LivePreviewModal({
   data,
   slug,
   services = [],
+  page = "home",
 }: LivePreviewModalProps) {
   const origin = useStorefrontOrigin();
   const [device, setDevice] = React.useState<"desktop" | "mobile">("desktop");
@@ -88,6 +90,7 @@ export function LivePreviewModal({
             data={data}
             slug={slug}
             services={services}
+            page={page}
             device={device}
             displayHeight={device === "mobile" ? 640 : 620}
             className={device === "mobile" ? "mx-auto max-w-[390px] shadow-lg" : "w-full shadow-md"}

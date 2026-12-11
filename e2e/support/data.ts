@@ -186,7 +186,7 @@ export async function websiteState(tenantId: string): Promise<{ slug: string; pu
   return { slug: tenant.slug, published: settings.is_published };
 }
 
-export type CustomerAccount = { email: string; password: string; name: string; cleanup: () => Promise<void> };
+export type CustomerAccount = { email: string; password: string; name: string; profileId: string; cleanup: () => Promise<void> };
 
 // a verified customer account at the seeded business, as registration leaves it
 export async function createCustomerAccount(): Promise<CustomerAccount> {
@@ -207,11 +207,34 @@ export async function createCustomerAccount(): Promise<CustomerAccount> {
     email,
     password,
     name,
+    profileId: userId,
     cleanup: async () => {
       await removeCustomersByEmail(email);
       await db.auth.admin.deleteUser(userId);
     },
   };
+}
+
+export async function customerTourProgress(profileId: string): Promise<{ tour_key: string; step: number; status: string }[]> {
+  return must(await service().from("customer_tutorial_progress").select("tour_key, step, status")
+    .eq("tenant_id", SEED.tenantId).eq("profile_id", profileId), "read customer tour progress");
+}
+
+export async function createWorkspaceOwner(): Promise<{ email: string; password: string; cleanup: () => Promise<void> }> {
+  const db = service();
+  const email = `e2e-workspace-owner-${randomUUID().slice(0, 8)}@example.test`;
+  const password = `Aa1!${randomUUID()}`;
+  const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true });
+  if (error) throw new Error(`create workspace owner: ${error.code ?? "unknown"}`);
+  const { user } = data;
+  try {
+    must(await db.from("tenant_memberships").insert({ tenant_id: SEED.tenantId, profile_id: user.id, role: "owner" })
+      .select("profile_id").single(), "give workspace owner access");
+  } catch (error) {
+    await db.auth.admin.deleteUser(user.id);
+    throw error;
+  }
+  return { email, password, cleanup: async () => { await db.auth.admin.deleteUser(user.id); } };
 }
 
 export async function addService(tenantId: string): Promise<void> {

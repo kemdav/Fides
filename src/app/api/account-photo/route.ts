@@ -11,7 +11,12 @@ export async function GET(request: Request): Promise<NextResponse> {
   if (!audience.success) return new NextResponse(null, { status: 400 });
 
   const result = await readOwnPhoto(await createClient(), audience.data);
-  if (!result.ok) return new NextResponse(null, { status: result.code === "UNAUTHENTICATED" ? 401 : 404 });
+  if (!result.ok) {
+    return new NextResponse(null, {
+      status: result.code === "UNAUTHENTICATED" ? 401 : 204,
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
 
   return new NextResponse(result.value, {
     headers: {
