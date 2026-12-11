@@ -332,7 +332,7 @@ Audit snapshot (honest, so we can measure progress):
 | Sign-in pages | Two only: `/[slug]/login` (owner, staff, customer) and `/admin/login`. Old `/login`, `/dashboard/*` and `/tenant-dashboard` links are forwarded by the proxy (`legacyDestination`) | Remove the forwarding once no old email or bookmark can still use it |
 | Database | RLS on every table, guarded walk-in RPCs, `assert_tenant_operator`, 24 migrations, edge function for email | Good. Cross-tenant and catalog tests run in CI. Add an index review |
 | Security controls | Rate limiter (Redis), admins on Supabase Auth (`platform_admins`), no unauthenticated legacy APIs, 0 audit findings | Keep; add request ids and structured logs |
-| Tests | 329 unit, 157 database, 6 pgTAP catalog and 10 Playwright smoke tests, all run in CI | Few service tests (Q1), more e2e flows (Q3) |
+| Tests | 329 unit, 158 database, 6 pgTAP catalog and 10 Playwright smoke tests, all run in CI | Few service tests (Q1), more e2e flows (Q3) |
 | Type safety and code standards | See the compliance snapshot below. Most rules are now enforced by the compiler and ESLint | Remaining gaps are listed in KNOWN-ISSUES |
 | Observability | Structured JSON logs, Sentry server error reporting, and a scheduled `/api/health` workflow | Activate and verify hosted monitoring using the [operations runbook](OPERATIONS.md#error-tracking-and-uptime) |
 | UI consistency | Shared button/field/modal/icon/tokens in place | Good. Keep enforcing via [FRONTEND](FRONTEND.md) |
