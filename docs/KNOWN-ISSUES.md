@@ -15,7 +15,7 @@ How to read this:
 | --- | --- |
 | `npm run typecheck` | Clean (with `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride` on) |
 | `npm run lint` | 0 errors, 0 warnings, and now type-aware: no floating or misused promises, no unnecessary assertions, no non-null `!`, no `any`, no `@ts-ignore`, `import type` enforced |
-| `npm test` | 322 passing. `npm run test:db`: 141 of 141 passing. `supabase test db`: 6 of 6. `npm run test:e2e`: 16 of 16. All of them run in CI on every pull request (`.github/workflows/ci.yml`) |
+| `npm test` | 329 passing. `npm run test:db`: 157 of 157 passing. `supabase test db`: 6 of 6. `npm run test:e2e`: 16 of 16. All of them run in CI on every pull request (`.github/workflows/ci.yml`) |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run typecheck:strict` (adds `noUncheckedIndexedAccess`) | 130 errors, tracked in issue T1 |
 
@@ -149,6 +149,8 @@ Nothing open. Admin sign-in, plans and limits, billing, verification, business d
 5. **Hardening:** T1 `noUncheckedIndexedAccess`, Q3 more e2e flows, F8 accessibility.
 
 ### Fixed recently (for context)
+
+The Enterprise promises are now real. People can be limited to some branches (`membership_branches`); restrictive policies and the `enforce_branch_scope` trigger keep their reads and writes inside them, and a new appointment or waiting-list entry takes its staff member's branch. The overview, new bookings, walk-ins and the waiting list, payments, reports, the BIR books (with a per-branch consolidation) and availability follow the branch the workspace is on. Inventory (`features/inventory`) keeps stock per branch with an append-only movement history, transfers between branches, and supplies each service uses, deducted when an appointment is completed and returned if it is reopened; the overview warns at the reorder level. It is a plan option in the admin plan form, and the pricing page generates its "Inventory tracking" line, so the typed inventory bullet was removed.
 
 The pricing page now lists custom domain and staff commission reports from each plan’s settings, next to the limits, and the admin plan form refuses typed bullets about limits, locations, custom domains or commissions (AD3). A migration removes the two seeded bullets that repeated them. A business account at `/admin/login` is told it is not an administrator (S2). Admin dialogs use the shared `Modal` with a `size` (F1), and the admin downloads, document review and notification refresh show an error instead of a stuck spinner when the connection drops. CI fails when `database.generated.ts` is out of date. The stray files and the unused transactions route are gone (A8, D2). E2E now covers admin approval, both admin sign-in messages and `/help`, `/privacy`, `/terms` at 390px.
 
