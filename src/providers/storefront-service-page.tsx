@@ -794,6 +794,7 @@ export function StorefrontServicePage({
           <>
           <ol
             aria-label="Booking steps"
+            data-tour="booking-steps"
             className="mb-8 grid scroll-mt-24 grid-cols-2 gap-3 sm:grid-cols-4 lg:scroll-mt-28"
           >
             {BOOKING_STEPS.map((label, index) => {
@@ -1349,6 +1350,7 @@ export function StorefrontServicePage({
                 <Button
                   variant="brand"
                   size="lg"
+                  data-tour-avoid="booking-steps"
                   onClick={continueToNextStep}
                   data-tutorial-advance={step === 0 && selectedService ? "booking-specialist" : step === 1 ? "booking-schedule" : undefined}
                   disabled={

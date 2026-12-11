@@ -17,7 +17,6 @@ import { timezoneLabel } from "@/features/customer-appointments/model";
 import { receiptDateTime, receiptInDateRange, receiptMethod, receiptStatuses } from "@/features/customer-receipts/model";
 import type { CustomerReceipt, ReceiptSummary } from "@/features/customer-receipts/model";
 import type { ReceiptOpen } from "@/features/customer-receipts/schema";
-import { RECEIPTS_TOUR_TARGET, useBookingTour } from "@/features/tutorial/booking-tour";
 import { formatPeso, MANILA_TIMEZONE } from "@/lib/payments";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
@@ -40,7 +39,6 @@ export function CustomerReceipts({ name, receipts, summary, open }: {
   open: ReceiptOpen;
 }): JSX.Element {
   const { slug } = useTenant();
-  const tour = useBookingTour();
   // receipts are newest first, so a booking link opens that booking's latest payment
   const linked = receipts.find(({ id, booking }) => (open.payment ? id === open.payment : booking.id === open.booking));
   const [search, setSearch] = useState("");
@@ -69,12 +67,8 @@ export function CustomerReceipts({ name, receipts, summary, open }: {
         <MetricCard compact icon="card" label="Total Spent" value={formatPeso(summary.spent)} caption="Recorded payments" />
         <MetricCard compact icon="clock" label="Pending Balances" value={formatPeso(summary.pending)} caption="Due across bookings" />
       </MetricGrid>
-      <Surface className="min-w-0 p-0!">
-        <div data-tour-target={RECEIPTS_TOUR_TARGET} data-tutorial-target="customer-dashboard-receipts"
-          data-tour-active={tour?.activeTarget === RECEIPTS_TOUR_TARGET || undefined} className={cn(
-          "relative space-y-3 rounded-t-[10px] border-b border-hairline p-4 sm:p-5",
-          tour?.activeTarget === RECEIPTS_TOUR_TARGET && "outline-2 outline-offset-2 outline-burnt",
-        )}>
+      <Surface data-tour="payment-history" className="min-w-0 p-0!">
+        <div data-tutorial-target="customer-dashboard-receipts" className="relative space-y-3 rounded-t-[10px] border-b border-hairline p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-xl">Payment History</h2>
             <p className="inline-flex items-center gap-1.5 text-xs text-muted">

@@ -88,6 +88,7 @@ export function StorefrontHeader({
         <div className="hidden flex-1 items-center justify-end gap-3 lg:flex">
           <nav
             aria-label="Primary"
+            data-tour="storefront-nav"
             className="mx-auto flex items-center gap-1"
           >
             {navLinks.map((link) => {
@@ -130,6 +131,7 @@ export function StorefrontHeader({
             </Link>
             <Link
               href={bookHref}
+              data-tour="storefront-book-now"
               className={buttonClasses({ variant: "brand", size: "lg" })}
             >
               Book now
@@ -144,6 +146,7 @@ export function StorefrontHeader({
           aria-label="Toggle menu"
           aria-expanded={open}
           aria-controls="storefront-mobile-menu"
+          data-tour="storefront-menu"
           onClick={() => setOpen((v) => !v)}
           className="flex size-10 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg text-burnt focus-visible:outline-2 focus-visible:outline-focus lg:hidden"
         >

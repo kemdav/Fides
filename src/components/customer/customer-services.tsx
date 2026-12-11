@@ -330,7 +330,7 @@ export function CustomerServices({
         description={`Browse treatments, customize add-ons, and reserve your visit at ${businessName}`}
         actions={<span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted"><Icon name="clock" className="size-4" />{manilaTimeLabel}</span>} />
       <div className="grid min-w-0 items-start gap-5 lg:grid-cols-12">
-        <div className="grid min-w-0 gap-5 lg:col-span-8">
+        <div data-tour="service-catalog" className="grid min-w-0 gap-5 lg:col-span-8">
           <ServiceCatalog catalog={initialServices} categories={categories} selectedServices={services} onToggle={toggleService} />
           {hasServices && (
             <div className="grid min-w-0 gap-5 motion-safe:animate-[rise-in_250ms_ease-out_both]">

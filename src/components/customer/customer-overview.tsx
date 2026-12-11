@@ -49,8 +49,7 @@ export function CustomerOverview(): JSX.Element {
           : dashboardMessage ?? "Your customer dashboard is temporarily unavailable."} />}
 
       <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <Surface aria-labelledby="customer-upcoming" data-tutorial-target="customer-dashboard-upcoming"
-          className="min-w-0 rounded-xl border border-hairline p-0!">
+        <Surface data-tour="upcoming-appointments" data-tutorial-target="customer-dashboard-upcoming" aria-labelledby="customer-upcoming" className="min-w-0 rounded-xl border border-hairline p-0!">
           <OverviewSectionHeader id="customer-upcoming" title="Upcoming Appointments"
             description={<><Icon name="clock" className="size-4" />{manilaTimeLabel}</>}
             href={`/${slug}/customer/bookings`} linkLabel="View all bookings" />

@@ -1,4 +1,6 @@
 import "server-only";
+import { loadSessions } from "@/features/account-sessions";
+import type { SessionView } from "@/features/account-sessions";
 import { loadVerificationPanel } from "@/features/business-verification/service";
 import { toDataURL } from "qrcode";
 import type { GroupView } from "@/features/business-verification/model";
@@ -24,6 +26,7 @@ export type AccountView = EditableProfile & {
   workspace: string;
   photoUrl: string | null;
   authenticatorEnabled: boolean | null;
+  sessions: SessionView[] | null;
 };
 
 export async function requireAccount(client: AccountClient, slug: string): Promise<AccountContext> {
@@ -47,11 +50,12 @@ export async function loadAccount(client: AccountClient, slug: string): Promise<
   const access = await requireAccount(client, slug);
   if (!access.ok) return access;
   const { userId, role, workspace } = access.value;
-  const [user, profile, photoUrl, authenticatorEnabled, verificationGroups] = await Promise.all([
+  const [user, profile, photoUrl, authenticatorEnabled, sessions, verificationGroups] = await Promise.all([
     queries.getAccountUser(client),
     queries.findProfile(client, userId),
     queries.getPhoto(client, userId),
     queries.getAuthenticatorStatus(client),
+    loadSessions(client),
     loadVerificationPanel(client, workspace.id).catch(() => null),
   ]);
   if (user?.id !== userId) return fail("UNAUTHENTICATED", "Sign in to manage your account.");
@@ -71,6 +75,7 @@ export async function loadAccount(client: AccountClient, slug: string): Promise<
       workspace: workspace.name,
       photoUrl,
       authenticatorEnabled,
+      sessions,
     },
   });
 }
@@ -107,10 +112,6 @@ export async function changePassword(client: AccountClient, userId: string, inpu
   if (!error) return ok(null);
   if (error === "weak_password" || error === "same_password") return fail("VALIDATION", "Choose a stronger, different password.");
   return fail("INTERNAL", "Could not change your password. Try again.");
-}
-
-export async function endOtherSessions(client: AccountClient): Promise<ActionResult<null>> {
-  return (await queries.signOutOtherSessions(client)) ? ok(null) : fail("INTERNAL", "Could not sign out other devices. Try again.");
 }
 
 export type AuthenticatorSetup = Pick<TotpEnrollment, "factorId" | "uri" | "secret"> & { qrCode: string };

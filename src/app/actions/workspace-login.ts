@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { signInToWorkspace } from "@/features/workspace-login";
 import { authenticatorCodeSchema, workspaceLoginSchema } from "@/features/workspace-login/schema";
 import type { WorkspaceLoginState } from "@/features/workspace-login/schema";
@@ -48,17 +49,11 @@ export async function workspaceLogin(
 
   let destination: "merchant" | "customer";
   try {
-    const result = await signInToWorkspace(parsed.data, customerAudience, code);
+    const userAgent = (await headers()).get("user-agent")?.slice(0, 512);
+    const result = await signInToWorkspace(parsed.data, customerAudience, code, userAgent);
     if (!result.ok) {
       if (result.code === "mfa-required") return { status: "mfa-required", email: parsed.data.email };
       return { status: result.code, message: result.error, email: parsed.data.email };
-    }
-    if (customerAudience && result.destination === "merchant") {
-      return {
-        status: "error",
-        message: "This account is a business workspace account. Sign in with a customer account, or return to booking to finish as a guest.",
-        email: parsed.data.email,
-      };
     }
     const supabase = await createClient();
     const { error } = await supabase.auth.setSession(result.session);

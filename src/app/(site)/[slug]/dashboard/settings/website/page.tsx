@@ -14,6 +14,7 @@ import type {
   WebsiteSettingsData,
 } from "@/components/merchant/website-settings/types";
 import { tenantLoginPath } from "@/lib/tenant/login-path";
+import { loadMerchantTourProgress } from "@/features/tutorial/service";
 import { domainVerificationToken } from "@/lib/tenant/domain-dns";
 
 interface MerchantWebsiteSettingsPageProps {
@@ -173,6 +174,12 @@ export default async function MerchantWebsiteSettingsPage({
         }
       : null;
 
+  // the branding guide opens on the first visit. if the saved place cannot be read it stays closed rather than reopen a guide
+  // the owner may have closed, and "Show me around" still starts it
+  const tours = canEdit
+    ? await loadMerchantTourProgress(supabase, tenant.id).catch(() => ({ branding: { status: "dismissed" as const, step: 0 } }))
+    : { branding: { status: "dismissed" as const, step: 0 } };
+
   const explicitFeatured = storefrontServices.filter((svc) => svc.featured);
   const previewServices: PreviewServiceItem[] = (
     explicitFeatured.length > 0 ? explicitFeatured : storefrontServices
@@ -205,6 +212,7 @@ export default async function MerchantWebsiteSettingsPage({
       userName={profile?.full_name || user.email || "Merchant User"}
       userEmail={user.email || ""}
       userRole={formatRoleLabel(effectiveRole)}
+      brandingTour={tours.branding}
     />
   );
 }

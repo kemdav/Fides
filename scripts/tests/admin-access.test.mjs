@@ -33,7 +33,11 @@ async function signIn(email, password = SEED_PASSWORD) {
 
 const isAdmin = async (client) => (await client.rpc("is_platform_admin")).data;
 
-const script = (...args) => execFileSync(process.execPath, ["scripts/create-admin.mjs", ...args], { encoding: "utf8", stdio: "pipe" });
+const script = (...args) => execFileSync(
+  process.execPath,
+  ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", "scripts/create-admin.mjs", ...args],
+  { encoding: "utf8", stdio: "pipe" },
+);
 
 after(async () => {
   for (const id of created) await service.auth.admin.deleteUser(id);

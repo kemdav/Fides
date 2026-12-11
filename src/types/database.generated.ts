@@ -1504,6 +1504,63 @@ export type Database = {
                     }
                 ];
             };
+            "customer_tutorial_progress": {
+                Row: {
+                    "finished_at": string | null;
+                    "profile_id": string;
+                    "started_at": string;
+                    "status": string;
+                    "step": number;
+                    "tenant_id": string;
+                    "tour_key": string;
+                    "updated_at": string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "finished_at"?: string | null;
+                    "profile_id": string;
+                    "started_at"?: string;
+                    "status": string;
+                    "step"?: number;
+                    "tenant_id": string;
+                    "tour_key": string;
+                    "updated_at"?: string;
+                };
+                Update: {
+                    "finished_at"?: string | null;
+                    "profile_id"?: string;
+                    "started_at"?: string;
+                    "status"?: string;
+                    "step"?: number;
+                    "tenant_id"?: string;
+                    "tour_key"?: string;
+                    "updated_at"?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "customer_tutorial_progress_profile_id_fkey";
+                        columns: [
+                            "profile_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "profiles";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "customer_tutorial_progress_tenant_id_fkey";
+                        columns: [
+                            "tenant_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "tenants";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    }
+                ];
+            };
             "customers": {
                 Row: {
                     "address": string | null;
@@ -1775,6 +1832,63 @@ export type Database = {
                 Relationships: [
                     {
                         foreignKeyName: "mail_outbox_tenant_id_fkey";
+                        columns: [
+                            "tenant_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "tenants";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    }
+                ];
+            };
+            "merchant_tutorial_progress": {
+                Row: {
+                    "finished_at": string | null;
+                    "profile_id": string;
+                    "started_at": string;
+                    "status": string;
+                    "step": number;
+                    "tenant_id": string;
+                    "tour_key": string;
+                    "updated_at": string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "finished_at"?: string | null;
+                    "profile_id": string;
+                    "started_at"?: string;
+                    "status": string;
+                    "step"?: number;
+                    "tenant_id": string;
+                    "tour_key": string;
+                    "updated_at"?: string;
+                };
+                Update: {
+                    "finished_at"?: string | null;
+                    "profile_id"?: string;
+                    "started_at"?: string;
+                    "status"?: string;
+                    "step"?: number;
+                    "tenant_id"?: string;
+                    "tour_key"?: string;
+                    "updated_at"?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "merchant_tutorial_progress_profile_id_fkey";
+                        columns: [
+                            "profile_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "profiles";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "merchant_tutorial_progress_tenant_id_fkey";
                         columns: [
                             "tenant_id"
                         ];

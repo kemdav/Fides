@@ -1,15 +1,15 @@
 "use client";
 
 import { useRef, useState, useTransition, type JSX } from "react";
-import { signOutCustomerDeviceAction, signOutOtherCustomerDevicesAction } from "@/app/actions/customer-account";
 import { Icon } from "@/components/admin/icon";
 import { StatusPill, Surface } from "@/components/admin/primitives";
 import { AccountPreviewDialog, useAccountPreviewDialog } from "@/components/merchant/account/account-preview-dialog";
 import { Button } from "@/components/ui/button";
 import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { WarningDialogIcon } from "@/components/ui/warning-dialog-icon";
-import type { SessionView } from "@/features/customer-account";
+import type { SessionView } from "@/features/account-sessions";
 import { MANILA_TIMEZONE } from "@/lib/date-utils";
+import type { ActionResult } from "@/lib/result";
 
 type SessionDialog = { kind: "device"; session: SessionView } | { kind: "others" };
 
@@ -21,9 +21,11 @@ function formatLastActive(value: string): string {
   return Number.isNaN(date.getTime()) ? "Unknown" : lastActiveFormat.format(date);
 }
 
-export function CustomerSessionsCard({ slug, sessions, onNotify }: {
+export function ActiveSessionsCard({ slug, sessions, signOutDeviceAction, signOutOtherDevicesAction, onNotify }: {
   slug: string;
   sessions: readonly SessionView[] | null;
+  signOutDeviceAction: (slug: string, input: { sessionId: string }) => Promise<ActionResult<null>>;
+  signOutOtherDevicesAction: (slug: string) => Promise<ActionResult<null>>;
   onNotify: (title: string, description?: string) => void;
 }): JSX.Element {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -37,7 +39,7 @@ export function CustomerSessionsCard({ slug, sessions, onNotify }: {
   const current = visible.find(({ current: isCurrent }) => isCurrent);
   const others = visible.filter(({ current: isCurrent }) => !isCurrent);
 
-  function run(work: () => ReturnType<typeof signOutOtherCustomerDevicesAction>, onDone: () => void, failure: string): void {
+  function run(work: () => Promise<ActionResult<null>>, onDone: () => void, failure: string): void {
     setError("");
     startTransition(async () => {
       try {
@@ -54,7 +56,7 @@ export function CustomerSessionsCard({ slug, sessions, onNotify }: {
   }
 
   function signOutDevice(session: SessionView): void {
-    run(() => signOutCustomerDeviceAction(slug, { sessionId: session.id }), () => {
+    run(() => signOutDeviceAction(slug, { sessionId: session.id }), () => {
       setRemoved((currentIds) => new Set(currentIds).add(session.id));
       close();
       onNotify("Device Signed Out", `${session.device} has been signed out.`);
@@ -62,7 +64,7 @@ export function CustomerSessionsCard({ slug, sessions, onNotify }: {
   }
 
   function signOutOthers(): void {
-    run(() => signOutOtherCustomerDevicesAction(slug), () => {
+    run(() => signOutOtherDevicesAction(slug), () => {
       setRemoved((currentIds) => new Set([...currentIds, ...others.map(({ id }) => id)]));
       close();
       onNotify("Devices Signed Out", "Other devices will need to sign in again.");
@@ -108,7 +110,7 @@ export function CustomerSessionsCard({ slug, sessions, onNotify }: {
 
       {dialog && (
         <AccountPreviewDialog
-          title={dialog.kind === "others" ? "Sign Out Other Devices?" : "Sign Out This Device?"}
+          title={dialog.kind === "others" ? "Sign Out Other Devices?" : "Sign Out Device?"}
           onClose={() => { if (!pending) close(); }}
           actions={
             <>

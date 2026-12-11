@@ -214,7 +214,10 @@ export async function submitApplication(
       id_type: ID_TYPE_STORAGE_VALUES[data.idType],
       id_document_path: governmentIdPath,
     });
-    if (identityError) fail(identityError, "Could not save the identity details");
+    if (identityError) {
+      logError("applications.identity-save-failed", identityError);
+      throw new ServiceError("We could not save your identity details. Please try again.", 500);
+    }
 
     const extension = logo.type === "image/png" ? "png" : logo.type === "image/webp" ? "webp" : "jpg";
     logoPath = `${application.id}/logo.${extension}`;

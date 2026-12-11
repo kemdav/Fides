@@ -73,11 +73,6 @@ export async function signInAgain(client: AccountClient, email: string, password
   return !error;
 }
 
-export async function signOutOtherSessions(client: AccountClient): Promise<boolean> {
-  const { error } = await client.auth.signOut({ scope: "others" });
-  return !error;
-}
-
 type TotpFactor = { id: string; verified: boolean };
 export type TotpEnrollment = { factorId: string; uri: string; secret: string };
 
@@ -110,7 +105,10 @@ export async function verifyTotp(client: AccountClient, factorId: string, code: 
 export async function passwordIsRight(email: string, password: string): Promise<boolean> {
   const detached = createDetachedClient(publicEnv.supabaseUrl, publicEnv.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { error } = await detached.auth.signInWithPassword({ email, password });
-  return !error;
+  if (error) return false;
+  // a password check creates a session even for a client that never persists its tokens
+  await detached.auth.signOut({ scope: "local" });
+  return true;
 }
 
 /** removed on the server: a session without the second step cannot remove its own verified factor */

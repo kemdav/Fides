@@ -34,6 +34,7 @@ export type IconName =
   | "gallery"
   | "globe"
   | "grid"
+  | "help"
   | "layers"
   | "letter"
   | "list"

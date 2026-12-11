@@ -1,5 +1,7 @@
 "use client";
 
+import { BookingTourResume } from "@/features/tutorial/booking-tour";
+
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -158,6 +160,7 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
           <CustomerSidebar customerName={dashboardData?.customerName || customerName} onOpenBooking={openNotificationBooking}
             onLogout={() => setDialog({ kind: "logout" })} />
           <PageContent id="customer-main" className="min-w-0 flex-1 lg:pt-6">
+            <BookingTourResume />
             {children}
           </PageContent>
           <CustomerDialogs dialog={dialog} referenceDay={referenceDay} bookings={data.bookings} onClose={() => setDialog(null)} onOpen={setDialog}

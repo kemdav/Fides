@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, type JSX } from "react";
+import { signOutCustomerDeviceAction, signOutOtherCustomerDevicesAction } from "@/app/actions/customer-account";
+import { ActiveSessionsCard } from "@/components/account/active-sessions-card";
 import { PageHeading } from "@/components/admin/primitives";
 import { TutorialReplayButton } from "@/features/tutorial/tutorial-replay-button";
 import { SuccessFeedbackModal } from "@/components/merchant/services/confirmation-modals";
 import type { CustomerAccountView as Account } from "@/features/customer-account";
 import { CustomerProfileCard } from "./customer-profile-card";
-import { CustomerSessionsCard } from "./customer-sessions-card";
 import { CustomerSecurityCard } from "./customer-security-card";
 import { DeleteAccountCard } from "./delete-account-card";
 
@@ -30,7 +31,8 @@ export function CustomerAccountView({ account }: { account: Account }): JSX.Elem
         </div>
         <div className="grid min-w-0 gap-6 lg:col-span-5">
           <CustomerSecurityCard slug={account.slug} email={account.email} authenticatorEnabled={account.authenticatorEnabled} onNotify={notify} />
-          <CustomerSessionsCard slug={account.slug} sessions={account.sessions} onNotify={notify} />
+          <ActiveSessionsCard slug={account.slug} sessions={account.sessions} onNotify={notify}
+            signOutDeviceAction={signOutCustomerDeviceAction} signOutOtherDevicesAction={signOutOtherCustomerDevicesAction} />
         </div>
       </div>
       <SuccessFeedbackModal isOpen={success !== null} onClose={() => setSuccess(null)}
