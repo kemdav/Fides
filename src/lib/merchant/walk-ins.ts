@@ -13,6 +13,7 @@ import {
   loadActiveBookingCatalog,
 } from "@/lib/booking/queries";
 import { createClient } from "@/lib/supabase/server";
+import { selectedBranchId } from "@/features/branches/service";
 import { resolveTenantAccess } from "./access";
 import type {
   AssignableSlotOption,
@@ -94,6 +95,34 @@ export async function resolveMerchantTenantId(
 ): Promise<string | null> {
   const access = await resolveTenantAccess(supabase, tenantIdParam);
   return access?.tenantId ?? null;
+}
+
+/** the walk-in desk works one branch at a time: the one the workspace switcher shows */
+export async function resolveWalkInDesk(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  tenantIdParam?: string
+): Promise<{ tenantId: string; branchId: string | null } | null> {
+  const access = await resolveTenantAccess(supabase, tenantIdParam);
+  if (!access) return null;
+  return { tenantId: access.tenantId, branchId: await selectedBranchId(access.tenantId, access.userId) };
+}
+
+/** a waitlist entry's branch: the desk's, else its staff member's, else the business's main branch */
+export async function waitlistBranchId(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  tenantId: string,
+  deskBranchId: string | null,
+  staffId: string | null
+): Promise<string | null> {
+  if (deskBranchId) return deskBranchId;
+  if (staffId) {
+    const { data } = await supabase.from("staff_members").select("branch_id")
+      .eq("tenant_id", tenantId).eq("id", staffId).maybeSingle();
+    if (data) return data.branch_id;
+  }
+  const { data } = await supabase.from("branches").select("id")
+    .eq("tenant_id", tenantId).eq("is_default", true).maybeSingle();
+  return data?.id ?? null;
 }
 
 interface BusyInterval {
@@ -191,8 +220,10 @@ export async function getWalkInWorkspaceData(
   tenantIdParam?: string
 ): Promise<WalkInWorkspaceData | null> {
   const supabase = await createClient();
-  const tenantId = await resolveMerchantTenantId(supabase, tenantIdParam);
-  if (!tenantId) return null;
+  const desk = await resolveWalkInDesk(supabase, tenantIdParam);
+  if (!desk) return null;
+  const { tenantId } = desk;
+  const inBranch = desk.branchId ? { branch_id: desk.branchId } : {};
 
   const rules = await getTenantBookingRules(supabase, tenantId);
   const todayStr = getDateKeyInTimezone(new Date(), rules.timezone);
@@ -206,6 +237,7 @@ export async function getWalkInWorkspaceData(
       .select("id, full_name, active")
       .eq("tenant_id", tenantId)
       .eq("active", true)
+      .match(inBranch)
       .order("full_name", { ascending: true }),
     supabase
       .from("waitlist_entries")
@@ -213,12 +245,14 @@ export async function getWalkInWorkspaceData(
         "id, customer_id, guest_name, guest_phone, service_id, staff_id, status, joined_at, notified_at, notes, customers(full_name, phone)"
       )
       .eq("tenant_id", tenantId)
+      .match(inBranch)
       .in("status", ["waiting", "notified"])
       .order("joined_at", { ascending: true }),
     supabase
       .from("appointments")
       .select("id, staff_id, starts_at, ends_at, status, source")
       .eq("tenant_id", tenantId)
+      .match(inBranch)
       .gte("starts_at", dayStartIso)
       .lte("starts_at", dayEndIso),
   ]);

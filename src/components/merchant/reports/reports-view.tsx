@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
 import { useServerPage } from "@/components/ui/use-server-page";
 import { reportSummaryAction } from "@/app/actions/reports";
-import { SOURCE_LABELS, type ReportSummary, type SourceFilter } from "@/features/reports/model";
-import { rangeLabel } from "./report-data";
+import { SOURCE_LABELS, type ReportBranch, type ReportSummary, type SourceFilter } from "@/features/reports/model";
+import { rangeLabel, branchOptions } from "./report-data";
 import type { DateRange } from "./report-data";
 import { exportRows } from "./report-export";
 import type { CsvRow } from "./report-export";
@@ -76,6 +76,7 @@ function reportRows(mode: Mode, result: ReportSummary, section: ExportSection): 
 export function ReportsView({
   slug,
   tenantId,
+  branches,
   canChangePlan,
   initialMode,
   initial,
@@ -83,12 +84,15 @@ export function ReportsView({
 }: {
   slug: string;
   tenantId: string;
+  branches: readonly ReportBranch[];
   canChangePlan: boolean;
   initialMode: Mode;
   initial: ReportSummary;
   defaults: { operational: DateRange; business: DateRange };
 }): ReactElement {
   const [mode, setMode] = useState(initialMode);
+  const [branch, setBranch] = useState("all");
+  const branchId = branch === "all" ? null : branch;
   const [operationalRange, setOperationalRange] = useState(defaults.operational);
   const [draftRange, setDraftRange] = useState(defaults.business);
   const [draftSource, setDraftSource] = useState<SourceFilter>("all");
@@ -101,14 +105,21 @@ export function ReportsView({
   const source = business ? applied.source : "all";
   const { data: summary, loading, error } = useServerPage(
     initial,
-    { tenantId, mode, start: range.start, end: range.end, source },
+    { tenantId, mode, start: range.start, end: range.end, source, branchId },
     reportSummaryAction
   );
   // figures for another period or source are never shown under this one's name
-  const current = summary.range.start === range.start && summary.range.end === range.end && summary.source === source;
+  const current = summary.range.start === range.start && summary.range.end === range.end && summary.source === source && summary.branchId === branchId;
   const sourceLabel = source === "all" ? "All sources" : SOURCE_LABELS[source];
   const reportsPath = `/${encodeURIComponent(slug)}/dashboard/reports`;
-  const scope = `${rangeLabel(range)} · ${sourceLabel}`;
+  const branchLabel = branchOptions(branches).find((option) => option.value === branch)?.label ?? "All branches";
+  const scope = `${rangeLabel(range)} · ${sourceLabel}${branches.length > 1 ? ` · ${branchLabel}` : ""}`;
+  const branchFilter = branches.length > 1 ? (
+    <div className="col-span-2 min-w-0 sm:col-span-1 sm:w-48">
+      <label htmlFor="report-branch" className={fieldLabel}>Branch</label>
+      <SelectField id="report-branch" options={branchOptions(branches)} value={branch} onChange={setBranch} compact />
+    </div>
+  ) : null;
 
   function runExport(format: ExportFormat, section: ExportSection): void {
     if (format === "csv") {
@@ -140,6 +151,7 @@ export function ReportsView({
           <SegmentedControl label="Report type" options={modes} value={mode} onChange={setMode} />
           {business ? (
             <div className="grid w-full min-w-0 grid-cols-2 gap-3 sm:w-auto xl:flex xl:flex-wrap xl:items-end">
+              {branchFilter}
               <div className="col-span-2 min-w-0 sm:col-span-1 xl:w-45"><DateRangeFilter key="business" value={draftRange} onChange={setDraftRange} /></div>
               <div className="col-span-2 min-w-0 sm:col-span-1 xl:w-48">
                 <label htmlFor="report-booking-source" className={fieldLabel}>Booking source</label>
@@ -149,7 +161,10 @@ export function ReportsView({
               <Link href={`${reportsPath}/bir`} className={buttonClasses({ variant: "brand", className: "h-11 self-end rounded-lg px-2 sm:px-4" })}>BIR Sales Journal</Link>
             </div>
           ) : (
-            <div className="w-full sm:w-48"><DateRangeFilter key="operational" placement="end" value={operationalRange} onChange={setOperationalRange} /></div>
+            <div className="grid w-full min-w-0 grid-cols-2 gap-3 sm:flex sm:w-auto sm:items-end">
+              {branchFilter}
+              <div className="col-span-2 min-w-0 sm:w-48"><DateRangeFilter key="operational" placement="end" value={operationalRange} onChange={setOperationalRange} /></div>
+            </div>
           )}
         </div>
         <p className="hidden text-sm print:block">{business ? "Business reports" : "Operational reports"} · {scope}</p>

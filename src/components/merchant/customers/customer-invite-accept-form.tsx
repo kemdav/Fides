@@ -8,6 +8,7 @@ import { Icon } from "@/components/admin/icon";
 import { inputClasses } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { buttonClasses } from "@/components/ui/button";
+import { CONNECTION_LOST } from "@/lib/connection";
 
 export function CustomerInviteAcceptForm({
   token,
@@ -111,6 +112,8 @@ export function CustomerInviteAcceptForm({
       if (res.data) {
         setCompleted(res.data);
       }
+    } catch {
+      setError(CONNECTION_LOST);
     } finally {
       setSubmitting(false);
     }

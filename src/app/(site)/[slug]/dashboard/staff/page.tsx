@@ -53,7 +53,7 @@ export default async function StaffPage({ params }: StaffPageProps) {
   const today = staffDateKey(now, timezone);
   const todayStart = zonedDateToUtc(today, timezone).toISOString();
   const todayEnd = zonedDateToUtc(today, timezone, true).toISOString();
-  const branchId = await selectedBranchId(tenant.id);
+  const branchId = await selectedBranchId(tenant.id, user.id);
   const branchScope = branchId ? { branch_id: branchId } : {};
   const [rows, memberships, skills, services, shifts, leaves, invitations, seatLimit, commission] = await Promise.all([
     db.from("staff_members").select("id, full_name, title, active, image_url, profile_id, commission_type, commission_value")

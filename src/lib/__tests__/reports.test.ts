@@ -66,12 +66,14 @@ describe("report input schemas", () => {
         start: "2026-01-01",
         end: "2026-03-31",
         source: "walkIn",
+        branchId: null,
       }).success,
       true
     );
     assert.equal(
       ledgerPageInput.safeParse({
         tenantId: TENANT_ID,
+        branchId: "33333333-3333-4333-8333-333333333333",
         book: "sales",
         year: 2026,
         quarter: 1,
@@ -86,6 +88,7 @@ describe("report input schemas", () => {
     assert.equal(
       ledgerExportInput.safeParse({
         tenantId: TENANT_ID,
+        branchId: null,
         book: "cash",
         year: 2026,
         quarter: 4,
@@ -95,6 +98,18 @@ describe("report input schemas", () => {
         sort: "oldest",
       }).success,
       true
+    );
+    // a branch is an id or null for every branch, never a name
+    assert.equal(
+      reportSummaryInput.safeParse({
+        tenantId: TENANT_ID,
+        mode: "business",
+        start: "2026-01-01",
+        end: "2026-03-31",
+        source: "all",
+        branchId: "Main",
+      }).success,
+      false
     );
     assert.equal(
       taxClassificationInput.safeParse({ tenantId: TENANT_ID, taxClass: "vat" }).success,

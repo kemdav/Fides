@@ -9,12 +9,14 @@ export const reportSummaryInput = z
     start: day,
     end: day,
     source: z.enum(["all", "online", "walkIn", "phone"]),
+    branchId: z.guid().nullable(),
   })
   // two years at most, so one request cannot ask for everything ever recorded
   .refine(({ start, end }) => start <= end && Date.parse(end) - Date.parse(start) <= 731 * 86_400_000, "Choose a shorter date range.");
 
 const ledger = {
   tenantId: z.guid(),
+  branchId: z.guid().nullable(),
   book: z.enum(["sales", "cash"]),
   year: z.number().int().min(2000).max(2200),
   quarter: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),

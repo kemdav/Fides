@@ -58,6 +58,7 @@ import { Modal } from "@/components/ui/modal";
 import { FilterButton } from "@/components/ui/filter-button";
 import { MetricGrid } from "@/components/ui/metric-grid";
 import { StackTable } from "@/components/ui/stack-table";
+import { reach } from "@/lib/connection";
 
 // Hoisted constants to avoid React render-time infinite loop triggers
 const EMPTY_SERVICES: ServiceDTO[] = [];
@@ -583,7 +584,7 @@ export function ServicesView({
       prev.map((s) => (s.id === service.id ? { ...s, active: nextStatus, featured: nextStatus ? s.featured : false } : s))
     );
 
-    const res = await toggleServiceStatusAction(service.id, tenantId, nextStatus);
+    const res = await reach(toggleServiceStatusAction(service.id, tenantId, nextStatus));
     setTogglingIds((prev) => ({ ...prev, [service.id]: false }));
 
     if (res.success) {
@@ -653,7 +654,7 @@ export function ServicesView({
       prev.map((p) => (p.id === pkg.id ? { ...p, active: nextStatus } : p))
     );
 
-    const res = await togglePackageStatusAction(pkg.id, tenantId, nextStatus);
+    const res = await reach(togglePackageStatusAction(pkg.id, tenantId, nextStatus));
     setTogglingIds((prev) => ({ ...prev, [pkg.id]: false }));
 
     if (res.success) {
@@ -682,7 +683,7 @@ export function ServicesView({
   }) => {
     setIsSubmitting(true);
     if (data.id) {
-      const res = await updatePackageAction({
+      const res = await reach(updatePackageAction({
         id: data.id,
         tenantId,
         name: data.name,
@@ -691,7 +692,7 @@ export function ServicesView({
         durationMinutes: data.durationMinutes,
         serviceIds: data.serviceIds,
         active: data.active,
-      });
+      }));
       setIsSubmitting(false);
 
       if (res.success) {
@@ -730,7 +731,7 @@ export function ServicesView({
         showError(res.error);
       }
     } else {
-      const res = await createPackageAction({
+      const res = await reach(createPackageAction({
         tenantId,
         name: data.name,
         description: data.description,
@@ -738,7 +739,7 @@ export function ServicesView({
         durationMinutes: data.durationMinutes,
         serviceIds: data.serviceIds,
         active: data.active,
-      });
+      }));
       setIsSubmitting(false);
 
       if (!res.success) {
@@ -792,7 +793,7 @@ export function ServicesView({
       prev.map((a) => (a.id === addon.id ? { ...a, active: nextStatus } : a))
     );
 
-    const res = await toggleAddonStatusAction(addon.id, tenantId, nextStatus);
+    const res = await reach(toggleAddonStatusAction(addon.id, tenantId, nextStatus));
     setTogglingIds((prev) => ({ ...prev, [addon.id]: false }));
 
     if (res.success) {
@@ -821,7 +822,7 @@ export function ServicesView({
   }) => {
     setIsSubmitting(true);
     if (data.id) {
-      const res = await updateAddonAction({
+      const res = await reach(updateAddonAction({
         id: data.id,
         tenantId,
         name: data.name,
@@ -830,7 +831,7 @@ export function ServicesView({
         durationMinutes: data.durationMinutes,
         applicableServiceIds: data.applicableServiceIds,
         active: data.active,
-      });
+      }));
       setIsSubmitting(false);
 
       if (res.success) {
@@ -860,7 +861,7 @@ export function ServicesView({
         showError(res.error);
       }
     } else {
-      const res = await createAddonAction({
+      const res = await reach(createAddonAction({
         tenantId,
         name: data.name,
         description: data.description,
@@ -868,7 +869,7 @@ export function ServicesView({
         durationMinutes: data.durationMinutes,
         applicableServiceIds: data.applicableServiceIds,
         active: data.active,
-      });
+      }));
       setIsSubmitting(false);
 
       if (!res.success) {
@@ -911,7 +912,7 @@ export function ServicesView({
 
     if (actionType === "hide") {
       if (type === "service") {
-        const res = await toggleServiceStatusAction(item.id, tenantId, false);
+        const res = await reach(toggleServiceStatusAction(item.id, tenantId, false));
         setIsSubmitting(false);
         if (res.success) {
           setServices((prev) =>
@@ -926,7 +927,7 @@ export function ServicesView({
           showError(res.error);
         }
       } else if (type === "package") {
-        const res = await togglePackageStatusAction(item.id, tenantId, false);
+        const res = await reach(togglePackageStatusAction(item.id, tenantId, false));
         setIsSubmitting(false);
         if (res.success) {
           setPackages((prev) =>
@@ -941,7 +942,7 @@ export function ServicesView({
           showError(res.error);
         }
       } else if (type === "add-on") {
-        const res = await toggleAddonStatusAction(item.id, tenantId, false);
+        const res = await reach(toggleAddonStatusAction(item.id, tenantId, false));
         setIsSubmitting(false);
         if (res.success) {
           setAddons((prev) =>
@@ -960,7 +961,7 @@ export function ServicesView({
     }
 
     if (type === "service") {
-      const res = await archiveServiceAction(item.id, tenantId);
+      const res = await reach(archiveServiceAction(item.id, tenantId));
       setIsSubmitting(false);
       if (res.success) {
         setServices((prev) =>
@@ -979,7 +980,7 @@ export function ServicesView({
         showError(res.error);
       }
     } else if (type === "package") {
-      const res = await archivePackageAction(item.id, tenantId);
+      const res = await reach(archivePackageAction(item.id, tenantId));
       setIsSubmitting(false);
       if (res.success) {
         setPackages((prev) =>
@@ -998,7 +999,7 @@ export function ServicesView({
         showError(res.error);
       }
     } else if (type === "add-on") {
-      const res = await archiveAddonAction(item.id, tenantId);
+      const res = await reach(archiveAddonAction(item.id, tenantId));
       setIsSubmitting(false);
       if (res.success) {
         setAddons((prev) =>
@@ -1025,7 +1026,7 @@ export function ServicesView({
     const { item, type } = deleteTarget;
 
     if (type === "service") {
-      const res = await deleteServiceAction(item.id, tenantId);
+      const res = await reach(deleteServiceAction(item.id, tenantId));
       setIsSubmitting(false);
       if (res.success) {
         setServices((prev) => prev.filter((s) => s.id !== item.id));
@@ -1038,7 +1039,7 @@ export function ServicesView({
         });
       } else {
         setDeleteTarget(null);
-        if (res.isLinkedToAppointments) {
+        if ("isLinkedToAppointments" in res && res.isLinkedToAppointments) {
           setBlockedDeleteError({
             service: item as ServiceDTO,
             message: res.error,
@@ -1048,7 +1049,7 @@ export function ServicesView({
         }
       }
     } else if (type === "package") {
-      const res = await deletePackageAction(item.id, tenantId);
+      const res = await reach(deletePackageAction(item.id, tenantId));
       setIsSubmitting(false);
       if (res.success) {
         setPackages((prev) => prev.filter((p) => p.id !== item.id));
@@ -1063,7 +1064,7 @@ export function ServicesView({
         showError(res.error);
       }
     } else if (type === "add-on") {
-      const res = await deleteAddonAction(item.id, tenantId);
+      const res = await reach(deleteAddonAction(item.id, tenantId));
       setIsSubmitting(false);
       if (res.success) {
         setAddons((prev) => prev.filter((a) => a.id !== item.id));
@@ -1082,7 +1083,7 @@ export function ServicesView({
 
   const handleRestoreArchived = async (item: ServiceDTO | PackageDTO | AddonDTO, type: "service" | "package" | "add-on") => {
     if (type === "service") {
-      const res = await unarchiveServiceAction(item.id, tenantId);
+      const res = await reach(unarchiveServiceAction(item.id, tenantId));
       if (res.success) {
         setServices((prev) =>
           prev.map((s) => (s.id === item.id ? { ...s, isArchived: false, active: true } : s))
@@ -1095,7 +1096,7 @@ export function ServicesView({
         showError(res.error);
       }
     } else if (type === "package") {
-      const res = await unarchivePackageAction(item.id, tenantId);
+      const res = await reach(unarchivePackageAction(item.id, tenantId));
       if (res.success) {
         setPackages((prev) =>
           prev.map((p) => (p.id === item.id ? { ...p, isArchived: false, active: true } : p))
@@ -1108,7 +1109,7 @@ export function ServicesView({
         showError(res.error);
       }
     } else if (type === "add-on") {
-      const res = await unarchiveAddonAction(item.id, tenantId);
+      const res = await reach(unarchiveAddonAction(item.id, tenantId));
       if (res.success) {
         setAddons((prev) =>
           prev.map((a) => (a.id === item.id ? { ...a, isArchived: false, active: true } : a))
@@ -1976,7 +1977,7 @@ export function ServicesView({
           const srv = blockedDeleteError.service;
           setBlockedDeleteError(null);
           setIsSubmitting(true);
-          const res = await archiveServiceAction(srv.id, tenantId);
+          const res = await reach(archiveServiceAction(srv.id, tenantId));
           setIsSubmitting(false);
           if (res.success) {
             setServices((prev) =>

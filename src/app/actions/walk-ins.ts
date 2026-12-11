@@ -28,6 +28,8 @@ import {
   computeAvailableSlotsForStaff,
   getWalkInWorkspaceData,
   resolveMerchantTenantId,
+  resolveWalkInDesk,
+  waitlistBranchId,
 } from "@/lib/merchant/walk-ins";
 import type {
   AssignableSlotOption,
@@ -268,10 +270,12 @@ async function createWalkIn(
   input: z.output<typeof createWalkInAppointmentInputSchema>
 ): Promise<WalkInActionResult<CreatedWalkIn>> {
   const supabase = await createClient();
-  const tenantId = await resolveMerchantTenantId(supabase, input.tenantId);
-  if (!tenantId) {
+  const desk = await resolveWalkInDesk(supabase, input.tenantId);
+  if (!desk) {
     return { success: false, error: "Authentication required.", code: "AUTH" };
   }
+  const { tenantId } = desk;
+  const inBranch = desk.branchId ? { branch_id: desk.branchId } : {};
 
   const cleanName = input.customerName;
   const cleanPhone = input.customerPhone;
@@ -329,6 +333,7 @@ async function createWalkIn(
         .select("id, full_name")
         .eq("tenant_id", tenantId)
         .eq("active", true)
+        .match(inBranch)
         .order("full_name", { ascending: true }),
       supabase
         .from("appointments")
@@ -391,6 +396,7 @@ async function createWalkIn(
       .eq("tenant_id", tenantId)
       .eq("id", input.staffId)
       .eq("active", true)
+      .match(inBranch)
       .maybeSingle();
 
     if (!member) {
@@ -473,10 +479,12 @@ export async function addToWaitlistAction(input: {
 
 async function joinWaitlist(input: z.output<typeof waitlistInput>): Promise<WalkInActionResult<{ id: string; customerName: string }>> {
   const supabase = await createClient();
-  const tenantId = await resolveMerchantTenantId(supabase, input.tenantId);
-  if (!tenantId) {
+  const desk = await resolveWalkInDesk(supabase, input.tenantId);
+  if (!desk) {
     return { success: false, error: "Authentication required.", code: "AUTH" };
   }
+  const { tenantId } = desk;
+  const inBranch = desk.branchId ? { branch_id: desk.branchId } : {};
 
   const cleanName = input.customerName;
   const cleanPhone = input.customerPhone;
@@ -491,6 +499,17 @@ async function joinWaitlist(input: z.output<typeof waitlistInput>): Promise<Walk
 
   const normalizedStaffId =
     !input.staffId || input.staffId === "any" ? null : input.staffId;
+  if (normalizedStaffId) {
+    const { data: member } = await supabase.from("staff_members").select("id")
+      .eq("tenant_id", tenantId).eq("id", normalizedStaffId).match(inBranch).maybeSingle();
+    if (!member) {
+      return { success: false, error: "Selected staff member not found.", code: "VALIDATION" };
+    }
+  }
+  const branchId = await waitlistBranchId(supabase, tenantId, desk.branchId, normalizedStaffId);
+  if (!branchId) {
+    return { success: false, error: "This business has no branch to queue the customer at.", code: "VALIDATION" };
+  }
 
   const { data: inserted, error } = await supabase
     .from("waitlist_entries")
@@ -501,6 +520,7 @@ async function joinWaitlist(input: z.output<typeof waitlistInput>): Promise<Walk
       guest_phone: cleanPhone,
       service_id: input.serviceId || null,
       staff_id: normalizedStaffId,
+      branch_id: branchId,
       status: "waiting",
       notes: input.notes?.trim() || null,
     })

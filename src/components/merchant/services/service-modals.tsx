@@ -684,7 +684,7 @@ export function PackageFormModal({
               id="package-price"
               type="number"
               min="0"
-              step="1"
+              step="0.01"
               required
               value={pricePesos}
               onChange={(e) => setPricePesos(Number(e.target.value))}
@@ -884,7 +884,7 @@ export function AddonFormModal({
               id="addon-price"
               type="number"
               min="0"
-              step="1"
+              step="0.01"
               required
               value={pricePesos}
               onChange={(e) => setPricePesos(Number(e.target.value))}

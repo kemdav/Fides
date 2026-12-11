@@ -51,6 +51,7 @@ const save = (over, client = service) =>
     p_appointment_limit: 2,
     p_custom_domain: false,
     p_commissions: false,
+    p_inventory: false,
     p_actor_id: ACTOR,
     p_actor_name: ACTOR_NAME,
     ...over,
@@ -122,6 +123,7 @@ test("a plan is saved with its limits and logged, and names stay unique", async 
   const of = (key) => limits.find((row) => row.feature_key === key);
   assert.equal(of("appointments_per_month").limit_value, 2);
   assert.equal(of("reports_commissions").enabled, false);
+  assert.equal(of("inventory").enabled, false);
 
   assert.equal((await save({ p_new_code: `qa-other-${mark}` })).error?.message, "NAME_TAKEN");
   const edited = await must(save({ p_code: saved.code, p_new_code: null, p_price_cents: 12000, p_appointment_limit: 2 }));
@@ -135,6 +137,7 @@ test("a business gets its plan's limits and features", async () => {
   const code = `qa-${mark}`;
   const tenantId = await business(code);
   assert.equal(await must(service.rpc("tenant_has_feature", { p_tenant_id: tenantId, p_feature: "reports_commissions" })), false);
+  assert.equal(await must(service.rpc("tenant_has_feature", { p_tenant_id: tenantId, p_feature: "inventory" })), false);
 
   // one staff seat
   const staff = await must(service.from("staff_members").insert({ tenant_id: tenantId, full_name: "First" }).select("id").single());

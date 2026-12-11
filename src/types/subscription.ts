@@ -38,6 +38,7 @@ export interface SubscriptionTierOption {
     customerRegistry: boolean;
     customDomainQr: boolean;
     reportsCommissions: boolean;
+    inventory: boolean;
     multipleBranches: boolean;
   };
 }
@@ -202,6 +203,11 @@ export const FEATURE_CATALOG: {
     key: "reportsCommissions",
     title: "Reports & commissions",
     description: "Track revenue and staff earnings.",
+  },
+  {
+    key: "inventory",
+    title: "Inventory",
+    description: "Track stock at each location.",
   },
   {
     key: "multipleBranches",

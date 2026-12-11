@@ -145,23 +145,26 @@ walk-in flows, calendar, AI concierge prompts, notifications, reporting/BIR
 exports, and Figma token mapping.
 
 
-## Email setup (Resend + Supabase)
+## Email setup (Gmail SMTP + Supabase)
 
 The app sends account, password-reset, and appointment-update emails through its configured mail transport. Appointment
 creation, rescheduling, and cancellation messages are queued for the business owner and assigned staff member; successful
 appointment actions send queued mail immediately, and `/api/cron/mail` retries delivery failures.
 
-1. Create an API key in Resend (key name `FIDES-Development`) and put it in `.env.local` as `RESEND_API_KEY`
-   (see `.env.example`). Never commit it.
-2. Set `MAIL_FROM_EMAIL`. `onboarding@resend.dev` is a test sender that only delivers to your own Resend account
-   email. To email real applicants, verify a domain at <https://resend.com/domains> and use an address on it.
+1. The default transport is Gmail SMTP (`MAIL_TRANSPORT=smtp`), which needs no custom domain. Turn on 2-Step Verification
+   on the sending Gmail account, create an app password, and put it in `.env.local` as `SMTP_PASS` together with
+   `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` and `SMTP_USER` (see `.env.example`). Never commit it.
+2. Set `MAIL_FROM_EMAIL` to the same address as `SMTP_USER` (Gmail rewrites any other sender) and `MAIL_FROM_NAME`.
 3. Set `NEXT_PUBLIC_SITE_URL` to the public URL: the "log in" link in the approval email is built from it.
    For production retry delivery, configure `CRON_SECRET` and schedule `/api/cron/mail` every few minutes.
 4. Run `supabase/migrations/*_password_reset_codes.sql` in the Supabase SQL Editor (forgot-password codes). `supabase db reset` already applies it locally.
-5. Check delivery with `npm run --silent email:test` (sends to Resend's `delivered@resend.dev`) or `npm run --silent email:test -- you@example.com`.
-6. Optional Edge Function (`supabase/functions/send-fides-email`): set `MAIL_TRANSPORT=edge` and
+5. To check SMTP delivery, request a password reset for your own account in the running app. `npm run --silent email:check`
+   and `email:test` exercise the Resend transport only.
+6. Resend is still supported once a sending domain is verified: set `MAIL_TRANSPORT=resend`, `RESEND_API_KEY` and a
+   `MAIL_FROM_EMAIL` on that domain. Without a verified domain Resend only delivers to its own account address.
+7. Optional Edge Function (`supabase/functions/send-fides-email`): set `MAIL_TRANSPORT=edge` and
    `FIDES_EMAIL_FUNCTION_SECRET`, then
    `npx supabase secrets set RESEND_API_KEY=... FIDES_EMAIL_FUNCTION_SECRET=... MAIL_FROM_EMAIL=...` and
    `npx supabase functions deploy send-fides-email --no-verify-jwt`.
-7. Supabase Auth emails (confirm / invite / reset / magic link): paste the templates from
+8. Supabase Auth emails (confirm / invite / reset / magic link): paste the templates from
    `supabase/email-templates/README.md` and, to send them via Resend, configure custom SMTP as described there.

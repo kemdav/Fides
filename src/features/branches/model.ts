@@ -39,7 +39,27 @@ export const BRANCH_ERRORS: Record<string, [message: string, status: number]> = 
   branches_not_in_plan: ["Your plan does not include multiple branches. Upgrade your plan to add more.", 409],
   default_branch_locked: ["The main branch cannot be deactivated.", 409],
   branch_tenant_mismatch: ["This branch does not belong to your business.", 403],
+  branch_access_denied: ["You do not have access to that branch.", 403],
+  branch_scope_manager_limited: ["Only the owner or an admin who works across every branch can change branch access.", 403],
+  branch_scope_self: ["You cannot change your own branch access. Ask the owner.", 403],
+  branch_scope_not_allowed: ["The owner always has access to every branch.", 409],
+  member_not_found: ["This person is no longer on your team.", 404],
+  branch_not_found: ["One of those branches is no longer active.", 409],
 };
+
+/** someone on the team and the branches they may work in. an empty list means every branch */
+export type MemberAccess = { profileId: string; name: string; email: string; role: string; branchIds: string[] };
+
+/** the branches a person may use. null scope means every branch */
+export function scopeBranches<T extends Pick<Branch, "id">>(branches: readonly T[], scope: readonly string[] | null): T[] {
+  return scope === null ? [...branches] : branches.filter((branch) => scope.includes(branch.id));
+}
+
+export function accessLabel(branchIds: readonly string[], branches: readonly Pick<Branch, "id" | "name">[]): string {
+  if (branchIds.length === 0) return "All branches";
+  const names = branches.filter((branch) => branchIds.includes(branch.id)).map((branch) => branch.name);
+  return names.length ? names.join(", ") : "No active branch";
+}
 
 export function branchCookieName(tenantId: string): string {
   return `fides-branch-${tenantId}`;

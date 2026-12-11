@@ -21,7 +21,15 @@ export type TierRow = {
 
 const BUILDS_ON = /^Everything in (.+)$/i;
 
-export type TierLimits = { staff: number | null; appointments: number | null; branches: number | null };
+export type TierLimits = {
+  staff: number | null;
+  appointments: number | null;
+  branches: number | null;
+  /** the plan options the app enforces besides the limits */
+  customDomain: boolean;
+  commissions: boolean;
+  inventory: boolean;
+};
 
 const countText = (value: number | null, up: (n: string) => string, none: string) => (value === null ? none : up(value.toLocaleString("en-PH")));
 
@@ -31,7 +39,25 @@ export function limitLines(limits: TierLimits): string[] {
     countText(limits.staff, (n) => `Up to ${n} staff accounts`, "Unlimited staff accounts"),
     countText(limits.appointments, (n) => `Up to ${n} bookings a month`, "Unlimited bookings"),
     limits.branches === null ? "Unlimited locations" : `${limits.branches.toLocaleString("en-PH")} ${limits.branches === 1 ? "location" : "locations"}`,
+    ...(limits.customDomain ? ["Custom domain"] : []),
+    ...(limits.commissions ? ["Staff commission reports"] : []),
+    ...(limits.inventory ? ["Inventory tracking"] : []),
   ];
+}
+
+// what the generated lines already say. a typed bullet about these could disagree with what is enforced
+const GENERATED_TOPICS: readonly { pattern: RegExp; source: string }[] = [
+  { pattern: /\bstaff accounts?\b/i, source: "the staff limit" },
+  { pattern: /\bbookings?\b.*\b(a|per|each) month\b|\b(unlimited|monthly) bookings?\b/i, source: "the bookings a month limit" },
+  { pattern: /\b(unlimited|up to [\d,]+|[\d,]+)\s+(locations?|branch(es)?)\b|\bmulti-?branch management\b/i, source: "the locations limit" },
+  { pattern: /\bcustom domains?\b/i, source: "the custom domain option" },
+  { pattern: /\bcommissions?\b/i, source: "the commissions option" },
+  { pattern: /\binventory\b/i, source: "the inventory option" },
+];
+
+/** which plan setting a typed bullet repeats, or null when it is free to use */
+export function generatedTopicOf(line: string): string | null {
+  return GENERATED_TOPICS.find((topic) => topic.pattern.test(line))?.source ?? null;
 }
 
 /** the limit lines go right after an "Everything in X" line, or first when there is none */
@@ -104,7 +130,6 @@ export const FALLBACK_TIERS: readonly TierRow[] = [
       "24/7 AI Booking Assistant",
       "Automated Email Reminders",
       "Smart Waiting List Management",
-      "Automated Commission Tracking",
       "Detailed Sales & Operational Analytics",
       "Quarterly BIR Tax-Ready Reports",
     ],
@@ -117,9 +142,7 @@ export const FALLBACK_TIERS: readonly TierRow[] = [
       "Take your business further with advanced tools for teams, locations, and operations. Ideal for established providers ready to scale.",
     features: [
       "Everything in Business",
-      "Multi-Branch Management",
       "Centralized Executive Dashboard & Analytics",
-      "Multi-Branch Inventory Tracking",
       "Consolidated Multi-Branch BIR Reporting",
       "Location-Based Role & Access Control",
     ],

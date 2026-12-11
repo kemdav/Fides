@@ -26,10 +26,11 @@ import {
   type LedgerSetup,
   type PaymentChannel,
   type Quarter,
+  type ReportBranch,
   type TaxClass,
 } from "@/features/reports/model";
 import { cn } from "@/lib/utils";
-import { decimalMoney } from "./report-data";
+import { branchOptions, decimalMoney } from "./report-data";
 import { BirLedgerTable, ledgerCsvRows } from "./bir-ledger-table";
 import { exportRows } from "./report-export";
 import { ExportConfirmation } from "./report-export-dialog";
@@ -94,9 +95,48 @@ function QuarterlyConsolidation({ quarters, year, today, period, showTax, onSele
   );
 }
 
-export function BirReportView({ slug, tenantId, setup, initialQuery, initial }: {
+function BranchConsolidation({ branches, showTax, onSelect }: {
+  branches: LedgerPage["branches"];
+  showTax: boolean;
+  onSelect: (branchId: string) => void;
+}): ReactElement {
+  return (
+    <ReportCard title="Consolidation by Branch">
+      <p className="mt-1 text-sm text-muted print:hidden">The same quarter and book for each branch. Together they make up the consolidated figures above.</p>
+      <div className="mt-4">
+        <ReportTable label="Consolidation by branch" stack>
+          <thead><tr>
+            <th scope="col">Branch</th>
+            <th scope="col" className={numeric}>Gross sales (PHP)</th>
+            <th scope="col" className={numeric}>Recorded tax (PHP)</th>
+            <th scope="col" className={numeric}>Records</th>
+          </tr></thead>
+          <tbody>
+            {branches.map((item) => (
+              <tr key={item.branchId ?? "none"} className="relative hover:bg-mist">
+                <th scope="row">
+                  {item.branchId ? (
+                    <Button variant="ghost" className="h-auto min-h-10 px-0 text-left font-semibold whitespace-normal hover:bg-transparent after:absolute after:inset-0 after:cursor-pointer" onClick={() => item.branchId && onSelect(item.branchId)}>
+                      {item.name}
+                    </Button>
+                  ) : item.name}
+                </th>
+                <td className={numeric} data-label="Gross sales (PHP)">{decimalMoney(item.gross)}</td>
+                <td className={numeric} data-label="Recorded tax (PHP)">{decimalMoney(showTax ? item.vat : 0)}</td>
+                <td className={numeric} data-label="Records">{item.records}</td>
+              </tr>
+            ))}
+          </tbody>
+        </ReportTable>
+      </div>
+    </ReportCard>
+  );
+}
+
+export function BirReportView({ slug, tenantId, setup, initialQuery, initial, branches }: {
   slug: string;
   tenantId: string;
+  branches: readonly ReportBranch[];
   setup: LedgerSetup;
   initialQuery: LedgerQuery;
   initial: LedgerPage;
@@ -114,6 +154,9 @@ export function BirReportView({ slug, tenantId, setup, initialQuery, initial }: 
   const periodId = useId();
   const methodId = useId();
   const categoryId = useId();
+  const branchId = useId();
+  const branchChoices = branchOptions(branches);
+  const branchLabel = branchChoices.find((option) => option.value === (filters.branchId ?? "all"))?.label ?? "All branches";
   const { data, loading, error } = useServerPage(initial, { tenantId, ...filters, page }, ledgerPageAction);
   const reportPath = `/${encodeURIComponent(slug)}/dashboard/reports`;
   const bookLabel = BOOKS.find((item) => item.value === filters.book)?.label ?? "Sales Journal";
@@ -175,7 +218,8 @@ export function BirReportView({ slug, tenantId, setup, initialQuery, initial }: 
     const rows = await everything();
     if (!rows) return;
     const name = filters.book === "sales" ? "sales-journal" : "cash-receipts-book";
-    exportRows(`${name}-${filters.year}-Q${filters.quarter}.csv`, ledgerCsvRows(rows, tax));
+    const branchPart = filters.branchId ? `-${branchLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` : "";
+    exportRows(`${name}${branchPart}-${filters.year}-Q${filters.quarter}.csv`, ledgerCsvRows(rows, tax));
     setConfirmation("CSV Export Prepared");
   }
 
@@ -224,6 +268,12 @@ export function BirReportView({ slug, tenantId, setup, initialQuery, initial }: 
               <label htmlFor={bookId} className={fieldLabel}>Book type</label>
               <SelectField id={bookId} compact value={filters.book} options={[...BOOKS]} onChange={(value: BookType) => change({ book: value })} />
             </div>
+            {branches.length > 1 ? (
+              <div className="min-w-0 xl:w-46 print:hidden">
+                <label htmlFor={branchId} className={fieldLabel}>Branch</label>
+                <SelectField id={branchId} compact value={filters.branchId ?? "all"} options={branchChoices} onChange={(value) => change({ branchId: value === "all" ? null : value })} />
+              </div>
+            ) : null}
             <div className="min-w-0 xl:w-36 print:hidden">
               <label htmlFor={periodId} className={fieldLabel}>Period</label>
               <SelectField
@@ -262,7 +312,7 @@ export function BirReportView({ slug, tenantId, setup, initialQuery, initial }: 
                 )}
               </FilterPopover>
             </div>
-            <p className="hidden text-sm print:block">Q{filters.quarter} {filters.year} · {tax === "vat" ? `VAT (${setup.vatRate}%)` : "Non-VAT"} · Asia/Manila</p>
+            <p className="hidden text-sm print:block">{branches.length > 1 ? `${branchLabel} · ` : ""}Q{filters.quarter} {filters.year} · {tax === "vat" ? `VAT (${setup.vatRate}%)` : "Non-VAT"} · Asia/Manila</p>
           </div>
           <BirLedgerTable
             rows={printRows ?? data.rows}
@@ -295,6 +345,16 @@ export function BirReportView({ slug, tenantId, setup, initialQuery, initial }: 
             document.getElementById(periodId)?.focus();
           }}
         />
+        {data.branches.length ? (
+          <BranchConsolidation
+            branches={data.branches}
+            showTax={tax === "vat"}
+            onSelect={(id) => {
+              change({ branchId: id });
+              document.getElementById(branchId)?.focus();
+            }}
+          />
+        ) : null}
         {receipt && <ReportReceiptModal receipt={receipt} book={data.book} tax={tax} vatRate={setup.vatRate} onClose={() => setReceipt(null)} />}
         {confirmation && <ExportConfirmation title={confirmation} onClose={() => setConfirmation("")} />}
       </PageContent>

@@ -1723,6 +1723,223 @@ export type Database = {
                     }
                 ];
             };
+            "inventory_items": {
+                Row: {
+                    "active": boolean;
+                    "created_at": string;
+                    "id": string;
+                    "name": string;
+                    "reorder_level": number;
+                    "sku": string | null;
+                    "tenant_id": string;
+                    "unit": string;
+                    "unit_cost_cents": number;
+                    "updated_at": string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "active"?: boolean;
+                    "created_at"?: string;
+                    "id"?: string;
+                    "name": string;
+                    "reorder_level"?: number;
+                    "sku"?: string | null;
+                    "tenant_id": string;
+                    "unit"?: string;
+                    "unit_cost_cents"?: number;
+                    "updated_at"?: string;
+                };
+                Update: {
+                    "active"?: boolean;
+                    "created_at"?: string;
+                    "id"?: string;
+                    "name"?: string;
+                    "reorder_level"?: number;
+                    "sku"?: string | null;
+                    "tenant_id"?: string;
+                    "unit"?: string;
+                    "unit_cost_cents"?: number;
+                    "updated_at"?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "inventory_items_tenant_id_fkey";
+                        columns: [
+                            "tenant_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "tenants";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    }
+                ];
+            };
+            "inventory_movements": {
+                Row: {
+                    "appointment_id": string | null;
+                    "balance_after": number;
+                    "branch_id": string;
+                    "created_at": string;
+                    "created_by": string | null;
+                    "id": string;
+                    "item_id": string;
+                    "kind": Database["public"]['Enums']["inventory_movement_kind"];
+                    "note": string | null;
+                    "quantity": number;
+                    "tenant_id": string;
+                    "transfer_id": string | null;
+                    "unit_cost_cents": number | null;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "appointment_id"?: string | null;
+                    "balance_after": number;
+                    "branch_id": string;
+                    "created_at"?: string;
+                    "created_by"?: string | null;
+                    "id"?: string;
+                    "item_id": string;
+                    "kind": Database["public"]['Enums']["inventory_movement_kind"];
+                    "note"?: string | null;
+                    "quantity": number;
+                    "tenant_id": string;
+                    "transfer_id"?: string | null;
+                    "unit_cost_cents"?: number | null;
+                };
+                Update: {
+                    "appointment_id"?: string | null;
+                    "balance_after"?: number;
+                    "branch_id"?: string;
+                    "created_at"?: string;
+                    "created_by"?: string | null;
+                    "id"?: string;
+                    "item_id"?: string;
+                    "kind"?: Database["public"]['Enums']["inventory_movement_kind"];
+                    "note"?: string | null;
+                    "quantity"?: number;
+                    "tenant_id"?: string;
+                    "transfer_id"?: string | null;
+                    "unit_cost_cents"?: number | null;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "inventory_movements_created_by_fkey";
+                        columns: [
+                            "created_by"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "profiles";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "inventory_movements_tenant_id_appointment_id_fkey";
+                        columns: [
+                            "tenant_id",
+                            "appointment_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "appointment_list";
+                        referencedColumns: [
+                            "tenant_id",
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "inventory_movements_tenant_id_appointment_id_fkey";
+                        columns: [
+                            "tenant_id",
+                            "appointment_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "appointments";
+                        referencedColumns: [
+                            "tenant_id",
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "inventory_movements_tenant_id_branch_id_fkey";
+                        columns: [
+                            "tenant_id",
+                            "branch_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "branches";
+                        referencedColumns: [
+                            "tenant_id",
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "inventory_movements_tenant_id_item_id_fkey";
+                        columns: [
+                            "tenant_id",
+                            "item_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "inventory_items";
+                        referencedColumns: [
+                            "tenant_id",
+                            "id"
+                        ];
+                    }
+                ];
+            };
+            "inventory_stock": {
+                Row: {
+                    "branch_id": string;
+                    "item_id": string;
+                    "quantity": number;
+                    "tenant_id": string;
+                    "updated_at": string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "branch_id": string;
+                    "item_id": string;
+                    "quantity"?: number;
+                    "tenant_id": string;
+                    "updated_at"?: string;
+                };
+                Update: {
+                    "branch_id"?: string;
+                    "item_id"?: string;
+                    "quantity"?: number;
+                    "tenant_id"?: string;
+                    "updated_at"?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "inventory_stock_tenant_id_branch_id_fkey";
+                        columns: [
+                            "tenant_id",
+                            "branch_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "branches";
+                        referencedColumns: [
+                            "tenant_id",
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "inventory_stock_tenant_id_item_id_fkey";
+                        columns: [
+                            "tenant_id",
+                            "item_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "inventory_items";
+                        referencedColumns: [
+                            "tenant_id",
+                            "id"
+                        ];
+                    }
+                ];
+            };
             "leaves": {
                 Row: {
                     "approved": boolean;
@@ -1839,6 +2056,55 @@ export type Database = {
                         referencedRelation: "tenants";
                         referencedColumns: [
                             "id"
+                        ];
+                    }
+                ];
+            };
+            "membership_branches": {
+                Row: {
+                    "branch_id": string;
+                    "created_at": string;
+                    "profile_id": string;
+                    "tenant_id": string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "branch_id": string;
+                    "created_at"?: string;
+                    "profile_id": string;
+                    "tenant_id": string;
+                };
+                Update: {
+                    "branch_id"?: string;
+                    "created_at"?: string;
+                    "profile_id"?: string;
+                    "tenant_id"?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "membership_branches_tenant_id_branch_id_fkey";
+                        columns: [
+                            "tenant_id",
+                            "branch_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "branches";
+                        referencedColumns: [
+                            "tenant_id",
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "membership_branches_tenant_id_profile_id_fkey";
+                        columns: [
+                            "tenant_id",
+                            "profile_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "tenant_memberships";
+                        referencedColumns: [
+                            "tenant_id",
+                            "profile_id"
                         ];
                     }
                 ];
@@ -3340,6 +3606,55 @@ export type Database = {
                     }
                 ];
             };
+            "service_supplies": {
+                Row: {
+                    "item_id": string;
+                    "quantity": number;
+                    "service_id": string;
+                    "tenant_id": string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "item_id": string;
+                    "quantity": number;
+                    "service_id": string;
+                    "tenant_id": string;
+                };
+                Update: {
+                    "item_id"?: string;
+                    "quantity"?: number;
+                    "service_id"?: string;
+                    "tenant_id"?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "service_supplies_tenant_id_item_id_fkey";
+                        columns: [
+                            "tenant_id",
+                            "item_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "inventory_items";
+                        referencedColumns: [
+                            "tenant_id",
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "service_supplies_tenant_id_service_id_fkey";
+                        columns: [
+                            "tenant_id",
+                            "service_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "services";
+                        referencedColumns: [
+                            "tenant_id",
+                            "id"
+                        ];
+                    }
+                ];
+            };
             "services": {
                 Row: {
                     "active": boolean;
@@ -4762,6 +5077,7 @@ export type Database = {
             };
             "waitlist_entries": {
                 Row: {
+                    "branch_id": string;
                     "converted_appointment_id": string | null;
                     "created_at": string;
                     "customer_id": string | null;
@@ -4779,6 +5095,7 @@ export type Database = {
                 };
                 ComputedFields: never;
                 Insert: {
+                    "branch_id": string;
                     "converted_appointment_id"?: string | null;
                     "created_at"?: string;
                     "customer_id"?: string | null;
@@ -4795,6 +5112,7 @@ export type Database = {
                     "updated_at"?: string;
                 };
                 Update: {
+                    "branch_id"?: string;
                     "converted_appointment_id"?: string | null;
                     "created_at"?: string;
                     "customer_id"?: string | null;
@@ -4811,6 +5129,19 @@ export type Database = {
                     "updated_at"?: string;
                 };
                 Relationships: [
+                    {
+                        foreignKeyName: "waitlist_entries_branch_fkey";
+                        columns: [
+                            "tenant_id",
+                            "branch_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "branches";
+                        referencedColumns: [
+                            "tenant_id",
+                            "id"
+                        ];
+                    },
                     {
                         foreignKeyName: "waitlist_entries_converted_appointment_fkey";
                         columns: [
@@ -5124,6 +5455,7 @@ export type Database = {
             "report_ledger": {
                 Row: {
                     "book": string | null;
+                    "branch_id": string | null;
                     "category": string | null;
                     "customer": string | null;
                     "day": string | null;
@@ -5177,6 +5509,13 @@ export type Database = {
                 };
                 Returns: string;
             };
+            "appointment_visible": {
+                Args: {
+                    "p_appointment_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: boolean;
+            };
             "approve_application": {
                 Args: {
                     "p_actor_id": string;
@@ -5186,6 +5525,26 @@ export type Database = {
                     "p_trial_days": number;
                 };
                 Returns: string;
+            };
+            "archive_inventory_item": {
+                Args: {
+                    "p_item_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: undefined;
+            };
+            "assert_inventory_enabled": {
+                Args: {
+                    "p_tenant_id": string;
+                };
+                Returns: undefined;
+            };
+            "assert_inventory_operator": {
+                Args: {
+                    "p_branch_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: undefined;
             };
             "assert_tenant_manager": {
                 Args: {
@@ -5198,6 +5557,13 @@ export type Database = {
                     "p_tenant_id": string;
                 };
                 Returns: undefined;
+            };
+            "branch_visible": {
+                Args: {
+                    "p_branch_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: boolean;
             };
             "call_domain_recheck": {
                 Args: Record<PropertyKey, never>;
@@ -5481,6 +5847,7 @@ export type Database = {
             };
             "get_merchant_overview_metrics": {
                 Args: {
+                    "p_branch_id"?: string;
                     "p_current_end": string;
                     "p_current_start": string;
                     "p_previous_end": string;
@@ -5511,6 +5878,21 @@ export type Database = {
                     "commission_cents": number;
                     "staff_id": string;
                 }[];
+            };
+            "inventory_apply": {
+                Args: {
+                    "p_allow_negative": boolean;
+                    "p_appointment_id"?: string;
+                    "p_branch_id": string;
+                    "p_delta": number;
+                    "p_item_id": string;
+                    "p_kind": Database["public"]['Enums']["inventory_movement_kind"];
+                    "p_note"?: string;
+                    "p_tenant_id": string;
+                    "p_transfer_id"?: string;
+                    "p_unit_cost_cents"?: number;
+                };
+                Returns: number;
             };
             "is_assigned_service_staff": {
                 Args: {
@@ -5701,6 +6083,18 @@ export type Database = {
                 Args: Record<PropertyKey, never>;
                 Returns: number;
             };
+            "record_inventory_change": {
+                Args: {
+                    "p_branch_id": string;
+                    "p_item_id": string;
+                    "p_kind": string;
+                    "p_note"?: string;
+                    "p_quantity": number;
+                    "p_tenant_id": string;
+                    "p_unit_cost_cents"?: number;
+                };
+                Returns: number;
+            };
             "refresh_billing": {
                 Args: {
                     "p_actor_id"?: string;
@@ -5758,9 +6152,24 @@ export type Database = {
                 };
                 Returns: Json;
             };
+            "report_ledger_branch_totals": {
+                Args: {
+                    "p_book": string;
+                    "p_from": string;
+                    "p_tenant_id": string;
+                    "p_to": string;
+                };
+                Returns: {
+                    "branch_id": string;
+                    "gross_cents": number;
+                    "records": number;
+                    "vat_cents": number;
+                }[];
+            };
             "report_ledger_totals": {
                 Args: {
                     "p_book": string;
+                    "p_branch_id"?: string;
                     "p_category"?: string;
                     "p_from": string;
                     "p_method"?: string;
@@ -5776,6 +6185,7 @@ export type Database = {
             };
             "report_summary": {
                 Args: {
+                    "p_branch_id"?: string;
                     "p_from": string;
                     "p_source"?: string;
                     "p_tenant_id": string;
@@ -5907,6 +6317,18 @@ export type Database = {
                     "slug": string;
                 }[];
             };
+            "save_inventory_item": {
+                Args: {
+                    "p_item_id"?: string;
+                    "p_name": string;
+                    "p_reorder_level": number;
+                    "p_sku"?: string;
+                    "p_tenant_id": string;
+                    "p_unit": string;
+                    "p_unit_cost_cents": number;
+                };
+                Returns: string;
+            };
             "save_plan": {
                 Args: {
                     "p_actor_id": string;
@@ -5919,6 +6341,7 @@ export type Database = {
                     "p_description": string;
                     "p_eyebrow": string;
                     "p_features": (string)[];
+                    "p_inventory": boolean;
                     "p_name": string;
                     "p_new_code": string;
                     "p_price_cents": number;
@@ -5945,6 +6368,7 @@ export type Database = {
             };
             "save_shared_resource": {
                 Args: {
+                    "p_branch_id"?: string;
                     "p_capacity": number;
                     "p_name": string;
                     "p_resource_id"?: string;
@@ -5987,6 +6411,14 @@ export type Database = {
                 };
                 Returns: number;
             };
+            "set_member_branches": {
+                Args: {
+                    "p_branch_ids": (string)[];
+                    "p_profile_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: undefined;
+            };
             "set_plan_active": {
                 Args: {
                     "p_active": boolean;
@@ -5995,6 +6427,28 @@ export type Database = {
                     "p_code": string;
                 };
                 Returns: undefined;
+            };
+            "set_service_supplies": {
+                Args: {
+                    "p_service_id": string;
+                    "p_supplies": Json;
+                    "p_tenant_id": string;
+                };
+                Returns: undefined;
+            };
+            "shift_visible": {
+                Args: {
+                    "p_shift_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: boolean;
+            };
+            "staff_visible": {
+                Args: {
+                    "p_staff_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: boolean;
             };
             "submit_application_changes": {
                 Args: {
@@ -6062,6 +6516,17 @@ export type Database = {
                 };
                 Returns: number;
             };
+            "transfer_inventory": {
+                Args: {
+                    "p_from_branch_id": string;
+                    "p_item_id": string;
+                    "p_note"?: string;
+                    "p_quantity": number;
+                    "p_tenant_id": string;
+                    "p_to_branch_id": string;
+                };
+                Returns: string;
+            };
             "unsubscribe_notification_email": {
                 Args: {
                     "p_token": string;
@@ -6095,6 +6560,7 @@ export type Database = {
             "booking_source": "online" | "walk_in" | "phone";
             "commission_type": "fixed" | "percentage";
             "customer_invite_status": "pending" | "accepted" | "canceled" | "superseded" | "expired";
+            "inventory_movement_kind": "receive" | "adjust" | "count" | "transfer_out" | "transfer_in" | "service_use" | "service_return";
             "notification_channel": "in_app" | "email" | "sms";
             "payment_method": "cash" | "gcash" | "maya" | "card" | "bank_transfer" | "other" | "ewallet";
             "payment_status": "pending" | "paid" | "refunded" | "voided" | "failed" | "partial" | "unpaid";
@@ -6164,7 +6630,7 @@ export const Constants = {
         Enums: {}
     }, "public": {
         Enums: {
-            "app_role": ["admin", "owner", "receptionist", "staff", "customer"], "application_status": ["pending", "approved", "rejected", "suspended", "changes_requested"], "appointment_status": ["pending_approval", "confirmed", "checked_in", "in_service", "completed", "cancelled", "rejected", "expired", "no_show"], "booking_source": ["online", "walk_in", "phone"], "commission_type": ["fixed", "percentage"], "customer_invite_status": ["pending", "accepted", "canceled", "superseded", "expired"], "notification_channel": ["in_app", "email", "sms"], "payment_method": ["cash", "gcash", "maya", "card", "bank_transfer", "other", "ewallet"], "payment_status": ["pending", "paid", "refunded", "voided", "failed", "partial", "unpaid"], "resource_type": ["room", "chair", "equipment", "vehicle", "other"], "review_status": ["pending", "published", "hidden"], "subscription_status": ["trialing", "active", "past_due", "cancelled", "expired"], "tenant_status": ["pending", "active", "suspended", "archived"], "verification_status": ["pending", "approved", "rejected"], "waitlist_status": ["waiting", "notified", "converted", "expired", "cancelled"]
+            "app_role": ["admin", "owner", "receptionist", "staff", "customer"], "application_status": ["pending", "approved", "rejected", "suspended", "changes_requested"], "appointment_status": ["pending_approval", "confirmed", "checked_in", "in_service", "completed", "cancelled", "rejected", "expired", "no_show"], "booking_source": ["online", "walk_in", "phone"], "commission_type": ["fixed", "percentage"], "customer_invite_status": ["pending", "accepted", "canceled", "superseded", "expired"], "inventory_movement_kind": ["receive", "adjust", "count", "transfer_out", "transfer_in", "service_use", "service_return"], "notification_channel": ["in_app", "email", "sms"], "payment_method": ["cash", "gcash", "maya", "card", "bank_transfer", "other", "ewallet"], "payment_status": ["pending", "paid", "refunded", "voided", "failed", "partial", "unpaid"], "resource_type": ["room", "chair", "equipment", "vehicle", "other"], "review_status": ["pending", "published", "hidden"], "subscription_status": ["trialing", "active", "past_due", "cancelled", "expired"], "tenant_status": ["pending", "active", "suspended", "archived"], "verification_status": ["pending", "approved", "rejected"], "waitlist_status": ["waiting", "notified", "converted", "expired", "cancelled"]
         }
     }
 } as const;

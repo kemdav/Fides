@@ -21,6 +21,7 @@ import { Listbox, TimeListbox } from "./new-appointment-modal";
 import { Icon } from "@/components/admin/icon";
 import { Modal } from "@/components/ui/modal";
 import { Checkbox } from "@/components/ui/checkbox";
+import { CONNECTION_LOST } from "@/lib/connection";
 
 export interface WalkInResult {
   id: string;
@@ -296,6 +297,8 @@ export function WalkInModal({
 
       onWaitlistAdded?.();
       setConfirmation("waitlist");
+    } catch {
+      setError(CONNECTION_LOST);
     } finally {
       setIsAddingWaitlist(false);
     }
@@ -358,6 +361,8 @@ export function WalkInModal({
         startsAt: result.data.startsAt,
       });
       setConfirmation("appointment");
+    } catch {
+      setError(CONNECTION_LOST);
     } finally {
       setIsSubmitting(false);
     }

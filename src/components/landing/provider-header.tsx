@@ -178,4 +178,3 @@ export function ProviderHeader({
   );
 }
 
-export default ProviderHeader;

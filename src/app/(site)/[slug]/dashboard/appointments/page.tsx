@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AppointmentsView } from "@/components/merchant/appointments/appointments-view";
 import { appointmentAllowance } from "@/features/plans/limits";
+import { selectedBranchId } from "@/features/branches/service";
 import { loadAppointmentCounts, loadAppointmentPage, resolveScope } from "@/features/appointments/service";
 import { createClient } from "@/lib/supabase/server";
 import { getAppointmentBookingOptions } from "@/lib/merchant/appointment-booking-options";
 import { tenantLoginPath } from "@/lib/tenant/login-path";
+import { workspaceRole, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 
 interface MerchantAppointmentsPageProps {
   params: Promise<{ slug: string }>;
@@ -74,18 +76,13 @@ export default async function MerchantAppointmentsPage({
     .eq("profile_id", user.id)
     .maybeSingle();
 
-  const isTenantMember =
-    Boolean(membership) ||
-    (profile?.tenant_id === tenant.id &&
-      ["owner", "admin", "receptionist", "staff"].includes(
-        profile?.role || "",
-      ));
+  // customers also have a membership row, but the workspace is not theirs
+  const userRole = workspaceRole(membership?.role) ??
+    (profile?.tenant_id === tenant.id ? workspaceRoleFromLabel(profile.role) : undefined);
 
-  if (!isTenantMember) {
+  if (!userRole) {
     notFound();
   }
-
-  const userRole = membership?.role || profile?.role || "staff";
   const formattedRole =
     userRole === "owner"
       ? "Business owner"
@@ -96,7 +93,7 @@ export default async function MerchantAppointmentsPage({
   const [initialPage, counts, { services: serviceOptions, packages: packageOptions, addons: addonOptions, staff: staffOptions, rules: bookingRules }, allowance] = await Promise.all([
     loadAppointmentPage(supabase, viewer, scope, { query: "", status: "All", when: "upcoming", page: 1 }),
     loadAppointmentCounts(supabase, viewer, scope),
-    getAppointmentBookingOptions(supabase, tenant.id),
+    selectedBranchId(tenant.id, user.id).then((branchId) => getAppointmentBookingOptions(supabase, tenant.id, branchId)),
     appointmentAllowance(tenant.id),
   ]);
 

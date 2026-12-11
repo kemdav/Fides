@@ -14,6 +14,7 @@ import type {
   WebsiteSettingsData,
 } from "@/components/merchant/website-settings/types";
 import { tenantLoginPath } from "@/lib/tenant/login-path";
+import { workspaceRole, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { loadMerchantTourProgress } from "@/features/tutorial/service";
 import { domainVerificationToken } from "@/lib/tenant/domain-dns";
 
@@ -101,14 +102,12 @@ export default async function MerchantWebsiteSettingsPage({
     getStorefrontServices(tenant.id),
   ]);
 
-  const isMember = Boolean(membership) || profile?.tenant_id === tenant.id;
-  if (!isMember) {
+  // customers also have a membership row, but the workspace is not theirs
+  const effectiveRole = workspaceRole(membership?.role) ??
+    (profile?.tenant_id === tenant.id ? workspaceRoleFromLabel(profile.role) : undefined);
+  if (!effectiveRole) {
     redirect(`/${slug}/dashboard`);
   }
-
-  const effectiveRole =
-    membership?.role ??
-    (profile?.tenant_id === tenant.id ? profile.role : null);
   const canEdit = effectiveRole === "owner";
 
   const displayName = settings?.display_name || tenant.name;

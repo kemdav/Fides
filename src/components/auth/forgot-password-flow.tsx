@@ -6,6 +6,7 @@ import { resetPasswordAction, sendResetCodeAction, verifyResetCodeAction } from 
 import { buttonClasses, inputClasses, Modal, PasswordInput } from "@/components/ui";
 import { checkPassword } from "@/lib/registration/schema";
 import { cn } from "@/lib/utils";
+import { CONNECTION_LOST } from "@/lib/connection";
 
 type Step = "confirm" | "code" | "password" | "done";
 
@@ -63,11 +64,15 @@ export function ForgotPasswordFlow({
   function sendCode(resend = false) {
     setError(null);
     startTransition(async () => {
-      const result = await sendResetCodeAction(email);
-      if (!result.ok) return setError(result.error);
-      setCooldown(RESEND_SECONDS);
-      if (resend) setCode("");
-      setStep("code");
+      try {
+        const result = await sendResetCodeAction(email);
+        if (!result.ok) return setError(result.error);
+        setCooldown(RESEND_SECONDS);
+        if (resend) setCode("");
+        setStep("code");
+      } catch {
+        setError(CONNECTION_LOST);
+      }
     });
   }
 
@@ -75,10 +80,14 @@ export function ForgotPasswordFlow({
     setError(null);
     if (code.trim().length !== 4) return setError("Enter the 4-character code from your email.");
     startTransition(async () => {
-      const result = await verifyResetCodeAction(email, code);
-      if (!result.ok) return setError(result.error);
-      setToken(result.token);
-      setStep("password");
+      try {
+        const result = await verifyResetCodeAction(email, code);
+        if (!result.ok) return setError(result.error);
+        setToken(result.token);
+        setStep("password");
+      } catch {
+        setError(CONNECTION_LOST);
+      }
     });
   }
 
@@ -88,7 +97,12 @@ export function ForgotPasswordFlow({
     if (!checks.length || !checks.mixedCase || !checks.unique) return setError("Password does not meet all the requirements.");
     if (password !== confirm) return setError("Passwords do not match.");
     startTransition(async () => {
-      const result = await resetPasswordAction(email, token, password, confirm);
+      let result: Awaited<ReturnType<typeof resetPasswordAction>>;
+      try {
+        result = await resetPasswordAction(email, token, password, confirm);
+      } catch {
+        return setError(CONNECTION_LOST);
+      }
       if (!result.ok) return setError(result.error);
       setStep("done");
       window.setTimeout(() => router.push(`${signInPath}?message=` + encodeURIComponent("Your password has been updated. Please log in with your new password.")), 1200);

@@ -10,6 +10,7 @@ import {
   revokeOneTimeQrPasses,
 } from "@/features/qr-passes/service";
 import { resolveTenantAccess } from "@/lib/merchant/access";
+import { branchScope, selectedBranchId } from "@/features/branches/service";
 import { SUSPENDED_MESSAGE } from "@/lib/merchant/tenant-status";
 import { resolveCustomerName } from "@/lib/date-utils";
 import {
@@ -240,6 +241,12 @@ async function createBooking(
   }
 
   const tenantId = access.tenantId;
+  // the booking lands in the branch the workspace shows, and only that branch's staff can take it
+  const branchId = input.branchId ?? await selectedBranchId(tenantId, access.userId);
+  const scope = branchId ? await branchScope(tenantId, access.userId) : null;
+  if (branchId && scope && !scope.includes(branchId)) {
+    return { success: false, error: "You do not have access to that branch." };
+  }
   const [{ data: tenant }, rules, catalog] = await Promise.all([
     supabase.from("tenants").select("slug, status").eq("id", tenantId).single(),
     getTenantBookingRules(supabase, tenantId),
@@ -415,6 +422,7 @@ async function createBooking(
         .from("staff_members")
         .select("id, full_name")
         .eq("tenant_id", tenantId)
+        .match(branchId ? { branch_id: branchId } : {})
         .eq("id", specificStaffId)
         .eq("active", true)
         .maybeSingle();
@@ -424,6 +432,7 @@ async function createBooking(
         .from("staff_members")
         .select("id, full_name")
         .eq("tenant_id", tenantId)
+        .match(branchId ? { branch_id: branchId } : {})
         .eq("active", true)
         .ilike("full_name", `%${likeLiteral(cleanStaffName)}%`)
         .limit(1)
@@ -456,6 +465,7 @@ async function createBooking(
       .from("staff_members")
       .select("id, full_name")
       .eq("tenant_id", tenantId)
+      .match(branchId ? { branch_id: branchId } : {})
       .eq("active", true)
       .order("sort_order", { ascending: true })
       .order("full_name", { ascending: true });
@@ -510,7 +520,7 @@ async function createBooking(
       total_cents: resolved.totalPriceCents,
       notes: input.notes || null,
       created_by: access.userId,
-      ...(input.branchId ? { branch_id: input.branchId } : {}),
+      ...(branchId ? { branch_id: branchId } : {}),
     })
     .select("id, starts_at, status")
     .single();

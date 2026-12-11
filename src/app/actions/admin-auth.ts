@@ -13,7 +13,7 @@ import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 export type AdminLoginState = {
-  status: "idle" | "field-error" | "invalid" | "rate-limited" | "mfa" | "mfa-invalid" | "mfa-expired";
+  status: "idle" | "field-error" | "invalid" | "not-admin" | "rate-limited" | "mfa" | "mfa-invalid" | "mfa-expired";
   email: string;
   fieldErrors?: { email?: string; password?: string };
 };
@@ -42,7 +42,7 @@ export async function adminLogin(_previous: AdminLoginState, formData: FormData)
   if (error || !data.user) return { status: "invalid", email };
 
   // a valid password is not enough: the account must be an active platform admin.
-  // the answer is the same either way so this page never confirms a merchant account exists
+  // saying so only after the right password tells nothing the business sign-in would not, and points them there
   const { data: admin } = await supabase
     .from("platform_admins")
     .select("user_id")
@@ -51,7 +51,7 @@ export async function adminLogin(_previous: AdminLoginState, formData: FormData)
     .maybeSingle();
   if (!admin) {
     await supabase.auth.signOut({ scope: "local" });
-    return { status: "invalid", email };
+    return { status: "not-admin", email };
   }
 
   // a password alone is not enough for an account with two-step verification

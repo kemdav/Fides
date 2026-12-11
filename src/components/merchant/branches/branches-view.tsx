@@ -7,8 +7,9 @@ import { setBranchActiveAction } from "@/app/actions/branches";
 import { PageHeading, StatusPill, Surface } from "@/components/admin/primitives";
 import { MerchantSidebar } from "@/components/merchant/merchant-sidebar";
 import { Button } from "@/components/ui";
-import { allowanceLabel, type Branch, type BranchAllowance } from "@/features/branches/model";
+import { accessLabel, allowanceLabel, type Branch, type BranchAllowance, type MemberAccess } from "@/features/branches/model";
 import { BranchFormModal } from "./branch-form-modal";
+import { MemberAccessModal, roleLabel } from "./member-access-modal";
 
 export function BranchesView({
   tenantId,
@@ -19,6 +20,7 @@ export function BranchesView({
   basePath,
   branches,
   allowance,
+  team,
 }: {
   tenantId: string;
   businessName: string;
@@ -28,11 +30,14 @@ export function BranchesView({
   basePath: string;
   branches: Branch[];
   allowance: BranchAllowance;
+  team: MemberAccess[] | null;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState<Branch | "new" | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [assigning, setAssigning] = useState<MemberAccess | null>(null);
+  const activeCount = branches.filter((branch) => branch.active).length;
   const canManage = role === "owner" || role === "admin";
   const subscriptionHref = `${basePath}/dashboard/settings/subscription`;
 
@@ -46,6 +51,7 @@ export function BranchesView({
 
   function saved(text: string) {
     setEditing(null);
+    setAssigning(null);
     setNotice({ ok: true, text });
     router.refresh();
   }
@@ -144,6 +150,39 @@ export function BranchesView({
               </li>
             ))}
           </ul>
+
+          {team && activeCount > 1 ? (
+            <section aria-labelledby="team-access-title" className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1">
+                <h2 id="team-access-title" className="text-lg font-semibold">
+                  Team Access
+                </h2>
+                <p className="text-sm text-muted">Limit admins, receptionists and staff to the branches they work in. The owner always sees every branch.</p>
+              </div>
+              {team.length === 0 ? (
+                <Surface className="rounded-xl border border-hairline text-sm text-muted">Invite your team from Staff &amp; Permissions to give them branch access.</Surface>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {team.map((member) => (
+                    <li key={member.profileId}>
+                      <Surface className="flex flex-col gap-3 rounded-xl border border-hairline sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex min-w-0 flex-col gap-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="break-words text-sm font-semibold">{member.name}</p>
+                            <StatusPill tone="neutral">{roleLabel(member.role)}</StatusPill>
+                          </div>
+                          <p className="break-words text-xs text-muted">{accessLabel(member.branchIds, branches)}</p>
+                        </div>
+                        <Button variant="outline" size="sm" onClick={() => setAssigning(member)} aria-label={`Change branch access for ${member.name}`}>
+                          Change access
+                        </Button>
+                      </Surface>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ) : null}
         </main>
       </div>
 
@@ -154,6 +193,17 @@ export function BranchesView({
           branch={editing === "new" ? null : editing}
           open
           onClose={() => setEditing(null)}
+          onSaved={saved}
+        />
+      ) : null}
+
+      {assigning ? (
+        <MemberAccessModal
+          key={assigning.profileId}
+          tenantId={tenantId}
+          member={assigning}
+          branches={branches}
+          onClose={() => setAssigning(null)}
           onSaved={saved}
         />
       ) : null}
