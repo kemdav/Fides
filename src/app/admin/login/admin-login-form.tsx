@@ -48,6 +48,7 @@ export function AdminLoginForm() {
 
   const locked = state.status === "rate-limited";
   const invalid = state.status === "invalid";
+  const notAdmin = state.status === "not-admin";
   const fieldErrors = state.status === "field-error" ? state.fieldErrors : undefined;
 
   return (
@@ -55,6 +56,11 @@ export function AdminLoginForm() {
       <AuthCard eyebrow="Fides admin" title="Welcome back, admin!" description="Access the Fides administration portal.">
         <form action={action} noValidate aria-busy={pending} className="flex flex-col gap-4">
           {invalid ? <AuthBanner title="Email or password is incorrect">Check your details and try again, or reset your password.</AuthBanner> : null}
+          {notAdmin ? (
+            <AuthBanner title="This account is not an administrator">
+              The Fides admin portal is for platform administrators only. To manage your business, sign in from your business’s own sign-in page.
+            </AuthBanner>
+          ) : null}
           {locked ? <AuthBanner tone="warning" title="Too many sign-in attempts">Please wait before trying again. Your account is temporarily rate-limited.</AuthBanner> : null}
 
           <AuthField id="email" name="email" type="email" label="Email address" placeholder="admin@fides.app" autoComplete="username" required defaultValue={state.email} disabled={pending || locked} error={fieldErrors?.email} />
@@ -69,7 +75,7 @@ export function AdminLoginForm() {
               Try again later
             </button>
           ) : (
-            <AuthSubmit loading={pending}>{invalid ? "Try again" : "Sign in"}</AuthSubmit>
+            <AuthSubmit loading={pending}>{invalid || notAdmin ? "Try again" : "Sign in"}</AuthSubmit>
           )}
         </form>
         <AuthFootnote>Authorized administrators only.</AuthFootnote>
