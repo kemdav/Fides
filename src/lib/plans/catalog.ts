@@ -25,9 +25,10 @@ export type TierLimits = {
   staff: number | null;
   appointments: number | null;
   branches: number | null;
-  /** the two plan options the app enforces besides the limits */
+  /** the plan options the app enforces besides the limits */
   customDomain: boolean;
   commissions: boolean;
+  inventory: boolean;
 };
 
 const countText = (value: number | null, up: (n: string) => string, none: string) => (value === null ? none : up(value.toLocaleString("en-PH")));
@@ -40,6 +41,7 @@ export function limitLines(limits: TierLimits): string[] {
     limits.branches === null ? "Unlimited locations" : `${limits.branches.toLocaleString("en-PH")} ${limits.branches === 1 ? "location" : "locations"}`,
     ...(limits.customDomain ? ["Custom domain"] : []),
     ...(limits.commissions ? ["Staff commission reports"] : []),
+    ...(limits.inventory ? ["Inventory tracking"] : []),
   ];
 }
 
@@ -50,6 +52,7 @@ const GENERATED_TOPICS: readonly { pattern: RegExp; source: string }[] = [
   { pattern: /\b(unlimited|up to [\d,]+|[\d,]+)\s+(locations?|branch(es)?)\b|\bmulti-?branch management\b/i, source: "the locations limit" },
   { pattern: /\bcustom domains?\b/i, source: "the custom domain option" },
   { pattern: /\bcommissions?\b/i, source: "the commissions option" },
+  { pattern: /\binventory\b/i, source: "the inventory option" },
 ];
 
 /** which plan setting a typed bullet repeats, or null when it is free to use */
@@ -140,7 +143,6 @@ export const FALLBACK_TIERS: readonly TierRow[] = [
     features: [
       "Everything in Business",
       "Centralized Executive Dashboard & Analytics",
-      "Multi-Branch Inventory Tracking",
       "Consolidated Multi-Branch BIR Reporting",
       "Location-Based Role & Access Control",
     ],

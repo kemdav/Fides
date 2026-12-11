@@ -45,6 +45,7 @@ export async function callSavePlan(
     p_appointment_limit: input.appointmentLimit,
     p_custom_domain: input.customDomain,
     p_commissions: input.commissions,
+    p_inventory: input.inventory,
     p_actor_id: actor.id,
     p_actor_name: actor.displayName,
   });

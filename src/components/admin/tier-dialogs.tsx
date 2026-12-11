@@ -138,6 +138,7 @@ export function PlanFormDialog({
         <div className="flex flex-col gap-3 border-t border-hairline pt-3">
           <Toggle label="Custom domain" hint="Use their own web address" checked={draft.customDomain} onChange={() => set("customDomain", !draft.customDomain)} />
           <Toggle label="Commission reports" hint="Commission figures in Reports" checked={draft.commissions} onChange={() => set("commissions", !draft.commissions)} />
+          <Toggle label="Inventory" hint="Stock per location, transfers and supplies used by services" checked={draft.inventory} onChange={() => set("inventory", !draft.inventory)} />
         </div>
 
         <div className="flex items-center gap-[10px] rounded-lg bg-mist p-3 text-xs leading-[18px]">

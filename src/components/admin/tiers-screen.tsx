@@ -28,6 +28,7 @@ function entitlements(plan: Plan): string[] {
     limitLabel(plan.appointmentLimit, "booking a month", "bookings a month"),
     ...(plan.customDomain ? ["Custom domain"] : []),
     ...(plan.commissions ? ["Commission reports"] : []),
+    ...(plan.inventory ? ["Inventory"] : []),
   ];
 }
 
@@ -63,6 +64,7 @@ function Comparison({ plans }: { plans: Plan[] }) {
     { label: "Bookings a month", value: (plan) => plan.appointmentLimit?.toLocaleString("en-PH") ?? "Unlimited" },
     { label: "Custom domain", value: (plan) => (plan.customDomain ? "Included" : "—") },
     { label: "Commission reports", value: (plan) => (plan.commissions ? "Included" : "—") },
+    { label: "Inventory", value: (plan) => (plan.inventory ? "Included" : "—") },
   ];
   const columns = { gridTemplateColumns: `minmax(140px,1.2fr) repeat(${plans.length}, minmax(110px,1fr))` };
 

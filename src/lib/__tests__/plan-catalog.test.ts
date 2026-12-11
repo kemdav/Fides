@@ -17,18 +17,18 @@ describe("public plan catalog", () => {
   });
 
   it("words the enforced limits, with unlimited for an empty one", () => {
-    const off = { customDomain: false, commissions: false };
+    const off = { customDomain: false, commissions: false, inventory: false };
     assert.deepEqual(limitLines({ staff: 15, appointments: 1000, branches: 1, ...off }), ["Up to 15 staff accounts", "Up to 1,000 bookings a month", "1 location"]);
     assert.deepEqual(limitLines({ staff: null, appointments: null, branches: 5, ...off }), ["Unlimited staff accounts", "Unlimited bookings", "5 locations"]);
   });
 
-  it("adds the custom domain and commission lines only when the plan includes them", () => {
-    const lines = limitLines({ staff: 5, appointments: null, branches: 1, customDomain: true, commissions: true });
-    assert.deepEqual(lines.slice(3), ["Custom domain", "Staff commission reports"]);
+  it("adds the custom domain, commission and inventory lines only when the plan includes them", () => {
+    const lines = limitLines({ staff: 5, appointments: null, branches: 1, customDomain: true, commissions: true, inventory: true });
+    assert.deepEqual(lines.slice(3), ["Custom domain", "Staff commission reports", "Inventory tracking"]);
   });
 
   it("spots typed bullets that repeat a generated line, and leaves other features alone", () => {
-    for (const line of ["Up to 10 staff accounts", "500 bookings a month", "Unlimited bookings", "3 locations", "Up to 2 branches", "Multi-Branch Management", "Custom domain + QR", "Automated Commission Tracking"]) {
+    for (const line of ["Up to 10 staff accounts", "500 bookings a month", "Unlimited bookings", "3 locations", "Up to 2 branches", "Multi-Branch Management", "Custom domain + QR", "Automated Commission Tracking", "Multi-Branch Inventory Tracking"]) {
       assert.notEqual(generatedTopicOf(line), null, line);
     }
     for (const line of ["Real-Time Booking Calendar", "Instant Booking & Status Email Alerts", "Staff & Resource Allocation", "Location-Based Role & Access Control", "Consolidated Multi-Branch BIR Reporting"]) {
@@ -37,7 +37,7 @@ describe("public plan catalog", () => {
   });
 
   it("puts the limits after an Everything in line, or first without one", () => {
-    const limits = { staff: 5, appointments: null, branches: 1, customDomain: false, commissions: false };
+    const limits = { staff: 5, appointments: null, branches: 1, customDomain: false, commissions: false, inventory: false };
     const builds = withLimits({ code: "b", name: "B", price_cents: 1, description: "", features: ["Everything in Basic", "AI"] }, limits);
     assert.deepEqual(builds.features, ["Everything in Basic", ...limitLines(limits), "AI"]);
     const alone = withLimits({ code: "a", name: "A", price_cents: 1, description: "", features: ["Booking"] }, limits);

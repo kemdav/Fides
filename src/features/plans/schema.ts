@@ -42,6 +42,7 @@ export const planInput = z.strictObject({
   appointmentLimit: limit(1000000),
   customDomain: z.boolean(),
   commissions: z.boolean(),
+  inventory: z.boolean(),
 });
 
 export type PlanInput = z.infer<typeof planInput>;

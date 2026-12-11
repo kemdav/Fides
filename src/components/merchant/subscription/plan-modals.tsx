@@ -73,6 +73,10 @@ export function ComparePlansModal({
         t.features.reportsCommissions ? "Included" : "Not included",
     },
     {
+      label: "Inventory",
+      render: (t) => (t.features.inventory ? "Included" : "Not included"),
+    },
+    {
       label: "Multiple branches",
       render: (t) =>
         t.features.multipleBranches ? "Included" : "Not included",
@@ -339,6 +343,7 @@ export function ChangePlanModal({
               tier.features.customerRegistry && "Customer registry",
               tier.features.customDomainQr && "Custom domain",
               tier.features.reportsCommissions && "Reports & commissions",
+              tier.features.inventory && "Inventory",
               tier.features.multipleBranches && "Multiple branches",
             ].filter(Boolean) as string[];
 

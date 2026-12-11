@@ -20,6 +20,7 @@ function limitsOf(rows: FeatureRow[]): TierLimits | undefined {
     branches: branches?.limit_value ?? null,
     customDomain: valueOf("custom_domain_qr")?.enabled ?? false,
     commissions: valueOf("reports_commissions")?.enabled ?? false,
+    inventory: valueOf("inventory")?.enabled ?? false,
   };
 }
 

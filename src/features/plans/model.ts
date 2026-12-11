@@ -15,6 +15,7 @@ export type Plan = {
   appointmentLimit: number | null;
   customDomain: boolean;
   commissions: boolean;
+  inventory: boolean;
   /** false once archived: not offered to new subscribers */
   active: boolean;
   /** businesses currently on it */
@@ -55,6 +56,7 @@ export type PlanDraft = {
   appointmentLimit: string;
   customDomain: boolean;
   commissions: boolean;
+  inventory: boolean;
 };
 
 export function draftOf(plan?: Plan): PlanDraft {
@@ -69,6 +71,7 @@ export function draftOf(plan?: Plan): PlanDraft {
     appointmentLimit: plan?.appointmentLimit?.toString() ?? "",
     customDomain: plan?.customDomain ?? false,
     commissions: plan?.commissions ?? false,
+    inventory: plan?.inventory ?? false,
   };
 }
 
@@ -87,5 +90,6 @@ export function inputFromDraft(draft: PlanDraft, code?: string) {
     appointmentLimit: limit(draft.appointmentLimit),
     customDomain: draft.customDomain,
     commissions: draft.commissions,
+    inventory: draft.inventory,
   };
 }
