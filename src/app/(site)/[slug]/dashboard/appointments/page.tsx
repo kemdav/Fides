@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AppointmentsView } from "@/components/merchant/appointments/appointments-view";
 import { appointmentAllowance } from "@/features/plans/limits";
+import { selectedBranchId } from "@/features/branches/service";
 import { loadAppointmentCounts, loadAppointmentPage, resolveScope } from "@/features/appointments/service";
 import { createClient } from "@/lib/supabase/server";
 import { getAppointmentBookingOptions } from "@/lib/merchant/appointment-booking-options";
@@ -96,7 +97,7 @@ export default async function MerchantAppointmentsPage({
   const [initialPage, counts, { services: serviceOptions, packages: packageOptions, addons: addonOptions, staff: staffOptions, rules: bookingRules }, allowance] = await Promise.all([
     loadAppointmentPage(supabase, viewer, scope, { query: "", status: "All", when: "upcoming", page: 1 }),
     loadAppointmentCounts(supabase, viewer, scope),
-    getAppointmentBookingOptions(supabase, tenant.id),
+    selectedBranchId(tenant.id, user.id).then((branchId) => getAppointmentBookingOptions(supabase, tenant.id, branchId)),
     appointmentAllowance(tenant.id),
   ]);
 

@@ -14,6 +14,7 @@ import type { Database } from "@/types/database.types";
 export async function getAppointmentBookingOptions(
   supabase: SupabaseClient<Database>,
   tenantId: string,
+  branchId: string | null = null,
 ): Promise<{
   services: AppointmentServiceOption[];
   packages: BookablePackageDto[];
@@ -28,6 +29,7 @@ export async function getAppointmentBookingOptions(
       .select("id, full_name")
       .eq("tenant_id", tenantId)
       .eq("active", true)
+      .match(branchId ? { branch_id: branchId } : {})
       .order("full_name"),
     getTenantBookingRules(supabase, tenantId),
   ]);

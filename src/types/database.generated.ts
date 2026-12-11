@@ -4811,6 +4811,7 @@ export type Database = {
             };
             "waitlist_entries": {
                 Row: {
+                    "branch_id": string;
                     "converted_appointment_id": string | null;
                     "created_at": string;
                     "customer_id": string | null;
@@ -4828,6 +4829,7 @@ export type Database = {
                 };
                 ComputedFields: never;
                 Insert: {
+                    "branch_id": string;
                     "converted_appointment_id"?: string | null;
                     "created_at"?: string;
                     "customer_id"?: string | null;
@@ -4844,6 +4846,7 @@ export type Database = {
                     "updated_at"?: string;
                 };
                 Update: {
+                    "branch_id"?: string;
                     "converted_appointment_id"?: string | null;
                     "created_at"?: string;
                     "customer_id"?: string | null;
@@ -4860,6 +4863,19 @@ export type Database = {
                     "updated_at"?: string;
                 };
                 Relationships: [
+                    {
+                        foreignKeyName: "waitlist_entries_branch_fkey";
+                        columns: [
+                            "tenant_id",
+                            "branch_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "branches";
+                        referencedColumns: [
+                            "tenant_id",
+                            "id"
+                        ];
+                    },
                     {
                         foreignKeyName: "waitlist_entries_converted_appointment_fkey";
                         columns: [
@@ -5173,6 +5189,7 @@ export type Database = {
             "report_ledger": {
                 Row: {
                     "book": string | null;
+                    "branch_id": string | null;
                     "category": string | null;
                     "customer": string | null;
                     "day": string | null;
@@ -5544,6 +5561,7 @@ export type Database = {
             };
             "get_merchant_overview_metrics": {
                 Args: {
+                    "p_branch_id"?: string;
                     "p_current_end": string;
                     "p_current_start": string;
                     "p_previous_end": string;
@@ -5821,9 +5839,24 @@ export type Database = {
                 };
                 Returns: Json;
             };
+            "report_ledger_branch_totals": {
+                Args: {
+                    "p_book": string;
+                    "p_from": string;
+                    "p_tenant_id": string;
+                    "p_to": string;
+                };
+                Returns: {
+                    "branch_id": string;
+                    "gross_cents": number;
+                    "records": number;
+                    "vat_cents": number;
+                }[];
+            };
             "report_ledger_totals": {
                 Args: {
                     "p_book": string;
+                    "p_branch_id"?: string;
                     "p_category"?: string;
                     "p_from": string;
                     "p_method"?: string;
@@ -5839,6 +5872,7 @@ export type Database = {
             };
             "report_summary": {
                 Args: {
+                    "p_branch_id"?: string;
                     "p_from": string;
                     "p_source"?: string;
                     "p_tenant_id": string;
@@ -6008,6 +6042,7 @@ export type Database = {
             };
             "save_shared_resource": {
                 Args: {
+                    "p_branch_id"?: string;
                     "p_capacity": number;
                     "p_name": string;
                     "p_resource_id"?: string;
