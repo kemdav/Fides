@@ -30,22 +30,32 @@ type DashboardAppointment = Pick<Tables<"appointments">,
   payments: Pick<Tables<"payments">, "amount_cents" | "status">[];
 };
 
-export async function readDashboardRows(db: PaymentsDashboardClient, tenantId: string): Promise<{
+const PAYMENT_COLUMNS = "id, appointment_id, customer_id, amount_cents, method, status, reference, reference_number, notes, paid_at, created_by, created_at, recorded_by, void_reason, voided_at, refund_reason, refunded_at, net_cents, vat_cents";
+
+// a payment belongs to a branch through its appointment, so the branch view joins it in
+function readPayments(db: PaymentsDashboardClient, tenantId: string, branchId: string | null) {
+  if (!branchId) {
+    return db.from("payments").select(PAYMENT_COLUMNS).eq("tenant_id", tenantId)
+      .order("paid_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false });
+  }
+  return db.from("payments").select(`${PAYMENT_COLUMNS}, appointments!inner(branch_id)`)
+    .eq("tenant_id", tenantId).eq("appointments.branch_id", branchId)
+    .order("paid_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false });
+}
+
+export async function readDashboardRows(db: PaymentsDashboardClient, tenantId: string, branchId: string | null): Promise<{
   vatRatePercent: number;
   paymentsList: DashboardPayment[];
   appointmentsList: DashboardAppointment[];
 }> {
   const [settings, payments, appointments] = await Promise.all([
     db.from("tenant_settings").select("vat_rate_percent").eq("tenant_id", tenantId).maybeSingle(),
-    db.from("payments").select(
-      "id, appointment_id, customer_id, amount_cents, method, status, reference, reference_number, notes, paid_at, created_by, created_at, recorded_by, void_reason, voided_at, refund_reason, refunded_at, net_cents, vat_cents",
-    ).eq("tenant_id", tenantId)
-      .order("paid_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }),
+    readPayments(db, tenantId, branchId),
     db.from("appointments").select(`
       id, starts_at, status, total_cents, notes, customer_id,
       customers(full_name), staff_members(full_name),
       appointment_services(line_type, item_name, services(name), packages(name), service_addons(name)), payments(amount_cents, status)
-    `).eq("tenant_id", tenantId).neq("status", "cancelled").order("starts_at", { ascending: false }),
+    `).eq("tenant_id", tenantId).match(branchId ? { branch_id: branchId } : {}).neq("status", "cancelled").order("starts_at", { ascending: false }),
   ]);
 
   if (settings.error || payments.error || appointments.error) {

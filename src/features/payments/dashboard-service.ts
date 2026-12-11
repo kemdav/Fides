@@ -5,20 +5,21 @@ import type { DailyCollectionPointDTO, MethodBreakdownItemDTO, PaymentKpiSummary
 import { readDashboardRows, readDashboardNames, readViewerName } from "./dashboard-queries";
 import type { PaymentsDashboardClient } from "./dashboard-queries";
 import type { TenantAccess } from "@/lib/merchant/access";
+import { selectedBranchId } from "@/features/branches/service";
 
 export async function loadPaymentsDashboard(supabase: PaymentsDashboardClient, access: TenantAccess): Promise<{
   dashboardData: PaymentsDashboardDTO;
   userName: string | undefined;
 }> {
   const [dashboardData, userName] = await Promise.all([
-    buildPaymentsDashboard(supabase, access.tenantId),
+    selectedBranchId(access.tenantId, access.userId).then((branchId) => buildPaymentsDashboard(supabase, access.tenantId, branchId)),
     readViewerName(supabase, access.userId),
   ]);
   return { dashboardData, userName };
 }
 
-async function buildPaymentsDashboard(supabase: PaymentsDashboardClient, tenantId: string): Promise<PaymentsDashboardDTO> {
-  const { vatRatePercent, paymentsList, appointmentsList } = await readDashboardRows(supabase, tenantId);
+async function buildPaymentsDashboard(supabase: PaymentsDashboardClient, tenantId: string, branchId: string | null): Promise<PaymentsDashboardDTO> {
+  const { vatRatePercent, paymentsList, appointmentsList } = await readDashboardRows(supabase, tenantId, branchId);
   const appointmentMap = new Map(appointmentsList.map((appointment) => [appointment.id, appointment]));
   const customerIds = [...new Set(paymentsList.flatMap((payment) => payment.customer_id ? [payment.customer_id] : []))];
   const recorderIds = [...new Set(paymentsList.flatMap((payment) => [payment.recorded_by, payment.created_by])
