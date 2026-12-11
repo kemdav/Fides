@@ -17,8 +17,13 @@ test("a customer signs in to their own dashboard and cannot open the business da
   await expect(page).toHaveURL(new RegExp(`/${SEED.slug}/customer/dashboard`));
   await expect(page.getByRole("heading", { name: "Welcome Back, E2E" })).toBeVisible();
 
-  // the staff dashboard answers not found to a customer, without any staff tools
+  // the workspace address sends a customer back to their own dashboard, without any staff tools
   await page.goto(`/${SEED.slug}/dashboard`);
+  await expect(page).toHaveURL(new RegExp(`/${SEED.slug}/customer/dashboard`));
+  await expect(page.getByRole("button", { name: "QR check in" })).toHaveCount(0);
+
+  // staff pages still answer not found
+  await page.goto(`/${SEED.slug}/dashboard/appointments`);
   await expect(page.getByText("We can’t find that page")).toBeVisible();
   await expect(page.getByRole("button", { name: "QR check in" })).toHaveCount(0);
 });
