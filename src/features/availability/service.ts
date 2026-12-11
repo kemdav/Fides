@@ -8,6 +8,7 @@ import { fail, ok } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
 import type { createClient } from "@/lib/supabase/server";
 import type { TenantData } from "@/lib/supabase/queries";
+import { selectedBranchId } from "@/features/branches/service";
 import { readAvailabilityMetrics, readManagement, readSchedule, writeClosure, writeResource, writeStaffLeave, writeStaffShift, writeWeeklyStaffShifts } from "./queries";
 import type { WeeklyShiftRow } from "./queries";
 import type { ScheduleRows } from "./queries";
@@ -58,7 +59,7 @@ export async function loadAvailabilityMetrics(
 
   const weekStart = manilaMidnight(`${monday.dateKey}T00:00:00+08:00`);
   const weekEnd = manilaMidnight(weekStart, -7);
-  const rows = await readAvailabilityMetrics(supabase, access.tenantId, weekStart, weekEnd, now);
+  const rows = await readAvailabilityMetrics(supabase, access.tenantId, weekStart, weekEnd, now, await selectedBranchId(access.tenantId, access.userId));
   if (!rows) return fail("INTERNAL", "Availability metrics could not be loaded.");
 
   const hours = weeklyHours(rows.hours, hoursFallback);
@@ -93,7 +94,7 @@ const clock = new Intl.DateTimeFormat("en-GB", {
 });
 
 export async function loadManagement(supabase: Supabase, access: TenantAccess): Promise<ActionResult<AvailabilityManagementView>> {
-  const rows = await readManagement(supabase, access.tenantId);
+  const rows = await readManagement(supabase, access.tenantId, await selectedBranchId(access.tenantId, access.userId));
   if (!rows) return fail("INTERNAL", "Resources and closures could not be loaded.");
   const now = Date.now();
   const closures = rows.closures.map((row): BusinessClosure => {
@@ -216,7 +217,7 @@ export async function mutateManagement(
       break;
     case "saveResource":
     case "archiveResource":
-      result = await writeResource(supabase, access.tenantId, input);
+      result = await writeResource(supabase, access.tenantId, input, await selectedBranchId(access.tenantId, access.userId));
       break;
     case "removeClosure":
       result = await writeClosure(supabase, access.tenantId, input.id);
@@ -314,7 +315,7 @@ export async function loadSchedule(
   const end = manilaMidnight(start, -7);
   const rows = await readSchedule(supabase, access.tenantId, {
     start, end, firstDate: first.dateKey, lastDate: last.dateKey,
-  }, staffId);
+  }, await selectedBranchId(access.tenantId, access.userId), staffId);
   if (!rows) return fail("INTERNAL", error);
 
   const hours = weeklyHours(rows.hours, fallback);
