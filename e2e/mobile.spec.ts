@@ -12,6 +12,9 @@ const publicPages = [
   "/",
   "/contact",
   "/request-account",
+  "/help",
+  "/privacy",
+  "/terms",
 ];
 
 const dashboardPages = [
