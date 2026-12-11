@@ -112,6 +112,19 @@ test("only the server can run billing, and owners can no longer write invoices",
   assert.ok(forged.error, "an owner must not create invoices");
 });
 
+test("only owners and admins read the business's invoices", async () => {
+  const mine = await business();
+  const invoiceId = await issue(mine.tenantId, "renewal", ago(0), ahead(30), ahead(7));
+  const staff = await user("billing-staff");
+  await must(service.from("tenant_memberships").insert({ tenant_id: mine.tenantId, profile_id: staff.id, role: "staff" }));
+  const client = createClient(url, publishable, options);
+  assert.equal((await client.auth.signInWithPassword({ email: staff.email, password: staff.password })).error, null);
+
+  const read = (who) => must(who.from("subscription_invoices").select("id").eq("tenant_id", mine.tenantId));
+  assert.ok((await read(mine.client)).some((row) => row.id === invoiceId));
+  assert.deepEqual(await read(client), []);
+});
+
 test("a proof must match an open invoice of the same business, and only one waits at a time", async () => {
   const [one, two] = [await business(), await business()];
   const id = await issue(one.tenantId, "renewal", ahead(30), ahead(60), ahead(30));
