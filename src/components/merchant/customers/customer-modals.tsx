@@ -14,6 +14,7 @@ import { Modal } from "@/components/ui/modal";
 import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { buttonClasses } from "@/components/ui/button";
+import { CONNECTION_LOST } from "@/lib/connection";
 
 /* ------------------------------------------------------------------ Shared */
 
@@ -291,6 +292,8 @@ export function AddCustomerModal({
         setError(res.error ?? "Unable to add customer.");
         if (res.fieldErrors) setFieldErrors(res.fieldErrors);
       }
+    } catch {
+      setError(CONNECTION_LOST);
     } finally {
       setSubmitting(false);
     }
@@ -575,6 +578,8 @@ export function EditCustomerModal({
         setError(res.error ?? "Unable to save changes.");
         if (res.fieldErrors) setFieldErrors(res.fieldErrors);
       }
+    } catch {
+      setError(CONNECTION_LOST);
     } finally {
       setSubmitting(false);
     }

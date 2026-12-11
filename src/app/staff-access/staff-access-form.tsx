@@ -7,6 +7,8 @@ import { AuthCard, AuthPasswordField, AuthSubmit } from "@/components/auth/auth-
 import { PasswordRequirements } from "@/components/auth/password-requirements";
 import { MascotLoadingDialog } from "@/components/ui/mascot-loading-dialog";
 import { staffPasswordSchema } from "@/lib/merchant/staff-password";
+import { unstable_rethrow } from "next/navigation";
+import { CONNECTION_LOST } from "@/lib/connection";
 
 export function StaffAccessForm({ token, invitedEmail, staffName, roleLabel, expiration, businessLogoUrl }: {
   token: string;
@@ -38,6 +40,10 @@ export function StaffAccessForm({ token, invitedEmail, staffName, roleLabel, exp
     try {
       const result = await accessStaffWorkspaceAction(form);
       if (result?.error) setError(result.error);
+    } catch (error) {
+      // success redirects to the workspace, which arrives here as an error to pass on
+      unstable_rethrow(error);
+      setError(CONNECTION_LOST);
     } finally {
       setBusy(false);
     }

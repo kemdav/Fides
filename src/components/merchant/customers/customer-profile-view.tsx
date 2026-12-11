@@ -44,6 +44,7 @@ import { CustomerNoteRow } from "./customer-note-row";
 import { CustomerPrivacyCard } from "./customer-privacy-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StackTable } from "@/components/ui/stack-table";
+import { CONNECTION_LOST } from "@/lib/connection";
 
 function PaymentStatusPill({
   status,
@@ -154,6 +155,8 @@ export function CustomerProfileView({
           ? "This record is hidden from the active registry. Visit history and notes remain preserved."
           : "This record is active in your customer registry again.",
       });
+    } catch {
+      setErrorBanner(CONNECTION_LOST);
     } finally {
       setActionBusy(false);
     }
@@ -176,6 +179,8 @@ export function CustomerProfileView({
         inviteUrl: res.data?.inviteUrl ?? null,
         deliveryWarning: res.data?.deliveryWarning ?? null,
       });
+    } catch {
+      setErrorBanner(CONNECTION_LOST);
     } finally {
       setActionBusy(false);
     }
@@ -196,6 +201,8 @@ export function CustomerProfileView({
         title: "Invitation Canceled",
         description: "The invite link has been canceled successfully.",
       });
+    } catch {
+      setErrorBanner(CONNECTION_LOST);
     } finally {
       setActionBusy(false);
     }
@@ -218,6 +225,8 @@ export function CustomerProfileView({
       }
       setNoteInput("");
       await refreshProfile();
+    } catch {
+      setErrorBanner(CONNECTION_LOST);
     } finally {
       setPostingNote(false);
     }
@@ -241,6 +250,8 @@ export function CustomerProfileView({
       }
       setEditingNoteId(null);
       await refreshProfile();
+    } catch {
+      setErrorBanner(CONNECTION_LOST);
     } finally {
       setSavingNote(false);
     }
@@ -260,6 +271,8 @@ export function CustomerProfileView({
       setNoteToDelete(null);
       await refreshProfile();
       setStatusModal({ title: "Note Deleted", description: "The note was removed from this customer." });
+    } catch {
+      setErrorBanner(CONNECTION_LOST);
     } finally {
       setActionBusy(false);
     }
@@ -277,6 +290,8 @@ export function CustomerProfileView({
       downloadTextFile(res.value.fileName, res.value.content, res.value.mimeType);
       await refreshProfile();
       setStatusModal({ title: "Data Exported", description: "The customer's personal data was downloaded. Share it only with the customer who asked for it." });
+    } catch {
+      setErrorBanner(CONNECTION_LOST);
     } finally {
       setExporting(null);
     }
@@ -294,6 +309,8 @@ export function CustomerProfileView({
       setShowEraseModal(false);
       await refreshProfile();
       setStatusModal({ title: "Personal Data Erased", description: "The customer's personal details were removed. Appointments and payments are kept anonymously." });
+    } catch {
+      setEraseError(CONNECTION_LOST);
     } finally {
       setActionBusy(false);
     }
