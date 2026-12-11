@@ -1843,6 +1843,55 @@ export type Database = {
                     }
                 ];
             };
+            "membership_branches": {
+                Row: {
+                    "branch_id": string;
+                    "created_at": string;
+                    "profile_id": string;
+                    "tenant_id": string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "branch_id": string;
+                    "created_at"?: string;
+                    "profile_id": string;
+                    "tenant_id": string;
+                };
+                Update: {
+                    "branch_id"?: string;
+                    "created_at"?: string;
+                    "profile_id"?: string;
+                    "tenant_id"?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "membership_branches_tenant_id_branch_id_fkey";
+                        columns: [
+                            "tenant_id",
+                            "branch_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "branches";
+                        referencedColumns: [
+                            "tenant_id",
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "membership_branches_tenant_id_profile_id_fkey";
+                        columns: [
+                            "tenant_id",
+                            "profile_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "tenant_memberships";
+                        referencedColumns: [
+                            "tenant_id",
+                            "profile_id"
+                        ];
+                    }
+                ];
+            };
             "merchant_tutorial_progress": {
                 Row: {
                     "finished_at": string | null;
@@ -5177,6 +5226,13 @@ export type Database = {
                 };
                 Returns: string;
             };
+            "appointment_visible": {
+                Args: {
+                    "p_appointment_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: boolean;
+            };
             "approve_application": {
                 Args: {
                     "p_actor_id": string;
@@ -5198,6 +5254,13 @@ export type Database = {
                     "p_tenant_id": string;
                 };
                 Returns: undefined;
+            };
+            "branch_visible": {
+                Args: {
+                    "p_branch_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: boolean;
             };
             "call_domain_recheck": {
                 Args: Record<PropertyKey, never>;
@@ -5987,6 +6050,14 @@ export type Database = {
                 };
                 Returns: number;
             };
+            "set_member_branches": {
+                Args: {
+                    "p_branch_ids": (string)[];
+                    "p_profile_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: undefined;
+            };
             "set_plan_active": {
                 Args: {
                     "p_active": boolean;
@@ -5995,6 +6066,20 @@ export type Database = {
                     "p_code": string;
                 };
                 Returns: undefined;
+            };
+            "shift_visible": {
+                Args: {
+                    "p_shift_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: boolean;
+            };
+            "staff_visible": {
+                Args: {
+                    "p_staff_id": string;
+                    "p_tenant_id": string;
+                };
+                Returns: boolean;
             };
             "submit_application_changes": {
                 Args: {

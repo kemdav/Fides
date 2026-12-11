@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { allowanceLabel, branchAllowance, resolveSelectedBranch, type Branch } from "../../features/branches/model.ts";
+import { accessLabel, allowanceLabel, branchAllowance, resolveSelectedBranch, scopeBranches, type Branch } from "../../features/branches/model.ts";
 
 const base = { activeCount: 1, tierLimit: 1, addOnBranches: 0, hasMultipleFeature: false, hasPlan: true };
 const branch = (id: string, active = true, isDefault = false): Branch => ({ id, name: id, address: null, phone: null, email: null, active, isDefault });
@@ -31,4 +31,18 @@ test("the selected branch falls back to the default when the saved one is gone o
   assert.equal(resolveSelectedBranch(all, "b"), "main");
   assert.equal(resolveSelectedBranch(all, undefined), "main");
   assert.equal(resolveSelectedBranch([], "a"), null);
+});
+
+test("a person limited to some branches only gets those, and no limit means every branch", () => {
+  const all = [branch("main", true, true), branch("north"), branch("south")];
+  assert.deepEqual(scopeBranches(all, null).map((b) => b.id), ["main", "north", "south"]);
+  assert.deepEqual(scopeBranches(all, ["south", "gone"]).map((b) => b.id), ["south"]);
+  assert.deepEqual(scopeBranches(all, []), []);
+});
+
+test("branch access reads as every branch, the branch names, or none left", () => {
+  const all = [branch("Main", true, true), branch("North")];
+  assert.equal(accessLabel([], all), "All branches");
+  assert.equal(accessLabel(["North", "Main"], all), "Main, North");
+  assert.equal(accessLabel(["closed"], all), "No active branch");
 });

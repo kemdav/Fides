@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { SwitcherState } from "@/features/branches/service";
-import { createBranchInput, branchActiveInput, selectBranchInput, updateBranchInput } from "@/features/branches/schema";
-import { createBranch, loadSwitcher, selectBranch, setBranchActive, updateBranch } from "@/features/branches/service";
+import { createBranchInput, branchActiveInput, memberBranchesInput, selectBranchInput, updateBranchInput } from "@/features/branches/schema";
+import { createBranch, loadSwitcher, selectBranch, setBranchActive, setMemberBranches, updateBranch } from "@/features/branches/service";
 import { merchantAction } from "@/lib/merchant/action";
 import { ok, type ActionResult } from "@/lib/result";
 import { createClient } from "@/lib/supabase/server";
@@ -27,6 +27,12 @@ export async function updateBranchAction(raw: unknown): Promise<ActionResult<Sav
 
 export async function setBranchActiveAction(raw: unknown): Promise<ActionResult<Saved>> {
   return changed(merchantAction("branch-active", branchActiveInput, raw, (input, access) => setBranchActive(access, input.id, input.active)));
+}
+
+export async function setMemberBranchesAction(raw: unknown): Promise<ActionResult<Saved>> {
+  return changed(
+    merchantAction("branch-member-access", memberBranchesInput, raw, (input, access, supabase) => setMemberBranches(access, supabase, input.profileId, input.branchIds))
+  );
 }
 
 export async function selectBranchAction(raw: unknown): Promise<ActionResult<{ selectedId: string }>> {

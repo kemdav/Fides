@@ -58,3 +58,32 @@ export async function readPlanAllowance(admin: AdminClient, tenantId: string) {
     hasPlan: settled("tenant_plan_id", planId, z.string().nullable()) !== null,
   };
 }
+
+/** the branches one person is limited to. no rows means every branch */
+export async function readMemberScope(admin: AdminClient, tenantId: string, profileId: string): Promise<string[]> {
+  const { data, error } = await admin.from("membership_branches").select("branch_id").eq("tenant_id", tenantId).eq("profile_id", profileId);
+  if (error) throw new Error(`could not read branch access: ${error.message}`);
+  return data.map((row) => row.branch_id);
+}
+
+const teamRow = z.object({
+  profile_id: z.string(),
+  role: z.string(),
+  profiles: z.object({ full_name: z.string().nullable(), email: z.string().nullable() }).nullable(),
+});
+
+/** everyone besides the owner and customers, with the branches each is limited to */
+export async function readTeamAccess(admin: AdminClient, tenantId: string) {
+  const [members, scopes] = await Promise.all([
+    admin.from("tenant_memberships").select("profile_id, role, profiles(full_name, email)").eq("tenant_id", tenantId).in("role", ["admin", "receptionist", "staff"]),
+    admin.from("membership_branches").select("profile_id, branch_id").eq("tenant_id", tenantId),
+  ]);
+  if (members.error) throw new Error(`could not read the team: ${members.error.message}`);
+  if (scopes.error) throw new Error(`could not read branch access: ${scopes.error.message}`);
+  return { members: z.array(teamRow).parse(members.data), scopes: scopes.data };
+}
+
+/** runs as the signed-in manager, so the database checks who may change it */
+export function writeMemberBranches(supabase: Supabase, tenantId: string, profileId: string, branchIds: readonly string[]) {
+  return supabase.rpc("set_member_branches", { p_tenant_id: tenantId, p_profile_id: profileId, p_branch_ids: [...branchIds] });
+}

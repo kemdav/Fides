@@ -5,8 +5,8 @@ import { logError } from "@/lib/log";
 import { resolveTenantAccess, type TenantAccess } from "@/lib/merchant/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
-import { BRANCH_ERRORS, branchAllowance, branchCookieName, resolveSelectedBranch, type Branch, type BranchAllowance } from "./model";
-import { insertBranch, readBranches, readPlanAllowance, updateBranchActive, updateBranchRow } from "./queries";
+import { BRANCH_ERRORS, branchAllowance, branchCookieName, resolveSelectedBranch, scopeBranches, type Branch, type BranchAllowance, type MemberAccess } from "./model";
+import { insertBranch, readBranches, readMemberScope, readPlanAllowance, readTeamAccess, updateBranchActive, updateBranchRow, writeMemberBranches } from "./queries";
 import type { BranchFields } from "./schema";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -26,6 +26,14 @@ const toBranch = (row: BranchRow): Branch => ({
 
 function assertCanManage(access: TenantAccess): void {
   if (!MANAGER_ROLES.includes(access.role)) throw new ServiceError("Only the business owner or an admin can manage branches.", 403);
+}
+
+/** adding, renaming or closing a branch affects every branch, so someone limited to some cannot do it */
+async function assertManagesEveryBranch(access: TenantAccess): Promise<void> {
+  assertCanManage(access);
+  if ((await branchScope(access.tenantId, access.userId)) !== null) {
+    throw new ServiceError("Only the owner or an admin who works across every branch can change branches.", 403);
+  }
 }
 
 function branchError(event: string, error: { message: string; code?: string }): ServiceError {
@@ -64,6 +72,8 @@ export type BranchWorkspace = {
   role: string;
   branches: Branch[];
   allowance: BranchAllowance;
+  /** who works where. null when this person cannot change it */
+  team: MemberAccess[] | null;
 };
 
 export async function loadBranchWorkspace(supabase: Supabase, slug: string): Promise<BranchWorkspace | null> {
@@ -85,18 +95,50 @@ export async function loadBranchWorkspace(supabase: Supabase, slug: string): Pro
     role: access.role,
     branches,
     allowance: await loadAllowance(tenant.id, branches),
+    team: await loadTeamAccess(access),
   };
 }
 
-export async function createBranch(access: TenantAccess, fields: BranchFields): Promise<{ message: string }> {
+/** the branches this person is limited to, or null for every branch. owners are never limited */
+export async function branchScope(tenantId: string, userId: string): Promise<string[] | null> {
+  const ids = await readMemberScope(createAdminClient(), tenantId, userId);
+  return ids.length ? ids : null;
+}
+
+async function loadTeamAccess(access: TenantAccess): Promise<MemberAccess[] | null> {
+  if (!MANAGER_ROLES.includes(access.role) || (await branchScope(access.tenantId, access.userId)) !== null) return null;
+  const { members, scopes } = await readTeamAccess(createAdminClient(), access.tenantId);
+  return members
+    .filter((member) => member.profile_id !== access.userId)
+    .map((member) => ({
+      profileId: member.profile_id,
+      name: member.profiles?.full_name?.trim() || member.profiles?.email || "Team member",
+      email: member.profiles?.email ?? "",
+      role: member.role,
+      branchIds: scopes.filter((scope) => scope.profile_id === member.profile_id).map((scope) => scope.branch_id),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function setMemberBranches(access: TenantAccess, supabase: Supabase, profileId: string, branchIds: readonly string[]): Promise<{ message: string }> {
   assertCanManage(access);
+  const { error } = await writeMemberBranches(supabase, access.tenantId, profileId, branchIds);
+  if (error) {
+    if (error.message.includes("FORBIDDEN")) throw new ServiceError("Only the business owner or an admin can change branch access.", 403);
+    throw branchError("branches.member-access", error);
+  }
+  return { message: branchIds.length ? "Branch access saved." : "They can now work in every branch." };
+}
+
+export async function createBranch(access: TenantAccess, fields: BranchFields): Promise<{ message: string }> {
+  await assertManagesEveryBranch(access);
   const { error } = await insertBranch(createAdminClient(), access.tenantId, fields);
   if (error) throw branchError("branches.create", error);
   return { message: `${fields.name} was added.` };
 }
 
 export async function updateBranch(access: TenantAccess, id: string, fields: BranchFields): Promise<{ message: string }> {
-  assertCanManage(access);
+  await assertManagesEveryBranch(access);
   const { data, error } = await updateBranchRow(createAdminClient(), access.tenantId, id, fields);
   if (error) throw branchError("branches.update", error);
   if (!data) throw new ServiceError("This branch no longer exists.", 404);
@@ -104,7 +146,7 @@ export async function updateBranch(access: TenantAccess, id: string, fields: Bra
 }
 
 export async function setBranchActive(access: TenantAccess, id: string, active: boolean): Promise<{ message: string }> {
-  assertCanManage(access);
+  await assertManagesEveryBranch(access);
   const { data, error } = await updateBranchActive(createAdminClient(), access.tenantId, id, active);
   if (error) throw branchError("branches.active", error);
   if (!data) throw new ServiceError("This branch no longer exists.", 404);
@@ -126,23 +168,44 @@ export async function loadSwitcher(supabase: Supabase, slug: string): Promise<Sw
   const allowance = await loadAllowance(tenant.id, all);
   const manage = allowance.multipleAllowed && MANAGER_ROLES.includes(access.role);
   if (active.length < 2) return { ...NO_SWITCHER, tenantId: tenant.id, manage };
+  const mine = scopeBranches(active, await branchScope(tenant.id, access.userId));
   const saved = (await cookies()).get(branchCookieName(tenant.id))?.value;
-  return { tenantId: tenant.id, manage, branches: active, selectedId: resolveSelectedBranch(active, saved) };
+  return { tenantId: tenant.id, manage, branches: mine, selectedId: await pickBranch(tenant.id, access.userId, all, saved) };
+}
+
+/** the saved branch while this person may still use it, otherwise their first; a limit to inactive branches keeps one of them */
+async function pickBranch(tenantId: string, userId: string, all: readonly Branch[], saved: string | undefined): Promise<string | null> {
+  const scope = await branchScope(tenantId, userId);
+  const allowed = scopeBranches(all, scope);
+  const usable = allowed.filter((branch) => branch.active);
+  if (usable.length) return resolveSelectedBranch(usable, saved);
+  return allowed[0]?.id ?? null;
 }
 
 export async function selectBranch(access: TenantAccess, branchId: string): Promise<{ selectedId: string }> {
-  const branches = await loadBranches(createAdminClient(), access.tenantId);
+  const branches = scopeBranches(await loadBranches(createAdminClient(), access.tenantId), await branchScope(access.tenantId, access.userId));
   if (!branches.some((branch) => branch.id === branchId && branch.active)) throw new ServiceError("This branch is not available.", 404);
   (await cookies()).set(branchCookieName(access.tenantId), branchId, { path: "/", sameSite: "lax", httpOnly: true, maxAge: 60 * 60 * 24 * 365 });
   return { selectedId: branchId };
 }
 
-/** null means "do not filter": the business has a single active branch, so nothing changes for it */
-export async function selectedBranchId(tenantId: string): Promise<string | null> {
-  const branches = (await loadBranches(createAdminClient(), tenantId)).filter((branch) => branch.active);
-  if (branches.length < 2) return null;
+/**
+ * the branch the workspace shows this person. null means "do not filter": the business has a single
+ * active branch and the person is not limited, so nothing changes for it
+ */
+export async function selectedBranchId(tenantId: string, userId: string): Promise<string | null> {
+  const all = await loadBranches(createAdminClient(), tenantId);
+  const scope = await branchScope(tenantId, userId);
+  if (scope === null && all.filter((branch) => branch.active).length < 2) return null;
   const saved = (await cookies()).get(branchCookieName(tenantId))?.value;
-  return resolveSelectedBranch(branches, saved);
+  return pickBranch(tenantId, userId, all, saved);
+}
+
+/** refuses a branch this person is limited away from. server paths that use the service key call this */
+export async function assertBranchAllowed(access: TenantAccess, branchId: string | null): Promise<void> {
+  if (!branchId) return;
+  const scope = await branchScope(access.tenantId, access.userId);
+  if (scope !== null && !scope.includes(branchId)) throw new ServiceError("You do not have access to that branch.", 403);
 }
 
 /** for the public booking page: only id, name and address leave the server */
