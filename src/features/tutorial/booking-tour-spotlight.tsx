@@ -1,114 +1,150 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import type { JSX, ReactNode } from "react";
 import { Icon } from "@/components/admin/icon";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { useTenantBranding } from "@/providers/tenant-branding";
 
 const PAD = 6;
 const GAP = 12;
 const EDGE = 12;
 const WIDTH = 384;
 const WAIT_MS = 4000;
-const SETTLE_MS = 450;
 
 type Box = { top: number; left: number; width: number; height: number };
+type Layout = { width: number; height: number; box: Box | null; avoid: Box[] };
+const right = (box: Box): number => box.left + box.width;
+const bottom = (box: Box): number => box.top + box.height;
 
-/** the first visible match. `target` may list alternatives, so a phone can point at something else than a desktop */
-function findTarget(target: string): HTMLElement | null {
-  for (const name of target.split(",")) {
-    for (const element of document.querySelectorAll<HTMLElement>(`[data-tour="${name.trim()}"]`)) {
-      const rect = element.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) return element;
-    }
-  }
-  return null;
+function findTarget(target: string): HTMLElement | undefined {
+  return target.split(",").flatMap((name) =>
+    Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${name.trim()}"]`)),
+  ).find((element) => {
+    const rect = element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility === "visible";
+  });
 }
 
-/** the real element a step points at. waits for the page to draw it, and gives up quietly so the guide never gets stuck */
-function useTargetBox(target: string): { box: Box | null; missing: boolean; settling: boolean } {
-  // the last box stays while the next target is found, so the highlight glides from one step to the next
-  const [box, setBox] = useState<Box | null>(null);
-  const [missing, setMissing] = useState(false);
-  const [settling, setSettling] = useState(false);
+function readBox(element: Element): Box {
+  const { top, left, width, height } = element.getBoundingClientRect();
+  return { top, left, width, height };
+}
 
+function useSpotlightLayout(target: string): Layout | null {
+  const [layout, setLayout] = useState<Layout | null>(null);
   useEffect(() => {
-    let element: HTMLElement | null = null;
     let frame = 0;
-    let observer: ResizeObserver | undefined;
     let settle = 0;
-    const measure = (): void => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        if (!element) return;
-        const rect = element.getBoundingClientRect();
-        setBox({ top: rect.top, left: rect.left, width: rect.width, height: rect.height });
-      });
-    };
-    const attach = (found: HTMLElement): void => {
-      element = found;
-      // phones keep the sheet at the bottom, so the target goes near the top
-      const narrow = window.innerWidth < 640;
-      found.scrollIntoView({ block: narrow ? "start" : "center", behavior: "auto" });
-      if (narrow) window.scrollBy(0, -88);
-      setMissing(false);
-      // glide to the new spot, then follow the page exactly while it scrolls
-      setSettling(true);
-      settle = window.setTimeout(() => setSettling(false), SETTLE_MS);
-      measure();
-      observer = new ResizeObserver(measure);
-      observer.observe(found);
-      window.addEventListener("scroll", measure, true);
-      window.addEventListener("resize", measure);
-    };
+    let observed: HTMLElement | undefined;
+    const resize = new ResizeObserver(schedule);
+    const mutations = new MutationObserver(schedule);
+    let ready = false;
+    let expired = false;
+    let viewportWidth = 0;
 
-    const now = findTarget(target);
-    let poll = 0;
-    let giveUp = 0;
-    if (now) attach(now);
-    else {
-      poll = window.setInterval(() => {
-        const found = findTarget(target);
-        if (found) {
-          window.clearInterval(poll);
-          window.clearTimeout(giveUp);
-          attach(found);
-        }
-      }, 120);
-      giveUp = window.setTimeout(() => { window.clearInterval(poll); setMissing(true); }, WAIT_MS);
+    function schedule(): void {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
     }
+
+    function measure(): void {
+      const element = findTarget(target);
+      const width = document.documentElement.clientWidth;
+      const changed = element !== observed;
+      if (changed) {
+        if (observed) resize.unobserve(observed);
+        observed = element;
+        ready = false;
+        window.clearTimeout(settle);
+        if (element) {
+          resize.observe(element);
+          settle = window.setTimeout(() => {
+            ready = true;
+            schedule();
+          }, 150);
+        }
+      }
+      if (element && (changed || width !== viewportWidth)) {
+        const bounds = element.getBoundingClientRect();
+        if (bounds.top < 64 || bounds.bottom > window.innerHeight - 120) {
+          element.scrollIntoView({ block: "center", behavior: "instant" });
+        }
+      }
+      viewportWidth = width;
+
+      const next: Layout | null = element && ready ? {
+        width: document.documentElement.clientWidth,
+        height: window.innerHeight,
+        box: readBox(element),
+        avoid: target.split(",").flatMap((name) => Array.from(
+          document.querySelectorAll(`[data-tour-avoid="${name.trim()}"]`), readBox,
+        )),
+      } : !element && expired ? {
+        width: document.documentElement.clientWidth, height: window.innerHeight, box: null, avoid: [],
+      } : null;
+      setLayout((previous) => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
+    }
+
+    const giveUp = window.setTimeout(() => { expired = true; schedule(); }, WAIT_MS);
+    resize.observe(document.documentElement);
+    mutations.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("scroll", schedule, true);
+    window.addEventListener("resize", schedule);
+    schedule();
+
     return () => {
-      window.clearInterval(poll);
       window.clearTimeout(giveUp);
       window.clearTimeout(settle);
       cancelAnimationFrame(frame);
-      observer?.disconnect();
-      window.removeEventListener("scroll", measure, true);
-      window.removeEventListener("resize", measure);
-      setMissing(false);
+      resize.disconnect();
+      mutations.disconnect();
+      window.removeEventListener("scroll", schedule, true);
+      window.removeEventListener("resize", schedule);
     };
   }, [target]);
-
-  return { box, missing, settling };
+  return layout;
 }
 
-type Place = { top: number; left: number } | "sheet";
-
-/** beside the target when there is room, otherwise a sheet at the bottom */
-function place(box: Box | null, height: number): Place {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  if (!box || vw < 640) return "sheet";
-  const left = Math.min(Math.max(EDGE, box.left), vw - WIDTH - EDGE);
-  const below = box.top + box.height + PAD + GAP;
-  const above = box.top - PAD - GAP - height;
-  if (below + height <= vh - EDGE) return { top: below, left };
-  if (above >= EDGE) return { top: above, left };
-  const right = box.left + box.width + PAD + GAP;
-  if (right + WIDTH <= vw - EDGE) return { top: Math.min(Math.max(EDGE, box.top), vh - height - EDGE), left: right };
-  return "sheet";
+/** returns the regions of a rectangle outside an obstruction */
+function exclude(region: Box, obstacle: Box): Box[] {
+  if (right(region) <= obstacle.left || region.left >= right(obstacle) ||
+      bottom(region) <= obstacle.top || region.top >= bottom(obstacle)) return [region];
+  return [
+    { ...region, height: obstacle.top - region.top },
+    { ...region, top: bottom(obstacle), height: bottom(region) - bottom(obstacle) },
+    { ...region, width: obstacle.left - region.left },
+    { ...region, left: right(obstacle), width: right(region) - right(obstacle) },
+  ].filter(({ width, height }) => width > 0 && height > 0);
 }
+
+function popoverStyle({ width, height, box, avoid }: Layout, contentHeight: number): Box {
+  const viewport = { top: EDGE, left: EDGE, width: width - 2 * EDGE, height: height - 2 * EDGE };
+  const blockers = box ? [box, ...avoid] : [];
+  const regions = blockers.reduce((regions, obstacle) => regions.flatMap((region) =>
+    exclude(region, {
+      top: obstacle.top - GAP, left: obstacle.left - GAP,
+      width: obstacle.width + 2 * GAP, height: obstacle.height + 2 * GAP,
+    }),
+  ), [viewport]);
+  const preferredWidth = Math.min(WIDTH, viewport.width);
+  const area = (region: Box): number => Math.min(region.width, preferredWidth) * Math.min(region.height, contentHeight);
+  const region = regions.find((candidate) => candidate.width >= preferredWidth && candidate.height >= contentHeight)
+    ?? regions.filter((candidate) => candidate.width >= Math.min(preferredWidth, 230) && candidate.height >= 96)
+      .sort((a, b) => area(b) - area(a))[0]
+    ?? viewport;
+
+  const panelWidth = Math.min(preferredWidth, region.width);
+  const panelHeight = Math.min(contentHeight, region.height);
+  const left = Math.min(Math.max(region.left, box?.left ?? region.left), right(region) - panelWidth);
+  const top = Math.min(Math.max(region.top, box?.top ?? bottom(region) - panelHeight), bottom(region) - panelHeight);
+  return { top, left, width: panelWidth, height: region.height };
+}
+
+const subscribe = (): (() => void) => () => undefined;
+const getPortal = (): HTMLElement => document.body;
+const getServerPortal = (): null => null;
 
 export function TourSpotlight({ target, titleId, title, progress, onClose, children, footer, closeLabel = "Close Booking Guide" }: {
   target: string;
@@ -119,57 +155,61 @@ export function TourSpotlight({ target, titleId, title, progress, onClose, child
   onClose: () => void;
   children: ReactNode;
   footer: ReactNode;
-}): JSX.Element {
-  const { box, missing, settling } = useTargetBox(target);
+}): JSX.Element | null {
+  const portal = useSyncExternalStore(subscribe, getPortal, getServerPortal);
+  const branding = useTenantBranding();
+  const layout = useSpotlightLayout(target);
   const panel = useRef<HTMLDivElement>(null);
+  const contents = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(240);
-  const [, redraw] = useState(0);
+  const visible = layout !== null;
 
-  useLayoutEffect(() => {
-    const element = panel.current;
-    if (!element) return;
-    const update = (): void => setHeight(element.offsetHeight);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(element);
-    const onResize = (): void => redraw((count) => count + 1);
-    window.addEventListener("resize", onResize);
-    return () => { observer.disconnect(); window.removeEventListener("resize", onResize); };
-  }, []);
+  useEffect(() => {
+    const content = contents.current;
+    if (!content) return;
+    const observer = new ResizeObserver(() => setHeight(content.offsetHeight));
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [portal]);
 
-  useEffect(() => { panel.current?.focus({ preventScroll: true }); }, [target]);
+  useEffect(() => {
+    if (visible) panel.current?.focus({ preventScroll: true });
+  }, [visible]);
 
-  const placement = typeof window === "undefined" ? "sheet" : place(box, height);
-  const style = placement === "sheet" ? undefined : { top: placement.top, left: placement.left, width: WIDTH };
+  if (!portal) return null;
+  const placement = layout ? popoverStyle(layout, height) : null;
+  const box = layout?.box;
 
-  return (
-    <div className="print:hidden"
+  return createPortal(
+    <div className="print:hidden" style={branding?.style}
       onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onClose(); } }}>
-      {/* stops clicks reaching the page while the guide points at it */}
-      <div aria-hidden className="fixed inset-0 z-60" />
-      {box && !missing ? (
-        <div aria-hidden className={`pointer-events-none fixed z-60 rounded-xl outline-2 outline-burnt shadow-[0_0_0_9999px_color-mix(in_srgb,var(--color-ink)_55%,transparent)] ${settling ? "motion-safe:transition-[top,left,width,height] motion-safe:duration-300 motion-safe:ease-out" : ""}`}
+      {visible && <div aria-hidden className="fixed inset-0 z-60" />}
+      {box ? (
+        <div aria-hidden data-tour-spotlight={target} className="pointer-events-none fixed z-60 rounded-xl bg-transparent outline-2 outline-burnt shadow-[0_0_0_9999px_color-mix(in_srgb,var(--color-ink)_55%,transparent)]"
           style={{ top: box.top - PAD, left: box.left - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 }} />
-      ) : (
-        <div aria-hidden className="pointer-events-none fixed inset-0 z-60 bg-ink/55 motion-safe:animate-[rise-in_250ms_ease-out_both]" />
+      ) : visible && (
+        <div aria-hidden className="pointer-events-none fixed inset-0 z-60 bg-ink/55" />
       )}
-      <div ref={panel} role="dialog" aria-labelledby={titleId} tabIndex={-1} style={style}
-        className={placement === "sheet" || missing
-          ? "fixed inset-x-3 bottom-3 z-61 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-2xl border border-hairline bg-white p-4 shadow-popover outline-none sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-96"
-          : cn("fixed z-61 max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-hairline bg-white p-4 shadow-popover outline-none",
-            settling && "motion-safe:transition-[top,left] motion-safe:duration-300 motion-safe:ease-out")}>
-        <div className="flex items-start justify-between gap-3">
-          <div role="status" aria-atomic="true" key={title} className="min-w-0 motion-safe:animate-[rise-in_250ms_ease-out_both]">
-            <p className="text-xs font-semibold text-muted">{progress}</p>
-            <h2 id={titleId} className="font-display text-xl text-ink">{title}</h2>
+      <div ref={panel} role="dialog" aria-labelledby={titleId} tabIndex={-1}
+        style={placement
+          ? { top: placement.top, left: placement.left, width: placement.width, maxHeight: placement.height }
+          : { visibility: "hidden", width: `min(${WIDTH}px, calc(100vw - ${2 * EDGE}px))` }}
+        className="fixed z-61 overflow-y-auto overscroll-contain rounded-2xl border border-hairline bg-white shadow-popover outline-none">
+        <div ref={contents} className="p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div role="status" aria-atomic="true" key={title} className="min-w-0 motion-safe:animate-[rise-in_250ms_ease-out_both]">
+              <p className="text-xs font-semibold text-muted">{progress}</p>
+              <h2 id={titleId} className="font-display text-xl text-ink">{title}</h2>
+            </div>
+            <Button variant="ghost" size="sm" className="size-9 shrink-0 p-0!" aria-label={closeLabel} onClick={onClose}>
+              <Icon name="close" className="size-4" />
+            </Button>
           </div>
-          <Button variant="ghost" size="sm" className="size-9 shrink-0 p-0!" aria-label={closeLabel} onClick={onClose}>
-            <Icon name="close" className="size-4" />
-          </Button>
+          <div key={title} className="mt-2 space-y-3 motion-safe:animate-[rise-in_250ms_ease-out_both]">{children}</div>
+          <div className="mt-4 flex flex-wrap items-center gap-1.5">{footer}</div>
         </div>
-        <div key={title} className="mt-2 space-y-3 motion-safe:animate-[rise-in_250ms_ease-out_both]">{children}</div>
-        <div className="mt-4 flex flex-wrap items-center gap-1.5">{footer}</div>
       </div>
-    </div>
+    </div>,
+    portal,
   );
 }

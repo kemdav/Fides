@@ -60,6 +60,8 @@ needs a platform admin account and every protected rate-limited form works best 
 | `npm run typecheck` | `next typegen && tsc --noEmit` |
 | `npm test`          | Unit tests (`src/lib/__tests__`) |
 | `npm run test:db` | Database access checks against the local Supabase stack |
+| `supabase test db` | Database catalog checks (pgTAP, `supabase/tests`) |
+| `npm run test:e2e` | Playwright smoke tests (`e2e/`). Needs the local stack and `npm run build`; reuses a server already on port 3000. Set `PLAYWRIGHT_CHANNEL=chrome` to use installed Chrome instead of `npx playwright install chromium` |
 | `npm run --silent email:test` / `email:check` | Send a test email / verify mail setup |
 | `npm run --silent admin:create -- --email <email> --name "<name>"` | Create a platform admin (`--disable` turns one off) |
 

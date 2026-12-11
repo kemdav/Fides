@@ -41,6 +41,7 @@ import {
   DiscardModal,
 } from "./status-modals";
 import { BrandInitialsModal } from "./brand-initials-modal";
+import { LivePreviewModal } from "./live-preview-modal";
 import { openWebsitePreview } from "./website-preview-session";
 import { CustomerReviewsSettings } from "./customer-reviews-settings";
 import { defaultReviewDisplay } from "@/lib/validations/review-display";
@@ -308,7 +309,7 @@ export function WebsiteSettingsView({
   const [isDraftSavedOpen, setIsDraftSavedOpen] = React.useState(false);
   const [isDiscardOpen, setIsDiscardOpen] = React.useState(false);
   const [isInitialsModalOpen, setIsInitialsModalOpen] = React.useState(false);
-  const [previewError, setPreviewError] = React.useState(false);
+  const [previewFallbackPage, setPreviewFallbackPage] = React.useState<WebsitePreviewPage | null>(null);
   const [linkCopiedToast, setLinkCopiedToast] = React.useState(false);
   const [copyLinkError, setCopyLinkError] = React.useState(false);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
@@ -611,6 +612,11 @@ export function WebsiteSettingsView({
     : activeTab === "contact-page"
       ? "contact"
       : "home";
+
+  function openPreview(page: WebsitePreviewPage): void {
+    setPreviewFallbackPage(openWebsitePreview(previewForm, previewServices, tenantSlug, page) ? null : page);
+  }
+
   const websitePreview = (page: WebsitePreviewPage = "home") => (
     <Surface className="flex flex-col gap-4 xl:sticky xl:top-4 xl:max-h-full">
       {/* Preview header */}
@@ -657,7 +663,7 @@ export function WebsiteSettingsView({
         </div>
         <button
           type="button"
-          onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug, page))}
+          onClick={() => openPreview(page)}
           className="text-glyph hover:text-ink shrink-0 transition-colors"
           aria-label="Open in full preview"
         >
@@ -759,7 +765,7 @@ export function WebsiteSettingsView({
                   variant="secondary"
                   size="form"
                   className="gap-2"
-                  onClick={() => setPreviewError(!openWebsitePreview(previewForm, previewServices, tenantSlug, previewPage))}
+                  onClick={() => openPreview(previewPage)}
                 >
                   <Icon name="eye" className="w-3.5 h-3.5" />
                   Preview website
@@ -768,10 +774,9 @@ export function WebsiteSettingsView({
             }
           />
 
-          {previewError && (
-            <p role="alert" className="text-sm text-danger-dark">
-              Couldn&apos;t open the preview tab. Allow pop-ups for this site and try again.
-            </p>
+          {previewFallbackPage && (
+            <LivePreviewModal isOpen onClose={() => setPreviewFallbackPage(null)} data={previewForm}
+              slug={tenantSlug} services={previewServices} page={previewFallbackPage} />
           )}
 
           {/* Website Visibility Status & Toggle */}

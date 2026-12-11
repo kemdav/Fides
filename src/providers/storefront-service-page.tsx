@@ -1348,6 +1348,7 @@ export function StorefrontServicePage({
                 <Button
                   variant="brand"
                   size="lg"
+                  data-tour-avoid="booking-steps"
                   onClick={continueToNextStep}
                   disabled={
                     (step === 0 && services.length === 0 && packages.length === 0) ||

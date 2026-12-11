@@ -62,6 +62,19 @@ test("someone outside the business cannot save progress there or read the member
   assert.deepEqual(await must(outsider.client.from("merchant_tutorial_progress").select("status").eq("tenant_id", tenantId)), []);
 });
 
+test("customer memberships cannot read or write merchant progress, even for their own row", async () => {
+  await must(service.from("tenant_memberships").insert({ tenant_id: tenantId, profile_id: outsider.userId, role: "customer" }));
+  const row = { profile_id: outsider.userId, tenant_id: tenantId, tour_key: "branding", status: "in_progress", step: 1 };
+  const { error } = await outsider.client.from("merchant_tutorial_progress").insert(row);
+  assert.equal(error?.code, "42501");
+
+  await must(service.from("merchant_tutorial_progress").insert(row));
+  assert.deepEqual(await must(outsider.client.from("merchant_tutorial_progress").select("step")), []);
+  const updated = await must(outsider.client.from("merchant_tutorial_progress").update({ step: 2 })
+    .eq("profile_id", row.profile_id).eq("tenant_id", tenantId).select("step"));
+  assert.deepEqual(updated, []);
+});
+
 test("signed-out visitors cannot touch the table", async () => {
   const { error } = await createClient(url, publishable, options).from("merchant_tutorial_progress").select("status");
   assert.notEqual(error, null);

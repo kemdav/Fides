@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useId, useMemo, useSyncExternalStore, useTransition } from "react";
 import type { JSX, ReactNode } from "react";
 import { saveTourProgressAction } from "@/app/actions/tutorial";
 import { Icon } from "@/components/admin/icon";
@@ -11,27 +11,28 @@ import { TourExample } from "./booking-tour-scenes";
 import { TOURS } from "./tour-steps";
 import type { TourStep } from "./tour-steps";
 import { TourSpotlight } from "./booking-tour-spotlight";
-import { clampStep, toLocalValue } from "./model";
-import type { TourKey, TourProgress, TourStatus } from "./model";
+import { clampStep, guestTourStorageKey, toLocalValue } from "./model";
+import type { TourKey, TourProgress, TourState, TourStatus } from "./model";
 
-type TourContext = { start: (tour?: TourKey) => void };
+type ResumeTour = { title: string; progress: string; resume: () => void; dismiss: () => void };
+type TourContext = { start: (tour?: TourKey) => void; resume: ResumeTour | null };
 const BookingTourContext = createContext<TourContext | null>(null);
 
-function tourStorage(key: string) {
+function tourStorage(key: string | null) {
   const listeners = new Set<() => void>();
   let fallback: string | undefined;
 
   return {
     subscribe(listener: () => void): () => void {
       listeners.add(listener);
-      window.addEventListener("storage", listener);
+      if (key) window.addEventListener("storage", listener);
       return () => {
         listeners.delete(listener);
-        window.removeEventListener("storage", listener);
+        if (key) window.removeEventListener("storage", listener);
       };
     },
     snapshot(): string | null {
-      if (fallback !== undefined) return fallback;
+      if (!key || fallback !== undefined) return fallback ?? null;
       try {
         return window.localStorage.getItem(key);
       } catch {
@@ -40,8 +41,12 @@ function tourStorage(key: string) {
     },
     save(value: string): void {
       try {
-        window.localStorage.setItem(key, value);
-        fallback = undefined;
+        if (key) {
+          window.localStorage.setItem(key, value);
+          fallback = undefined;
+        } else {
+          fallback = value;
+        }
       } catch {
         fallback = value;
       }
@@ -56,36 +61,29 @@ export function useBookingTour(): TourContext | null {
   return useContext(BookingTourContext);
 }
 
-/** what the server knows about this visitor: a customer whose place is kept in their account, or someone whose guides stay in the browser */
-export type BookingTourSync = { syncs: true; saved: Record<TourKey, TourProgress | null> } | { syncs: false };
-
-const STORAGE_KEYS: Record<TourKey, string> = { booking: "customer-booking-tour", storefront: "storefront-tour" };
-
 /** My Bookings can be served from either address */
 function onStepPage(path: string, step: TourStep): boolean {
   return path === step.path || (step.path === "/customer/bookings" && path === "/customer/appointments");
 }
 
 /** one guide: where the visitor is in it, how to move, and how that is remembered (in the browser, and in the account for customers) */
-function useTourRunner({ tour, slug, sync, path }: { tour: TourKey; slug: string; sync: BookingTourSync; path: string }) {
+function useTourRunner({ tour, slug, sync, path }: { tour: TourKey; slug: string; sync: TourState; path: string }) {
   const router = useRouter();
   const { steps } = TOURS[tour];
   const base = `/${slug}`;
-  const storage = useMemo(() => tourStorage(`fides:${STORAGE_KEYS[tour]}:${slug}`), [tour, slug]);
-  const stored = useSyncExternalStore(storage.subscribe, storage.snapshot, serverSnapshot);
+  const key = guestTourStorageKey(sync, tour, slug);
+  const storage = useMemo(() => tourStorage(key), [key]);
+  const browserValue = useSyncExternalStore(storage.subscribe, storage.snapshot, serverSnapshot);
+  const saved = sync.kind === "customer" ? sync.saved[tour] : null;
+  const stored = browserValue ?? (saved ? toLocalValue({ ...saved, step: clampStep(saved.step, steps.length) }) : null);
   const index = steps.findIndex((_, position) => String(position) === stored);
   const step: TourStep | undefined = steps[index];
-  // set while a step is moving to another page, so the guide stays on screen instead of flashing away
-  const [heading, setHeading] = useState<{ key: string; from: string } | null>(null);
-  const syncs = sync.syncs;
-  const saved = sync.syncs ? sync.saved[tour] : null;
-  const savedStatus = saved?.status;
-  const savedStep = saved?.step;
-
-  // the account keeps the place for customers. a failed save is not worth interrupting the guide for
-  const persist = useCallback((progress: TourProgress): void => {
-    if (syncs) void saveTourProgressAction({ slug, tour, ...progress });
-  }, [slug, syncs, tour]);
+  const [travelling, startNavigation] = useTransition();
+  function persist(progress: TourProgress): void {
+    if (sync.kind === "customer") {
+      void saveTourProgressAction({ slug, tour, expectedProfileId: sync.profileId, ...progress }).catch(() => undefined);
+    }
+  }
 
   /** moves to a step and takes the visitor to the page it points at */
   function goTo(position: number): void {
@@ -93,8 +91,7 @@ function useTourRunner({ tour, slug, sync, path }: { tour: TourKey; slug: string
     persist({ status: "in_progress", step: position });
     const next = steps[position];
     if (next && !onStepPage(path, next)) {
-      setHeading({ key: next.key, from: path });
-      router.push(`${base}${next.path}`);
+      startNavigation(() => router.push(`${base}${next.path}`));
     }
   }
 
@@ -103,27 +100,16 @@ function useTourRunner({ tour, slug, sync, path }: { tour: TourKey; slug: string
     persist({ status, step: Math.max(0, index) });
   }
 
-  // a customer's saved place wins over this browser's. a place only kept in this browser moves to their account
-  useEffect(() => {
-    if (!syncs) return;
-    if (savedStatus !== undefined && savedStep !== undefined) {
-      const value = toLocalValue({ status: savedStatus, step: clampStep(savedStep, steps.length) });
-      if (storage.snapshot() !== value) storage.save(value);
-      return;
-    }
-    const local = storage.snapshot();
-    if (local === "done") persist({ status: "completed", step: steps.length - 1 });
-    else if (local !== null && /^\d+$/.test(local)) persist({ status: "in_progress", step: clampStep(Number(local), steps.length) });
-  }, [syncs, savedStatus, savedStep, storage, persist, steps.length]);
-
   const onPage = step ? onStepPage(path, step) : false;
-  const travelling = step !== undefined && heading !== null && heading.key === step.key && heading.from === path;
-  return { steps, index, step, stored, onPage, travelling, goTo, finish, resume: () => { if (step) router.push(`${base}${step.path}`); } };
+  return {
+    steps, index, step, stored, onPage, travelling, goTo, finish,
+    resume: () => { if (step) startNavigation(() => router.push(`${base}${step.path}`)); },
+  };
 }
 
 const STOREFRONT_PATHS = ["/", "/services", "/book", "/about", "/contact"];
 
-export function BookingTourProvider({ slug, sync, children }: { slug: string; sync: BookingTourSync; children: ReactNode }): JSX.Element {
+export function BookingTourProvider({ slug, sync, children }: { slug: string; sync: TourState; children: ReactNode }): JSX.Element {
   const pathname = usePathname();
   const base = `/${slug}`;
   const path = pathname === base ? "/" : pathname.startsWith(`${base}/`) ? pathname.slice(base.length) : pathname;
@@ -136,12 +122,18 @@ export function BookingTourProvider({ slug, sync, children }: { slug: string; sy
   const active = runner?.step;
   const steps = runner?.steps ?? [];
   const index = runner?.index ?? 0;
+  const resume = runner && active && !runner.onPage && !runner.travelling ? {
+    title: active.title,
+    progress: `Step ${index + 1} of ${steps.length}`,
+    resume: runner.resume,
+    dismiss: () => runner.finish("dismissed"),
+  } : null;
 
   return (
-    <BookingTourContext.Provider value={scope ? { start: (tour = scope) => (tour === "booking" ? booking : storefront).goTo(0) } : null}>
+    <BookingTourContext.Provider value={scope ? { resume, start: (tour = scope) => (tour === "booking" ? booking : storefront).goTo(0) } : null}>
       {children}
-      {runner && active && (runner.onPage || runner.travelling) && (
-        <TourSpotlight target={active.target} titleId={titleId} title={active.title}
+      {runner && active && runner.onPage && (
+        <TourSpotlight key={`${path}:${active.key}`} target={active.target} titleId={titleId} title={active.title}
           progress={`Step ${index + 1} of ${steps.length}`} onClose={() => runner.finish("dismissed")}
           footer={
             <>
@@ -164,17 +156,10 @@ export function BookingTourProvider({ slug, sync, children }: { slug: string; sy
           </ol>
         </TourSpotlight>
       )}
-      {runner && active && !runner.onPage && !runner.travelling && (
-        <section aria-label="Booking guide" className="fixed inset-x-3 bottom-3 z-40 flex items-center gap-2 rounded-2xl border border-hairline bg-white p-3 shadow-popover print:hidden sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-96">
-          <p className="min-w-0 flex-1 text-sm text-body">
-            <span className="block text-xs font-semibold text-muted">{TOURS[scope === "booking" ? "booking" : "storefront"].label} · Step {index + 1} of {steps.length}</span>
-            {active.title}
-          </p>
-          <Button variant="ghost" size="sm" onClick={() => runner.finish("dismissed")}>Skip</Button>
-          <Button variant="brand" size="sm" onClick={runner.resume}>Resume</Button>
-        </section>
+      {scope === "storefront" && (!storefront.step || resume) && (
+        <StorefrontTourLauncher firstVisit={storefront.stored === null} resumeLabel={resume?.progress}
+          onStart={resume?.resume ?? (() => storefront.goTo(0))} />
       )}
-      {scope === "storefront" && !storefront.step && <StorefrontTourLauncher firstVisit={storefront.stored === null} onStart={() => storefront.goTo(0)} />}
     </BookingTourContext.Provider>
   );
 }
@@ -184,8 +169,8 @@ export function BookingTourProvider({ slug, sync, children }: { slug: string; sy
  * it reads as a guide at a glance: a help icon, the words "Quick tour" and what it covers. a first-time visitor sees it open with
  * a gentle ring around the icon. once they have used or closed the guide it shrinks to the icon and opens on hover or focus.
  */
-function StorefrontTourLauncher({ firstVisit, onStart }: { firstVisit: boolean; onStart: () => void }): JSX.Element {
-  const name = `Quick tour: ${TOURS.storefront.label}`;
+function StorefrontTourLauncher({ firstVisit, resumeLabel, onStart }: { firstVisit: boolean; resumeLabel?: string; onStart: () => void }): JSX.Element {
+  const name = resumeLabel ? `Resume booking guide: ${resumeLabel}` : `Quick tour: ${TOURS.storefront.label}`;
   return (
     <Button variant="outline" size="md" onClick={onStart} aria-haspopup="dialog" aria-label={name} title={name}
       className={cn(
@@ -203,10 +188,25 @@ function StorefrontTourLauncher({ firstVisit, onStart }: { firstVisit: boolean; 
           ? "ml-3 max-w-56"
           : "ml-0 max-w-0 opacity-0 group-hover:ml-3 group-hover:max-w-56 group-hover:pr-3 group-hover:opacity-100 group-focus-visible:ml-3 group-focus-visible:max-w-56 group-focus-visible:pr-3 group-focus-visible:opacity-100",
       )}>
-        <span className="text-[11px] font-bold uppercase leading-4 tracking-wider text-muted">Quick tour</span>
-        <span className="text-sm font-semibold leading-5 text-ink">{TOURS.storefront.label}</span>
+        <span className="text-xs font-bold uppercase leading-4 tracking-wider text-muted">{resumeLabel ? "Resume guide" : "Quick tour"}</span>
+        <span className="text-sm font-semibold leading-5 text-ink">{resumeLabel ?? TOURS.storefront.label}</span>
       </span>
     </Button>
+  );
+}
+
+export function BookingTourResume(): JSX.Element | null {
+  const resume = useBookingTour()?.resume;
+  if (!resume) return null;
+  return (
+    <section aria-label="Booking guide" className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-hairline bg-white p-3 print:hidden">
+      <p className="min-w-0 flex-1 text-sm text-body">
+        <span className="block text-xs font-semibold text-muted">{TOURS.booking.label} · {resume.progress}</span>
+        {resume.title}
+      </p>
+      <Button variant="ghost" size="sm" onClick={resume.dismiss}>Skip</Button>
+      <Button variant="brand" size="sm" onClick={resume.resume}>Resume</Button>
+    </section>
   );
 }
 

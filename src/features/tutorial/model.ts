@@ -11,6 +11,14 @@ export type TourStatus = (typeof TOUR_STATUSES)[number];
 /** where a customer is in a tutorial. step counts from 0 */
 export type TourProgress = { status: TourStatus; step: number };
 
+export type TourState =
+  | { kind: "customer"; profileId: string; saved: Record<TourKey, TourProgress | null> }
+  | { kind: "guest" | "unavailable" };
+
+export function guestTourStorageKey(state: TourState, tour: TourKey, slug: string): string | null {
+  return state.kind === "guest" && tour === "storefront" ? `fides:guest-storefront-tour:v2:${slug}` : null;
+}
+
 /** the value the browser keeps for the tour: the step number while it runs, "done" once it is over */
 export function toLocalValue(progress: TourProgress): string {
   return progress.status === "in_progress" ? String(progress.step) : "done";

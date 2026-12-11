@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { reviewsWorkspace } from "@/components/reviews/review-data";
 import { ReviewsProvider } from "@/components/reviews/reviews-context";
 import { BookingTourProvider } from "@/features/tutorial/booking-tour";
-import type { BookingTourSync } from "@/features/tutorial/booking-tour";
+import type { TourState } from "@/features/tutorial/model";
 import { loadTourState } from "@/features/tutorial/service";
 import { logError } from "@/lib/log";
 import {
@@ -23,14 +23,14 @@ import { TenantShell } from "@/components/storefront/tenant-shell";
 import { isKnownBusinessPath } from "@/lib/tenant/business-routes";
 
 /** a customer's place in the booking guide. guests, who have no sign-in cookie, cost no database call */
-async function loadBookingTour(tenantId: string): Promise<BookingTourSync> {
+async function loadBookingTour(tenantId: string): Promise<TourState> {
   const signedIn = (await cookies()).getAll().some(({ name }) => /^sb-.+-auth-token/.test(name));
-  if (!signedIn) return { syncs: false };
+  if (!signedIn) return { kind: "guest" };
   try {
     return await loadTourState(await createClient(), tenantId);
   } catch (error) {
     logError("tutorial.load", error);
-    return { syncs: false };
+    return { kind: "unavailable" };
   }
 }
 
@@ -83,7 +83,7 @@ export default async function TenantLayout({
   return (
     <TenantShell tenant={tenant} theme={theme}>
       {showOfflineGate ? <StorefrontPreviewBanner slug={tenant.slug} /> : null}
-      <BookingTourProvider slug={tenant.slug} sync={tour}>
+      <BookingTourProvider key={tour.kind === "customer" ? `${tenant.id}:${tour.profileId}` : `${tenant.id}:${tour.kind}`} slug={tenant.slug} sync={tour}>
         {tenant.slug === reviewsWorkspace ? <ReviewsProvider>{children}</ReviewsProvider> : children}
       </BookingTourProvider>
     </TenantShell>

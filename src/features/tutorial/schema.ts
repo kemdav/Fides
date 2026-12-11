@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MERCHANT_TOUR_KEYS, TOUR_KEYS, TOUR_STATUSES } from "./model.ts";
 
 export const saveTourProgressInput = z.object({
+  expectedProfileId: z.guid(),
   slug: z.string().regex(/^[a-z0-9-]{1,80}$/, "Business not found."),
   tour: z.enum(TOUR_KEYS),
   status: z.enum(TOUR_STATUSES),

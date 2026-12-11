@@ -48,7 +48,7 @@ export function useBrandingTour({ tenantId, saved }: { tenantId?: string; saved:
 
   const step = index === null ? undefined : steps[index];
   const spotlight = step && index !== null ? (
-    <TourSpotlight target={step.target} titleId={titleId} title={step.title} closeLabel="Close branding guide"
+    <TourSpotlight key={step.key} target={step.target} titleId={titleId} title={step.title} closeLabel="Close branding guide"
       progress={`${BRANDING_TOUR.label} · Step ${index + 1} of ${steps.length}`} onClose={() => finish("dismissed")}
       footer={
         <>
