@@ -140,3 +140,49 @@ test("people only see branch assignments of their own business", async () => {
   assert.deepEqual(seen.data ?? [], []);
   assert.equal((await must(owner.client.from("membership_branches").select("branch_id").eq("profile_id", desk.userId))).length, 1);
 });
+
+test("overview figures follow the chosen branch and add up to the whole business", async () => {
+  const from = new Date(Date.now() - 86400000).toISOString();
+  const to = new Date(Date.now() + 5 * 86400000).toISOString();
+  const metrics = async (branch) => (await must(owner.client.rpc("get_merchant_overview_metrics", {
+    p_tenant_id: tenantId, p_current_start: from, p_current_end: to,
+    p_previous_start: new Date(Date.now() - 7 * 86400000).toISOString(), p_previous_end: from,
+    ...(branch && { p_branch_id: branch }),
+  })))[0];
+  const [all, atMain, atSecond] = await Promise.all([metrics(null), metrics(main), metrics(second)]);
+  assert.equal(Number(all.revenue_cents), 500);
+  assert.equal(Number(atMain.revenue_cents), 500);
+  assert.equal(Number(atSecond.revenue_cents), 0);
+  assert.equal(Number(atMain.booking_count) + Number(atSecond.booking_count), Number(all.booking_count));
+});
+
+test("the waitlist belongs to a branch and a limited desk only queues at its own", async () => {
+  const queued = await must(service.from("waitlist_entries").insert([
+    { tenant_id: tenantId, guest_name: "Main guest", staff_id: rows.mainStaff },
+    { tenant_id: tenantId, guest_name: "Second guest", staff_id: rows.secondStaff },
+  ]).select("guest_name, branch_id").order("guest_name"));
+  assert.deepEqual(queued.map((row) => row.branch_id), [main, second]);
+  const seen = await must(desk.client.from("waitlist_entries").select("guest_name").eq("tenant_id", tenantId));
+  assert.deepEqual(seen.map((row) => row.guest_name), ["Second guest"]);
+  const added = await desk.client.from("waitlist_entries").insert({ tenant_id: tenantId, guest_name: "Elsewhere", branch_id: main });
+  assert.ok(added.error, "queued a customer at another branch");
+});
+
+test("the bir books carry each row's branch and consolidate by branch", async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const lines = await must(admin.client.rpc("report_ledger_branch_totals", { p_tenant_id: tenantId, p_book: "cash", p_from: today, p_to: today }));
+  assert.deepEqual(lines.map((line) => [line.branch_id, Number(line.gross_cents)]), [[main, 500]]);
+  const [atSecond] = await must(admin.client.rpc("report_ledger_totals", { p_tenant_id: tenantId, p_book: "cash", p_from: today, p_to: today, p_branch_id: second }));
+  assert.equal(Number(atSecond.records), 0);
+});
+
+test("a shared resource is created in the chosen branch and its name is unique per branch", async () => {
+  const save = (branch) => owner.client.rpc("save_shared_resource", {
+    p_tenant_id: tenantId, p_name: "Room 1", p_type: "room", p_capacity: 1, p_service_ids: [rows.service], p_branch_id: branch,
+  });
+  const atSecond = await must(save(second));
+  const atMain = await must(save(main));
+  const placed = await must(service.from("resources").select("id, branch_id").in("id", [atSecond, atMain]));
+  assert.deepEqual(placed.map((row) => row.branch_id).sort(), [main, second].sort());
+  assert.match((await save(second)).error?.message ?? "", /duplicate|unique/i);
+});
