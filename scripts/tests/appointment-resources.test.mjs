@@ -94,4 +94,73 @@ test("a resource is reserved per booking, stops at capacity and follows a moved 
   }).eq("id", later));
   const window = await must(admin.from("resource_allocations").select("starts_at").eq("appointment_id", later).single());
   assert.equal(Date.parse(window.starts_at), moved.getTime());
+
+  // a booking that is moved onto a full resource is refused and stays where it was
+  const clash = moved;
+  const moveInto = await admin.from("appointments").update({
+    starts_at: clash.toISOString(), ends_at: new Date(clash.getTime() + 3600000).toISOString(),
+  }).eq("id", overlapping);
+  assert.match(moveInto.error?.message ?? "", /^RESOURCE_FULL:/);
+});
+
+test("online booking and walk-in lines reserve a resource on their own", async (context) => {
+  const admin = createClient(url, process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "", options);
+  const owner = createClient(url, key, options);
+  const suffix = randomUUID().slice(0, 8);
+  const { id: tenantId } = await must(admin.from("tenants").insert({
+    name: "Auto Resource Test", slug: `auto-resource-${suffix}`, status: "active",
+  }).select("id").single());
+  const email = `auto-resource-${suffix}@example.test`;
+  const password = randomUUID();
+  const { user } = await must(admin.auth.admin.createUser({ email, password, email_confirm: true }));
+  context.after(async () => {
+    await must(admin.from("tenants").delete().eq("id", tenantId));
+    await must(admin.auth.admin.deleteUser(user.id));
+  });
+  await must(admin.from("profiles").upsert({ id: user.id, email, full_name: "Auto Test", role: "owner", tenant_id: tenantId }));
+  await must(admin.from("tenant_memberships").upsert({ tenant_id: tenantId, profile_id: user.id, role: "owner" }));
+  await must(owner.auth.signInWithPassword({ email, password }));
+
+  const { id: serviceId } = await must(admin.from("services").insert({
+    tenant_id: tenantId, name: "Auto service", slug: "auto-service", duration_minutes: 60, price_cents: 1000,
+  }).select("id").single());
+  const { id: plainServiceId } = await must(admin.from("services").insert({
+    tenant_id: tenantId, name: "No resource", slug: "no-resource", duration_minutes: 60, price_cents: 1000,
+  }).select("id").single());
+  await must(owner.rpc("save_shared_resource", {
+    p_tenant_id: tenantId, p_name: "Room 1", p_type: "room", p_capacity: 1, p_service_ids: [serviceId],
+  }));
+  const { id: customerId } = await must(admin.from("customers").insert({
+    tenant_id: tenantId, full_name: "Auto Customer",
+  }).select("id").single());
+  const { id: staffId } = await must(admin.from("staff_members").insert({
+    tenant_id: tenantId, full_name: "Auto Staff",
+  }).select("id").single());
+
+  const starts = new Date(Date.now() + 48 * 3600000);
+  const booking = async (serviceIds) => {
+    const appointment = await must(admin.from("appointments").insert({
+      tenant_id: tenantId, customer_id: customerId, staff_id: staffId, status: "confirmed",
+      starts_at: starts.toISOString(), ends_at: new Date(starts.getTime() + 3600000).toISOString(), total_cents: 1000,
+    }).select("id").single());
+    const lines = await admin.from("appointment_services").insert(serviceIds.map((id) => ({
+      tenant_id: tenantId, appointment_id: appointment.id, service_id: id, price_cents: 1000, duration_minutes: 60,
+    })));
+    return { id: appointment.id, error: lines.error };
+  };
+
+  const first = await booking([serviceId]);
+  assert.equal(first.error, null, first.error?.message);
+  const held = await must(admin.from("resource_allocations").select("id").eq("appointment_id", first.id));
+  assert.equal(held.length, 1);
+
+  // the only room is taken for that hour, so the second booking is refused as a whole
+  const second = await booking([serviceId]);
+  assert.match(second.error?.message ?? "", /^RESOURCE_FULL:/);
+  await admin.from("appointments").delete().eq("id", second.id);
+
+  // a service without a linked resource never needs one
+  const plain = await booking([plainServiceId]);
+  assert.equal(plain.error, null, plain.error?.message);
+  assert.equal((await must(admin.from("resource_allocations").select("id").eq("appointment_id", plain.id))).length, 0);
 });

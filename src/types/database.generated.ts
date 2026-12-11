@@ -6260,6 +6260,12 @@ export type Database = {
                     "status": Database["public"]['Enums']["appointment_status"];
                 }[];
             };
+            "reserve_resources_for_appointment": {
+                Args: {
+                    "p_appointment_id": string;
+                };
+                Returns: undefined;
+            };
             "reserve_staff_email_change": {
                 Args: {
                     "p_profile_id": string;

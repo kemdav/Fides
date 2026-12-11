@@ -51,6 +51,20 @@ export interface AvailabilityBusyInterval {
   endsAt: string;
 }
 
+export interface AvailabilityResource {
+  id: string;
+  capacity: number;
+  /** services this resource can be booked for */
+  serviceIds: string[];
+}
+
+/** a stretch of time an existing booking holds a resource */
+export interface AvailabilityResourceHold {
+  resourceId: string;
+  startsAt: string;
+  endsAt: string;
+}
+
 export interface WeeklyOpeningHoursFallback {
   monFri: string | null;
   sat: string | null;
@@ -70,6 +84,9 @@ export interface AvailabilityContext {
   shifts: AvailabilityShift[];
   leaves: AvailabilityLeave[];
   busyIntervals: AvailabilityBusyInterval[];
+  /** absent when the business does not use resources */
+  resources?: AvailabilityResource[];
+  resourceHolds?: AvailabilityResourceHold[];
 }
 
 export type ShiftScheduleMode = "fallback_to_business_hours" | "strict_shifts";
@@ -711,6 +728,7 @@ export function computeAvailableSlots(
   );
   const closures = getParsedClosures(context.businessClosures);
   const shiftMode = options.shiftMode ?? "fallback_to_business_hours";
+  const resourceGroups = resourceGroupsForSelection(context, selection);
   const busyByStaff = new Map(
     candidateStaff.map((member) => [
       member.id,
@@ -774,6 +792,9 @@ export function computeAvailableSlots(
           if (hasBusyConflict(slotStartMs, slotEndMs, bufferMs, memberBusy)) {
             continue;
           }
+          if (resourcesFullBetween(context, resourceGroups, slotStartMs, slotEndMs)) {
+            continue;
+          }
           const existing = slotsByStart.get(slotStartMs);
           if (existing) {
             existing.staffIds.push(member.id);
@@ -819,6 +840,50 @@ export function computeAvailableSlots(
     totalPriceCents: selection.totalPriceCents,
     days,
   };
+}
+
+/**
+ * For every selected service that has resources linked to it, the resources it can use.
+ * A service nobody linked a resource to needs none, so it adds no group.
+ */
+function resourceGroupsForSelection(
+  context: AvailabilityContext,
+  selection: ResolvedSelection
+): AvailabilityResource[][] {
+  const resources = context.resources ?? [];
+  if (resources.length === 0) return [];
+  const serviceIds = new Set([
+    ...selection.selectedServices.map((service) => service.id),
+    ...selection.selectedPackages.flatMap((pkg) => pkg.bundledServiceIds),
+  ]);
+  const groups: AvailabilityResource[][] = [];
+  for (const serviceId of serviceIds) {
+    const group = resources.filter((resource) => resource.serviceIds.includes(serviceId));
+    if (group.length > 0) groups.push(group);
+  }
+  return groups;
+}
+
+/** true when some selected service has no resource with a place left in that time */
+function resourcesFullBetween(
+  context: AvailabilityContext,
+  groups: readonly AvailabilityResource[][],
+  startMs: number,
+  endMs: number
+): boolean {
+  if (groups.length === 0) return false;
+  const holds = context.resourceHolds ?? [];
+  return groups.some((group) =>
+    group.every((resource) => {
+      const used = holds.filter(
+        (hold) =>
+          hold.resourceId === resource.id &&
+          Date.parse(hold.startsAt) < endMs &&
+          Date.parse(hold.endsAt) > startMs
+      ).length;
+      return used >= resource.capacity;
+    })
+  );
 }
 
 function buildConflictResult(
@@ -978,6 +1043,22 @@ export function evaluateAppointmentConflict(
       true,
       "STAFF_UNAVAILABLE",
       "The selected staff member is unavailable for this service.",
+      null,
+      startsAtIso,
+      endsAtIso,
+      selection.totalDurationMinutes,
+      bufferMinutes,
+      selection.totalPriceCents
+    );
+  }
+
+  if (
+    resourcesFullBetween(context, resourceGroupsForSelection(context, selection), startMs, endMs)
+  ) {
+    return buildConflictResult(
+      true,
+      "SLOT_TAKEN",
+      "A resource this service needs is fully booked at that time. Please choose another time.",
       null,
       startsAtIso,
       endsAtIso,
