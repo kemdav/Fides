@@ -65,6 +65,13 @@ export interface AvailabilityResourceHold {
   endsAt: string;
 }
 
+/** a stretch of time a resource cannot be booked at all */
+export interface AvailabilityResourceClosure {
+  resourceId: string;
+  startsAt: string;
+  endsAt: string;
+}
+
 export interface WeeklyOpeningHoursFallback {
   monFri: string | null;
   sat: string | null;
@@ -87,6 +94,7 @@ export interface AvailabilityContext {
   /** absent when the business does not use resources */
   resources?: AvailabilityResource[];
   resourceHolds?: AvailabilityResourceHold[];
+  resourceClosures?: AvailabilityResourceClosure[];
 }
 
 export type ShiftScheduleMode = "fallback_to_business_hours" | "strict_shifts";
@@ -873,8 +881,16 @@ function resourcesFullBetween(
 ): boolean {
   if (groups.length === 0) return false;
   const holds = context.resourceHolds ?? [];
+  const closures = context.resourceClosures ?? [];
   return groups.some((group) =>
     group.every((resource) => {
+      const blocked = closures.some(
+        (closure) =>
+          closure.resourceId === resource.id &&
+          Date.parse(closure.startsAt) < endMs &&
+          Date.parse(closure.endsAt) > startMs
+      );
+      if (blocked) return true;
       const used = holds.filter(
         (hold) =>
           hold.resourceId === resource.id &&

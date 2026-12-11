@@ -550,6 +550,15 @@ describe("Resource capacity", () => {
     assert.deepEqual(slotLabels(createBaseContext({ resources: [unrelated], resourceHolds: [hold] })), base);
   });
 
+  it("hides slots while the only resource is blocked", () => {
+    const blocked = slotLabels(createBaseContext({
+      resources: [chair],
+      resourceClosures: [{ resourceId: "chair-a", startsAt: "2026-11-30T09:00:00+08:00", endsAt: "2026-11-30T11:00:00+08:00" }],
+    }));
+    assert.ok(!blocked.includes("9:00 AM") && !blocked.includes("10:00 AM"));
+    assert.ok(blocked.includes("11:00 AM"));
+  });
+
   it("refuses a full resource when a time is checked directly", () => {
     const result = evaluateAppointmentConflict(
       createBaseContext({ resources: [chair], resourceHolds: [hold] }),

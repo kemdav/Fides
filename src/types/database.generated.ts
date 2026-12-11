@@ -3220,6 +3220,59 @@ export type Database = {
                     }
                 ];
             };
+            "resource_closures": {
+                Row: {
+                    "ends_at": string;
+                    "id": string;
+                    "reason": string | null;
+                    "resource_id": string;
+                    "starts_at": string;
+                    "tenant_id": string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "ends_at": string;
+                    "id"?: string;
+                    "reason"?: string | null;
+                    "resource_id": string;
+                    "starts_at": string;
+                    "tenant_id": string;
+                };
+                Update: {
+                    "ends_at"?: string;
+                    "id"?: string;
+                    "reason"?: string | null;
+                    "resource_id"?: string;
+                    "starts_at"?: string;
+                    "tenant_id"?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "resource_closures_resource_fkey";
+                        columns: [
+                            "tenant_id",
+                            "resource_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "resources";
+                        referencedColumns: [
+                            "tenant_id",
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "resource_closures_tenant_id_fkey";
+                        columns: [
+                            "tenant_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "tenants";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    }
+                ];
+            };
             "resources": {
                 Row: {
                     "active": boolean;

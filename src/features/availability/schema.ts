@@ -40,8 +40,10 @@ export const managementMutationSchema = z.discriminatedUnion("operation", [
     endTime: z.iso.time({ precision: -1 }),
     allDay: z.boolean(),
     reason: z.string().trim().max(200),
+    /** blocks one resource instead of the whole business */
+    resourceId: id.optional(),
   }),
-  z.object({ operation: z.literal("removeClosure"), id }),
+  z.object({ operation: z.literal("removeClosure"), id, resourceId: id.optional() }),
   z.object({
     operation: z.literal("saveShift"),
     id: id.optional(),

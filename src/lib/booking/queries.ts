@@ -534,6 +534,7 @@ async function loadAvailabilityContextForMeta(
     leavesRes,
     appointmentsRes,
     resourcesRes,
+    resourceClosuresRes,
   ] = await Promise.all([
     loadActiveBookingCatalog(db, tenantId, {
       hasPrivilegedAccess: meta.hasPrivilegedAccess,
@@ -583,6 +584,12 @@ async function loadAvailabilityContextForMeta(
       .eq("tenant_id", tenantId)
       .eq("active", true)
       .match(branchScope),
+    db
+      .from("resource_closures")
+      .select("resource_id, starts_at, ends_at")
+      .eq("tenant_id", tenantId)
+      .gt("ends_at", paddedStartIso)
+      .lt("starts_at", paddedEndIso),
   ]);
 
   const firstError = [
@@ -593,6 +600,7 @@ async function loadAvailabilityContextForMeta(
     leavesRes.error,
     appointmentsRes.error,
     resourcesRes.error,
+    resourceClosuresRes.error,
   ].find(Boolean);
 
   if (firstError) {
@@ -670,6 +678,11 @@ async function loadAvailabilityContextForMeta(
     rules,
     resources,
     resourceHolds,
+    resourceClosures: (resourceClosuresRes.data ?? []).map((row) => ({
+      resourceId: row.resource_id,
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+    })),
     services: branchStaffIds
       ? catalog.services.map((service) => ({
           ...service,

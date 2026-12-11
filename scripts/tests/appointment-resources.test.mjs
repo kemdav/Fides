@@ -95,6 +95,12 @@ test("a resource is reserved per booking, stops at capacity and follows a moved 
   const window = await must(admin.from("resource_allocations").select("starts_at").eq("appointment_id", later).single());
   assert.equal(Date.parse(window.starts_at), moved.getTime());
 
+  // only owners and admins can block a resource
+  const closure = { tenant_id: tenantId, resource_id: resourceId, starts_at: new Date(Date.now() + 9 * 86400000).toISOString(), ends_at: new Date(Date.now() + 9.5 * 86400000).toISOString() };
+  assert.ok((await anonymous.from("resource_closures").insert(closure)).error);
+  assert.ok((await receptionist.from("resource_closures").insert(closure)).error);
+  await must(owner.from("resource_closures").insert(closure));
+
   // a booking that is moved onto a full resource is refused and stays where it was
   const clash = moved;
   const moveInto = await admin.from("appointments").update({
@@ -163,4 +169,21 @@ test("online booking and walk-in lines reserve a resource on their own", async (
   const plain = await booking([plainServiceId]);
   assert.equal(plain.error, null, plain.error?.message);
   assert.equal((await must(admin.from("resource_allocations").select("id").eq("appointment_id", plain.id))).length, 0);
+
+  // a blocked resource is skipped, and with no other one the booking is refused
+  const blockStart = new Date(starts.getTime() + 24 * 3600000);
+  await must(owner.from("resource_closures").insert({
+    tenant_id: tenantId, resource_id: (await must(admin.from("resources").select("id").eq("tenant_id", tenantId).single())).id,
+    starts_at: blockStart.toISOString(), ends_at: new Date(blockStart.getTime() + 7200000).toISOString(), reason: "repairs",
+  }));
+  const blocked = new Date(blockStart.getTime() + 1800000);
+  const appointment = await must(admin.from("appointments").insert({
+    tenant_id: tenantId, customer_id: customerId, staff_id: staffId, status: "confirmed",
+    starts_at: blocked.toISOString(), ends_at: new Date(blocked.getTime() + 3600000).toISOString(), total_cents: 1000,
+  }).select("id").single());
+  const lines = await admin.from("appointment_services").insert({
+    tenant_id: tenantId, appointment_id: appointment.id, service_id: serviceId, price_cents: 1000, duration_minutes: 60,
+  });
+  assert.match(lines.error?.message ?? "", /^RESOURCE_FULL:/);
+  await admin.from("appointments").delete().eq("id", appointment.id);
 });
