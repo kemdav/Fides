@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Modal } from "@/components/ui/modal";
 import { formatEventTime, type ActivityEvent } from "@/features/activity/model";
 import { ActivityDetailsDialog } from "../activity-details-dialog";
-import { AdminModal } from "../admin-modal";
 import { Icon } from "../icon";
 import { Surface } from "../primitives";
+import { adminDialog } from "../verification-dialogs";
 
 export function RecentDecisions({ events, now }: { events: ActivityEvent[]; now: string }) {
   const [selected, setSelected] = useState<ActivityEvent | null>(null);
@@ -49,9 +50,9 @@ export function RecentDecisions({ events, now }: { events: ActivityEvent[]; now:
         </ul>
       )}
 
-      <AdminModal open={selected !== null} onClose={() => setSelected(null)}>
+      <Modal {...adminDialog} open={selected !== null} onClose={() => setSelected(null)} size="form">
         {selected ? <ActivityDetailsDialog event={selected} now={now} onClose={() => setSelected(null)} /> : null}
-      </AdminModal>
+      </Modal>
     </Surface>
   );
 }

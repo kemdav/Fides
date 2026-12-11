@@ -12,12 +12,12 @@ import { useServerPage } from "@/components/ui/use-server-page";
 import { replyHref, statusLabels, type SupportItem, type SupportPage, type SupportStatus, type SupportStatusFilter } from "@/features/support/model";
 import { formatDay } from "@/features/tenants/model";
 import { cn } from "@/lib/utils";
-import { AdminModal } from "./admin-modal";
 import { Icon } from "./icon";
 import { Cell, PageContent, PageHeading, StatusPill, Surface, type PillTone } from "./primitives";
 import { RowActions, type RowActionMenuItem } from "./row-action-menu";
 import { Select } from "./select";
-import { FormCard } from "./verification-dialogs";
+import { Modal } from "@/components/ui/modal";
+import { adminDialog, FormCard } from "./verification-dialogs";
 
 const statusOptions: { value: SupportStatusFilter; label: string }[] = [
   { value: "new", label: "New" },
@@ -164,9 +164,9 @@ export function SupportScreen({ initial }: { initial: SupportPage }) {
         </div>
       </Surface>
 
-      <AdminModal open={reading !== null} onClose={() => setReading(null)} wide>
+      <Modal {...adminDialog} open={reading !== null} onClose={() => setReading(null)} size="wide">
         {reading ? <MessageDialog item={reading} onClose={() => setReading(null)} /> : null}
-      </AdminModal>
+      </Modal>
     </PageContent>
   );
 }

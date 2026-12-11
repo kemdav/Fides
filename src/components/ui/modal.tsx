@@ -6,6 +6,14 @@ import { cn } from "@/lib/utils";
 let openModalCount = 0;
 let previousOverflow = "";
 
+const SIZES = {
+  md: "w-[min(32rem,calc(100vw-2rem))]",
+  form: "w-[min(540px,calc(100vw-2rem))]",
+  wide: "w-[min(600px,calc(100vw-2rem))]",
+} as const;
+
+export type ModalSize = keyof typeof SIZES;
+
 export type ModalProps = {
   /** Controls visibility. The parent owns this state. */
   open: boolean;
@@ -24,6 +32,8 @@ export type ModalProps = {
   describedBy?: string;
   /** Close when the dimmed backdrop is clicked. Leave off for dialogs that hold unsaved input. */
   closeOnBackdrop?: boolean;
+  /** Panel width, capped at the screen width. Defaults to md for the styled surface. */
+  size?: ModalSize;
 };
 
 /**
@@ -45,7 +55,10 @@ export function Modal({
   labelledBy,
   describedBy,
   closeOnBackdrop = false,
+  size,
 }: ModalProps) {
+  // the styled surface always has a width; an unstyled panel only when asked
+  const width = size ?? (unstyled ? null : "md");
   const dialogRef = React.useRef<HTMLDialogElement>(null);
   const openRef = React.useRef(open);
 
@@ -95,7 +108,8 @@ export function Modal({
       }}
       className={cn(
         "m-auto",
-        !unstyled && "w-[min(32rem,calc(100vw-2rem))] rounded-lg border border-hairline bg-white p-6 text-ink shadow-lg",
+        width && SIZES[width],
+        !unstyled && "rounded-lg border border-hairline bg-white p-6 text-ink shadow-lg",
         "backdrop:bg-black/40 backdrop:backdrop-blur-xs",
         className
       )}

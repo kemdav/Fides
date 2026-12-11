@@ -20,12 +20,12 @@ import {
 import { downloadCsv } from "@/lib/csv";
 import { cn } from "@/lib/utils";
 import { ActivityDetailsDialog } from "./activity-details-dialog";
-import { AdminModal } from "./admin-modal";
 import { Icon } from "./icon";
 import { PageContent, PageHeading, StatusPill, Surface } from "./primitives";
 import { Select } from "./select";
 import { useServerPage } from "@/components/ui/use-server-page";
-import { ResultDialog } from "./verification-dialogs";
+import { Modal } from "@/components/ui/modal";
+import { adminDialog, ResultDialog } from "./verification-dialogs";
 
 type DialogState = { type: "event"; event: ActivityEvent } | { type: "message"; title: string; message: string } | null;
 
@@ -166,10 +166,10 @@ export function ActivityLog({ initial }: { initial: ActivityPage }) {
         <Pager page={data.page} pages={data.pages} disabled={loading} onPage={setPage} />
       </Surface>
 
-      <AdminModal open={dialog !== null} onClose={close}>
+      <Modal {...adminDialog} open={dialog !== null} onClose={close} size="form">
         {dialog?.type === "event" ? <ActivityDetailsDialog event={dialog.event} now={data.now} onClose={close} /> : null}
         {dialog?.type === "message" ? <ResultDialog title={dialog.title} message={dialog.message} onDone={close} /> : null}
-      </AdminModal>
+      </Modal>
     </PageContent>
   );
 }

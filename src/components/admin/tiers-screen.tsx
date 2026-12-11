@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { limitLabel, subscribersLabel, type Plan, type PlanList } from "@/features/plans/model";
 import type { ActionResult } from "@/lib/result";
-import { AdminModal } from "./admin-modal";
 import { Icon } from "./icon";
 import { PageContent, PageHeading, StatusPill, Surface } from "./primitives";
 import { ArchivePlanDialog, PlanFormDialog } from "./tier-dialogs";
-import { ResultDialog } from "./verification-dialogs";
+import { Modal } from "@/components/ui/modal";
+import { adminDialog, ResultDialog } from "./verification-dialogs";
 
 type DialogState =
   | { type: "create" }
@@ -208,7 +208,7 @@ export function TiersScreen({ data }: { data: PlanList }) {
         </section>
       ) : null}
 
-      <AdminModal open={dialog !== null} onClose={close}>
+      <Modal {...adminDialog} open={dialog !== null} onClose={close} size="form">
         {dialog?.type === "create" ? (
           <PlanFormDialog busy={busy} error={error} onClose={close} onSave={(input) => void run("Plan created", () => savePlanAction(input))} />
         ) : null}
@@ -233,7 +233,7 @@ export function TiersScreen({ data }: { data: PlanList }) {
           />
         ) : null}
         {dialog?.type === "result" ? <ResultDialog title={dialog.title} message={dialog.message} onDone={close} /> : null}
-      </AdminModal>
+      </Modal>
     </PageContent>
   );
 }
