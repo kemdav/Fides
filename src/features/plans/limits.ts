@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 // what a business's plan allows. callers must have established which business they may ask about
 
-export type PlanFeature = "custom_domain_qr" | "reports_commissions";
+export type PlanFeature = "custom_domain_qr" | "reports_commissions" | "inventory";
 
 function parseLimitResult<T>(fn: string, res: { data: unknown; error: { message: string } | null }, schema: z.ZodType<T>): T {
   if (res.error) throw new Error(`could not check the plan (${fn}): ${res.error.message}`);
