@@ -33,9 +33,9 @@ export default async function CustomerAppointmentsPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ state?: string | string[] }>;
+  searchParams: Promise<{ state?: string | string[]; booking?: string | string[] }>;
 }): Promise<JSX.Element> {
-  const [{ slug }, { state }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { state, booking }] = await Promise.all([params, searchParams]);
   const tenant = await getTenantBySlug(slug);
   if (!tenant || !isSitePublic(tenant.status, tenant.is_published)) {
     notFound();
@@ -82,6 +82,7 @@ export default async function CustomerAppointmentsPage({
       initialBookings={result.ok ? result.value.appointments : []}
       rules={result.ok ? result.value.rules : FALLBACK_RULES}
       initialError={state === "error" || !result.ok}
+      focusBookingId={typeof booking === "string" ? booking : undefined}
     />
   );
 }

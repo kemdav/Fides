@@ -75,6 +75,8 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
   function openNotificationBooking(id: string): void {
     const appointment = dashboardData?.upcomingAppointments.find((item) => item.id === id);
     if (appointment) setDialog({ kind: "booking", booking: toPreviewBooking(appointment) });
+    // an older or cancelled booking is not on this page: show it among the customer's bookings
+    else router.push(`/${tenant.slug}/customer/appointments?${new URLSearchParams({ booking: id })}`);
   }
 
   function updateBooking(booking: PreviewBooking, message: string): void {
