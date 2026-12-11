@@ -14,7 +14,13 @@ function limitsOf(rows: FeatureRow[]): TierLimits | undefined {
   const appointments = valueOf("appointments_per_month");
   const branches = valueOf("branches");
   if (!staff && !appointments && !branches) return undefined;
-  return { staff: staff?.limit_value ?? null, appointments: appointments?.limit_value ?? null, branches: branches?.limit_value ?? null };
+  return {
+    staff: staff?.limit_value ?? null,
+    appointments: appointments?.limit_value ?? null,
+    branches: branches?.limit_value ?? null,
+    customDomain: valueOf("custom_domain_qr")?.enabled ?? false,
+    commissions: valueOf("reports_commissions")?.enabled ?? false,
+  };
 }
 
 /**
