@@ -141,6 +141,8 @@ Nothing open. Admin sign-in, plans and limits, billing, verification, business d
 
 ### Fixed recently (for context)
 
+Awaiting Approval on the appointments page counts only requests from today on, so it matches the Upcoming list; older unanswered requests stay under Past.
+
 A dropped connection no longer leaves a spinner or a silent click (F20): customers, walk-ins, services, password reset, customer invitations and staff access show "The request did not finish" and can be tried again. `lib/connection.ts` has the message and `reach()`, which lets an action redirect pass through.
 
 The README email section describes the Gmail SMTP default (D1), `provider-header` has only its named export (T7), and pull requests open with the review checklist (`.github/pull_request_template.md`, O2).

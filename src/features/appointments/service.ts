@@ -127,7 +127,8 @@ export async function loadAppointmentCounts(supabase: Supabase, viewer: Viewer, 
   const count = (filter: AppointmentFilter) => countAppointments(supabase, filter);
   const [todayCount, awaiting, checkedIn, completedToday] = await Promise.all([
     count(today),
-    count({ ...everything, statuses: ["pending_approval"] }),
+    // only requests that can still be approved, the same ones the upcoming list shows
+    count({ ...everything, from: manilaMidnight(now), statuses: ["pending_approval"] }),
     count({ ...today, statuses: ["checked_in", "in_service"] }),
     count({ ...today, statuses: ["completed"] }),
   ]);
