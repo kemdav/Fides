@@ -6341,6 +6341,7 @@ export type Database = {
                     "p_description": string;
                     "p_eyebrow": string;
                     "p_features": (string)[];
+                    "p_inventory": boolean;
                     "p_name": string;
                     "p_new_code": string;
                     "p_price_cents": number;
