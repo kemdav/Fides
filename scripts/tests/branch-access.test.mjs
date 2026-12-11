@@ -169,10 +169,12 @@ test("the waitlist belongs to a branch and a limited desk only queues at its own
 });
 
 test("the bir books carry each row's branch and consolidate by branch", async () => {
-  const today = new Date().toISOString().slice(0, 10);
-  const lines = await must(admin.client.rpc("report_ledger_branch_totals", { p_tenant_id: tenantId, p_book: "cash", p_from: today, p_to: today }));
+  // the books use manila dates, which run ahead of utc, so the range spans the day either side
+  const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+  const [from, to] = [day(-1), day(1)];
+  const lines = await must(admin.client.rpc("report_ledger_branch_totals", { p_tenant_id: tenantId, p_book: "cash", p_from: from, p_to: to }));
   assert.deepEqual(lines.map((line) => [line.branch_id, Number(line.gross_cents)]), [[main, 500]]);
-  const [atSecond] = await must(admin.client.rpc("report_ledger_totals", { p_tenant_id: tenantId, p_book: "cash", p_from: today, p_to: today, p_branch_id: second }));
+  const [atSecond] = await must(admin.client.rpc("report_ledger_totals", { p_tenant_id: tenantId, p_book: "cash", p_from: from, p_to: to, p_branch_id: second }));
   assert.equal(Number(atSecond.records), 0);
 });
 
