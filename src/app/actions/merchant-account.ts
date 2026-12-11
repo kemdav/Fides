@@ -5,7 +5,7 @@ import type { z } from "zod";
 import { sessionIdSchema, signOutDevice, signOutOtherDevices } from "@/features/account-sessions";
 import { confirmAuthenticatorSchema, disableAuthenticatorSchema, passwordChangeSchema, photoSchema, profileSchema, workspaceSchema } from "@/features/merchant-account/schema";
 import type { AuthenticatorSetup } from "@/features/merchant-account/service";
-import { changePassword, confirmAuthenticator, disableAuthenticator, startAuthenticatorSetup, requireAccount, updatePhoto, updateProfile } from "@/features/merchant-account/service";
+import { changePassword, confirmAuthenticatorWithCodes, disableAuthenticator, renewRecoveryCodes, startAuthenticatorSetup, requireAccount, updatePhoto, updateProfile } from "@/features/merchant-account/service";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { fail, fieldErrorsFrom } from "@/lib/result";
 import type { ActionResult } from "@/lib/result";
@@ -72,10 +72,17 @@ export async function startAuthenticatorAction(slug: unknown): Promise<ActionRes
   });
 }
 
-export async function confirmAuthenticatorAction(slug: unknown, input: unknown): Promise<ActionResult<null>> {
+export async function confirmAuthenticatorAction(slug: unknown, input: unknown): Promise<ActionResult<{ recoveryCodes: string[] }>> {
   return accountAction(slug, confirmAuthenticatorSchema, input, async (client, values, userId) => {
     if (await limitByClient("merchant-account-authenticator", AUTHENTICATOR_LIMIT, userId)) return tooMany;
-    return confirmAuthenticator(client, values.factorId, values.code);
+    return confirmAuthenticatorWithCodes(client, userId, values.factorId, values.code);
+  });
+}
+
+export async function newRecoveryCodesAction(slug: unknown, input: unknown): Promise<ActionResult<{ recoveryCodes: string[] }>> {
+  return accountAction(slug, disableAuthenticatorSchema, input, async (client, values, userId) => {
+    if (await limitByClient("merchant-account-password", { limit: 5, windowMs: 15 * MINUTES }, userId)) return tooMany;
+    return renewRecoveryCodes(client, userId, values.currentPassword);
   });
 }
 

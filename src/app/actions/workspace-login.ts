@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { signInToWorkspace } from "@/features/workspace-login";
-import { authenticatorCodeSchema, workspaceLoginSchema } from "@/features/workspace-login/schema";
+import { signInCodeSchema, workspaceLoginSchema } from "@/features/workspace-login/schema";
 import type { WorkspaceLoginState } from "@/features/workspace-login/schema";
 import { limitByClient, MINUTES } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
@@ -36,8 +36,8 @@ export async function workspaceLogin(
   const rawCode = form.get("code");
   let code: string | undefined;
   if (typeof rawCode === "string" && rawCode !== "") {
-    const checked = authenticatorCodeSchema.safeParse(rawCode);
-    if (!checked.success) return { status: "invalid-code", email: parsed.data.email, message: checked.error.issues[0]?.message ?? "Enter the 6 digits shown in your app." };
+    const checked = signInCodeSchema.safeParse(rawCode);
+    if (!checked.success) return { status: "invalid-code", email: parsed.data.email, message: checked.error.issues[0]?.message ?? "Enter the 6 digits from your app, or a recovery code." };
     if (await limitByClient("workspace-login-code", { limit: 10, windowMs: 15 * MINUTES }, parsed.data.email)) {
       return { status: "rate-limited", message: "Too many attempts. Please wait a few minutes and try again." };
     }

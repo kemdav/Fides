@@ -2109,6 +2109,32 @@ export type Database = {
                     }
                 ];
             };
+            "merchant_recovery_codes": {
+                Row: {
+                    "code_hash": string;
+                    "created_at": string;
+                    "id": string;
+                    "used_at": string | null;
+                    "user_id": string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "code_hash": string;
+                    "created_at"?: string;
+                    "id"?: string;
+                    "used_at"?: string | null;
+                    "user_id": string;
+                };
+                Update: {
+                    "code_hash"?: string;
+                    "created_at"?: string;
+                    "id"?: string;
+                    "used_at"?: string | null;
+                    "user_id"?: string;
+                };
+                Relationships: [
+                ];
+            };
             "merchant_tutorial_progress": {
                 Row: {
                     "finished_at": string | null;
