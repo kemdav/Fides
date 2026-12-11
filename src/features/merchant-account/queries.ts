@@ -123,3 +123,39 @@ export async function deleteAllTotpFactors(userId: string): Promise<boolean> {
   }
   return true;
 }
+
+export async function replaceRecoveryCodeHashes(userId: string, hashes: string[]): Promise<void> {
+  const admin = createAdminClient();
+  const cleared = await admin.from("merchant_recovery_codes").delete().eq("user_id", userId);
+  if (cleared.error) throw new Error(`could not clear recovery codes: ${cleared.error.message}`);
+  const saved = await admin.from("merchant_recovery_codes").insert(hashes.map((code_hash) => ({ user_id: userId, code_hash })));
+  if (saved.error) throw new Error(`could not save recovery codes: ${saved.error.message}`);
+}
+
+export async function countRecoveryCodeHashes(userId: string): Promise<number> {
+  const { count, error } = await createAdminClient()
+    .from("merchant_recovery_codes")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .is("used_at", null);
+  if (error) throw new Error(`could not count recovery codes: ${error.message}`);
+  return count ?? 0;
+}
+
+/** true when the code was unused. a code works once */
+export async function spendRecoveryCodeHash(userId: string, hash: string): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from("merchant_recovery_codes")
+    .update({ used_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .eq("code_hash", hash)
+    .is("used_at", null)
+    .select("id");
+  if (error) throw new Error(`could not use the recovery code: ${error.message}`);
+  return (data?.length ?? 0) > 0;
+}
+
+export async function deleteRecoveryCodeHashes(userId: string): Promise<void> {
+  const { error } = await createAdminClient().from("merchant_recovery_codes").delete().eq("user_id", userId);
+  if (error) throw new Error(`could not clear recovery codes: ${error.message}`);
+}
