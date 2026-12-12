@@ -3,6 +3,7 @@ import { getStorefrontInitials } from "@/lib/utils";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getStorefrontReviews, toStorefrontReviewItem } from "@/features/reviews";
 import { hasPlanFeature } from "@/features/plans/limits";
 import { WebsiteSettingsEditor } from "@/components/merchant/website-settings/website-settings-editor";
 import { stripSetupMeta } from "@/features/website-setup/model";
@@ -169,6 +170,7 @@ export default async function MerchantWebsiteSettingsPage({
       ? {
           ...(cleanDraft as Partial<WebsiteSettingsData>),
           aboutPage: readAboutPageContent(draftRecord.aboutPage ?? liveData.aboutPage),
+          ...(draftRecord.reviewDisplay === undefined ? {} : { reviewDisplay: readReviewDisplay(draftRecord.reviewDisplay) }),
           subdomain: tenant.slug,
         }
       : null;
@@ -179,6 +181,7 @@ export default async function MerchantWebsiteSettingsPage({
     ? await loadMerchantTourProgress(supabase, tenant.id).catch(() => ({ branding: { status: "dismissed" as const, step: 0 } }))
     : { branding: { status: "dismissed" as const, step: 0 } };
 
+  const { reviews } = await getStorefrontReviews(tenant.id);
   const explicitFeatured = storefrontServices.filter((svc) => svc.featured);
   const previewServices: PreviewServiceItem[] = (
     explicitFeatured.length > 0 ? explicitFeatured : storefrontServices
@@ -205,6 +208,7 @@ export default async function MerchantWebsiteSettingsPage({
       customDomainAllowed={await hasPlanFeature(tenant.id, "custom_domain_qr")}
       isPublished={settings?.is_published === true}
       previewServices={previewServices}
+      publishedReviews={reviews.map(toStorefrontReviewItem)}
       customDomainToken={
         domainVerificationToken(tenant.id, settings?.custom_domain_token)
       }

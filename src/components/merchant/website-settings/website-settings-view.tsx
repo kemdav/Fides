@@ -43,6 +43,7 @@ import {
 import { BrandInitialsModal } from "./brand-initials-modal";
 import { LivePreviewModal } from "./live-preview-modal";
 import { openWebsitePreview } from "./website-preview-session";
+import type { Review } from "@/components/reviews/review-data";
 import { CustomerReviewsSettings } from "./customer-reviews-settings";
 import { defaultReviewDisplay } from "@/lib/validations/review-display";
 import { WebsitePhotoUpload } from "./website-photo-upload";
@@ -215,6 +216,7 @@ interface WebsiteSettingsViewProps {
   customDomainAllowed?: boolean;
   isPublished?: boolean;
   previewServices?: PreviewServiceItem[];
+  publishedReviews: Review[];
   customDomainToken?: string;
   userName: string;
   userEmail: string;
@@ -233,6 +235,7 @@ export function WebsiteSettingsView({
   customDomainAllowed = true,
   isPublished = true,
   previewServices = [],
+  publishedReviews,
   customDomainToken,
   userName,
   userEmail,
@@ -614,7 +617,7 @@ export function WebsiteSettingsView({
       : "home";
 
   function openPreview(page: WebsitePreviewPage): void {
-    setPreviewFallbackPage(openWebsitePreview(previewForm, previewServices, tenantSlug, page) ? null : page);
+    setPreviewFallbackPage(openWebsitePreview(previewForm, previewServices, publishedReviews, tenantSlug, page) ? null : page);
   }
 
   const websitePreview = (page: WebsitePreviewPage = "home") => (
@@ -677,6 +680,7 @@ export function WebsiteSettingsView({
         data={previewForm}
         slug={tenantSlug}
         services={previewServices}
+        reviews={publishedReviews}
         device={previewDevice}
         page={page}
         fitContent
@@ -776,7 +780,7 @@ export function WebsiteSettingsView({
 
           {previewFallbackPage && (
             <LivePreviewModal isOpen onClose={() => setPreviewFallbackPage(null)} data={previewForm}
-              slug={tenantSlug} services={previewServices} page={previewFallbackPage} />
+              slug={tenantSlug} services={previewServices} reviews={publishedReviews} page={previewFallbackPage} />
           )}
 
           {/* Website Visibility Status & Toggle */}
@@ -1245,6 +1249,7 @@ export function WebsiteSettingsView({
                 </Surface>
                 <CustomerReviewsSettings
                   display={form.reviewDisplay ?? defaultReviewDisplay}
+                  approved={publishedReviews}
                   disabled={!canEdit}
                   onChange={(display) => handleChange("reviewDisplay", display)}
                 />

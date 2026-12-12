@@ -12,7 +12,6 @@ import {
 } from "@/components/storefront";
 import type { ServiceCardData } from "@/components/storefront/service-card";
 import { getStorefrontNav } from "@/components/storefront/storefront-data";
-import { reviewsWorkspace } from "@/components/reviews/review-data";
 import { StorefrontReviews } from "@/components/storefront/storefront-reviews";
 import {
   getStorefrontTypographyStyle,
@@ -53,6 +52,7 @@ export function StorefrontLiveReplica({
   aboutPage,
   slug,
   services = [],
+  reviews,
   embedded = false,
 }: WebsitePreviewSnapshot & { embedded?: boolean }): React.JSX.Element {
   const resolvedSlug = slug?.trim() || data.subdomain.trim() || "bella-vita";
@@ -164,8 +164,8 @@ export function StorefrontLiveReplica({
             imageSrc={data.homepageAboutPhotoUrl || heroImageSrc}
             imageAlt={`About ${businessName}`}
           />
-          {resolvedSlug === reviewsWorkspace && (
-            <StorefrontReviews businessName={businessName} display={data.reviewDisplay} preview />
+          {reviews && (
+            <StorefrontReviews businessName={businessName} display={data.reviewDisplay} initialReviews={reviews} preview />
           )}
         </main>
       )}

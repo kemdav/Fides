@@ -21,6 +21,7 @@ import { getManilaDateKey } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/providers/tenant-provider";
 import { CustomerBookAppointmentButton } from "../customer-book-appointment-button";
+import { CustomerReviewSuccessDialog } from "../customer-review-success-dialog";
 import { CustomerAppointmentCalendar } from "./customer-appointment-calendar";
 import { CustomerAppointmentRow } from "./customer-appointment-row";
 import {
@@ -99,6 +100,7 @@ export function CustomerAppointmentsView({
   const [clearedError, setClearedError] = useState(false);
   const [dialog, setDialog] = useState<CustomerDialog | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
@@ -297,7 +299,7 @@ export function CustomerAppointmentsView({
       review,
     }));
     setDialog(null);
-    notify("Review submitted", "Your review is pending moderation.");
+    setReviewSubmitted(true);
     router.refresh();
   }
 
@@ -535,6 +537,7 @@ export function CustomerAppointmentsView({
         onCancelled={handleCancelled}
         onReviewed={handleReviewed}
       />
+      {reviewSubmitted && <CustomerReviewSuccessDialog onClose={() => setReviewSubmitted(false)} />}
       <ToastRegion
         toasts={toast ? [toast] : []}
         onDismiss={() => setToast(null)}
