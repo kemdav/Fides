@@ -88,6 +88,8 @@ The legacy S7 admin environment issue was superseded by Supabase Auth and `platf
 
 ## 5. CI, operations and observability
 
+CI pins the Supabase CLI to the version used by the migration workflow to avoid rate limits when resolving the latest release. Cleanup runs only after the CLI installs successfully.
+
 | ID | Issue | Sev | Effort |
 | --- | --- | --- | --- |
 | O3 | Server error reporting and the uptime workflow are implemented. Set the hosted DSNs and GitHub variables, confirm both alert deliveries, and review any platform log collection. See [Operations](OPERATIONS.md#error-tracking-and-uptime). | P1 | S |

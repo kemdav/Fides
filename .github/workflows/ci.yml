@@ -78,9 +78,10 @@ jobs:
           cache: npm
       - run: npm ci
 
-      - uses: supabase/setup-cli@v1
+      - id: setup-supabase
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
-          version: latest
+          version: "2.99.0"
       # applies every migration and supabase/seed.sql to a fresh local stack
       - name: Start local Supabase
         run: supabase start -x studio,imgproxy,vector,logflare,postgres-meta
@@ -138,5 +139,5 @@ jobs:
           retention-days: 7
 
       - name: Stop local Supabase
-        if: always()
+        if: ${{ always() && steps.setup-supabase.outcome == 'success' }}
         run: supabase stop --no-backup
