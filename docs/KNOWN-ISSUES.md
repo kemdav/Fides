@@ -88,6 +88,8 @@ The legacy S7 admin environment issue was superseded by Supabase Auth and `platf
 
 ## 5. CI, operations and observability
 
+Run `npm ci` after pulling a CLI version change. `npm run db:types` uses the project's exact Supabase dev dependency. Keep it in sync with both workflows when upgrading and regenerate the types in the same change. A different global CLI can produce a large diff against the same schema.
+
 CI pins the Supabase CLI to the version used by the migration workflow to avoid rate limits when resolving the latest release. The pinned version reads local mail settings from `[inbucket]`, and Playwright sends test mail to its SMTP listener on port 55425. Cleanup runs only after the CLI installs successfully. The database type generator explicitly selects the local stack unless the caller supplies another target.
 
 | ID | Issue | Sev | Effort |

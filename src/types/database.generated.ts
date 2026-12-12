@@ -4,7 +4,7 @@ export type Json = string | number | boolean | null | {
     [key: string]: Json | undefined;
 } | Json[];
 export type Database = {
-    "graphql_public": {
+    graphql_public: {
         Tables: {
             [_ in never]: never;
         };
@@ -12,12 +12,12 @@ export type Database = {
             [_ in never]: never;
         };
         Functions: {
-            "graphql": {
+            graphql: {
                 Args: {
-                    "extensions"?: Json;
-                    "operationName"?: string;
-                    "query"?: string;
-                    "variables"?: Json;
+                    extensions?: Json;
+                    operationName?: string;
+                    query?: string;
+                    variables?: Json;
                 };
                 Returns: Json;
             };
@@ -29,75 +29,74 @@ export type Database = {
             [_ in never]: never;
         };
     };
-    "public": {
+    public: {
         Tables: {
-            "account_applications": {
+            account_applications: {
                 Row: {
-                    "approved_at": string | null;
-                    "consent_accepted_at": string;
-                    "created_at": string;
-                    "decided_at": string | null;
-                    "email": string;
-                    "full_name": string;
-                    "id": string;
-                    "phone": string | null;
-                    "plan_code": string;
-                    "reference_code": string;
-                    "resubmitted_at": string | null;
-                    "review_notes": string | null;
-                    "reviewed_at": string | null;
-                    "reviewed_by": string | null;
-                    "status": Database["public"]['Enums']["application_status"];
-                    "submitted_at": string;
-                    "tenant_id": string | null;
-                    "terms_accepted_at": string;
-                    "updated_at": string;
-                    "user_id": string;
+                    approved_at: string | null;
+                    consent_accepted_at: string;
+                    created_at: string;
+                    decided_at: string | null;
+                    email: string;
+                    full_name: string;
+                    id: string;
+                    phone: string | null;
+                    plan_code: string;
+                    reference_code: string;
+                    resubmitted_at: string | null;
+                    review_notes: string | null;
+                    reviewed_at: string | null;
+                    reviewed_by: string | null;
+                    status: Database["public"]["Enums"]["application_status"];
+                    submitted_at: string;
+                    tenant_id: string | null;
+                    terms_accepted_at: string;
+                    updated_at: string;
+                    user_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "approved_at"?: string | null;
-                    "consent_accepted_at": string;
-                    "created_at"?: string;
-                    "decided_at"?: string | null;
-                    "email": string;
-                    "full_name": string;
-                    "id"?: string;
-                    "phone"?: string | null;
-                    "plan_code": string;
-                    "reference_code"?: string;
-                    "resubmitted_at"?: string | null;
-                    "review_notes"?: string | null;
-                    "reviewed_at"?: string | null;
-                    "reviewed_by"?: string | null;
-                    "status"?: Database["public"]['Enums']["application_status"];
-                    "submitted_at"?: string;
-                    "tenant_id"?: string | null;
-                    "terms_accepted_at": string;
-                    "updated_at"?: string;
-                    "user_id": string;
+                    approved_at?: string | null;
+                    consent_accepted_at: string;
+                    created_at?: string;
+                    decided_at?: string | null;
+                    email: string;
+                    full_name: string;
+                    id?: string;
+                    phone?: string | null;
+                    plan_code: string;
+                    reference_code?: string;
+                    resubmitted_at?: string | null;
+                    review_notes?: string | null;
+                    reviewed_at?: string | null;
+                    reviewed_by?: string | null;
+                    status?: Database["public"]["Enums"]["application_status"];
+                    submitted_at?: string;
+                    tenant_id?: string | null;
+                    terms_accepted_at: string;
+                    updated_at?: string;
+                    user_id: string;
                 };
                 Update: {
-                    "approved_at"?: string | null;
-                    "consent_accepted_at"?: string;
-                    "created_at"?: string;
-                    "decided_at"?: string | null;
-                    "email"?: string;
-                    "full_name"?: string;
-                    "id"?: string;
-                    "phone"?: string | null;
-                    "plan_code"?: string;
-                    "reference_code"?: string;
-                    "resubmitted_at"?: string | null;
-                    "review_notes"?: string | null;
-                    "reviewed_at"?: string | null;
-                    "reviewed_by"?: string | null;
-                    "status"?: Database["public"]['Enums']["application_status"];
-                    "submitted_at"?: string;
-                    "tenant_id"?: string | null;
-                    "terms_accepted_at"?: string;
-                    "updated_at"?: string;
-                    "user_id"?: string;
+                    approved_at?: string | null;
+                    consent_accepted_at?: string;
+                    created_at?: string;
+                    decided_at?: string | null;
+                    email?: string;
+                    full_name?: string;
+                    id?: string;
+                    phone?: string | null;
+                    plan_code?: string;
+                    reference_code?: string;
+                    resubmitted_at?: string | null;
+                    review_notes?: string | null;
+                    reviewed_at?: string | null;
+                    reviewed_by?: string | null;
+                    status?: Database["public"]["Enums"]["application_status"];
+                    submitted_at?: string;
+                    tenant_id?: string | null;
+                    terms_accepted_at?: string;
+                    updated_at?: string;
+                    user_id?: string;
                 };
                 Relationships: [
                     {
@@ -124,46 +123,45 @@ export type Database = {
                     }
                 ];
             };
-            "admin_activity_log": {
+            admin_activity_log: {
                 Row: {
-                    "action": string;
-                    "actor": string;
-                    "actor_id": string | null;
-                    "after_value": string;
-                    "application_id": string | null;
-                    "before_value": string;
-                    "business_name": string;
-                    "category": string;
-                    "created_at": string;
-                    "id": string;
-                    "reason": string;
+                    action: string;
+                    actor: string;
+                    actor_id: string | null;
+                    after_value: string;
+                    application_id: string | null;
+                    before_value: string;
+                    business_name: string;
+                    category: string;
+                    created_at: string;
+                    id: string;
+                    reason: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "action": string;
-                    "actor"?: string;
-                    "actor_id"?: string | null;
-                    "after_value"?: string;
-                    "application_id"?: string | null;
-                    "before_value"?: string;
-                    "business_name": string;
-                    "category": string;
-                    "created_at"?: string;
-                    "id"?: string;
-                    "reason"?: string;
+                    action: string;
+                    actor?: string;
+                    actor_id?: string | null;
+                    after_value?: string;
+                    application_id?: string | null;
+                    before_value?: string;
+                    business_name: string;
+                    category: string;
+                    created_at?: string;
+                    id?: string;
+                    reason?: string;
                 };
                 Update: {
-                    "action"?: string;
-                    "actor"?: string;
-                    "actor_id"?: string | null;
-                    "after_value"?: string;
-                    "application_id"?: string | null;
-                    "before_value"?: string;
-                    "business_name"?: string;
-                    "category"?: string;
-                    "created_at"?: string;
-                    "id"?: string;
-                    "reason"?: string;
+                    action?: string;
+                    actor?: string;
+                    actor_id?: string | null;
+                    after_value?: string;
+                    application_id?: string | null;
+                    before_value?: string;
+                    business_name?: string;
+                    category?: string;
+                    created_at?: string;
+                    id?: string;
+                    reason?: string;
                 };
                 Relationships: [
                     {
@@ -212,78 +210,76 @@ export type Database = {
                     }
                 ];
             };
-            "admin_recovery_codes": {
+            admin_recovery_codes: {
                 Row: {
-                    "code_hash": string;
-                    "created_at": string;
-                    "id": string;
-                    "used_at": string | null;
-                    "user_id": string;
+                    code_hash: string;
+                    created_at: string;
+                    id: string;
+                    used_at: string | null;
+                    user_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "code_hash": string;
-                    "created_at"?: string;
-                    "id"?: string;
-                    "used_at"?: string | null;
-                    "user_id": string;
+                    code_hash: string;
+                    created_at?: string;
+                    id?: string;
+                    used_at?: string | null;
+                    user_id: string;
                 };
                 Update: {
-                    "code_hash"?: string;
-                    "created_at"?: string;
-                    "id"?: string;
-                    "used_at"?: string | null;
-                    "user_id"?: string;
+                    code_hash?: string;
+                    created_at?: string;
+                    id?: string;
+                    used_at?: string | null;
+                    user_id?: string;
                 };
                 Relationships: [
                 ];
             };
-            "application_businesses": {
+            application_businesses: {
                 Row: {
-                    "application_id": string;
-                    "business_name": string;
-                    "business_type": string;
-                    "city": string;
-                    "created_at": string;
-                    "established_year": number;
-                    "logo_path": string | null;
-                    "logo_url": string | null;
-                    "province": string;
-                    "requested_slug": string | null;
-                    "street_address": string;
-                    "updated_at": string;
-                    "zip_code": string;
+                    application_id: string;
+                    business_name: string;
+                    business_type: string;
+                    city: string;
+                    created_at: string;
+                    established_year: number;
+                    logo_path: string | null;
+                    logo_url: string | null;
+                    province: string;
+                    requested_slug: string | null;
+                    street_address: string;
+                    updated_at: string;
+                    zip_code: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "application_id": string;
-                    "business_name": string;
-                    "business_type": string;
-                    "city": string;
-                    "created_at"?: string;
-                    "established_year": number;
-                    "logo_path"?: string | null;
-                    "logo_url"?: string | null;
-                    "province": string;
-                    "requested_slug"?: string | null;
-                    "street_address": string;
-                    "updated_at"?: string;
-                    "zip_code": string;
+                    application_id: string;
+                    business_name: string;
+                    business_type: string;
+                    city: string;
+                    created_at?: string;
+                    established_year: number;
+                    logo_path?: string | null;
+                    logo_url?: string | null;
+                    province: string;
+                    requested_slug?: string | null;
+                    street_address: string;
+                    updated_at?: string;
+                    zip_code: string;
                 };
                 Update: {
-                    "application_id"?: string;
-                    "business_name"?: string;
-                    "business_type"?: string;
-                    "city"?: string;
-                    "created_at"?: string;
-                    "established_year"?: number;
-                    "logo_path"?: string | null;
-                    "logo_url"?: string | null;
-                    "province"?: string;
-                    "requested_slug"?: string | null;
-                    "street_address"?: string;
-                    "updated_at"?: string;
-                    "zip_code"?: string;
+                    application_id?: string;
+                    business_name?: string;
+                    business_type?: string;
+                    city?: string;
+                    created_at?: string;
+                    established_year?: number;
+                    logo_path?: string | null;
+                    logo_url?: string | null;
+                    province?: string;
+                    requested_slug?: string | null;
+                    street_address?: string;
+                    updated_at?: string;
+                    zip_code?: string;
                 };
                 Relationships: [
                     {
@@ -332,46 +328,45 @@ export type Database = {
                     }
                 ];
             };
-            "application_change_requests": {
+            application_change_requests: {
                 Row: {
-                    "application_id": string;
-                    "business_fields": (string)[];
-                    "created_at": string;
-                    "document_types": (string)[];
-                    "expires_at": string;
-                    "id": string;
-                    "note": string | null;
-                    "other_label": string | null;
-                    "requested_by": string;
-                    "token_hash": string;
-                    "used_at": string | null;
+                    application_id: string;
+                    business_fields: string[];
+                    created_at: string;
+                    document_types: string[];
+                    expires_at: string;
+                    id: string;
+                    note: string | null;
+                    other_label: string | null;
+                    requested_by: string;
+                    token_hash: string;
+                    used_at: string | null;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "application_id": string;
-                    "business_fields"?: (string)[];
-                    "created_at"?: string;
-                    "document_types": (string)[];
-                    "expires_at": string;
-                    "id"?: string;
-                    "note"?: string | null;
-                    "other_label"?: string | null;
-                    "requested_by": string;
-                    "token_hash": string;
-                    "used_at"?: string | null;
+                    application_id: string;
+                    business_fields?: string[];
+                    created_at?: string;
+                    document_types: string[];
+                    expires_at: string;
+                    id?: string;
+                    note?: string | null;
+                    other_label?: string | null;
+                    requested_by: string;
+                    token_hash: string;
+                    used_at?: string | null;
                 };
                 Update: {
-                    "application_id"?: string;
-                    "business_fields"?: (string)[];
-                    "created_at"?: string;
-                    "document_types"?: (string)[];
-                    "expires_at"?: string;
-                    "id"?: string;
-                    "note"?: string | null;
-                    "other_label"?: string | null;
-                    "requested_by"?: string;
-                    "token_hash"?: string;
-                    "used_at"?: string | null;
+                    application_id?: string;
+                    business_fields?: string[];
+                    created_at?: string;
+                    document_types?: string[];
+                    expires_at?: string;
+                    id?: string;
+                    note?: string | null;
+                    other_label?: string | null;
+                    requested_by?: string;
+                    token_hash?: string;
+                    used_at?: string | null;
                 };
                 Relationships: [
                     {
@@ -420,46 +415,45 @@ export type Database = {
                     }
                 ];
             };
-            "application_documents": {
+            application_documents: {
                 Row: {
-                    "application_id": string;
-                    "created_at": string;
-                    "document_type": string;
-                    "file_name": string | null;
-                    "id": string;
-                    "label": string | null;
-                    "mime_type": string | null;
-                    "size_bytes": number | null;
-                    "storage_path": string | null;
-                    "updated_at": string;
-                    "user_id": string | null;
+                    application_id: string;
+                    created_at: string;
+                    document_type: string;
+                    file_name: string | null;
+                    id: string;
+                    label: string | null;
+                    mime_type: string | null;
+                    size_bytes: number | null;
+                    storage_path: string | null;
+                    updated_at: string;
+                    user_id: string | null;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "application_id": string;
-                    "created_at"?: string;
-                    "document_type": string;
-                    "file_name"?: string | null;
-                    "id"?: string;
-                    "label"?: string | null;
-                    "mime_type"?: string | null;
-                    "size_bytes"?: number | null;
-                    "storage_path"?: string | null;
-                    "updated_at"?: string;
-                    "user_id"?: string | null;
+                    application_id: string;
+                    created_at?: string;
+                    document_type: string;
+                    file_name?: string | null;
+                    id?: string;
+                    label?: string | null;
+                    mime_type?: string | null;
+                    size_bytes?: number | null;
+                    storage_path?: string | null;
+                    updated_at?: string;
+                    user_id?: string | null;
                 };
                 Update: {
-                    "application_id"?: string;
-                    "created_at"?: string;
-                    "document_type"?: string;
-                    "file_name"?: string | null;
-                    "id"?: string;
-                    "label"?: string | null;
-                    "mime_type"?: string | null;
-                    "size_bytes"?: number | null;
-                    "storage_path"?: string | null;
-                    "updated_at"?: string;
-                    "user_id"?: string | null;
+                    application_id?: string;
+                    created_at?: string;
+                    document_type?: string;
+                    file_name?: string | null;
+                    id?: string;
+                    label?: string | null;
+                    mime_type?: string | null;
+                    size_bytes?: number | null;
+                    storage_path?: string | null;
+                    updated_at?: string;
+                    user_id?: string | null;
                 };
                 Relationships: [
                     {
@@ -519,34 +513,33 @@ export type Database = {
                     }
                 ];
             };
-            "application_identities": {
+            application_identities: {
                 Row: {
-                    "application_id": string;
-                    "created_at": string;
-                    "date_of_birth": string;
-                    "id_document_path": string | null;
-                    "id_type": string;
-                    "owner_legal_name": string;
-                    "updated_at": string;
+                    application_id: string;
+                    created_at: string;
+                    date_of_birth: string;
+                    id_document_path: string | null;
+                    id_type: string;
+                    owner_legal_name: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "application_id": string;
-                    "created_at"?: string;
-                    "date_of_birth": string;
-                    "id_document_path"?: string | null;
-                    "id_type": string;
-                    "owner_legal_name": string;
-                    "updated_at"?: string;
+                    application_id: string;
+                    created_at?: string;
+                    date_of_birth: string;
+                    id_document_path?: string | null;
+                    id_type: string;
+                    owner_legal_name: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "application_id"?: string;
-                    "created_at"?: string;
-                    "date_of_birth"?: string;
-                    "id_document_path"?: string | null;
-                    "id_type"?: string;
-                    "owner_legal_name"?: string;
-                    "updated_at"?: string;
+                    application_id?: string;
+                    created_at?: string;
+                    date_of_birth?: string;
+                    id_document_path?: string | null;
+                    id_type?: string;
+                    owner_legal_name?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -595,22 +588,21 @@ export type Database = {
                     }
                 ];
             };
-            "appointment_manage_links": {
+            appointment_manage_links: {
                 Row: {
-                    "appointment_id": string;
-                    "created_at": string;
-                    "token": string;
+                    appointment_id: string;
+                    created_at: string;
+                    token: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "appointment_id": string;
-                    "created_at"?: string;
-                    "token"?: string;
+                    appointment_id: string;
+                    created_at?: string;
+                    token?: string;
                 };
                 Update: {
-                    "appointment_id"?: string;
-                    "created_at"?: string;
-                    "token"?: string;
+                    appointment_id?: string;
+                    created_at?: string;
+                    token?: string;
                 };
                 Relationships: [
                     {
@@ -637,22 +629,21 @@ export type Database = {
                     }
                 ];
             };
-            "appointment_reminders": {
+            appointment_reminders: {
                 Row: {
-                    "appointment_id": string;
-                    "created_at": string;
-                    "starts_at": string;
+                    appointment_id: string;
+                    created_at: string;
+                    starts_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "appointment_id": string;
-                    "created_at"?: string;
-                    "starts_at": string;
+                    appointment_id: string;
+                    created_at?: string;
+                    starts_at: string;
                 };
                 Update: {
-                    "appointment_id"?: string;
-                    "created_at"?: string;
-                    "starts_at"?: string;
+                    appointment_id?: string;
+                    created_at?: string;
+                    starts_at?: string;
                 };
                 Relationships: [
                     {
@@ -679,46 +670,45 @@ export type Database = {
                     }
                 ];
             };
-            "appointment_services": {
+            appointment_services: {
                 Row: {
-                    "addon_id": string | null;
-                    "appointment_id": string;
-                    "duration_minutes": number;
-                    "id": string;
-                    "item_name": string | null;
-                    "line_type": string;
-                    "package_id": string | null;
-                    "price_cents": number;
-                    "service_id": string | null;
-                    "staff_id": string | null;
-                    "tenant_id": string;
+                    addon_id: string | null;
+                    appointment_id: string;
+                    duration_minutes: number;
+                    id: string;
+                    item_name: string | null;
+                    line_type: string;
+                    package_id: string | null;
+                    price_cents: number;
+                    service_id: string | null;
+                    staff_id: string | null;
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "addon_id"?: string | null;
-                    "appointment_id": string;
-                    "duration_minutes": number;
-                    "id"?: string;
-                    "item_name"?: string | null;
-                    "line_type"?: string;
-                    "package_id"?: string | null;
-                    "price_cents": number;
-                    "service_id"?: string | null;
-                    "staff_id"?: string | null;
-                    "tenant_id": string;
+                    addon_id?: string | null;
+                    appointment_id: string;
+                    duration_minutes: number;
+                    id?: string;
+                    item_name?: string | null;
+                    line_type?: string;
+                    package_id?: string | null;
+                    price_cents: number;
+                    service_id?: string | null;
+                    staff_id?: string | null;
+                    tenant_id: string;
                 };
                 Update: {
-                    "addon_id"?: string | null;
-                    "appointment_id"?: string;
-                    "duration_minutes"?: number;
-                    "id"?: string;
-                    "item_name"?: string | null;
-                    "line_type"?: string;
-                    "package_id"?: string | null;
-                    "price_cents"?: number;
-                    "service_id"?: string | null;
-                    "staff_id"?: string | null;
-                    "tenant_id"?: string;
+                    addon_id?: string | null;
+                    appointment_id?: string;
+                    duration_minutes?: number;
+                    id?: string;
+                    item_name?: string | null;
+                    line_type?: string;
+                    package_id?: string | null;
+                    price_cents?: number;
+                    service_id?: string | null;
+                    staff_id?: string | null;
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -812,37 +802,36 @@ export type Database = {
                     }
                 ];
             };
-            "appointment_status_history": {
+            appointment_status_history: {
                 Row: {
-                    "appointment_id": string;
-                    "changed_at": string;
-                    "changed_by": string | null;
-                    "from_status": Database["public"]['Enums']["appointment_status"];
-                    "id": string;
-                    "note": string | null;
-                    "tenant_id": string;
-                    "to_status": Database["public"]['Enums']["appointment_status"];
+                    appointment_id: string;
+                    changed_at: string;
+                    changed_by: string | null;
+                    from_status: Database["public"]["Enums"]["appointment_status"];
+                    id: string;
+                    note: string | null;
+                    tenant_id: string;
+                    to_status: Database["public"]["Enums"]["appointment_status"];
                 };
-                ComputedFields: never;
                 Insert: {
-                    "appointment_id": string;
-                    "changed_at"?: string;
-                    "changed_by"?: string | null;
-                    "from_status": Database["public"]['Enums']["appointment_status"];
-                    "id"?: string;
-                    "note"?: string | null;
-                    "tenant_id": string;
-                    "to_status": Database["public"]['Enums']["appointment_status"];
+                    appointment_id: string;
+                    changed_at?: string;
+                    changed_by?: string | null;
+                    from_status: Database["public"]["Enums"]["appointment_status"];
+                    id?: string;
+                    note?: string | null;
+                    tenant_id: string;
+                    to_status: Database["public"]["Enums"]["appointment_status"];
                 };
                 Update: {
-                    "appointment_id"?: string;
-                    "changed_at"?: string;
-                    "changed_by"?: string | null;
-                    "from_status"?: Database["public"]['Enums']["appointment_status"];
-                    "id"?: string;
-                    "note"?: string | null;
-                    "tenant_id"?: string;
-                    "to_status"?: Database["public"]['Enums']["appointment_status"];
+                    appointment_id?: string;
+                    changed_at?: string;
+                    changed_by?: string | null;
+                    from_status?: Database["public"]["Enums"]["appointment_status"];
+                    id?: string;
+                    note?: string | null;
+                    tenant_id?: string;
+                    to_status?: Database["public"]["Enums"]["appointment_status"];
                 };
                 Relationships: [
                     {
@@ -895,73 +884,72 @@ export type Database = {
                     }
                 ];
             };
-            "appointments": {
+            appointments: {
                 Row: {
-                    "branch_id": string;
-                    "cancellation_reason": string | null;
-                    "cancelled_at": string | null;
-                    "created_at": string;
-                    "created_by": string | null;
-                    "customer_id": string | null;
-                    "ends_at": string;
-                    "id": string;
-                    "notes": string | null;
-                    "paid_cents": number;
-                    "payment_status": string;
-                    "source": Database["public"]['Enums']["booking_source"];
-                    "staff_id": string;
-                    "starts_at": string;
-                    "status": Database["public"]['Enums']["appointment_status"];
-                    "tenant_id": string;
-                    "timezone": string | null;
-                    "total_cents": number;
-                    "updated_at": string;
-                    "waitlist_entry_id": string | null;
+                    branch_id: string;
+                    cancellation_reason: string | null;
+                    cancelled_at: string | null;
+                    created_at: string;
+                    created_by: string | null;
+                    customer_id: string | null;
+                    ends_at: string;
+                    id: string;
+                    notes: string | null;
+                    paid_cents: number;
+                    payment_status: string;
+                    source: Database["public"]["Enums"]["booking_source"];
+                    staff_id: string;
+                    starts_at: string;
+                    status: Database["public"]["Enums"]["appointment_status"];
+                    tenant_id: string;
+                    timezone: string | null;
+                    total_cents: number;
+                    updated_at: string;
+                    waitlist_entry_id: string | null;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "branch_id": string;
-                    "cancellation_reason"?: string | null;
-                    "cancelled_at"?: string | null;
-                    "created_at"?: string;
-                    "created_by"?: string | null;
-                    "customer_id"?: string | null;
-                    "ends_at": string;
-                    "id"?: string;
-                    "notes"?: string | null;
-                    "paid_cents"?: number;
-                    "payment_status"?: string;
-                    "source"?: Database["public"]['Enums']["booking_source"];
-                    "staff_id": string;
-                    "starts_at": string;
-                    "status"?: Database["public"]['Enums']["appointment_status"];
-                    "tenant_id": string;
-                    "timezone"?: string | null;
-                    "total_cents"?: number;
-                    "updated_at"?: string;
-                    "waitlist_entry_id"?: string | null;
+                    branch_id: string;
+                    cancellation_reason?: string | null;
+                    cancelled_at?: string | null;
+                    created_at?: string;
+                    created_by?: string | null;
+                    customer_id?: string | null;
+                    ends_at: string;
+                    id?: string;
+                    notes?: string | null;
+                    paid_cents?: number;
+                    payment_status?: string;
+                    source?: Database["public"]["Enums"]["booking_source"];
+                    staff_id: string;
+                    starts_at: string;
+                    status?: Database["public"]["Enums"]["appointment_status"];
+                    tenant_id: string;
+                    timezone?: string | null;
+                    total_cents?: number;
+                    updated_at?: string;
+                    waitlist_entry_id?: string | null;
                 };
                 Update: {
-                    "branch_id"?: string;
-                    "cancellation_reason"?: string | null;
-                    "cancelled_at"?: string | null;
-                    "created_at"?: string;
-                    "created_by"?: string | null;
-                    "customer_id"?: string | null;
-                    "ends_at"?: string;
-                    "id"?: string;
-                    "notes"?: string | null;
-                    "paid_cents"?: number;
-                    "payment_status"?: string;
-                    "source"?: Database["public"]['Enums']["booking_source"];
-                    "staff_id"?: string;
-                    "starts_at"?: string;
-                    "status"?: Database["public"]['Enums']["appointment_status"];
-                    "tenant_id"?: string;
-                    "timezone"?: string | null;
-                    "total_cents"?: number;
-                    "updated_at"?: string;
-                    "waitlist_entry_id"?: string | null;
+                    branch_id?: string;
+                    cancellation_reason?: string | null;
+                    cancelled_at?: string | null;
+                    created_at?: string;
+                    created_by?: string | null;
+                    customer_id?: string | null;
+                    ends_at?: string;
+                    id?: string;
+                    notes?: string | null;
+                    paid_cents?: number;
+                    payment_status?: string;
+                    source?: Database["public"]["Enums"]["booking_source"];
+                    staff_id?: string;
+                    starts_at?: string;
+                    status?: Database["public"]["Enums"]["appointment_status"];
+                    tenant_id?: string;
+                    timezone?: string | null;
+                    total_cents?: number;
+                    updated_at?: string;
+                    waitlist_entry_id?: string | null;
                 };
                 Relationships: [
                     {
@@ -1051,43 +1039,42 @@ export type Database = {
                     }
                 ];
             };
-            "branches": {
+            branches: {
                 Row: {
-                    "active": boolean;
-                    "address": string | null;
-                    "created_at": string;
-                    "email": string | null;
-                    "id": string;
-                    "is_default": boolean;
-                    "name": string;
-                    "phone": string | null;
-                    "tenant_id": string;
-                    "updated_at": string;
+                    active: boolean;
+                    address: string | null;
+                    created_at: string;
+                    email: string | null;
+                    id: string;
+                    is_default: boolean;
+                    name: string;
+                    phone: string | null;
+                    tenant_id: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "active"?: boolean;
-                    "address"?: string | null;
-                    "created_at"?: string;
-                    "email"?: string | null;
-                    "id"?: string;
-                    "is_default"?: boolean;
-                    "name": string;
-                    "phone"?: string | null;
-                    "tenant_id": string;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    address?: string | null;
+                    created_at?: string;
+                    email?: string | null;
+                    id?: string;
+                    is_default?: boolean;
+                    name: string;
+                    phone?: string | null;
+                    tenant_id: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "active"?: boolean;
-                    "address"?: string | null;
-                    "created_at"?: string;
-                    "email"?: string | null;
-                    "id"?: string;
-                    "is_default"?: boolean;
-                    "name"?: string;
-                    "phone"?: string | null;
-                    "tenant_id"?: string;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    address?: string | null;
+                    created_at?: string;
+                    email?: string | null;
+                    id?: string;
+                    is_default?: boolean;
+                    name?: string;
+                    phone?: string | null;
+                    tenant_id?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -1103,28 +1090,27 @@ export type Database = {
                     }
                 ];
             };
-            "breaks": {
+            breaks: {
                 Row: {
-                    "ends_at": string;
-                    "id": string;
-                    "shift_id": string;
-                    "starts_at": string;
-                    "tenant_id": string;
+                    ends_at: string;
+                    id: string;
+                    shift_id: string;
+                    starts_at: string;
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "ends_at": string;
-                    "id"?: string;
-                    "shift_id": string;
-                    "starts_at": string;
-                    "tenant_id": string;
+                    ends_at: string;
+                    id?: string;
+                    shift_id: string;
+                    starts_at: string;
+                    tenant_id: string;
                 };
                 Update: {
-                    "ends_at"?: string;
-                    "id"?: string;
-                    "shift_id"?: string;
-                    "starts_at"?: string;
-                    "tenant_id"?: string;
+                    ends_at?: string;
+                    id?: string;
+                    shift_id?: string;
+                    starts_at?: string;
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -1153,28 +1139,27 @@ export type Database = {
                     }
                 ];
             };
-            "business_closures": {
+            business_closures: {
                 Row: {
-                    "ends_at": string;
-                    "id": string;
-                    "reason": string | null;
-                    "starts_at": string;
-                    "tenant_id": string;
+                    ends_at: string;
+                    id: string;
+                    reason: string | null;
+                    starts_at: string;
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "ends_at": string;
-                    "id"?: string;
-                    "reason"?: string | null;
-                    "starts_at": string;
-                    "tenant_id": string;
+                    ends_at: string;
+                    id?: string;
+                    reason?: string | null;
+                    starts_at: string;
+                    tenant_id: string;
                 };
                 Update: {
-                    "ends_at"?: string;
-                    "id"?: string;
-                    "reason"?: string | null;
-                    "starts_at"?: string;
-                    "tenant_id"?: string;
+                    ends_at?: string;
+                    id?: string;
+                    reason?: string | null;
+                    starts_at?: string;
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -1190,34 +1175,33 @@ export type Database = {
                     }
                 ];
             };
-            "business_hours": {
+            business_hours: {
                 Row: {
-                    "branch_id": string;
-                    "closes_at": string;
-                    "day_of_week": number;
-                    "id": string;
-                    "is_closed": boolean;
-                    "opens_at": string;
-                    "tenant_id": string;
+                    branch_id: string;
+                    closes_at: string;
+                    day_of_week: number;
+                    id: string;
+                    is_closed: boolean;
+                    opens_at: string;
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "branch_id": string;
-                    "closes_at": string;
-                    "day_of_week": number;
-                    "id"?: string;
-                    "is_closed"?: boolean;
-                    "opens_at": string;
-                    "tenant_id": string;
+                    branch_id: string;
+                    closes_at: string;
+                    day_of_week: number;
+                    id?: string;
+                    is_closed?: boolean;
+                    opens_at: string;
+                    tenant_id: string;
                 };
                 Update: {
-                    "branch_id"?: string;
-                    "closes_at"?: string;
-                    "day_of_week"?: number;
-                    "id"?: string;
-                    "is_closed"?: boolean;
-                    "opens_at"?: string;
-                    "tenant_id"?: string;
+                    branch_id?: string;
+                    closes_at?: string;
+                    day_of_week?: number;
+                    id?: string;
+                    is_closed?: boolean;
+                    opens_at?: string;
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -1244,52 +1228,51 @@ export type Database = {
                     }
                 ];
             };
-            "customer_invitations": {
+            customer_invitations: {
                 Row: {
-                    "accepted_at": string | null;
-                    "canceled_at": string | null;
-                    "created_at": string;
-                    "customer_id": string;
-                    "email": string;
-                    "expires_at": string;
-                    "id": string;
-                    "invited_by": string | null;
-                    "sent_at": string;
-                    "status": Database["public"]['Enums']["customer_invite_status"];
-                    "tenant_id": string;
-                    "token_hash": string;
-                    "updated_at": string;
+                    accepted_at: string | null;
+                    canceled_at: string | null;
+                    created_at: string;
+                    customer_id: string;
+                    email: string;
+                    expires_at: string;
+                    id: string;
+                    invited_by: string | null;
+                    sent_at: string;
+                    status: Database["public"]["Enums"]["customer_invite_status"];
+                    tenant_id: string;
+                    token_hash: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "accepted_at"?: string | null;
-                    "canceled_at"?: string | null;
-                    "created_at"?: string;
-                    "customer_id": string;
-                    "email": string;
-                    "expires_at"?: string;
-                    "id"?: string;
-                    "invited_by"?: string | null;
-                    "sent_at"?: string;
-                    "status"?: Database["public"]['Enums']["customer_invite_status"];
-                    "tenant_id": string;
-                    "token_hash": string;
-                    "updated_at"?: string;
+                    accepted_at?: string | null;
+                    canceled_at?: string | null;
+                    created_at?: string;
+                    customer_id: string;
+                    email: string;
+                    expires_at?: string;
+                    id?: string;
+                    invited_by?: string | null;
+                    sent_at?: string;
+                    status?: Database["public"]["Enums"]["customer_invite_status"];
+                    tenant_id: string;
+                    token_hash: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "accepted_at"?: string | null;
-                    "canceled_at"?: string | null;
-                    "created_at"?: string;
-                    "customer_id"?: string;
-                    "email"?: string;
-                    "expires_at"?: string;
-                    "id"?: string;
-                    "invited_by"?: string | null;
-                    "sent_at"?: string;
-                    "status"?: Database["public"]['Enums']["customer_invite_status"];
-                    "tenant_id"?: string;
-                    "token_hash"?: string;
-                    "updated_at"?: string;
+                    accepted_at?: string | null;
+                    canceled_at?: string | null;
+                    created_at?: string;
+                    customer_id?: string;
+                    email?: string;
+                    expires_at?: string;
+                    id?: string;
+                    invited_by?: string | null;
+                    sent_at?: string;
+                    status?: Database["public"]["Enums"]["customer_invite_status"];
+                    tenant_id?: string;
+                    token_hash?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -1342,34 +1325,33 @@ export type Database = {
                     }
                 ];
             };
-            "customer_notes": {
+            customer_notes: {
                 Row: {
-                    "author_id": string;
-                    "body": string;
-                    "created_at": string;
-                    "customer_id": string;
-                    "edited_at": string | null;
-                    "id": string;
-                    "tenant_id": string;
+                    author_id: string;
+                    body: string;
+                    created_at: string;
+                    customer_id: string;
+                    edited_at: string | null;
+                    id: string;
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "author_id": string;
-                    "body": string;
-                    "created_at"?: string;
-                    "customer_id": string;
-                    "edited_at"?: string | null;
-                    "id"?: string;
-                    "tenant_id": string;
+                    author_id: string;
+                    body: string;
+                    created_at?: string;
+                    customer_id: string;
+                    edited_at?: string | null;
+                    id?: string;
+                    tenant_id: string;
                 };
                 Update: {
-                    "author_id"?: string;
-                    "body"?: string;
-                    "created_at"?: string;
-                    "customer_id"?: string;
-                    "edited_at"?: string | null;
-                    "id"?: string;
-                    "tenant_id"?: string;
+                    author_id?: string;
+                    body?: string;
+                    created_at?: string;
+                    customer_id?: string;
+                    edited_at?: string | null;
+                    id?: string;
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -1422,40 +1404,39 @@ export type Database = {
                     }
                 ];
             };
-            "customer_privacy_log": {
+            customer_privacy_log: {
                 Row: {
-                    "created_at": string;
-                    "customer_id": string | null;
-                    "id": string;
-                    "kind": string;
-                    "ledgered_at": string | null;
-                    "performed_by": string | null;
-                    "summary": NonNullable<Json>;
-                    "tenant_id": string;
-                    "unlinked_profile_id": string | null;
+                    created_at: string;
+                    customer_id: string | null;
+                    id: string;
+                    kind: string;
+                    ledgered_at: string | null;
+                    performed_by: string | null;
+                    summary: Json;
+                    tenant_id: string;
+                    unlinked_profile_id: string | null;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "created_at"?: string;
-                    "customer_id"?: string | null;
-                    "id"?: string;
-                    "kind": string;
-                    "ledgered_at"?: string | null;
-                    "performed_by"?: string | null;
-                    "summary"?: NonNullable<Json>;
-                    "tenant_id": string;
-                    "unlinked_profile_id"?: string | null;
+                    created_at?: string;
+                    customer_id?: string | null;
+                    id?: string;
+                    kind: string;
+                    ledgered_at?: string | null;
+                    performed_by?: string | null;
+                    summary?: Json;
+                    tenant_id: string;
+                    unlinked_profile_id?: string | null;
                 };
                 Update: {
-                    "created_at"?: string;
-                    "customer_id"?: string | null;
-                    "id"?: string;
-                    "kind"?: string;
-                    "ledgered_at"?: string | null;
-                    "performed_by"?: string | null;
-                    "summary"?: NonNullable<Json>;
-                    "tenant_id"?: string;
-                    "unlinked_profile_id"?: string | null;
+                    created_at?: string;
+                    customer_id?: string | null;
+                    id?: string;
+                    kind?: string;
+                    ledgered_at?: string | null;
+                    performed_by?: string | null;
+                    summary?: Json;
+                    tenant_id?: string;
+                    unlinked_profile_id?: string | null;
                 };
                 Relationships: [
                     {
@@ -1504,37 +1485,36 @@ export type Database = {
                     }
                 ];
             };
-            "customer_tutorial_progress": {
+            customer_tutorial_progress: {
                 Row: {
-                    "finished_at": string | null;
-                    "profile_id": string;
-                    "started_at": string;
-                    "status": string;
-                    "step": number;
-                    "tenant_id": string;
-                    "tour_key": string;
-                    "updated_at": string;
+                    finished_at: string | null;
+                    profile_id: string;
+                    started_at: string;
+                    status: string;
+                    step: number;
+                    tenant_id: string;
+                    tour_key: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "finished_at"?: string | null;
-                    "profile_id": string;
-                    "started_at"?: string;
-                    "status": string;
-                    "step"?: number;
-                    "tenant_id": string;
-                    "tour_key": string;
-                    "updated_at"?: string;
+                    finished_at?: string | null;
+                    profile_id: string;
+                    started_at?: string;
+                    status: string;
+                    step?: number;
+                    tenant_id: string;
+                    tour_key: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "finished_at"?: string | null;
-                    "profile_id"?: string;
-                    "started_at"?: string;
-                    "status"?: string;
-                    "step"?: number;
-                    "tenant_id"?: string;
-                    "tour_key"?: string;
-                    "updated_at"?: string;
+                    finished_at?: string | null;
+                    profile_id?: string;
+                    started_at?: string;
+                    status?: string;
+                    step?: number;
+                    tenant_id?: string;
+                    tour_key?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -1561,52 +1541,51 @@ export type Database = {
                     }
                 ];
             };
-            "customers": {
+            customers: {
                 Row: {
-                    "address": string | null;
-                    "archived_at": string | null;
-                    "birthday": string | null;
-                    "created_at": string;
-                    "email": string | null;
-                    "erased_at": string | null;
-                    "full_name": string;
-                    "id": string;
-                    "marketing_opt_in": boolean;
-                    "phone": string | null;
-                    "profile_id": string | null;
-                    "tenant_id": string;
-                    "updated_at": string;
+                    address: string | null;
+                    archived_at: string | null;
+                    birthday: string | null;
+                    created_at: string;
+                    email: string | null;
+                    erased_at: string | null;
+                    full_name: string;
+                    id: string;
+                    marketing_opt_in: boolean;
+                    phone: string | null;
+                    profile_id: string | null;
+                    tenant_id: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "address"?: string | null;
-                    "archived_at"?: string | null;
-                    "birthday"?: string | null;
-                    "created_at"?: string;
-                    "email"?: string | null;
-                    "erased_at"?: string | null;
-                    "full_name": string;
-                    "id"?: string;
-                    "marketing_opt_in"?: boolean;
-                    "phone"?: string | null;
-                    "profile_id"?: string | null;
-                    "tenant_id": string;
-                    "updated_at"?: string;
+                    address?: string | null;
+                    archived_at?: string | null;
+                    birthday?: string | null;
+                    created_at?: string;
+                    email?: string | null;
+                    erased_at?: string | null;
+                    full_name: string;
+                    id?: string;
+                    marketing_opt_in?: boolean;
+                    phone?: string | null;
+                    profile_id?: string | null;
+                    tenant_id: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "address"?: string | null;
-                    "archived_at"?: string | null;
-                    "birthday"?: string | null;
-                    "created_at"?: string;
-                    "email"?: string | null;
-                    "erased_at"?: string | null;
-                    "full_name"?: string;
-                    "id"?: string;
-                    "marketing_opt_in"?: boolean;
-                    "phone"?: string | null;
-                    "profile_id"?: string | null;
-                    "tenant_id"?: string;
-                    "updated_at"?: string;
+                    address?: string | null;
+                    archived_at?: string | null;
+                    birthday?: string | null;
+                    created_at?: string;
+                    email?: string | null;
+                    erased_at?: string | null;
+                    full_name?: string;
+                    id?: string;
+                    marketing_opt_in?: boolean;
+                    phone?: string | null;
+                    profile_id?: string | null;
+                    tenant_id?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -1633,81 +1612,79 @@ export type Database = {
                     }
                 ];
             };
-            "document_types": {
+            document_types: {
                 Row: {
-                    "category": string;
-                    "code": string;
-                    "created_at": string;
-                    "description": string;
-                    "is_required": boolean;
-                    "label": string;
-                    "sort_order": number;
+                    category: string;
+                    code: string;
+                    created_at: string;
+                    description: string;
+                    is_required: boolean;
+                    label: string;
+                    sort_order: number;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "category"?: string;
-                    "code": string;
-                    "created_at"?: string;
-                    "description"?: string;
-                    "is_required"?: boolean;
-                    "label": string;
-                    "sort_order"?: number;
+                    category?: string;
+                    code: string;
+                    created_at?: string;
+                    description?: string;
+                    is_required?: boolean;
+                    label: string;
+                    sort_order?: number;
                 };
                 Update: {
-                    "category"?: string;
-                    "code"?: string;
-                    "created_at"?: string;
-                    "description"?: string;
-                    "is_required"?: boolean;
-                    "label"?: string;
-                    "sort_order"?: number;
+                    category?: string;
+                    code?: string;
+                    created_at?: string;
+                    description?: string;
+                    is_required?: boolean;
+                    label?: string;
+                    sort_order?: number;
                 };
                 Relationships: [
                 ];
             };
-            "inquiries": {
+            inquiries: {
                 Row: {
-                    "created_at": string;
-                    "email": string;
-                    "id": string;
-                    "internal_note": string;
-                    "message": string;
-                    "name": string;
-                    "phone": string | null;
-                    "read_at": string | null;
-                    "resolved_at": string | null;
-                    "status": string;
-                    "tenant_id": string | null;
-                    "topic": string;
+                    created_at: string;
+                    email: string;
+                    id: string;
+                    internal_note: string;
+                    message: string;
+                    name: string;
+                    phone: string | null;
+                    read_at: string | null;
+                    resolved_at: string | null;
+                    status: string;
+                    tenant_id: string | null;
+                    topic: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "created_at"?: string;
-                    "email": string;
-                    "id"?: string;
-                    "internal_note"?: string;
-                    "message": string;
-                    "name": string;
-                    "phone"?: string | null;
-                    "read_at"?: string | null;
-                    "resolved_at"?: string | null;
-                    "status"?: string;
-                    "tenant_id"?: string | null;
-                    "topic": string;
+                    created_at?: string;
+                    email: string;
+                    id?: string;
+                    internal_note?: string;
+                    message: string;
+                    name: string;
+                    phone?: string | null;
+                    read_at?: string | null;
+                    resolved_at?: string | null;
+                    status?: string;
+                    tenant_id?: string | null;
+                    topic: string;
                 };
                 Update: {
-                    "created_at"?: string;
-                    "email"?: string;
-                    "id"?: string;
-                    "internal_note"?: string;
-                    "message"?: string;
-                    "name"?: string;
-                    "phone"?: string | null;
-                    "read_at"?: string | null;
-                    "resolved_at"?: string | null;
-                    "status"?: string;
-                    "tenant_id"?: string | null;
-                    "topic"?: string;
+                    created_at?: string;
+                    email?: string;
+                    id?: string;
+                    internal_note?: string;
+                    message?: string;
+                    name?: string;
+                    phone?: string | null;
+                    read_at?: string | null;
+                    resolved_at?: string | null;
+                    status?: string;
+                    tenant_id?: string | null;
+                    topic?: string;
                 };
                 Relationships: [
                     {
@@ -1723,43 +1700,42 @@ export type Database = {
                     }
                 ];
             };
-            "inventory_items": {
+            inventory_items: {
                 Row: {
-                    "active": boolean;
-                    "created_at": string;
-                    "id": string;
-                    "name": string;
-                    "reorder_level": number;
-                    "sku": string | null;
-                    "tenant_id": string;
-                    "unit": string;
-                    "unit_cost_cents": number;
-                    "updated_at": string;
+                    active: boolean;
+                    created_at: string;
+                    id: string;
+                    name: string;
+                    reorder_level: number;
+                    sku: string | null;
+                    tenant_id: string;
+                    unit: string;
+                    unit_cost_cents: number;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "active"?: boolean;
-                    "created_at"?: string;
-                    "id"?: string;
-                    "name": string;
-                    "reorder_level"?: number;
-                    "sku"?: string | null;
-                    "tenant_id": string;
-                    "unit"?: string;
-                    "unit_cost_cents"?: number;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    created_at?: string;
+                    id?: string;
+                    name: string;
+                    reorder_level?: number;
+                    sku?: string | null;
+                    tenant_id: string;
+                    unit?: string;
+                    unit_cost_cents?: number;
+                    updated_at?: string;
                 };
                 Update: {
-                    "active"?: boolean;
-                    "created_at"?: string;
-                    "id"?: string;
-                    "name"?: string;
-                    "reorder_level"?: number;
-                    "sku"?: string | null;
-                    "tenant_id"?: string;
-                    "unit"?: string;
-                    "unit_cost_cents"?: number;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    created_at?: string;
+                    id?: string;
+                    name?: string;
+                    reorder_level?: number;
+                    sku?: string | null;
+                    tenant_id?: string;
+                    unit?: string;
+                    unit_cost_cents?: number;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -1775,52 +1751,51 @@ export type Database = {
                     }
                 ];
             };
-            "inventory_movements": {
+            inventory_movements: {
                 Row: {
-                    "appointment_id": string | null;
-                    "balance_after": number;
-                    "branch_id": string;
-                    "created_at": string;
-                    "created_by": string | null;
-                    "id": string;
-                    "item_id": string;
-                    "kind": Database["public"]['Enums']["inventory_movement_kind"];
-                    "note": string | null;
-                    "quantity": number;
-                    "tenant_id": string;
-                    "transfer_id": string | null;
-                    "unit_cost_cents": number | null;
+                    appointment_id: string | null;
+                    balance_after: number;
+                    branch_id: string;
+                    created_at: string;
+                    created_by: string | null;
+                    id: string;
+                    item_id: string;
+                    kind: Database["public"]["Enums"]["inventory_movement_kind"];
+                    note: string | null;
+                    quantity: number;
+                    tenant_id: string;
+                    transfer_id: string | null;
+                    unit_cost_cents: number | null;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "appointment_id"?: string | null;
-                    "balance_after": number;
-                    "branch_id": string;
-                    "created_at"?: string;
-                    "created_by"?: string | null;
-                    "id"?: string;
-                    "item_id": string;
-                    "kind": Database["public"]['Enums']["inventory_movement_kind"];
-                    "note"?: string | null;
-                    "quantity": number;
-                    "tenant_id": string;
-                    "transfer_id"?: string | null;
-                    "unit_cost_cents"?: number | null;
+                    appointment_id?: string | null;
+                    balance_after: number;
+                    branch_id: string;
+                    created_at?: string;
+                    created_by?: string | null;
+                    id?: string;
+                    item_id: string;
+                    kind: Database["public"]["Enums"]["inventory_movement_kind"];
+                    note?: string | null;
+                    quantity: number;
+                    tenant_id: string;
+                    transfer_id?: string | null;
+                    unit_cost_cents?: number | null;
                 };
                 Update: {
-                    "appointment_id"?: string | null;
-                    "balance_after"?: number;
-                    "branch_id"?: string;
-                    "created_at"?: string;
-                    "created_by"?: string | null;
-                    "id"?: string;
-                    "item_id"?: string;
-                    "kind"?: Database["public"]['Enums']["inventory_movement_kind"];
-                    "note"?: string | null;
-                    "quantity"?: number;
-                    "tenant_id"?: string;
-                    "transfer_id"?: string | null;
-                    "unit_cost_cents"?: number | null;
+                    appointment_id?: string | null;
+                    balance_after?: number;
+                    branch_id?: string;
+                    created_at?: string;
+                    created_by?: string | null;
+                    id?: string;
+                    item_id?: string;
+                    kind?: Database["public"]["Enums"]["inventory_movement_kind"];
+                    note?: string | null;
+                    quantity?: number;
+                    tenant_id?: string;
+                    transfer_id?: string | null;
+                    unit_cost_cents?: number | null;
                 };
                 Relationships: [
                     {
@@ -1888,28 +1863,27 @@ export type Database = {
                     }
                 ];
             };
-            "inventory_stock": {
+            inventory_stock: {
                 Row: {
-                    "branch_id": string;
-                    "item_id": string;
-                    "quantity": number;
-                    "tenant_id": string;
-                    "updated_at": string;
+                    branch_id: string;
+                    item_id: string;
+                    quantity: number;
+                    tenant_id: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "branch_id": string;
-                    "item_id": string;
-                    "quantity"?: number;
-                    "tenant_id": string;
-                    "updated_at"?: string;
+                    branch_id: string;
+                    item_id: string;
+                    quantity?: number;
+                    tenant_id: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "branch_id"?: string;
-                    "item_id"?: string;
-                    "quantity"?: number;
-                    "tenant_id"?: string;
-                    "updated_at"?: string;
+                    branch_id?: string;
+                    item_id?: string;
+                    quantity?: number;
+                    tenant_id?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -1940,34 +1914,33 @@ export type Database = {
                     }
                 ];
             };
-            "leaves": {
+            leaves: {
                 Row: {
-                    "approved": boolean;
-                    "ends_on": string;
-                    "id": string;
-                    "reason": string | null;
-                    "staff_id": string;
-                    "starts_on": string;
-                    "tenant_id": string;
+                    approved: boolean;
+                    ends_on: string;
+                    id: string;
+                    reason: string | null;
+                    staff_id: string;
+                    starts_on: string;
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "approved"?: boolean;
-                    "ends_on": string;
-                    "id"?: string;
-                    "reason"?: string | null;
-                    "staff_id": string;
-                    "starts_on": string;
-                    "tenant_id": string;
+                    approved?: boolean;
+                    ends_on: string;
+                    id?: string;
+                    reason?: string | null;
+                    staff_id: string;
+                    starts_on: string;
+                    tenant_id: string;
                 };
                 Update: {
-                    "approved"?: boolean;
-                    "ends_on"?: string;
-                    "id"?: string;
-                    "reason"?: string | null;
-                    "staff_id"?: string;
-                    "starts_on"?: string;
-                    "tenant_id"?: string;
+                    approved?: boolean;
+                    ends_on?: string;
+                    id?: string;
+                    reason?: string | null;
+                    staff_id?: string;
+                    starts_on?: string;
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -1996,55 +1969,54 @@ export type Database = {
                     }
                 ];
             };
-            "mail_outbox": {
+            mail_outbox: {
                 Row: {
-                    "attempts": number;
-                    "business_name": string | null;
-                    "created_at": string;
-                    "dedupe_key": string;
-                    "id": string;
-                    "kind": string;
-                    "last_error": string | null;
-                    "next_attempt_at": string;
-                    "payload": NonNullable<Json>;
-                    "recipient": string;
-                    "recipient_name": string | null;
-                    "sent_at": string | null;
-                    "status": string;
-                    "tenant_id": string;
+                    attempts: number;
+                    business_name: string | null;
+                    created_at: string;
+                    dedupe_key: string;
+                    id: string;
+                    kind: string;
+                    last_error: string | null;
+                    next_attempt_at: string;
+                    payload: Json;
+                    recipient: string;
+                    recipient_name: string | null;
+                    sent_at: string | null;
+                    status: string;
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "attempts"?: number;
-                    "business_name"?: string | null;
-                    "created_at"?: string;
-                    "dedupe_key": string;
-                    "id"?: string;
-                    "kind": string;
-                    "last_error"?: string | null;
-                    "next_attempt_at"?: string;
-                    "payload"?: NonNullable<Json>;
-                    "recipient": string;
-                    "recipient_name"?: string | null;
-                    "sent_at"?: string | null;
-                    "status"?: string;
-                    "tenant_id": string;
+                    attempts?: number;
+                    business_name?: string | null;
+                    created_at?: string;
+                    dedupe_key: string;
+                    id?: string;
+                    kind: string;
+                    last_error?: string | null;
+                    next_attempt_at?: string;
+                    payload?: Json;
+                    recipient: string;
+                    recipient_name?: string | null;
+                    sent_at?: string | null;
+                    status?: string;
+                    tenant_id: string;
                 };
                 Update: {
-                    "attempts"?: number;
-                    "business_name"?: string | null;
-                    "created_at"?: string;
-                    "dedupe_key"?: string;
-                    "id"?: string;
-                    "kind"?: string;
-                    "last_error"?: string | null;
-                    "next_attempt_at"?: string;
-                    "payload"?: NonNullable<Json>;
-                    "recipient"?: string;
-                    "recipient_name"?: string | null;
-                    "sent_at"?: string | null;
-                    "status"?: string;
-                    "tenant_id"?: string;
+                    attempts?: number;
+                    business_name?: string | null;
+                    created_at?: string;
+                    dedupe_key?: string;
+                    id?: string;
+                    kind?: string;
+                    last_error?: string | null;
+                    next_attempt_at?: string;
+                    payload?: Json;
+                    recipient?: string;
+                    recipient_name?: string | null;
+                    sent_at?: string | null;
+                    status?: string;
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -2060,25 +2032,24 @@ export type Database = {
                     }
                 ];
             };
-            "membership_branches": {
+            membership_branches: {
                 Row: {
-                    "branch_id": string;
-                    "created_at": string;
-                    "profile_id": string;
-                    "tenant_id": string;
+                    branch_id: string;
+                    created_at: string;
+                    profile_id: string;
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "branch_id": string;
-                    "created_at"?: string;
-                    "profile_id": string;
-                    "tenant_id": string;
+                    branch_id: string;
+                    created_at?: string;
+                    profile_id: string;
+                    tenant_id: string;
                 };
                 Update: {
-                    "branch_id"?: string;
-                    "created_at"?: string;
-                    "profile_id"?: string;
-                    "tenant_id"?: string;
+                    branch_id?: string;
+                    created_at?: string;
+                    profile_id?: string;
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -2109,37 +2080,36 @@ export type Database = {
                     }
                 ];
             };
-            "merchant_tutorial_progress": {
+            merchant_tutorial_progress: {
                 Row: {
-                    "finished_at": string | null;
-                    "profile_id": string;
-                    "started_at": string;
-                    "status": string;
-                    "step": number;
-                    "tenant_id": string;
-                    "tour_key": string;
-                    "updated_at": string;
+                    finished_at: string | null;
+                    profile_id: string;
+                    started_at: string;
+                    status: string;
+                    step: number;
+                    tenant_id: string;
+                    tour_key: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "finished_at"?: string | null;
-                    "profile_id": string;
-                    "started_at"?: string;
-                    "status": string;
-                    "step"?: number;
-                    "tenant_id": string;
-                    "tour_key": string;
-                    "updated_at"?: string;
+                    finished_at?: string | null;
+                    profile_id: string;
+                    started_at?: string;
+                    status: string;
+                    step?: number;
+                    tenant_id: string;
+                    tour_key: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "finished_at"?: string | null;
-                    "profile_id"?: string;
-                    "started_at"?: string;
-                    "status"?: string;
-                    "step"?: number;
-                    "tenant_id"?: string;
-                    "tour_key"?: string;
-                    "updated_at"?: string;
+                    finished_at?: string | null;
+                    profile_id?: string;
+                    started_at?: string;
+                    status?: string;
+                    step?: number;
+                    tenant_id?: string;
+                    tour_key?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -2166,58 +2136,57 @@ export type Database = {
                     }
                 ];
             };
-            "merchant_verification_documents": {
+            merchant_verification_documents: {
                 Row: {
-                    "created_at": string;
-                    "document_type": string;
-                    "file_name": string;
-                    "group_code": string;
-                    "id": string;
-                    "mime_type": string;
-                    "rejection_reason": string | null;
-                    "reviewed_at": string | null;
-                    "reviewed_by": string | null;
-                    "size_bytes": number;
-                    "status": string;
-                    "storage_path": string;
-                    "tenant_id": string;
-                    "updated_at": string;
-                    "uploaded_by": string | null;
+                    created_at: string;
+                    document_type: string;
+                    file_name: string;
+                    group_code: string;
+                    id: string;
+                    mime_type: string;
+                    rejection_reason: string | null;
+                    reviewed_at: string | null;
+                    reviewed_by: string | null;
+                    size_bytes: number;
+                    status: string;
+                    storage_path: string;
+                    tenant_id: string;
+                    updated_at: string;
+                    uploaded_by: string | null;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "created_at"?: string;
-                    "document_type": string;
-                    "file_name": string;
-                    "group_code": string;
-                    "id"?: string;
-                    "mime_type": string;
-                    "rejection_reason"?: string | null;
-                    "reviewed_at"?: string | null;
-                    "reviewed_by"?: string | null;
-                    "size_bytes": number;
-                    "status"?: string;
-                    "storage_path": string;
-                    "tenant_id": string;
-                    "updated_at"?: string;
-                    "uploaded_by"?: string | null;
+                    created_at?: string;
+                    document_type: string;
+                    file_name: string;
+                    group_code: string;
+                    id?: string;
+                    mime_type: string;
+                    rejection_reason?: string | null;
+                    reviewed_at?: string | null;
+                    reviewed_by?: string | null;
+                    size_bytes: number;
+                    status?: string;
+                    storage_path: string;
+                    tenant_id: string;
+                    updated_at?: string;
+                    uploaded_by?: string | null;
                 };
                 Update: {
-                    "created_at"?: string;
-                    "document_type"?: string;
-                    "file_name"?: string;
-                    "group_code"?: string;
-                    "id"?: string;
-                    "mime_type"?: string;
-                    "rejection_reason"?: string | null;
-                    "reviewed_at"?: string | null;
-                    "reviewed_by"?: string | null;
-                    "size_bytes"?: number;
-                    "status"?: string;
-                    "storage_path"?: string;
-                    "tenant_id"?: string;
-                    "updated_at"?: string;
-                    "uploaded_by"?: string | null;
+                    created_at?: string;
+                    document_type?: string;
+                    file_name?: string;
+                    group_code?: string;
+                    id?: string;
+                    mime_type?: string;
+                    rejection_reason?: string | null;
+                    reviewed_at?: string | null;
+                    reviewed_by?: string | null;
+                    size_bytes?: number;
+                    status?: string;
+                    storage_path?: string;
+                    tenant_id?: string;
+                    updated_at?: string;
+                    uploaded_by?: string | null;
                 };
                 Relationships: [
                     {
@@ -2244,52 +2213,51 @@ export type Database = {
                     }
                 ];
             };
-            "notification_outbox": {
+            notification_outbox: {
                 Row: {
-                    "attempts": number;
-                    "audience": string;
-                    "created_at": string;
-                    "customer_id": string | null;
-                    "id": string;
-                    "last_error": string | null;
-                    "next_attempt_at": string;
-                    "payload": NonNullable<Json>;
-                    "recipient_id": string | null;
-                    "sent_at": string | null;
-                    "status": string;
-                    "tenant_id": string;
-                    "type": string;
+                    attempts: number;
+                    audience: string;
+                    created_at: string;
+                    customer_id: string | null;
+                    id: string;
+                    last_error: string | null;
+                    next_attempt_at: string;
+                    payload: Json;
+                    recipient_id: string | null;
+                    sent_at: string | null;
+                    status: string;
+                    tenant_id: string;
+                    type: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "attempts"?: number;
-                    "audience": string;
-                    "created_at"?: string;
-                    "customer_id"?: string | null;
-                    "id"?: string;
-                    "last_error"?: string | null;
-                    "next_attempt_at"?: string;
-                    "payload"?: NonNullable<Json>;
-                    "recipient_id"?: string | null;
-                    "sent_at"?: string | null;
-                    "status"?: string;
-                    "tenant_id": string;
-                    "type": string;
+                    attempts?: number;
+                    audience: string;
+                    created_at?: string;
+                    customer_id?: string | null;
+                    id?: string;
+                    last_error?: string | null;
+                    next_attempt_at?: string;
+                    payload?: Json;
+                    recipient_id?: string | null;
+                    sent_at?: string | null;
+                    status?: string;
+                    tenant_id: string;
+                    type: string;
                 };
                 Update: {
-                    "attempts"?: number;
-                    "audience"?: string;
-                    "created_at"?: string;
-                    "customer_id"?: string | null;
-                    "id"?: string;
-                    "last_error"?: string | null;
-                    "next_attempt_at"?: string;
-                    "payload"?: NonNullable<Json>;
-                    "recipient_id"?: string | null;
-                    "sent_at"?: string | null;
-                    "status"?: string;
-                    "tenant_id"?: string;
-                    "type"?: string;
+                    attempts?: number;
+                    audience?: string;
+                    created_at?: string;
+                    customer_id?: string | null;
+                    id?: string;
+                    last_error?: string | null;
+                    next_attempt_at?: string;
+                    payload?: Json;
+                    recipient_id?: string | null;
+                    sent_at?: string | null;
+                    status?: string;
+                    tenant_id?: string;
+                    type?: string;
                 };
                 Relationships: [
                     {
@@ -2338,37 +2306,36 @@ export type Database = {
                     }
                 ];
             };
-            "notification_preferences": {
+            notification_preferences: {
                 Row: {
-                    "audience": string;
-                    "created_at": string;
-                    "email": boolean;
-                    "in_app": boolean;
-                    "profile_id": string;
-                    "tenant_id": string;
-                    "topic": string;
-                    "updated_at": string;
+                    audience: string;
+                    created_at: string;
+                    email: boolean;
+                    in_app: boolean;
+                    profile_id: string;
+                    tenant_id: string;
+                    topic: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "audience": string;
-                    "created_at"?: string;
-                    "email": boolean;
-                    "in_app": boolean;
-                    "profile_id": string;
-                    "tenant_id": string;
-                    "topic": string;
-                    "updated_at"?: string;
+                    audience: string;
+                    created_at?: string;
+                    email: boolean;
+                    in_app: boolean;
+                    profile_id: string;
+                    tenant_id: string;
+                    topic: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "audience"?: string;
-                    "created_at"?: string;
-                    "email"?: boolean;
-                    "in_app"?: boolean;
-                    "profile_id"?: string;
-                    "tenant_id"?: string;
-                    "topic"?: string;
-                    "updated_at"?: string;
+                    audience?: string;
+                    created_at?: string;
+                    email?: boolean;
+                    in_app?: boolean;
+                    profile_id?: string;
+                    tenant_id?: string;
+                    topic?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -2395,28 +2362,27 @@ export type Database = {
                     }
                 ];
             };
-            "notification_unsubscribe_links": {
+            notification_unsubscribe_links: {
                 Row: {
-                    "audience": string;
-                    "created_at": string;
-                    "profile_id": string;
-                    "tenant_id": string;
-                    "token": string;
+                    audience: string;
+                    created_at: string;
+                    profile_id: string;
+                    tenant_id: string;
+                    token: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "audience": string;
-                    "created_at"?: string;
-                    "profile_id": string;
-                    "tenant_id": string;
-                    "token"?: string;
+                    audience: string;
+                    created_at?: string;
+                    profile_id: string;
+                    tenant_id: string;
+                    token?: string;
                 };
                 Update: {
-                    "audience"?: string;
-                    "created_at"?: string;
-                    "profile_id"?: string;
-                    "tenant_id"?: string;
-                    "token"?: string;
+                    audience?: string;
+                    created_at?: string;
+                    profile_id?: string;
+                    tenant_id?: string;
+                    token?: string;
                 };
                 Relationships: [
                     {
@@ -2443,40 +2409,39 @@ export type Database = {
                     }
                 ];
             };
-            "notifications": {
+            notifications: {
                 Row: {
-                    "audience": string;
-                    "channel": Database["public"]['Enums']["notification_channel"];
-                    "created_at": string;
-                    "id": string;
-                    "payload": NonNullable<Json>;
-                    "read_at": string | null;
-                    "recipient_id": string;
-                    "tenant_id": string;
-                    "type": string;
+                    audience: string;
+                    channel: Database["public"]["Enums"]["notification_channel"];
+                    created_at: string;
+                    id: string;
+                    payload: Json;
+                    read_at: string | null;
+                    recipient_id: string;
+                    tenant_id: string;
+                    type: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "audience"?: string;
-                    "channel"?: Database["public"]['Enums']["notification_channel"];
-                    "created_at"?: string;
-                    "id"?: string;
-                    "payload"?: NonNullable<Json>;
-                    "read_at"?: string | null;
-                    "recipient_id": string;
-                    "tenant_id": string;
-                    "type": string;
+                    audience?: string;
+                    channel?: Database["public"]["Enums"]["notification_channel"];
+                    created_at?: string;
+                    id?: string;
+                    payload?: Json;
+                    read_at?: string | null;
+                    recipient_id: string;
+                    tenant_id: string;
+                    type: string;
                 };
                 Update: {
-                    "audience"?: string;
-                    "channel"?: Database["public"]['Enums']["notification_channel"];
-                    "created_at"?: string;
-                    "id"?: string;
-                    "payload"?: NonNullable<Json>;
-                    "read_at"?: string | null;
-                    "recipient_id"?: string;
-                    "tenant_id"?: string;
-                    "type"?: string;
+                    audience?: string;
+                    channel?: Database["public"]["Enums"]["notification_channel"];
+                    created_at?: string;
+                    id?: string;
+                    payload?: Json;
+                    read_at?: string | null;
+                    recipient_id?: string;
+                    tenant_id?: string;
+                    type?: string;
                 };
                 Relationships: [
                     {
@@ -2503,25 +2468,24 @@ export type Database = {
                     }
                 ];
             };
-            "package_items": {
+            package_items: {
                 Row: {
-                    "package_id": string;
-                    "quantity": number;
-                    "service_id": string;
-                    "tenant_id": string;
+                    package_id: string;
+                    quantity: number;
+                    service_id: string;
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "package_id": string;
-                    "quantity"?: number;
-                    "service_id": string;
-                    "tenant_id": string;
+                    package_id: string;
+                    quantity?: number;
+                    service_id: string;
+                    tenant_id: string;
                 };
                 Update: {
-                    "package_id"?: string;
-                    "quantity"?: number;
-                    "service_id"?: string;
-                    "tenant_id"?: string;
+                    package_id?: string;
+                    quantity?: number;
+                    service_id?: string;
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -2563,46 +2527,45 @@ export type Database = {
                     }
                 ];
             };
-            "packages": {
+            packages: {
                 Row: {
-                    "active": boolean;
-                    "created_at": string;
-                    "description": string | null;
-                    "duration_minutes": number;
-                    "id": string;
-                    "is_archived": boolean;
-                    "name": string;
-                    "price_cents": number;
-                    "slug": string;
-                    "tenant_id": string;
-                    "updated_at": string;
+                    active: boolean;
+                    created_at: string;
+                    description: string | null;
+                    duration_minutes: number;
+                    id: string;
+                    is_archived: boolean;
+                    name: string;
+                    price_cents: number;
+                    slug: string;
+                    tenant_id: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "active"?: boolean;
-                    "created_at"?: string;
-                    "description"?: string | null;
-                    "duration_minutes"?: number;
-                    "id"?: string;
-                    "is_archived"?: boolean;
-                    "name": string;
-                    "price_cents"?: number;
-                    "slug": string;
-                    "tenant_id": string;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    created_at?: string;
+                    description?: string | null;
+                    duration_minutes?: number;
+                    id?: string;
+                    is_archived?: boolean;
+                    name: string;
+                    price_cents?: number;
+                    slug: string;
+                    tenant_id: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "active"?: boolean;
-                    "created_at"?: string;
-                    "description"?: string | null;
-                    "duration_minutes"?: number;
-                    "id"?: string;
-                    "is_archived"?: boolean;
-                    "name"?: string;
-                    "price_cents"?: number;
-                    "slug"?: string;
-                    "tenant_id"?: string;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    created_at?: string;
+                    description?: string | null;
+                    duration_minutes?: number;
+                    id?: string;
+                    is_archived?: boolean;
+                    name?: string;
+                    price_cents?: number;
+                    slug?: string;
+                    tenant_id?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -2618,126 +2581,124 @@ export type Database = {
                     }
                 ];
             };
-            "password_reset_codes": {
+            password_reset_codes: {
                 Row: {
-                    "attempts": number;
-                    "code_hash": string;
-                    "consumed_at": string | null;
-                    "created_at": string;
-                    "email": string;
-                    "expires_at": string;
-                    "id": string;
-                    "reset_token_hash": string | null;
-                    "user_id": string;
-                    "verified_at": string | null;
+                    attempts: number;
+                    code_hash: string;
+                    consumed_at: string | null;
+                    created_at: string;
+                    email: string;
+                    expires_at: string;
+                    id: string;
+                    reset_token_hash: string | null;
+                    user_id: string;
+                    verified_at: string | null;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "attempts"?: number;
-                    "code_hash": string;
-                    "consumed_at"?: string | null;
-                    "created_at"?: string;
-                    "email": string;
-                    "expires_at": string;
-                    "id"?: string;
-                    "reset_token_hash"?: string | null;
-                    "user_id": string;
-                    "verified_at"?: string | null;
+                    attempts?: number;
+                    code_hash: string;
+                    consumed_at?: string | null;
+                    created_at?: string;
+                    email: string;
+                    expires_at: string;
+                    id?: string;
+                    reset_token_hash?: string | null;
+                    user_id: string;
+                    verified_at?: string | null;
                 };
                 Update: {
-                    "attempts"?: number;
-                    "code_hash"?: string;
-                    "consumed_at"?: string | null;
-                    "created_at"?: string;
-                    "email"?: string;
-                    "expires_at"?: string;
-                    "id"?: string;
-                    "reset_token_hash"?: string | null;
-                    "user_id"?: string;
-                    "verified_at"?: string | null;
+                    attempts?: number;
+                    code_hash?: string;
+                    consumed_at?: string | null;
+                    created_at?: string;
+                    email?: string;
+                    expires_at?: string;
+                    id?: string;
+                    reset_token_hash?: string | null;
+                    user_id?: string;
+                    verified_at?: string | null;
                 };
                 Relationships: [
                 ];
             };
-            "payments": {
+            payments: {
                 Row: {
-                    "amount_cents": number;
-                    "appointment_id": string | null;
-                    "created_at": string;
-                    "created_by": string | null;
-                    "currency": string;
-                    "customer_id": string | null;
-                    "id": string;
-                    "method": Database["public"]['Enums']["payment_method"];
-                    "net_cents": number;
-                    "notes": string | null;
-                    "paid_at": string | null;
-                    "recorded_by": string | null;
-                    "reference": string | null;
-                    "reference_number": string | null;
-                    "refund_reason": string | null;
-                    "refunded_at": string | null;
-                    "refunded_by": string | null;
-                    "status": Database["public"]['Enums']["payment_status"];
-                    "tenant_id": string;
-                    "updated_at": string;
-                    "vat_cents": number;
-                    "void_reason": string | null;
-                    "voided_at": string | null;
-                    "voided_by": string | null;
+                    amount_cents: number;
+                    appointment_id: string | null;
+                    created_at: string;
+                    created_by: string | null;
+                    currency: string;
+                    customer_id: string | null;
+                    id: string;
+                    method: Database["public"]["Enums"]["payment_method"];
+                    net_cents: number;
+                    notes: string | null;
+                    paid_at: string | null;
+                    recorded_by: string | null;
+                    reference: string | null;
+                    reference_number: string | null;
+                    refund_reason: string | null;
+                    refunded_at: string | null;
+                    refunded_by: string | null;
+                    status: Database["public"]["Enums"]["payment_status"];
+                    tenant_id: string;
+                    updated_at: string;
+                    vat_cents: number;
+                    void_reason: string | null;
+                    voided_at: string | null;
+                    voided_by: string | null;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "amount_cents"?: number;
-                    "appointment_id"?: string | null;
-                    "created_at"?: string;
-                    "created_by"?: string | null;
-                    "currency"?: string;
-                    "customer_id"?: string | null;
-                    "id"?: string;
-                    "method"?: Database["public"]['Enums']["payment_method"];
-                    "net_cents"?: number;
-                    "notes"?: string | null;
-                    "paid_at"?: string | null;
-                    "recorded_by"?: string | null;
-                    "reference"?: string | null;
-                    "reference_number"?: string | null;
-                    "refund_reason"?: string | null;
-                    "refunded_at"?: string | null;
-                    "refunded_by"?: string | null;
-                    "status"?: Database["public"]['Enums']["payment_status"];
-                    "tenant_id": string;
-                    "updated_at"?: string;
-                    "vat_cents"?: number;
-                    "void_reason"?: string | null;
-                    "voided_at"?: string | null;
-                    "voided_by"?: string | null;
+                    amount_cents?: number;
+                    appointment_id?: string | null;
+                    created_at?: string;
+                    created_by?: string | null;
+                    currency?: string;
+                    customer_id?: string | null;
+                    id?: string;
+                    method?: Database["public"]["Enums"]["payment_method"];
+                    net_cents?: number;
+                    notes?: string | null;
+                    paid_at?: string | null;
+                    recorded_by?: string | null;
+                    reference?: string | null;
+                    reference_number?: string | null;
+                    refund_reason?: string | null;
+                    refunded_at?: string | null;
+                    refunded_by?: string | null;
+                    status?: Database["public"]["Enums"]["payment_status"];
+                    tenant_id: string;
+                    updated_at?: string;
+                    vat_cents?: number;
+                    void_reason?: string | null;
+                    voided_at?: string | null;
+                    voided_by?: string | null;
                 };
                 Update: {
-                    "amount_cents"?: number;
-                    "appointment_id"?: string | null;
-                    "created_at"?: string;
-                    "created_by"?: string | null;
-                    "currency"?: string;
-                    "customer_id"?: string | null;
-                    "id"?: string;
-                    "method"?: Database["public"]['Enums']["payment_method"];
-                    "net_cents"?: number;
-                    "notes"?: string | null;
-                    "paid_at"?: string | null;
-                    "recorded_by"?: string | null;
-                    "reference"?: string | null;
-                    "reference_number"?: string | null;
-                    "refund_reason"?: string | null;
-                    "refunded_at"?: string | null;
-                    "refunded_by"?: string | null;
-                    "status"?: Database["public"]['Enums']["payment_status"];
-                    "tenant_id"?: string;
-                    "updated_at"?: string;
-                    "vat_cents"?: number;
-                    "void_reason"?: string | null;
-                    "voided_at"?: string | null;
-                    "voided_by"?: string | null;
+                    amount_cents?: number;
+                    appointment_id?: string | null;
+                    created_at?: string;
+                    created_by?: string | null;
+                    currency?: string;
+                    customer_id?: string | null;
+                    id?: string;
+                    method?: Database["public"]["Enums"]["payment_method"];
+                    net_cents?: number;
+                    notes?: string | null;
+                    paid_at?: string | null;
+                    recorded_by?: string | null;
+                    reference?: string | null;
+                    reference_number?: string | null;
+                    refund_reason?: string | null;
+                    refunded_at?: string | null;
+                    refunded_by?: string | null;
+                    status?: Database["public"]["Enums"]["payment_status"];
+                    tenant_id?: string;
+                    updated_at?: string;
+                    vat_cents?: number;
+                    void_reason?: string | null;
+                    voided_at?: string | null;
+                    voided_by?: string | null;
                 };
                 Relationships: [
                     {
@@ -2849,60 +2810,58 @@ export type Database = {
                     }
                 ];
             };
-            "platform_admins": {
+            platform_admins: {
                 Row: {
-                    "active": boolean;
-                    "created_at": string;
-                    "display_name": string;
-                    "updated_at": string;
-                    "user_id": string;
+                    active: boolean;
+                    created_at: string;
+                    display_name: string;
+                    updated_at: string;
+                    user_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "active"?: boolean;
-                    "created_at"?: string;
-                    "display_name": string;
-                    "updated_at"?: string;
-                    "user_id": string;
+                    active?: boolean;
+                    created_at?: string;
+                    display_name: string;
+                    updated_at?: string;
+                    user_id: string;
                 };
                 Update: {
-                    "active"?: boolean;
-                    "created_at"?: string;
-                    "display_name"?: string;
-                    "updated_at"?: string;
-                    "user_id"?: string;
+                    active?: boolean;
+                    created_at?: string;
+                    display_name?: string;
+                    updated_at?: string;
+                    user_id?: string;
                 };
                 Relationships: [
                 ];
             };
-            "profiles": {
+            profiles: {
                 Row: {
-                    "created_at": string;
-                    "email": string | null;
-                    "full_name": string | null;
-                    "id": string;
-                    "role": Database["public"]['Enums']["app_role"];
-                    "tenant_id": string | null;
-                    "updated_at": string;
+                    created_at: string;
+                    email: string | null;
+                    full_name: string | null;
+                    id: string;
+                    role: Database["public"]["Enums"]["app_role"];
+                    tenant_id: string | null;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "created_at"?: string;
-                    "email"?: string | null;
-                    "full_name"?: string | null;
-                    "id": string;
-                    "role"?: Database["public"]['Enums']["app_role"];
-                    "tenant_id"?: string | null;
-                    "updated_at"?: string;
+                    created_at?: string;
+                    email?: string | null;
+                    full_name?: string | null;
+                    id: string;
+                    role?: Database["public"]["Enums"]["app_role"];
+                    tenant_id?: string | null;
+                    updated_at?: string;
                 };
                 Update: {
-                    "created_at"?: string;
-                    "email"?: string | null;
-                    "full_name"?: string | null;
-                    "id"?: string;
-                    "role"?: Database["public"]['Enums']["app_role"];
-                    "tenant_id"?: string | null;
-                    "updated_at"?: string;
+                    created_at?: string;
+                    email?: string | null;
+                    full_name?: string | null;
+                    id?: string;
+                    role?: Database["public"]["Enums"]["app_role"];
+                    tenant_id?: string | null;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -2918,34 +2877,33 @@ export type Database = {
                     }
                 ];
             };
-            "qr_passes": {
+            qr_passes: {
                 Row: {
-                    "appointment_id": string;
-                    "expires_at": string;
-                    "id": string;
-                    "issued_at": string;
-                    "tenant_id": string;
-                    "token": string;
-                    "used_at": string | null;
+                    appointment_id: string;
+                    expires_at: string;
+                    id: string;
+                    issued_at: string;
+                    tenant_id: string;
+                    token: string;
+                    used_at: string | null;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "appointment_id": string;
-                    "expires_at": string;
-                    "id"?: string;
-                    "issued_at"?: string;
-                    "tenant_id": string;
-                    "token"?: string;
-                    "used_at"?: string | null;
+                    appointment_id: string;
+                    expires_at: string;
+                    id?: string;
+                    issued_at?: string;
+                    tenant_id: string;
+                    token?: string;
+                    used_at?: string | null;
                 };
                 Update: {
-                    "appointment_id"?: string;
-                    "expires_at"?: string;
-                    "id"?: string;
-                    "issued_at"?: string;
-                    "tenant_id"?: string;
-                    "token"?: string;
-                    "used_at"?: string | null;
+                    appointment_id?: string;
+                    expires_at?: string;
+                    id?: string;
+                    issued_at?: string;
+                    tenant_id?: string;
+                    token?: string;
+                    used_at?: string | null;
                 };
                 Relationships: [
                     {
@@ -2987,137 +2945,134 @@ export type Database = {
                     }
                 ];
             };
-            "registration_email_codes": {
+            registration_email_codes: {
                 Row: {
-                    "attempts": number;
-                    "code_hash": string;
-                    "email": string;
-                    "expires_at": string;
-                    "id": string;
-                    "send_count": number;
-                    "sent_at": string;
-                    "used_at": string | null;
-                    "window_started_at": string;
+                    attempts: number;
+                    code_hash: string;
+                    email: string;
+                    expires_at: string;
+                    id: string;
+                    send_count: number;
+                    sent_at: string;
+                    used_at: string | null;
+                    window_started_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "attempts"?: number;
-                    "code_hash": string;
-                    "email": string;
-                    "expires_at": string;
-                    "id": string;
-                    "send_count": number;
-                    "sent_at": string;
-                    "used_at"?: string | null;
-                    "window_started_at": string;
+                    attempts?: number;
+                    code_hash: string;
+                    email: string;
+                    expires_at: string;
+                    id: string;
+                    send_count: number;
+                    sent_at: string;
+                    used_at?: string | null;
+                    window_started_at: string;
                 };
                 Update: {
-                    "attempts"?: number;
-                    "code_hash"?: string;
-                    "email"?: string;
-                    "expires_at"?: string;
-                    "id"?: string;
-                    "send_count"?: number;
-                    "sent_at"?: string;
-                    "used_at"?: string | null;
-                    "window_started_at"?: string;
+                    attempts?: number;
+                    code_hash?: string;
+                    email?: string;
+                    expires_at?: string;
+                    id?: string;
+                    send_count?: number;
+                    sent_at?: string;
+                    used_at?: string | null;
+                    window_started_at?: string;
                 };
                 Relationships: [
                 ];
             };
-            "rejected_accounts": {
+            rejected_accounts: {
                 Row: {
-                    "application_id": string | null;
-                    "business_name": string | null;
-                    "business_type": string | null;
-                    "created_at": string;
-                    "email": string;
-                    "email_sent": boolean;
-                    "full_name": string;
-                    "id": string;
-                    "location": string | null;
-                    "owner_legal_name": string | null;
-                    "phone": string | null;
-                    "plan_code": string | null;
-                    "reference_code": string | null;
-                    "rejected_at": string;
-                    "rejected_by": string;
-                    "rejection_reason": string;
-                    "submitted_at": string | null;
+                    application_id: string | null;
+                    business_name: string | null;
+                    business_type: string | null;
+                    created_at: string;
+                    email: string;
+                    email_sent: boolean;
+                    full_name: string;
+                    id: string;
+                    location: string | null;
+                    owner_legal_name: string | null;
+                    phone: string | null;
+                    plan_code: string | null;
+                    reference_code: string | null;
+                    rejected_at: string;
+                    rejected_by: string;
+                    rejection_reason: string;
+                    submitted_at: string | null;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "application_id"?: string | null;
-                    "business_name"?: string | null;
-                    "business_type"?: string | null;
-                    "created_at"?: string;
-                    "email": string;
-                    "email_sent"?: boolean;
-                    "full_name": string;
-                    "id"?: string;
-                    "location"?: string | null;
-                    "owner_legal_name"?: string | null;
-                    "phone"?: string | null;
-                    "plan_code"?: string | null;
-                    "reference_code"?: string | null;
-                    "rejected_at"?: string;
-                    "rejected_by"?: string;
-                    "rejection_reason": string;
-                    "submitted_at"?: string | null;
+                    application_id?: string | null;
+                    business_name?: string | null;
+                    business_type?: string | null;
+                    created_at?: string;
+                    email: string;
+                    email_sent?: boolean;
+                    full_name: string;
+                    id?: string;
+                    location?: string | null;
+                    owner_legal_name?: string | null;
+                    phone?: string | null;
+                    plan_code?: string | null;
+                    reference_code?: string | null;
+                    rejected_at?: string;
+                    rejected_by?: string;
+                    rejection_reason: string;
+                    submitted_at?: string | null;
                 };
                 Update: {
-                    "application_id"?: string | null;
-                    "business_name"?: string | null;
-                    "business_type"?: string | null;
-                    "created_at"?: string;
-                    "email"?: string;
-                    "email_sent"?: boolean;
-                    "full_name"?: string;
-                    "id"?: string;
-                    "location"?: string | null;
-                    "owner_legal_name"?: string | null;
-                    "phone"?: string | null;
-                    "plan_code"?: string | null;
-                    "reference_code"?: string | null;
-                    "rejected_at"?: string;
-                    "rejected_by"?: string;
-                    "rejection_reason"?: string;
-                    "submitted_at"?: string | null;
+                    application_id?: string | null;
+                    business_name?: string | null;
+                    business_type?: string | null;
+                    created_at?: string;
+                    email?: string;
+                    email_sent?: boolean;
+                    full_name?: string;
+                    id?: string;
+                    location?: string | null;
+                    owner_legal_name?: string | null;
+                    phone?: string | null;
+                    plan_code?: string | null;
+                    reference_code?: string | null;
+                    rejected_at?: string;
+                    rejected_by?: string;
+                    rejection_reason?: string;
+                    submitted_at?: string | null;
                 };
                 Relationships: [
                 ];
             };
-            "resource_allocations": {
+            resource_allocations: {
                 Row: {
-                    "appointment_id": string | null;
-                    "created_at": string;
-                    "ends_at": string;
-                    "id": string;
-                    "resource_id": string;
-                    "starts_at": string;
-                    "tenant_id": string;
-                    "updated_at": string;
+                    appointment_id: string | null;
+                    created_at: string;
+                    ends_at: string;
+                    id: string;
+                    resource_id: string;
+                    starts_at: string;
+                    tenant_id: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "appointment_id"?: string | null;
-                    "created_at"?: string;
-                    "ends_at": string;
-                    "id"?: string;
-                    "resource_id": string;
-                    "starts_at": string;
-                    "tenant_id": string;
-                    "updated_at"?: string;
+                    appointment_id?: string | null;
+                    created_at?: string;
+                    ends_at: string;
+                    id?: string;
+                    resource_id: string;
+                    starts_at: string;
+                    tenant_id: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "appointment_id"?: string | null;
-                    "created_at"?: string;
-                    "ends_at"?: string;
-                    "id"?: string;
-                    "resource_id"?: string;
-                    "starts_at"?: string;
-                    "tenant_id"?: string;
-                    "updated_at"?: string;
+                    appointment_id?: string | null;
+                    created_at?: string;
+                    ends_at?: string;
+                    id?: string;
+                    resource_id?: string;
+                    starts_at?: string;
+                    tenant_id?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -3194,40 +3149,39 @@ export type Database = {
                     }
                 ];
             };
-            "resources": {
+            resources: {
                 Row: {
-                    "active": boolean;
-                    "branch_id": string;
-                    "capacity": number;
-                    "created_at": string;
-                    "id": string;
-                    "name": string;
-                    "tenant_id": string;
-                    "type": Database["public"]['Enums']["resource_type"];
-                    "updated_at": string;
+                    active: boolean;
+                    branch_id: string;
+                    capacity: number;
+                    created_at: string;
+                    id: string;
+                    name: string;
+                    tenant_id: string;
+                    type: Database["public"]["Enums"]["resource_type"];
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "active"?: boolean;
-                    "branch_id": string;
-                    "capacity"?: number;
-                    "created_at"?: string;
-                    "id"?: string;
-                    "name": string;
-                    "tenant_id": string;
-                    "type"?: Database["public"]['Enums']["resource_type"];
-                    "updated_at"?: string;
+                    active?: boolean;
+                    branch_id: string;
+                    capacity?: number;
+                    created_at?: string;
+                    id?: string;
+                    name: string;
+                    tenant_id: string;
+                    type?: Database["public"]["Enums"]["resource_type"];
+                    updated_at?: string;
                 };
                 Update: {
-                    "active"?: boolean;
-                    "branch_id"?: string;
-                    "capacity"?: number;
-                    "created_at"?: string;
-                    "id"?: string;
-                    "name"?: string;
-                    "tenant_id"?: string;
-                    "type"?: Database["public"]['Enums']["resource_type"];
-                    "updated_at"?: string;
+                    active?: boolean;
+                    branch_id?: string;
+                    capacity?: number;
+                    created_at?: string;
+                    id?: string;
+                    name?: string;
+                    tenant_id?: string;
+                    type?: Database["public"]["Enums"]["resource_type"];
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -3254,55 +3208,54 @@ export type Database = {
                     }
                 ];
             };
-            "reviews": {
+            reviews: {
                 Row: {
-                    "appointment_id": string | null;
-                    "comment": string | null;
-                    "created_at": string;
-                    "customer_id": string;
-                    "id": string;
-                    "merchant_reply": string | null;
-                    "published_at": string | null;
-                    "rating": number;
-                    "replied_at": string | null;
-                    "replied_by": string | null;
-                    "staff_id": string | null;
-                    "status": Database["public"]['Enums']["review_status"];
-                    "tenant_id": string;
-                    "updated_at": string;
+                    appointment_id: string | null;
+                    comment: string | null;
+                    created_at: string;
+                    customer_id: string;
+                    id: string;
+                    merchant_reply: string | null;
+                    published_at: string | null;
+                    rating: number;
+                    replied_at: string | null;
+                    replied_by: string | null;
+                    staff_id: string | null;
+                    status: Database["public"]["Enums"]["review_status"];
+                    tenant_id: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "appointment_id"?: string | null;
-                    "comment"?: string | null;
-                    "created_at"?: string;
-                    "customer_id": string;
-                    "id"?: string;
-                    "merchant_reply"?: string | null;
-                    "published_at"?: string | null;
-                    "rating": number;
-                    "replied_at"?: string | null;
-                    "replied_by"?: string | null;
-                    "staff_id"?: string | null;
-                    "status"?: Database["public"]['Enums']["review_status"];
-                    "tenant_id": string;
-                    "updated_at"?: string;
+                    appointment_id?: string | null;
+                    comment?: string | null;
+                    created_at?: string;
+                    customer_id: string;
+                    id?: string;
+                    merchant_reply?: string | null;
+                    published_at?: string | null;
+                    rating: number;
+                    replied_at?: string | null;
+                    replied_by?: string | null;
+                    staff_id?: string | null;
+                    status?: Database["public"]["Enums"]["review_status"];
+                    tenant_id: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "appointment_id"?: string | null;
-                    "comment"?: string | null;
-                    "created_at"?: string;
-                    "customer_id"?: string;
-                    "id"?: string;
-                    "merchant_reply"?: string | null;
-                    "published_at"?: string | null;
-                    "rating"?: number;
-                    "replied_at"?: string | null;
-                    "replied_by"?: string | null;
-                    "staff_id"?: string | null;
-                    "status"?: Database["public"]['Enums']["review_status"];
-                    "tenant_id"?: string;
-                    "updated_at"?: string;
+                    appointment_id?: string | null;
+                    comment?: string | null;
+                    created_at?: string;
+                    customer_id?: string;
+                    id?: string;
+                    merchant_reply?: string | null;
+                    published_at?: string | null;
+                    rating?: number;
+                    replied_at?: string | null;
+                    replied_by?: string | null;
+                    staff_id?: string | null;
+                    status?: Database["public"]["Enums"]["review_status"];
+                    tenant_id?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -3394,22 +3347,21 @@ export type Database = {
                     }
                 ];
             };
-            "service_addon_links": {
+            service_addon_links: {
                 Row: {
-                    "addon_id": string;
-                    "service_id": string;
-                    "tenant_id": string;
+                    addon_id: string;
+                    service_id: string;
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "addon_id": string;
-                    "service_id": string;
-                    "tenant_id": string;
+                    addon_id: string;
+                    service_id: string;
+                    tenant_id: string;
                 };
                 Update: {
-                    "addon_id"?: string;
-                    "service_id"?: string;
-                    "tenant_id"?: string;
+                    addon_id?: string;
+                    service_id?: string;
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -3451,43 +3403,42 @@ export type Database = {
                     }
                 ];
             };
-            "service_addons": {
+            service_addons: {
                 Row: {
-                    "active": boolean;
-                    "created_at": string;
-                    "description": string | null;
-                    "duration_minutes": number;
-                    "id": string;
-                    "is_archived": boolean;
-                    "name": string;
-                    "price_cents": number;
-                    "tenant_id": string;
-                    "updated_at": string;
+                    active: boolean;
+                    created_at: string;
+                    description: string | null;
+                    duration_minutes: number;
+                    id: string;
+                    is_archived: boolean;
+                    name: string;
+                    price_cents: number;
+                    tenant_id: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "active"?: boolean;
-                    "created_at"?: string;
-                    "description"?: string | null;
-                    "duration_minutes"?: number;
-                    "id"?: string;
-                    "is_archived"?: boolean;
-                    "name": string;
-                    "price_cents"?: number;
-                    "tenant_id": string;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    created_at?: string;
+                    description?: string | null;
+                    duration_minutes?: number;
+                    id?: string;
+                    is_archived?: boolean;
+                    name: string;
+                    price_cents?: number;
+                    tenant_id: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "active"?: boolean;
-                    "created_at"?: string;
-                    "description"?: string | null;
-                    "duration_minutes"?: number;
-                    "id"?: string;
-                    "is_archived"?: boolean;
-                    "name"?: string;
-                    "price_cents"?: number;
-                    "tenant_id"?: string;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    created_at?: string;
+                    description?: string | null;
+                    duration_minutes?: number;
+                    id?: string;
+                    is_archived?: boolean;
+                    name?: string;
+                    price_cents?: number;
+                    tenant_id?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -3503,37 +3454,36 @@ export type Database = {
                     }
                 ];
             };
-            "service_categories": {
+            service_categories: {
                 Row: {
-                    "active": boolean;
-                    "created_at": string;
-                    "id": string;
-                    "name": string;
-                    "slug": string;
-                    "sort_order": number;
-                    "tenant_id": string;
-                    "updated_at": string;
+                    active: boolean;
+                    created_at: string;
+                    id: string;
+                    name: string;
+                    slug: string;
+                    sort_order: number;
+                    tenant_id: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "active"?: boolean;
-                    "created_at"?: string;
-                    "id"?: string;
-                    "name": string;
-                    "slug": string;
-                    "sort_order"?: number;
-                    "tenant_id": string;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    created_at?: string;
+                    id?: string;
+                    name: string;
+                    slug: string;
+                    sort_order?: number;
+                    tenant_id: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "active"?: boolean;
-                    "created_at"?: string;
-                    "id"?: string;
-                    "name"?: string;
-                    "slug"?: string;
-                    "sort_order"?: number;
-                    "tenant_id"?: string;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    created_at?: string;
+                    id?: string;
+                    name?: string;
+                    slug?: string;
+                    sort_order?: number;
+                    tenant_id?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -3549,22 +3499,21 @@ export type Database = {
                     }
                 ];
             };
-            "service_resources": {
+            service_resources: {
                 Row: {
-                    "resource_id": string;
-                    "service_id": string;
-                    "tenant_id": string;
+                    resource_id: string;
+                    service_id: string;
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "resource_id": string;
-                    "service_id": string;
-                    "tenant_id": string;
+                    resource_id: string;
+                    service_id: string;
+                    tenant_id: string;
                 };
                 Update: {
-                    "resource_id"?: string;
-                    "service_id"?: string;
-                    "tenant_id"?: string;
+                    resource_id?: string;
+                    service_id?: string;
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -3606,25 +3555,24 @@ export type Database = {
                     }
                 ];
             };
-            "service_supplies": {
+            service_supplies: {
                 Row: {
-                    "item_id": string;
-                    "quantity": number;
-                    "service_id": string;
-                    "tenant_id": string;
+                    item_id: string;
+                    quantity: number;
+                    service_id: string;
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "item_id": string;
-                    "quantity": number;
-                    "service_id": string;
-                    "tenant_id": string;
+                    item_id: string;
+                    quantity: number;
+                    service_id: string;
+                    tenant_id: string;
                 };
                 Update: {
-                    "item_id"?: string;
-                    "quantity"?: number;
-                    "service_id"?: string;
-                    "tenant_id"?: string;
+                    item_id?: string;
+                    quantity?: number;
+                    service_id?: string;
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -3655,61 +3603,60 @@ export type Database = {
                     }
                 ];
             };
-            "services": {
+            services: {
                 Row: {
-                    "active": boolean;
-                    "buffer_minutes": number;
-                    "category_id": string | null;
-                    "created_at": string;
-                    "description": string | null;
-                    "duration_minutes": number;
-                    "embedding": string | null;
-                    "featured": boolean;
-                    "id": string;
-                    "image_url": string | null;
-                    "is_archived": boolean;
-                    "name": string;
-                    "price_cents": number;
-                    "slug": string;
-                    "tenant_id": string;
-                    "updated_at": string;
+                    active: boolean;
+                    buffer_minutes: number;
+                    category_id: string | null;
+                    created_at: string;
+                    description: string | null;
+                    duration_minutes: number;
+                    embedding: string | null;
+                    featured: boolean;
+                    id: string;
+                    image_url: string | null;
+                    is_archived: boolean;
+                    name: string;
+                    price_cents: number;
+                    slug: string;
+                    tenant_id: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "active"?: boolean;
-                    "buffer_minutes"?: number;
-                    "category_id"?: string | null;
-                    "created_at"?: string;
-                    "description"?: string | null;
-                    "duration_minutes": number;
-                    "embedding"?: string | null;
-                    "featured"?: boolean;
-                    "id"?: string;
-                    "image_url"?: string | null;
-                    "is_archived"?: boolean;
-                    "name": string;
-                    "price_cents"?: number;
-                    "slug": string;
-                    "tenant_id": string;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    buffer_minutes?: number;
+                    category_id?: string | null;
+                    created_at?: string;
+                    description?: string | null;
+                    duration_minutes: number;
+                    embedding?: string | null;
+                    featured?: boolean;
+                    id?: string;
+                    image_url?: string | null;
+                    is_archived?: boolean;
+                    name: string;
+                    price_cents?: number;
+                    slug: string;
+                    tenant_id: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "active"?: boolean;
-                    "buffer_minutes"?: number;
-                    "category_id"?: string | null;
-                    "created_at"?: string;
-                    "description"?: string | null;
-                    "duration_minutes"?: number;
-                    "embedding"?: string | null;
-                    "featured"?: boolean;
-                    "id"?: string;
-                    "image_url"?: string | null;
-                    "is_archived"?: boolean;
-                    "name"?: string;
-                    "price_cents"?: number;
-                    "slug"?: string;
-                    "tenant_id"?: string;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    buffer_minutes?: number;
+                    category_id?: string | null;
+                    created_at?: string;
+                    description?: string | null;
+                    duration_minutes?: number;
+                    embedding?: string | null;
+                    featured?: boolean;
+                    id?: string;
+                    image_url?: string | null;
+                    is_archived?: boolean;
+                    name?: string;
+                    price_cents?: number;
+                    slug?: string;
+                    tenant_id?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -3738,28 +3685,27 @@ export type Database = {
                     }
                 ];
             };
-            "shifts": {
+            shifts: {
                 Row: {
-                    "ends_at": string;
-                    "id": string;
-                    "staff_id": string;
-                    "starts_at": string;
-                    "tenant_id": string;
+                    ends_at: string;
+                    id: string;
+                    staff_id: string;
+                    starts_at: string;
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "ends_at": string;
-                    "id"?: string;
-                    "staff_id": string;
-                    "starts_at": string;
-                    "tenant_id": string;
+                    ends_at: string;
+                    id?: string;
+                    staff_id: string;
+                    starts_at: string;
+                    tenant_id: string;
                 };
                 Update: {
-                    "ends_at"?: string;
-                    "id"?: string;
-                    "staff_id"?: string;
-                    "starts_at"?: string;
-                    "tenant_id"?: string;
+                    ends_at?: string;
+                    id?: string;
+                    staff_id?: string;
+                    starts_at?: string;
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -3788,51 +3734,49 @@ export type Database = {
                     }
                 ];
             };
-            "staff_email_change_cooldowns": {
+            staff_email_change_cooldowns: {
                 Row: {
-                    "expires_at": string;
-                    "profile_id": string;
+                    expires_at: string;
+                    profile_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "expires_at": string;
-                    "profile_id": string;
+                    expires_at: string;
+                    profile_id: string;
                 };
                 Update: {
-                    "expires_at"?: string;
-                    "profile_id"?: string;
+                    expires_at?: string;
+                    profile_id?: string;
                 };
                 Relationships: [
                 ];
             };
-            "staff_email_change_requests": {
+            staff_email_change_requests: {
                 Row: {
-                    "claimed_at": string | null;
-                    "current_email": string;
-                    "expires_at": string;
-                    "new_email": string;
-                    "profile_id": string;
-                    "tenant_id": string;
-                    "token_hash": string;
+                    claimed_at: string | null;
+                    current_email: string;
+                    expires_at: string;
+                    new_email: string;
+                    profile_id: string;
+                    tenant_id: string;
+                    token_hash: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "claimed_at"?: string | null;
-                    "current_email": string;
-                    "expires_at": string;
-                    "new_email": string;
-                    "profile_id": string;
-                    "tenant_id": string;
-                    "token_hash": string;
+                    claimed_at?: string | null;
+                    current_email: string;
+                    expires_at: string;
+                    new_email: string;
+                    profile_id: string;
+                    tenant_id: string;
+                    token_hash: string;
                 };
                 Update: {
-                    "claimed_at"?: string | null;
-                    "current_email"?: string;
-                    "expires_at"?: string;
-                    "new_email"?: string;
-                    "profile_id"?: string;
-                    "tenant_id"?: string;
-                    "token_hash"?: string;
+                    claimed_at?: string | null;
+                    current_email?: string;
+                    expires_at?: string;
+                    new_email?: string;
+                    profile_id?: string;
+                    tenant_id?: string;
+                    token_hash?: string;
                 };
                 Relationships: [
                     {
@@ -3848,58 +3792,57 @@ export type Database = {
                     }
                 ];
             };
-            "staff_invitations": {
+            staff_invitations: {
                 Row: {
-                    "accepted_at": string | null;
-                    "cancelled_at": string | null;
-                    "commission_type": Database["public"]['Enums']["commission_type"];
-                    "commission_value": number;
-                    "created_at": string;
-                    "email": string;
-                    "expires_at": string;
-                    "full_name": string;
-                    "id": string;
-                    "last_resent_at": string | null;
-                    "role": Database["public"]['Enums']["app_role"];
-                    "service_ids": (string)[];
-                    "tenant_id": string;
-                    "title": string | null;
-                    "token_hash": string | null;
+                    accepted_at: string | null;
+                    cancelled_at: string | null;
+                    commission_type: Database["public"]["Enums"]["commission_type"];
+                    commission_value: number;
+                    created_at: string;
+                    email: string;
+                    expires_at: string;
+                    full_name: string;
+                    id: string;
+                    last_resent_at: string | null;
+                    role: Database["public"]["Enums"]["app_role"];
+                    service_ids: string[];
+                    tenant_id: string;
+                    title: string | null;
+                    token_hash: string | null;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "accepted_at"?: string | null;
-                    "cancelled_at"?: string | null;
-                    "commission_type"?: Database["public"]['Enums']["commission_type"];
-                    "commission_value"?: number;
-                    "created_at"?: string;
-                    "email": string;
-                    "expires_at": string;
-                    "full_name": string;
-                    "id"?: string;
-                    "last_resent_at"?: string | null;
-                    "role": Database["public"]['Enums']["app_role"];
-                    "service_ids"?: (string)[];
-                    "tenant_id": string;
-                    "title"?: string | null;
-                    "token_hash"?: string | null;
+                    accepted_at?: string | null;
+                    cancelled_at?: string | null;
+                    commission_type?: Database["public"]["Enums"]["commission_type"];
+                    commission_value?: number;
+                    created_at?: string;
+                    email: string;
+                    expires_at: string;
+                    full_name: string;
+                    id?: string;
+                    last_resent_at?: string | null;
+                    role: Database["public"]["Enums"]["app_role"];
+                    service_ids?: string[];
+                    tenant_id: string;
+                    title?: string | null;
+                    token_hash?: string | null;
                 };
                 Update: {
-                    "accepted_at"?: string | null;
-                    "cancelled_at"?: string | null;
-                    "commission_type"?: Database["public"]['Enums']["commission_type"];
-                    "commission_value"?: number;
-                    "created_at"?: string;
-                    "email"?: string;
-                    "expires_at"?: string;
-                    "full_name"?: string;
-                    "id"?: string;
-                    "last_resent_at"?: string | null;
-                    "role"?: Database["public"]['Enums']["app_role"];
-                    "service_ids"?: (string)[];
-                    "tenant_id"?: string;
-                    "title"?: string | null;
-                    "token_hash"?: string | null;
+                    accepted_at?: string | null;
+                    cancelled_at?: string | null;
+                    commission_type?: Database["public"]["Enums"]["commission_type"];
+                    commission_value?: number;
+                    created_at?: string;
+                    email?: string;
+                    expires_at?: string;
+                    full_name?: string;
+                    id?: string;
+                    last_resent_at?: string | null;
+                    role?: Database["public"]["Enums"]["app_role"];
+                    service_ids?: string[];
+                    tenant_id?: string;
+                    title?: string | null;
+                    token_hash?: string | null;
                 };
                 Relationships: [
                     {
@@ -3915,58 +3858,57 @@ export type Database = {
                     }
                 ];
             };
-            "staff_members": {
+            staff_members: {
                 Row: {
-                    "active": boolean;
-                    "bio": string | null;
-                    "branch_id": string;
-                    "commission_type": Database["public"]['Enums']["commission_type"];
-                    "commission_value": number;
-                    "created_at": string;
-                    "full_name": string;
-                    "id": string;
-                    "image_url": string | null;
-                    "phone": string | null;
-                    "profile_id": string | null;
-                    "sort_order": number;
-                    "tenant_id": string;
-                    "title": string | null;
-                    "updated_at": string;
+                    active: boolean;
+                    bio: string | null;
+                    branch_id: string;
+                    commission_type: Database["public"]["Enums"]["commission_type"];
+                    commission_value: number;
+                    created_at: string;
+                    full_name: string;
+                    id: string;
+                    image_url: string | null;
+                    phone: string | null;
+                    profile_id: string | null;
+                    sort_order: number;
+                    tenant_id: string;
+                    title: string | null;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "active"?: boolean;
-                    "bio"?: string | null;
-                    "branch_id": string;
-                    "commission_type"?: Database["public"]['Enums']["commission_type"];
-                    "commission_value"?: number;
-                    "created_at"?: string;
-                    "full_name": string;
-                    "id"?: string;
-                    "image_url"?: string | null;
-                    "phone"?: string | null;
-                    "profile_id"?: string | null;
-                    "sort_order"?: number;
-                    "tenant_id": string;
-                    "title"?: string | null;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    bio?: string | null;
+                    branch_id: string;
+                    commission_type?: Database["public"]["Enums"]["commission_type"];
+                    commission_value?: number;
+                    created_at?: string;
+                    full_name: string;
+                    id?: string;
+                    image_url?: string | null;
+                    phone?: string | null;
+                    profile_id?: string | null;
+                    sort_order?: number;
+                    tenant_id: string;
+                    title?: string | null;
+                    updated_at?: string;
                 };
                 Update: {
-                    "active"?: boolean;
-                    "bio"?: string | null;
-                    "branch_id"?: string;
-                    "commission_type"?: Database["public"]['Enums']["commission_type"];
-                    "commission_value"?: number;
-                    "created_at"?: string;
-                    "full_name"?: string;
-                    "id"?: string;
-                    "image_url"?: string | null;
-                    "phone"?: string | null;
-                    "profile_id"?: string | null;
-                    "sort_order"?: number;
-                    "tenant_id"?: string;
-                    "title"?: string | null;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    bio?: string | null;
+                    branch_id?: string;
+                    commission_type?: Database["public"]["Enums"]["commission_type"];
+                    commission_value?: number;
+                    created_at?: string;
+                    full_name?: string;
+                    id?: string;
+                    image_url?: string | null;
+                    phone?: string | null;
+                    profile_id?: string | null;
+                    sort_order?: number;
+                    tenant_id?: string;
+                    title?: string | null;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -4004,22 +3946,21 @@ export type Database = {
                     }
                 ];
             };
-            "staff_service_skills": {
+            staff_service_skills: {
                 Row: {
-                    "service_id": string;
-                    "staff_id": string;
-                    "tenant_id": string;
+                    service_id: string;
+                    staff_id: string;
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "service_id": string;
-                    "staff_id": string;
-                    "tenant_id": string;
+                    service_id: string;
+                    staff_id: string;
+                    tenant_id: string;
                 };
                 Update: {
-                    "service_id"?: string;
-                    "staff_id"?: string;
-                    "tenant_id"?: string;
+                    service_id?: string;
+                    staff_id?: string;
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -4061,88 +4002,87 @@ export type Database = {
                     }
                 ];
             };
-            "subscription_invoices": {
+            subscription_invoices: {
                 Row: {
-                    "amount_paid_cents": number;
-                    "billed_to_address": string;
-                    "billed_to_branch": string | null;
-                    "billed_to_email": string;
-                    "billed_to_name": string;
-                    "billed_to_tin": string | null;
-                    "billing_period_end": string;
-                    "billing_period_start": string;
-                    "created_at": string;
-                    "due_at": string;
-                    "id": string;
-                    "invoice_kind": string;
-                    "invoice_number": string;
-                    "issued_at": string;
-                    "paid_at": string | null;
-                    "status": string;
-                    "subscription_id": string | null;
-                    "subtotal_cents": number;
-                    "tenant_id": string;
-                    "tier_id": string | null;
-                    "tier_name": string;
-                    "total_cents": number;
-                    "updated_at": string;
-                    "vat_cents": number;
-                    "void_reason": string | null;
+                    amount_paid_cents: number;
+                    billed_to_address: string;
+                    billed_to_branch: string | null;
+                    billed_to_email: string;
+                    billed_to_name: string;
+                    billed_to_tin: string | null;
+                    billing_period_end: string;
+                    billing_period_start: string;
+                    created_at: string;
+                    due_at: string;
+                    id: string;
+                    invoice_kind: string;
+                    invoice_number: string;
+                    issued_at: string;
+                    paid_at: string | null;
+                    status: string;
+                    subscription_id: string | null;
+                    subtotal_cents: number;
+                    tenant_id: string;
+                    tier_id: string | null;
+                    tier_name: string;
+                    total_cents: number;
+                    updated_at: string;
+                    vat_cents: number;
+                    void_reason: string | null;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "amount_paid_cents"?: number;
-                    "billed_to_address"?: string;
-                    "billed_to_branch"?: string | null;
-                    "billed_to_email": string;
-                    "billed_to_name": string;
-                    "billed_to_tin"?: string | null;
-                    "billing_period_end": string;
-                    "billing_period_start": string;
-                    "created_at"?: string;
-                    "due_at": string;
-                    "id"?: string;
-                    "invoice_kind"?: string;
-                    "invoice_number": string;
-                    "issued_at"?: string;
-                    "paid_at"?: string | null;
-                    "status"?: string;
-                    "subscription_id"?: string | null;
-                    "subtotal_cents": number;
-                    "tenant_id": string;
-                    "tier_id"?: string | null;
-                    "tier_name": string;
-                    "total_cents": number;
-                    "updated_at"?: string;
-                    "vat_cents": number;
-                    "void_reason"?: string | null;
+                    amount_paid_cents?: number;
+                    billed_to_address?: string;
+                    billed_to_branch?: string | null;
+                    billed_to_email: string;
+                    billed_to_name: string;
+                    billed_to_tin?: string | null;
+                    billing_period_end: string;
+                    billing_period_start: string;
+                    created_at?: string;
+                    due_at: string;
+                    id?: string;
+                    invoice_kind?: string;
+                    invoice_number: string;
+                    issued_at?: string;
+                    paid_at?: string | null;
+                    status?: string;
+                    subscription_id?: string | null;
+                    subtotal_cents: number;
+                    tenant_id: string;
+                    tier_id?: string | null;
+                    tier_name: string;
+                    total_cents: number;
+                    updated_at?: string;
+                    vat_cents: number;
+                    void_reason?: string | null;
                 };
                 Update: {
-                    "amount_paid_cents"?: number;
-                    "billed_to_address"?: string;
-                    "billed_to_branch"?: string | null;
-                    "billed_to_email"?: string;
-                    "billed_to_name"?: string;
-                    "billed_to_tin"?: string | null;
-                    "billing_period_end"?: string;
-                    "billing_period_start"?: string;
-                    "created_at"?: string;
-                    "due_at"?: string;
-                    "id"?: string;
-                    "invoice_kind"?: string;
-                    "invoice_number"?: string;
-                    "issued_at"?: string;
-                    "paid_at"?: string | null;
-                    "status"?: string;
-                    "subscription_id"?: string | null;
-                    "subtotal_cents"?: number;
-                    "tenant_id"?: string;
-                    "tier_id"?: string | null;
-                    "tier_name"?: string;
-                    "total_cents"?: number;
-                    "updated_at"?: string;
-                    "vat_cents"?: number;
-                    "void_reason"?: string | null;
+                    amount_paid_cents?: number;
+                    billed_to_address?: string;
+                    billed_to_branch?: string | null;
+                    billed_to_email?: string;
+                    billed_to_name?: string;
+                    billed_to_tin?: string | null;
+                    billing_period_end?: string;
+                    billing_period_start?: string;
+                    created_at?: string;
+                    due_at?: string;
+                    id?: string;
+                    invoice_kind?: string;
+                    invoice_number?: string;
+                    issued_at?: string;
+                    paid_at?: string | null;
+                    status?: string;
+                    subscription_id?: string | null;
+                    subtotal_cents?: number;
+                    tenant_id?: string;
+                    tier_id?: string | null;
+                    tier_name?: string;
+                    total_cents?: number;
+                    updated_at?: string;
+                    vat_cents?: number;
+                    void_reason?: string | null;
                 };
                 Relationships: [
                     {
@@ -4180,61 +4120,60 @@ export type Database = {
                     }
                 ];
             };
-            "subscription_payment_submissions": {
+            subscription_payment_submissions: {
                 Row: {
-                    "amount_cents": number;
-                    "bank_transfer_reference": string;
-                    "id": string;
-                    "invoice_id": string;
-                    "receipt_file_name": string | null;
-                    "receipt_storage_path": string | null;
-                    "reviewed_at": string | null;
-                    "reviewed_by": string | null;
-                    "reviewer_notes": string | null;
-                    "status": string;
-                    "submitted_at": string;
-                    "submitted_by": string | null;
-                    "tenant_id": string;
-                    "transfer_date": string;
-                    "updated_at": string;
-                    "verified_amount_cents": number | null;
+                    amount_cents: number;
+                    bank_transfer_reference: string;
+                    id: string;
+                    invoice_id: string;
+                    receipt_file_name: string | null;
+                    receipt_storage_path: string | null;
+                    reviewed_at: string | null;
+                    reviewed_by: string | null;
+                    reviewer_notes: string | null;
+                    status: string;
+                    submitted_at: string;
+                    submitted_by: string | null;
+                    tenant_id: string;
+                    transfer_date: string;
+                    updated_at: string;
+                    verified_amount_cents: number | null;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "amount_cents": number;
-                    "bank_transfer_reference": string;
-                    "id"?: string;
-                    "invoice_id": string;
-                    "receipt_file_name"?: string | null;
-                    "receipt_storage_path"?: string | null;
-                    "reviewed_at"?: string | null;
-                    "reviewed_by"?: string | null;
-                    "reviewer_notes"?: string | null;
-                    "status"?: string;
-                    "submitted_at"?: string;
-                    "submitted_by"?: string | null;
-                    "tenant_id": string;
-                    "transfer_date": string;
-                    "updated_at"?: string;
-                    "verified_amount_cents"?: number | null;
+                    amount_cents: number;
+                    bank_transfer_reference: string;
+                    id?: string;
+                    invoice_id: string;
+                    receipt_file_name?: string | null;
+                    receipt_storage_path?: string | null;
+                    reviewed_at?: string | null;
+                    reviewed_by?: string | null;
+                    reviewer_notes?: string | null;
+                    status?: string;
+                    submitted_at?: string;
+                    submitted_by?: string | null;
+                    tenant_id: string;
+                    transfer_date: string;
+                    updated_at?: string;
+                    verified_amount_cents?: number | null;
                 };
                 Update: {
-                    "amount_cents"?: number;
-                    "bank_transfer_reference"?: string;
-                    "id"?: string;
-                    "invoice_id"?: string;
-                    "receipt_file_name"?: string | null;
-                    "receipt_storage_path"?: string | null;
-                    "reviewed_at"?: string | null;
-                    "reviewed_by"?: string | null;
-                    "reviewer_notes"?: string | null;
-                    "status"?: string;
-                    "submitted_at"?: string;
-                    "submitted_by"?: string | null;
-                    "tenant_id"?: string;
-                    "transfer_date"?: string;
-                    "updated_at"?: string;
-                    "verified_amount_cents"?: number | null;
+                    amount_cents?: number;
+                    bank_transfer_reference?: string;
+                    id?: string;
+                    invoice_id?: string;
+                    receipt_file_name?: string | null;
+                    receipt_storage_path?: string | null;
+                    reviewed_at?: string | null;
+                    reviewed_by?: string | null;
+                    reviewer_notes?: string | null;
+                    status?: string;
+                    submitted_at?: string;
+                    submitted_by?: string | null;
+                    tenant_id?: string;
+                    transfer_date?: string;
+                    updated_at?: string;
+                    verified_amount_cents?: number | null;
                 };
                 Relationships: [
                     {
@@ -4283,176 +4222,173 @@ export type Database = {
                     }
                 ];
             };
-            "subscription_plans": {
+            subscription_plans: {
                 Row: {
-                    "billing_cycle": string;
-                    "code": string;
-                    "created_at": string;
-                    "eyebrow": string;
-                    "features": (string)[];
-                    "is_active": boolean;
-                    "location_limit": number | null;
-                    "name": string;
-                    "price_php": number;
-                    "sort_order": number;
-                    "staff_limit": number | null;
-                    "updated_at": string;
+                    billing_cycle: string;
+                    code: string;
+                    created_at: string;
+                    eyebrow: string;
+                    features: string[];
+                    is_active: boolean;
+                    location_limit: number | null;
+                    name: string;
+                    price_php: number;
+                    sort_order: number;
+                    staff_limit: number | null;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "billing_cycle"?: string;
-                    "code": string;
-                    "created_at"?: string;
-                    "eyebrow"?: string;
-                    "features"?: (string)[];
-                    "is_active"?: boolean;
-                    "location_limit"?: number | null;
-                    "name": string;
-                    "price_php": number;
-                    "sort_order"?: number;
-                    "staff_limit"?: number | null;
-                    "updated_at"?: string;
+                    billing_cycle?: string;
+                    code: string;
+                    created_at?: string;
+                    eyebrow?: string;
+                    features?: string[];
+                    is_active?: boolean;
+                    location_limit?: number | null;
+                    name: string;
+                    price_php: number;
+                    sort_order?: number;
+                    staff_limit?: number | null;
+                    updated_at?: string;
                 };
                 Update: {
-                    "billing_cycle"?: string;
-                    "code"?: string;
-                    "created_at"?: string;
-                    "eyebrow"?: string;
-                    "features"?: (string)[];
-                    "is_active"?: boolean;
-                    "location_limit"?: number | null;
-                    "name"?: string;
-                    "price_php"?: number;
-                    "sort_order"?: number;
-                    "staff_limit"?: number | null;
-                    "updated_at"?: string;
+                    billing_cycle?: string;
+                    code?: string;
+                    created_at?: string;
+                    eyebrow?: string;
+                    features?: string[];
+                    is_active?: boolean;
+                    location_limit?: number | null;
+                    name?: string;
+                    price_php?: number;
+                    sort_order?: number;
+                    staff_limit?: number | null;
+                    updated_at?: string;
                 };
                 Relationships: [
                 ];
             };
-            "subscription_tiers": {
+            subscription_tiers: {
                 Row: {
-                    "active": boolean;
-                    "billing_interval": string;
-                    "code": string;
-                    "created_at": string;
-                    "description": string;
-                    "eyebrow": string;
-                    "features": (string)[];
-                    "id": string;
-                    "name": string;
-                    "price_cents": number;
-                    "sort_order": number;
-                    "updated_at": string;
+                    active: boolean;
+                    billing_interval: string;
+                    code: string;
+                    created_at: string;
+                    description: string;
+                    eyebrow: string;
+                    features: string[];
+                    id: string;
+                    name: string;
+                    price_cents: number;
+                    sort_order: number;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "active"?: boolean;
-                    "billing_interval"?: string;
-                    "code": string;
-                    "created_at"?: string;
-                    "description"?: string;
-                    "eyebrow"?: string;
-                    "features"?: (string)[];
-                    "id"?: string;
-                    "name": string;
-                    "price_cents"?: number;
-                    "sort_order"?: number;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    billing_interval?: string;
+                    code: string;
+                    created_at?: string;
+                    description?: string;
+                    eyebrow?: string;
+                    features?: string[];
+                    id?: string;
+                    name: string;
+                    price_cents?: number;
+                    sort_order?: number;
+                    updated_at?: string;
                 };
                 Update: {
-                    "active"?: boolean;
-                    "billing_interval"?: string;
-                    "code"?: string;
-                    "created_at"?: string;
-                    "description"?: string;
-                    "eyebrow"?: string;
-                    "features"?: (string)[];
-                    "id"?: string;
-                    "name"?: string;
-                    "price_cents"?: number;
-                    "sort_order"?: number;
-                    "updated_at"?: string;
+                    active?: boolean;
+                    billing_interval?: string;
+                    code?: string;
+                    created_at?: string;
+                    description?: string;
+                    eyebrow?: string;
+                    features?: string[];
+                    id?: string;
+                    name?: string;
+                    price_cents?: number;
+                    sort_order?: number;
+                    updated_at?: string;
                 };
                 Relationships: [
                 ];
             };
-            "subscriptions": {
+            subscriptions: {
                 Row: {
-                    "add_on_branches": number;
-                    "admin_scheduled_at": string | null;
-                    "admin_scheduled_tier_id": string | null;
-                    "billing_restricted_at": string | null;
-                    "cancel_at_period_end": boolean;
-                    "cancellation_reason": string | null;
-                    "cancelled_at": string | null;
-                    "created_at": string;
-                    "current_period_end": string | null;
-                    "current_period_start": string | null;
-                    "id": string;
-                    "reactivation_requested_at": string | null;
-                    "renewal_reminder_days": (number)[];
-                    "renewal_reminders_enabled": boolean;
-                    "restriction_hold_until": string | null;
-                    "scheduled_change_effective_at": string | null;
-                    "scheduled_tier_id": string | null;
-                    "status": Database["public"]['Enums']["subscription_status"];
-                    "tenant_id": string;
-                    "tier_id": string;
-                    "trial_conversion_scheduled": boolean;
-                    "trial_ends_at": string | null;
-                    "updated_at": string;
+                    add_on_branches: number;
+                    admin_scheduled_at: string | null;
+                    admin_scheduled_tier_id: string | null;
+                    billing_restricted_at: string | null;
+                    cancel_at_period_end: boolean;
+                    cancellation_reason: string | null;
+                    cancelled_at: string | null;
+                    created_at: string;
+                    current_period_end: string | null;
+                    current_period_start: string | null;
+                    id: string;
+                    reactivation_requested_at: string | null;
+                    renewal_reminder_days: number[];
+                    renewal_reminders_enabled: boolean;
+                    restriction_hold_until: string | null;
+                    scheduled_change_effective_at: string | null;
+                    scheduled_tier_id: string | null;
+                    status: Database["public"]["Enums"]["subscription_status"];
+                    tenant_id: string;
+                    tier_id: string;
+                    trial_conversion_scheduled: boolean;
+                    trial_ends_at: string | null;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "add_on_branches"?: number;
-                    "admin_scheduled_at"?: string | null;
-                    "admin_scheduled_tier_id"?: string | null;
-                    "billing_restricted_at"?: string | null;
-                    "cancel_at_period_end"?: boolean;
-                    "cancellation_reason"?: string | null;
-                    "cancelled_at"?: string | null;
-                    "created_at"?: string;
-                    "current_period_end"?: string | null;
-                    "current_period_start"?: string | null;
-                    "id"?: string;
-                    "reactivation_requested_at"?: string | null;
-                    "renewal_reminder_days"?: (number)[];
-                    "renewal_reminders_enabled"?: boolean;
-                    "restriction_hold_until"?: string | null;
-                    "scheduled_change_effective_at"?: string | null;
-                    "scheduled_tier_id"?: string | null;
-                    "status"?: Database["public"]['Enums']["subscription_status"];
-                    "tenant_id": string;
-                    "tier_id": string;
-                    "trial_conversion_scheduled"?: boolean;
-                    "trial_ends_at"?: string | null;
-                    "updated_at"?: string;
+                    add_on_branches?: number;
+                    admin_scheduled_at?: string | null;
+                    admin_scheduled_tier_id?: string | null;
+                    billing_restricted_at?: string | null;
+                    cancel_at_period_end?: boolean;
+                    cancellation_reason?: string | null;
+                    cancelled_at?: string | null;
+                    created_at?: string;
+                    current_period_end?: string | null;
+                    current_period_start?: string | null;
+                    id?: string;
+                    reactivation_requested_at?: string | null;
+                    renewal_reminder_days?: number[];
+                    renewal_reminders_enabled?: boolean;
+                    restriction_hold_until?: string | null;
+                    scheduled_change_effective_at?: string | null;
+                    scheduled_tier_id?: string | null;
+                    status?: Database["public"]["Enums"]["subscription_status"];
+                    tenant_id: string;
+                    tier_id: string;
+                    trial_conversion_scheduled?: boolean;
+                    trial_ends_at?: string | null;
+                    updated_at?: string;
                 };
                 Update: {
-                    "add_on_branches"?: number;
-                    "admin_scheduled_at"?: string | null;
-                    "admin_scheduled_tier_id"?: string | null;
-                    "billing_restricted_at"?: string | null;
-                    "cancel_at_period_end"?: boolean;
-                    "cancellation_reason"?: string | null;
-                    "cancelled_at"?: string | null;
-                    "created_at"?: string;
-                    "current_period_end"?: string | null;
-                    "current_period_start"?: string | null;
-                    "id"?: string;
-                    "reactivation_requested_at"?: string | null;
-                    "renewal_reminder_days"?: (number)[];
-                    "renewal_reminders_enabled"?: boolean;
-                    "restriction_hold_until"?: string | null;
-                    "scheduled_change_effective_at"?: string | null;
-                    "scheduled_tier_id"?: string | null;
-                    "status"?: Database["public"]['Enums']["subscription_status"];
-                    "tenant_id"?: string;
-                    "tier_id"?: string;
-                    "trial_conversion_scheduled"?: boolean;
-                    "trial_ends_at"?: string | null;
-                    "updated_at"?: string;
+                    add_on_branches?: number;
+                    admin_scheduled_at?: string | null;
+                    admin_scheduled_tier_id?: string | null;
+                    billing_restricted_at?: string | null;
+                    cancel_at_period_end?: boolean;
+                    cancellation_reason?: string | null;
+                    cancelled_at?: string | null;
+                    created_at?: string;
+                    current_period_end?: string | null;
+                    current_period_start?: string | null;
+                    id?: string;
+                    reactivation_requested_at?: string | null;
+                    renewal_reminder_days?: number[];
+                    renewal_reminders_enabled?: boolean;
+                    restriction_hold_until?: string | null;
+                    scheduled_change_effective_at?: string | null;
+                    scheduled_tier_id?: string | null;
+                    status?: Database["public"]["Enums"]["subscription_status"];
+                    tenant_id?: string;
+                    tier_id?: string;
+                    trial_conversion_scheduled?: boolean;
+                    trial_ends_at?: string | null;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -4501,90 +4437,88 @@ export type Database = {
                     }
                 ];
             };
-            "support_messages": {
+            support_messages: {
                 Row: {
-                    "created_at": string;
-                    "email": string;
-                    "handled_at": string | null;
-                    "handled_by": string | null;
-                    "id": string;
-                    "message": string;
-                    "name": string;
-                    "status": string;
-                    "topic": string;
+                    created_at: string;
+                    email: string;
+                    handled_at: string | null;
+                    handled_by: string | null;
+                    id: string;
+                    message: string;
+                    name: string;
+                    status: string;
+                    topic: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "created_at"?: string;
-                    "email": string;
-                    "handled_at"?: string | null;
-                    "handled_by"?: string | null;
-                    "id"?: string;
-                    "message": string;
-                    "name": string;
-                    "status"?: string;
-                    "topic"?: string;
+                    created_at?: string;
+                    email: string;
+                    handled_at?: string | null;
+                    handled_by?: string | null;
+                    id?: string;
+                    message: string;
+                    name: string;
+                    status?: string;
+                    topic?: string;
                 };
                 Update: {
-                    "created_at"?: string;
-                    "email"?: string;
-                    "handled_at"?: string | null;
-                    "handled_by"?: string | null;
-                    "id"?: string;
-                    "message"?: string;
-                    "name"?: string;
-                    "status"?: string;
-                    "topic"?: string;
+                    created_at?: string;
+                    email?: string;
+                    handled_at?: string | null;
+                    handled_by?: string | null;
+                    id?: string;
+                    message?: string;
+                    name?: string;
+                    status?: string;
+                    topic?: string;
                 };
                 Relationships: [
                 ];
             };
-            "tenant_billing_profiles": {
+            tenant_billing_profiles: {
                 Row: {
-                    "billing_email": string;
-                    "billing_name": string;
-                    "branch_code": string | null;
-                    "cc_email": string | null;
-                    "city": string;
-                    "created_at": string;
-                    "postal_code": string;
-                    "province": string;
-                    "same_as_business_email": boolean;
-                    "street_barangay": string;
-                    "tenant_id": string;
-                    "tin": string | null;
-                    "updated_at": string;
+                    billing_email: string;
+                    billing_name: string;
+                    branch_code: string | null;
+                    cc_email: string | null;
+                    city: string;
+                    created_at: string;
+                    postal_code: string;
+                    province: string;
+                    same_as_business_email: boolean;
+                    street_barangay: string;
+                    tenant_id: string;
+                    tin: string | null;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "billing_email": string;
-                    "billing_name": string;
-                    "branch_code"?: string | null;
-                    "cc_email"?: string | null;
-                    "city"?: string;
-                    "created_at"?: string;
-                    "postal_code"?: string;
-                    "province"?: string;
-                    "same_as_business_email"?: boolean;
-                    "street_barangay"?: string;
-                    "tenant_id": string;
-                    "tin"?: string | null;
-                    "updated_at"?: string;
+                    billing_email: string;
+                    billing_name: string;
+                    branch_code?: string | null;
+                    cc_email?: string | null;
+                    city?: string;
+                    created_at?: string;
+                    postal_code?: string;
+                    province?: string;
+                    same_as_business_email?: boolean;
+                    street_barangay?: string;
+                    tenant_id: string;
+                    tin?: string | null;
+                    updated_at?: string;
                 };
                 Update: {
-                    "billing_email"?: string;
-                    "billing_name"?: string;
-                    "branch_code"?: string | null;
-                    "cc_email"?: string | null;
-                    "city"?: string;
-                    "created_at"?: string;
-                    "postal_code"?: string;
-                    "province"?: string;
-                    "same_as_business_email"?: boolean;
-                    "street_barangay"?: string;
-                    "tenant_id"?: string;
-                    "tin"?: string | null;
-                    "updated_at"?: string;
+                    billing_email?: string;
+                    billing_name?: string;
+                    branch_code?: string | null;
+                    cc_email?: string | null;
+                    city?: string;
+                    created_at?: string;
+                    postal_code?: string;
+                    province?: string;
+                    same_as_business_email?: boolean;
+                    street_barangay?: string;
+                    tenant_id?: string;
+                    tin?: string | null;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -4600,25 +4534,24 @@ export type Database = {
                     }
                 ];
             };
-            "tenant_capabilities": {
+            tenant_capabilities: {
                 Row: {
-                    "capability": string;
-                    "enabled_at": string;
-                    "enabled_by": string | null;
-                    "tenant_id": string;
+                    capability: string;
+                    enabled_at: string;
+                    enabled_by: string | null;
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "capability": string;
-                    "enabled_at"?: string;
-                    "enabled_by"?: string | null;
-                    "tenant_id": string;
+                    capability: string;
+                    enabled_at?: string;
+                    enabled_by?: string | null;
+                    tenant_id: string;
                 };
                 Update: {
-                    "capability"?: string;
-                    "enabled_at"?: string;
-                    "enabled_by"?: string | null;
-                    "tenant_id"?: string;
+                    capability?: string;
+                    enabled_at?: string;
+                    enabled_by?: string | null;
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -4634,25 +4567,24 @@ export type Database = {
                     }
                 ];
             };
-            "tenant_memberships": {
+            tenant_memberships: {
                 Row: {
-                    "created_at": string;
-                    "profile_id": string;
-                    "role": Database["public"]['Enums']["app_role"];
-                    "tenant_id": string;
+                    created_at: string;
+                    profile_id: string;
+                    role: Database["public"]["Enums"]["app_role"];
+                    tenant_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "created_at"?: string;
-                    "profile_id": string;
-                    "role"?: Database["public"]['Enums']["app_role"];
-                    "tenant_id": string;
+                    created_at?: string;
+                    profile_id: string;
+                    role?: Database["public"]["Enums"]["app_role"];
+                    tenant_id: string;
                 };
                 Update: {
-                    "created_at"?: string;
-                    "profile_id"?: string;
-                    "role"?: Database["public"]['Enums']["app_role"];
-                    "tenant_id"?: string;
+                    created_at?: string;
+                    profile_id?: string;
+                    role?: Database["public"]["Enums"]["app_role"];
+                    tenant_id?: string;
                 };
                 Relationships: [
                     {
@@ -4679,217 +4611,216 @@ export type Database = {
                     }
                 ];
             };
-            "tenant_settings": {
+            tenant_settings: {
                 Row: {
-                    "about": string | null;
-                    "about_page": NonNullable<Json>;
-                    "accent_color": string | null;
-                    "ai_concierge_enabled": boolean;
-                    "allow_indexing": boolean;
-                    "auto_confirm": boolean;
-                    "booking_lead_time_minutes": number;
-                    "booking_settings_updated_at": string | null;
-                    "booking_settings_updated_by": string | null;
-                    "business_category": string;
-                    "business_email": string | null;
-                    "cancellation_policy_notes": string | null;
-                    "cancellation_window_hours": number;
-                    "city_province": string | null;
-                    "contact_page": NonNullable<Json>;
-                    "cover_photo_name": string | null;
-                    "cover_photo_url": string | null;
-                    "created_at": string;
-                    "currency": string;
-                    "custom_domain": string | null;
-                    "custom_domain_last_checked_at": string | null;
-                    "custom_domain_status": string;
-                    "custom_domain_token": string | null;
-                    "custom_domain_verified_at": string | null;
-                    "default_buffer_minutes": number;
-                    "deposit_percent": number;
-                    "display_name": string | null;
-                    "dominant_color": string | null;
-                    "draft_settings": Json | null;
-                    "headline": string;
-                    "homepage_about_photo_url": string | null;
-                    "hours_mon_fri": string;
-                    "hours_sat": string;
-                    "hours_sun": string;
-                    "instagram": string | null;
-                    "is_published": boolean;
-                    "locale": string;
-                    "logo_initials": string | null;
-                    "max_advance_days": number;
-                    "meta_description": string | null;
-                    "page_title": string | null;
-                    "phone_number": string | null;
-                    "postal_code": string | null;
-                    "published_at": string;
-                    "require_deposit": boolean;
-                    "reschedule_window_hours": number;
-                    "review_display": NonNullable<Json>;
-                    "secondary_color": string | null;
-                    "setup_completed_at": string | null;
-                    "setup_dismissed_at": string | null;
-                    "show_contact_details": boolean;
-                    "show_featured_services": boolean;
-                    "show_opening_hours": boolean;
-                    "slot_interval_minutes": number;
-                    "social_description": string | null;
-                    "social_image_name": string | null;
-                    "social_image_url": string | null;
-                    "social_title": string | null;
-                    "staff_assignment_mode": string;
-                    "street_address": string | null;
-                    "supporting_message": string | null;
-                    "tagline": string | null;
-                    "tax_classification": string;
-                    "tenant_id": string;
-                    "time_zone": string;
-                    "typography": string;
-                    "updated_at": string;
-                    "vat_rate_percent": number;
+                    about: string | null;
+                    about_page: Json;
+                    accent_color: string | null;
+                    ai_concierge_enabled: boolean;
+                    allow_indexing: boolean;
+                    auto_confirm: boolean;
+                    booking_lead_time_minutes: number;
+                    booking_settings_updated_at: string | null;
+                    booking_settings_updated_by: string | null;
+                    business_category: string;
+                    business_email: string | null;
+                    cancellation_policy_notes: string | null;
+                    cancellation_window_hours: number;
+                    city_province: string | null;
+                    contact_page: Json;
+                    cover_photo_name: string | null;
+                    cover_photo_url: string | null;
+                    created_at: string;
+                    currency: string;
+                    custom_domain: string | null;
+                    custom_domain_last_checked_at: string | null;
+                    custom_domain_status: string;
+                    custom_domain_token: string | null;
+                    custom_domain_verified_at: string | null;
+                    default_buffer_minutes: number;
+                    deposit_percent: number;
+                    display_name: string | null;
+                    dominant_color: string | null;
+                    draft_settings: Json | null;
+                    headline: string;
+                    homepage_about_photo_url: string | null;
+                    hours_mon_fri: string;
+                    hours_sat: string;
+                    hours_sun: string;
+                    instagram: string | null;
+                    is_published: boolean;
+                    locale: string;
+                    logo_initials: string | null;
+                    max_advance_days: number;
+                    meta_description: string | null;
+                    page_title: string | null;
+                    phone_number: string | null;
+                    postal_code: string | null;
+                    published_at: string;
+                    require_deposit: boolean;
+                    reschedule_window_hours: number;
+                    review_display: Json;
+                    secondary_color: string | null;
+                    setup_completed_at: string | null;
+                    setup_dismissed_at: string | null;
+                    show_contact_details: boolean;
+                    show_featured_services: boolean;
+                    show_opening_hours: boolean;
+                    slot_interval_minutes: number;
+                    social_description: string | null;
+                    social_image_name: string | null;
+                    social_image_url: string | null;
+                    social_title: string | null;
+                    staff_assignment_mode: string;
+                    street_address: string | null;
+                    supporting_message: string | null;
+                    tagline: string | null;
+                    tax_classification: string;
+                    tenant_id: string;
+                    time_zone: string;
+                    typography: string;
+                    updated_at: string;
+                    vat_rate_percent: number;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "about"?: string | null;
-                    "about_page"?: NonNullable<Json>;
-                    "accent_color"?: string | null;
-                    "ai_concierge_enabled"?: boolean;
-                    "allow_indexing"?: boolean;
-                    "auto_confirm"?: boolean;
-                    "booking_lead_time_minutes"?: number;
-                    "booking_settings_updated_at"?: string | null;
-                    "booking_settings_updated_by"?: string | null;
-                    "business_category"?: string;
-                    "business_email"?: string | null;
-                    "cancellation_policy_notes"?: string | null;
-                    "cancellation_window_hours"?: number;
-                    "city_province"?: string | null;
-                    "contact_page"?: NonNullable<Json>;
-                    "cover_photo_name"?: string | null;
-                    "cover_photo_url"?: string | null;
-                    "created_at"?: string;
-                    "currency"?: string;
-                    "custom_domain"?: string | null;
-                    "custom_domain_last_checked_at"?: string | null;
-                    "custom_domain_status"?: string;
-                    "custom_domain_token"?: string | null;
-                    "custom_domain_verified_at"?: string | null;
-                    "default_buffer_minutes"?: number;
-                    "deposit_percent"?: number;
-                    "display_name"?: string | null;
-                    "dominant_color"?: string | null;
-                    "draft_settings"?: Json | null;
-                    "headline"?: string;
-                    "homepage_about_photo_url"?: string | null;
-                    "hours_mon_fri"?: string;
-                    "hours_sat"?: string;
-                    "hours_sun"?: string;
-                    "instagram"?: string | null;
-                    "is_published"?: boolean;
-                    "locale"?: string;
-                    "logo_initials"?: string | null;
-                    "max_advance_days"?: number;
-                    "meta_description"?: string | null;
-                    "page_title"?: string | null;
-                    "phone_number"?: string | null;
-                    "postal_code"?: string | null;
-                    "published_at"?: string;
-                    "require_deposit"?: boolean;
-                    "reschedule_window_hours"?: number;
-                    "review_display"?: NonNullable<Json>;
-                    "secondary_color"?: string | null;
-                    "setup_completed_at"?: string | null;
-                    "setup_dismissed_at"?: string | null;
-                    "show_contact_details"?: boolean;
-                    "show_featured_services"?: boolean;
-                    "show_opening_hours"?: boolean;
-                    "slot_interval_minutes"?: number;
-                    "social_description"?: string | null;
-                    "social_image_name"?: string | null;
-                    "social_image_url"?: string | null;
-                    "social_title"?: string | null;
-                    "staff_assignment_mode"?: string;
-                    "street_address"?: string | null;
-                    "supporting_message"?: string | null;
-                    "tagline"?: string | null;
-                    "tax_classification"?: string;
-                    "tenant_id": string;
-                    "time_zone"?: string;
-                    "typography"?: string;
-                    "updated_at"?: string;
-                    "vat_rate_percent"?: number;
+                    about?: string | null;
+                    about_page?: Json;
+                    accent_color?: string | null;
+                    ai_concierge_enabled?: boolean;
+                    allow_indexing?: boolean;
+                    auto_confirm?: boolean;
+                    booking_lead_time_minutes?: number;
+                    booking_settings_updated_at?: string | null;
+                    booking_settings_updated_by?: string | null;
+                    business_category?: string;
+                    business_email?: string | null;
+                    cancellation_policy_notes?: string | null;
+                    cancellation_window_hours?: number;
+                    city_province?: string | null;
+                    contact_page?: Json;
+                    cover_photo_name?: string | null;
+                    cover_photo_url?: string | null;
+                    created_at?: string;
+                    currency?: string;
+                    custom_domain?: string | null;
+                    custom_domain_last_checked_at?: string | null;
+                    custom_domain_status?: string;
+                    custom_domain_token?: string | null;
+                    custom_domain_verified_at?: string | null;
+                    default_buffer_minutes?: number;
+                    deposit_percent?: number;
+                    display_name?: string | null;
+                    dominant_color?: string | null;
+                    draft_settings?: Json | null;
+                    headline?: string;
+                    homepage_about_photo_url?: string | null;
+                    hours_mon_fri?: string;
+                    hours_sat?: string;
+                    hours_sun?: string;
+                    instagram?: string | null;
+                    is_published?: boolean;
+                    locale?: string;
+                    logo_initials?: string | null;
+                    max_advance_days?: number;
+                    meta_description?: string | null;
+                    page_title?: string | null;
+                    phone_number?: string | null;
+                    postal_code?: string | null;
+                    published_at?: string;
+                    require_deposit?: boolean;
+                    reschedule_window_hours?: number;
+                    review_display?: Json;
+                    secondary_color?: string | null;
+                    setup_completed_at?: string | null;
+                    setup_dismissed_at?: string | null;
+                    show_contact_details?: boolean;
+                    show_featured_services?: boolean;
+                    show_opening_hours?: boolean;
+                    slot_interval_minutes?: number;
+                    social_description?: string | null;
+                    social_image_name?: string | null;
+                    social_image_url?: string | null;
+                    social_title?: string | null;
+                    staff_assignment_mode?: string;
+                    street_address?: string | null;
+                    supporting_message?: string | null;
+                    tagline?: string | null;
+                    tax_classification?: string;
+                    tenant_id: string;
+                    time_zone?: string;
+                    typography?: string;
+                    updated_at?: string;
+                    vat_rate_percent?: number;
                 };
                 Update: {
-                    "about"?: string | null;
-                    "about_page"?: NonNullable<Json>;
-                    "accent_color"?: string | null;
-                    "ai_concierge_enabled"?: boolean;
-                    "allow_indexing"?: boolean;
-                    "auto_confirm"?: boolean;
-                    "booking_lead_time_minutes"?: number;
-                    "booking_settings_updated_at"?: string | null;
-                    "booking_settings_updated_by"?: string | null;
-                    "business_category"?: string;
-                    "business_email"?: string | null;
-                    "cancellation_policy_notes"?: string | null;
-                    "cancellation_window_hours"?: number;
-                    "city_province"?: string | null;
-                    "contact_page"?: NonNullable<Json>;
-                    "cover_photo_name"?: string | null;
-                    "cover_photo_url"?: string | null;
-                    "created_at"?: string;
-                    "currency"?: string;
-                    "custom_domain"?: string | null;
-                    "custom_domain_last_checked_at"?: string | null;
-                    "custom_domain_status"?: string;
-                    "custom_domain_token"?: string | null;
-                    "custom_domain_verified_at"?: string | null;
-                    "default_buffer_minutes"?: number;
-                    "deposit_percent"?: number;
-                    "display_name"?: string | null;
-                    "dominant_color"?: string | null;
-                    "draft_settings"?: Json | null;
-                    "headline"?: string;
-                    "homepage_about_photo_url"?: string | null;
-                    "hours_mon_fri"?: string;
-                    "hours_sat"?: string;
-                    "hours_sun"?: string;
-                    "instagram"?: string | null;
-                    "is_published"?: boolean;
-                    "locale"?: string;
-                    "logo_initials"?: string | null;
-                    "max_advance_days"?: number;
-                    "meta_description"?: string | null;
-                    "page_title"?: string | null;
-                    "phone_number"?: string | null;
-                    "postal_code"?: string | null;
-                    "published_at"?: string;
-                    "require_deposit"?: boolean;
-                    "reschedule_window_hours"?: number;
-                    "review_display"?: NonNullable<Json>;
-                    "secondary_color"?: string | null;
-                    "setup_completed_at"?: string | null;
-                    "setup_dismissed_at"?: string | null;
-                    "show_contact_details"?: boolean;
-                    "show_featured_services"?: boolean;
-                    "show_opening_hours"?: boolean;
-                    "slot_interval_minutes"?: number;
-                    "social_description"?: string | null;
-                    "social_image_name"?: string | null;
-                    "social_image_url"?: string | null;
-                    "social_title"?: string | null;
-                    "staff_assignment_mode"?: string;
-                    "street_address"?: string | null;
-                    "supporting_message"?: string | null;
-                    "tagline"?: string | null;
-                    "tax_classification"?: string;
-                    "tenant_id"?: string;
-                    "time_zone"?: string;
-                    "typography"?: string;
-                    "updated_at"?: string;
-                    "vat_rate_percent"?: number;
+                    about?: string | null;
+                    about_page?: Json;
+                    accent_color?: string | null;
+                    ai_concierge_enabled?: boolean;
+                    allow_indexing?: boolean;
+                    auto_confirm?: boolean;
+                    booking_lead_time_minutes?: number;
+                    booking_settings_updated_at?: string | null;
+                    booking_settings_updated_by?: string | null;
+                    business_category?: string;
+                    business_email?: string | null;
+                    cancellation_policy_notes?: string | null;
+                    cancellation_window_hours?: number;
+                    city_province?: string | null;
+                    contact_page?: Json;
+                    cover_photo_name?: string | null;
+                    cover_photo_url?: string | null;
+                    created_at?: string;
+                    currency?: string;
+                    custom_domain?: string | null;
+                    custom_domain_last_checked_at?: string | null;
+                    custom_domain_status?: string;
+                    custom_domain_token?: string | null;
+                    custom_domain_verified_at?: string | null;
+                    default_buffer_minutes?: number;
+                    deposit_percent?: number;
+                    display_name?: string | null;
+                    dominant_color?: string | null;
+                    draft_settings?: Json | null;
+                    headline?: string;
+                    homepage_about_photo_url?: string | null;
+                    hours_mon_fri?: string;
+                    hours_sat?: string;
+                    hours_sun?: string;
+                    instagram?: string | null;
+                    is_published?: boolean;
+                    locale?: string;
+                    logo_initials?: string | null;
+                    max_advance_days?: number;
+                    meta_description?: string | null;
+                    page_title?: string | null;
+                    phone_number?: string | null;
+                    postal_code?: string | null;
+                    published_at?: string;
+                    require_deposit?: boolean;
+                    reschedule_window_hours?: number;
+                    review_display?: Json;
+                    secondary_color?: string | null;
+                    setup_completed_at?: string | null;
+                    setup_dismissed_at?: string | null;
+                    show_contact_details?: boolean;
+                    show_featured_services?: boolean;
+                    show_opening_hours?: boolean;
+                    slot_interval_minutes?: number;
+                    social_description?: string | null;
+                    social_image_name?: string | null;
+                    social_image_url?: string | null;
+                    social_title?: string | null;
+                    staff_assignment_mode?: string;
+                    street_address?: string | null;
+                    supporting_message?: string | null;
+                    tagline?: string | null;
+                    tax_classification?: string;
+                    tenant_id?: string;
+                    time_zone?: string;
+                    typography?: string;
+                    updated_at?: string;
+                    vat_rate_percent?: number;
                 };
                 Relationships: [
                     {
@@ -4905,78 +4836,76 @@ export type Database = {
                     }
                 ];
             };
-            "tenants": {
+            tenants: {
                 Row: {
-                    "accent_color": string | null;
-                    "address": string | null;
-                    "brand_color": string | null;
-                    "created_at": string;
-                    "id": string;
-                    "logo_url": string | null;
-                    "name": string;
-                    "phone": string | null;
-                    "secondary_color": string | null;
-                    "slug": string;
-                    "status": Database["public"]['Enums']["tenant_status"];
-                    "timezone": string | null;
-                    "updated_at": string;
+                    accent_color: string | null;
+                    address: string | null;
+                    brand_color: string | null;
+                    created_at: string;
+                    id: string;
+                    logo_url: string | null;
+                    name: string;
+                    phone: string | null;
+                    secondary_color: string | null;
+                    slug: string;
+                    status: Database["public"]["Enums"]["tenant_status"];
+                    timezone: string | null;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "accent_color"?: string | null;
-                    "address"?: string | null;
-                    "brand_color"?: string | null;
-                    "created_at"?: string;
-                    "id"?: string;
-                    "logo_url"?: string | null;
-                    "name": string;
-                    "phone"?: string | null;
-                    "secondary_color"?: string | null;
-                    "slug": string;
-                    "status"?: Database["public"]['Enums']["tenant_status"];
-                    "timezone"?: string | null;
-                    "updated_at"?: string;
+                    accent_color?: string | null;
+                    address?: string | null;
+                    brand_color?: string | null;
+                    created_at?: string;
+                    id?: string;
+                    logo_url?: string | null;
+                    name: string;
+                    phone?: string | null;
+                    secondary_color?: string | null;
+                    slug: string;
+                    status?: Database["public"]["Enums"]["tenant_status"];
+                    timezone?: string | null;
+                    updated_at?: string;
                 };
                 Update: {
-                    "accent_color"?: string | null;
-                    "address"?: string | null;
-                    "brand_color"?: string | null;
-                    "created_at"?: string;
-                    "id"?: string;
-                    "logo_url"?: string | null;
-                    "name"?: string;
-                    "phone"?: string | null;
-                    "secondary_color"?: string | null;
-                    "slug"?: string;
-                    "status"?: Database["public"]['Enums']["tenant_status"];
-                    "timezone"?: string | null;
-                    "updated_at"?: string;
+                    accent_color?: string | null;
+                    address?: string | null;
+                    brand_color?: string | null;
+                    created_at?: string;
+                    id?: string;
+                    logo_url?: string | null;
+                    name?: string;
+                    phone?: string | null;
+                    secondary_color?: string | null;
+                    slug?: string;
+                    status?: Database["public"]["Enums"]["tenant_status"];
+                    timezone?: string | null;
+                    updated_at?: string;
                 };
                 Relationships: [
                 ];
             };
-            "tier_features": {
+            tier_features: {
                 Row: {
-                    "enabled": boolean;
-                    "feature_key": string;
-                    "id": string;
-                    "limit_value": number | null;
-                    "tier_id": string;
+                    enabled: boolean;
+                    feature_key: string;
+                    id: string;
+                    limit_value: number | null;
+                    tier_id: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "enabled"?: boolean;
-                    "feature_key": string;
-                    "id"?: string;
-                    "limit_value"?: number | null;
-                    "tier_id": string;
+                    enabled?: boolean;
+                    feature_key: string;
+                    id?: string;
+                    limit_value?: number | null;
+                    tier_id: string;
                 };
                 Update: {
-                    "enabled"?: boolean;
-                    "feature_key"?: string;
-                    "id"?: string;
-                    "limit_value"?: number | null;
-                    "tier_id"?: string;
+                    enabled?: boolean;
+                    feature_key?: string;
+                    id?: string;
+                    limit_value?: number | null;
+                    tier_id?: string;
                 };
                 Relationships: [
                     {
@@ -4992,63 +4921,61 @@ export type Database = {
                     }
                 ];
             };
-            "verification_document_types": {
+            verification_document_types: {
                 Row: {
-                    "document_type": string;
-                    "group_code": string;
-                    "sort_order": number;
+                    document_type: string;
+                    group_code: string;
+                    sort_order: number;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "document_type": string;
-                    "group_code": string;
-                    "sort_order"?: number;
+                    document_type: string;
+                    group_code: string;
+                    sort_order?: number;
                 };
                 Update: {
-                    "document_type"?: string;
-                    "group_code"?: string;
-                    "sort_order"?: number;
+                    document_type?: string;
+                    group_code?: string;
+                    sort_order?: number;
                 };
                 Relationships: [
                 ];
             };
-            "verification_documents": {
+            verification_documents: {
                 Row: {
-                    "created_at": string;
-                    "doc_type": string;
-                    "id": string;
-                    "rejection_reason": string | null;
-                    "reviewed_at": string | null;
-                    "reviewed_by": string | null;
-                    "status": Database["public"]['Enums']["verification_status"];
-                    "storage_path": string;
-                    "tenant_id": string;
-                    "updated_at": string;
+                    created_at: string;
+                    doc_type: string;
+                    id: string;
+                    rejection_reason: string | null;
+                    reviewed_at: string | null;
+                    reviewed_by: string | null;
+                    status: Database["public"]["Enums"]["verification_status"];
+                    storage_path: string;
+                    tenant_id: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "created_at"?: string;
-                    "doc_type": string;
-                    "id"?: string;
-                    "rejection_reason"?: string | null;
-                    "reviewed_at"?: string | null;
-                    "reviewed_by"?: string | null;
-                    "status"?: Database["public"]['Enums']["verification_status"];
-                    "storage_path": string;
-                    "tenant_id": string;
-                    "updated_at"?: string;
+                    created_at?: string;
+                    doc_type: string;
+                    id?: string;
+                    rejection_reason?: string | null;
+                    reviewed_at?: string | null;
+                    reviewed_by?: string | null;
+                    status?: Database["public"]["Enums"]["verification_status"];
+                    storage_path: string;
+                    tenant_id: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "created_at"?: string;
-                    "doc_type"?: string;
-                    "id"?: string;
-                    "rejection_reason"?: string | null;
-                    "reviewed_at"?: string | null;
-                    "reviewed_by"?: string | null;
-                    "status"?: Database["public"]['Enums']["verification_status"];
-                    "storage_path"?: string;
-                    "tenant_id"?: string;
-                    "updated_at"?: string;
+                    created_at?: string;
+                    doc_type?: string;
+                    id?: string;
+                    rejection_reason?: string | null;
+                    reviewed_at?: string | null;
+                    reviewed_by?: string | null;
+                    status?: Database["public"]["Enums"]["verification_status"];
+                    storage_path?: string;
+                    tenant_id?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -5075,58 +5002,57 @@ export type Database = {
                     }
                 ];
             };
-            "waitlist_entries": {
+            waitlist_entries: {
                 Row: {
-                    "branch_id": string;
-                    "converted_appointment_id": string | null;
-                    "created_at": string;
-                    "customer_id": string | null;
-                    "guest_name": string | null;
-                    "guest_phone": string | null;
-                    "id": string;
-                    "joined_at": string;
-                    "notes": string | null;
-                    "notified_at": string | null;
-                    "service_id": string | null;
-                    "staff_id": string | null;
-                    "status": Database["public"]['Enums']["waitlist_status"];
-                    "tenant_id": string;
-                    "updated_at": string;
+                    branch_id: string;
+                    converted_appointment_id: string | null;
+                    created_at: string;
+                    customer_id: string | null;
+                    guest_name: string | null;
+                    guest_phone: string | null;
+                    id: string;
+                    joined_at: string;
+                    notes: string | null;
+                    notified_at: string | null;
+                    service_id: string | null;
+                    staff_id: string | null;
+                    status: Database["public"]["Enums"]["waitlist_status"];
+                    tenant_id: string;
+                    updated_at: string;
                 };
-                ComputedFields: never;
                 Insert: {
-                    "branch_id": string;
-                    "converted_appointment_id"?: string | null;
-                    "created_at"?: string;
-                    "customer_id"?: string | null;
-                    "guest_name"?: string | null;
-                    "guest_phone"?: string | null;
-                    "id"?: string;
-                    "joined_at"?: string;
-                    "notes"?: string | null;
-                    "notified_at"?: string | null;
-                    "service_id"?: string | null;
-                    "staff_id"?: string | null;
-                    "status"?: Database["public"]['Enums']["waitlist_status"];
-                    "tenant_id": string;
-                    "updated_at"?: string;
+                    branch_id: string;
+                    converted_appointment_id?: string | null;
+                    created_at?: string;
+                    customer_id?: string | null;
+                    guest_name?: string | null;
+                    guest_phone?: string | null;
+                    id?: string;
+                    joined_at?: string;
+                    notes?: string | null;
+                    notified_at?: string | null;
+                    service_id?: string | null;
+                    staff_id?: string | null;
+                    status?: Database["public"]["Enums"]["waitlist_status"];
+                    tenant_id: string;
+                    updated_at?: string;
                 };
                 Update: {
-                    "branch_id"?: string;
-                    "converted_appointment_id"?: string | null;
-                    "created_at"?: string;
-                    "customer_id"?: string | null;
-                    "guest_name"?: string | null;
-                    "guest_phone"?: string | null;
-                    "id"?: string;
-                    "joined_at"?: string;
-                    "notes"?: string | null;
-                    "notified_at"?: string | null;
-                    "service_id"?: string | null;
-                    "staff_id"?: string | null;
-                    "status"?: Database["public"]['Enums']["waitlist_status"];
-                    "tenant_id"?: string;
-                    "updated_at"?: string;
+                    branch_id?: string;
+                    converted_appointment_id?: string | null;
+                    created_at?: string;
+                    customer_id?: string | null;
+                    guest_name?: string | null;
+                    guest_phone?: string | null;
+                    id?: string;
+                    joined_at?: string;
+                    notes?: string | null;
+                    notified_at?: string | null;
+                    service_id?: string | null;
+                    staff_id?: string | null;
+                    status?: Database["public"]["Enums"]["waitlist_status"];
+                    tenant_id?: string;
+                    updated_at?: string;
                 };
                 Relationships: [
                     {
@@ -5235,26 +5161,25 @@ export type Database = {
             };
         };
         Views: {
-            "admin_invoice_list": {
+            admin_invoice_list: {
                 Row: {
-                    "amount_paid_cents": number;
-                    "application_id": string | null;
-                    "business_name": string | null;
-                    "due_at": string;
-                    "email": string | null;
-                    "id": string;
-                    "invoice_kind": string;
-                    "invoice_number": string;
-                    "issued_at": string;
-                    "owner_name": string | null;
-                    "paid_at": string | null;
-                    "pending_proofs": number | null;
-                    "status": string;
-                    "tenant_id": string;
-                    "tier_name": string;
-                    "total_cents": number;
+                    amount_paid_cents: number | null;
+                    application_id: string | null;
+                    business_name: string | null;
+                    due_at: string | null;
+                    email: string | null;
+                    id: string | null;
+                    invoice_kind: string | null;
+                    invoice_number: string | null;
+                    issued_at: string | null;
+                    owner_name: string | null;
+                    paid_at: string | null;
+                    pending_proofs: number | null;
+                    status: string | null;
+                    tenant_id: string | null;
+                    tier_name: string | null;
+                    total_cents: number | null;
                 };
-                ComputedFields: never;
                 Relationships: [
                     {
                         foreignKeyName: "subscription_invoices_tenant_id_fkey";
@@ -5269,31 +5194,30 @@ export type Database = {
                     }
                 ];
             };
-            "admin_payment_queue": {
+            admin_payment_queue: {
                 Row: {
-                    "amount_cents": number;
-                    "amount_paid_cents": number;
-                    "application_id": string | null;
-                    "bank_transfer_reference": string;
-                    "business_name": string | null;
-                    "email": string | null;
-                    "has_receipt": boolean | null;
-                    "id": string;
-                    "invoice_id": string;
-                    "invoice_kind": string;
-                    "invoice_number": string;
-                    "invoice_status": string;
-                    "receipt_file_name": string | null;
-                    "reviewed_at": string | null;
-                    "reviewer_notes": string | null;
-                    "status": string;
-                    "submitted_at": string;
-                    "tenant_id": string;
-                    "tier_name": string;
-                    "total_cents": number;
-                    "transfer_date": string;
+                    amount_cents: number | null;
+                    amount_paid_cents: number | null;
+                    application_id: string | null;
+                    bank_transfer_reference: string | null;
+                    business_name: string | null;
+                    email: string | null;
+                    has_receipt: boolean | null;
+                    id: string | null;
+                    invoice_id: string | null;
+                    invoice_kind: string | null;
+                    invoice_number: string | null;
+                    invoice_status: string | null;
+                    receipt_file_name: string | null;
+                    reviewed_at: string | null;
+                    reviewer_notes: string | null;
+                    status: string | null;
+                    submitted_at: string | null;
+                    tenant_id: string | null;
+                    tier_name: string | null;
+                    total_cents: number | null;
+                    transfer_date: string | null;
                 };
-                ComputedFields: never;
                 Relationships: [
                     {
                         foreignKeyName: "subscription_payment_submissions_invoice_id_fkey";
@@ -5330,56 +5254,53 @@ export type Database = {
                     }
                 ];
             };
-            "admin_review_list": {
+            admin_review_list: {
                 Row: {
-                    "business_name": string | null;
-                    "email": string | null;
-                    "erased": boolean | null;
-                    "id": string | null;
-                    "owner_name": string | null;
-                    "reference_code": string | null;
-                    "sort_at": string | null;
-                    "tab": string | null;
-                    "waiting_since": string | null;
+                    business_name: string | null;
+                    email: string | null;
+                    erased: boolean | null;
+                    id: string | null;
+                    owner_name: string | null;
+                    reference_code: string | null;
+                    sort_at: string | null;
+                    tab: string | null;
+                    waiting_since: string | null;
                 };
-                ComputedFields: never;
                 Relationships: [
                 ];
             };
-            "admin_tenant_list": {
+            admin_tenant_list: {
                 Row: {
-                    "application_id": string;
-                    "approved_at": string | null;
-                    "billing_status": string | null;
-                    "business_name": string | null;
-                    "email": string;
-                    "next_billing": string | null;
-                    "owner_name": string | null;
-                    "plan_code": string | null;
-                    "reference_code": string;
-                    "status": string | null;
+                    application_id: string | null;
+                    approved_at: string | null;
+                    billing_status: string | null;
+                    business_name: string | null;
+                    email: string | null;
+                    next_billing: string | null;
+                    owner_name: string | null;
+                    plan_code: string | null;
+                    reference_code: string | null;
+                    status: string | null;
                 };
-                ComputedFields: never;
                 Relationships: [
                 ];
             };
-            "appointment_list": {
+            appointment_list: {
                 Row: {
-                    "assigned_staff_ids": (string)[] | null;
-                    "branch_id": string;
-                    "customer_name": string | null;
-                    "first_service": string | null;
-                    "id": string;
-                    "noted_name": string | null;
-                    "service_names": string | null;
-                    "source": string | null;
-                    "staff_id": string;
-                    "staff_name": string | null;
-                    "starts_at": string;
-                    "status": string | null;
-                    "tenant_id": string;
+                    assigned_staff_ids: string[] | null;
+                    branch_id: string | null;
+                    customer_name: string | null;
+                    first_service: string | null;
+                    id: string | null;
+                    noted_name: string | null;
+                    service_names: string | null;
+                    source: string | null;
+                    staff_id: string | null;
+                    staff_name: string | null;
+                    starts_at: string | null;
+                    status: string | null;
+                    tenant_id: string | null;
                 };
-                ComputedFields: never;
                 Relationships: [
                     {
                         foreignKeyName: "appointments_branch_id_fkey";
@@ -5418,26 +5339,25 @@ export type Database = {
                     }
                 ];
             };
-            "customer_registry": {
+            customer_registry: {
                 Row: {
-                    "archived_at": string | null;
-                    "birthday": string | null;
-                    "created_at": string;
-                    "email": string | null;
-                    "full_name": string;
-                    "id": string;
-                    "invite_status": string | null;
-                    "last_visit_at": string | null;
-                    "lifetime_spend_cents": number | null;
-                    "marketing_opt_in": boolean;
-                    "notes_count": number | null;
-                    "phone": string | null;
-                    "registered": boolean | null;
-                    "sort_at": string | null;
-                    "tenant_id": string;
-                    "total_visits": number | null;
+                    archived_at: string | null;
+                    birthday: string | null;
+                    created_at: string | null;
+                    email: string | null;
+                    full_name: string | null;
+                    id: string | null;
+                    invite_status: string | null;
+                    last_visit_at: string | null;
+                    lifetime_spend_cents: number | null;
+                    marketing_opt_in: boolean | null;
+                    notes_count: number | null;
+                    phone: string | null;
+                    registered: boolean | null;
+                    sort_at: string | null;
+                    tenant_id: string | null;
+                    total_visits: number | null;
                 };
-                ComputedFields: never;
                 Relationships: [
                     {
                         foreignKeyName: "customers_tenant_id_fkey";
@@ -5452,178 +5372,177 @@ export type Database = {
                     }
                 ];
             };
-            "report_ledger": {
+            report_ledger: {
                 Row: {
-                    "book": string | null;
-                    "branch_id": string | null;
-                    "category": string | null;
-                    "customer": string | null;
-                    "day": string | null;
-                    "gross_cents": number | null;
-                    "id": string | null;
-                    "method": string | null;
-                    "occurred_at": string | null;
-                    "quantity": number | null;
-                    "reference": string | null;
-                    "service": string | null;
-                    "staff_name": string | null;
-                    "tenant_id": string | null;
-                    "vat_cents": number | null;
+                    book: string | null;
+                    branch_id: string | null;
+                    category: string | null;
+                    customer: string | null;
+                    day: string | null;
+                    gross_cents: number | null;
+                    id: string | null;
+                    method: string | null;
+                    occurred_at: string | null;
+                    quantity: number | null;
+                    reference: string | null;
+                    service: string | null;
+                    staff_name: string | null;
+                    tenant_id: string | null;
+                    vat_cents: number | null;
                 };
-                ComputedFields: never;
                 Relationships: [
                 ];
             };
         };
         Functions: {
-            "abandoned_uploads": {
+            abandoned_uploads: {
                 Args: {
-                    "p_limit"?: number;
+                    p_limit?: number;
                 };
                 Returns: string[];
             };
-            "accept_staff_invitation": {
+            accept_staff_invitation: {
                 Args: {
-                    "p_profile_id": string;
-                    "p_token_hash": string;
+                    p_profile_id: string;
+                    p_token_hash: string;
                 };
                 Returns: undefined;
             };
-            "apply_customer_erasure": {
+            apply_customer_erasure: {
                 Args: {
-                    "p_actor": string;
-                    "p_check_upcoming": boolean;
-                    "p_customer_id": string;
-                    "p_replay": boolean;
-                    "p_tenant_id": string;
+                    p_actor: string;
+                    p_check_upcoming: boolean;
+                    p_customer_id: string;
+                    p_replay: boolean;
+                    p_tenant_id: string;
                 };
                 Returns: Json;
             };
-            "apply_due_plan_changes": {
-                Args: Record<PropertyKey, never>;
+            apply_due_plan_changes: {
+                Args: never;
                 Returns: number;
             };
-            "appointment_manage_link": {
+            appointment_manage_link: {
                 Args: {
-                    "p_appointment_id": string;
+                    p_appointment_id: string;
                 };
                 Returns: string;
             };
-            "appointment_visible": {
+            appointment_visible: {
                 Args: {
-                    "p_appointment_id": string;
-                    "p_tenant_id": string;
+                    p_appointment_id: string;
+                    p_tenant_id: string;
                 };
                 Returns: boolean;
             };
-            "approve_application": {
+            approve_application: {
                 Args: {
-                    "p_actor_id": string;
-                    "p_actor_name": string;
-                    "p_application_id": string;
-                    "p_slug_base": string;
-                    "p_trial_days": number;
+                    p_actor_id: string;
+                    p_actor_name: string;
+                    p_application_id: string;
+                    p_slug_base: string;
+                    p_trial_days: number;
                 };
                 Returns: string;
             };
-            "archive_inventory_item": {
+            archive_inventory_item: {
                 Args: {
-                    "p_item_id": string;
-                    "p_tenant_id": string;
+                    p_item_id: string;
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "assert_inventory_enabled": {
+            assert_inventory_enabled: {
                 Args: {
-                    "p_tenant_id": string;
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "assert_inventory_operator": {
+            assert_inventory_operator: {
                 Args: {
-                    "p_branch_id": string;
-                    "p_tenant_id": string;
+                    p_branch_id: string;
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "assert_tenant_manager": {
+            assert_tenant_manager: {
                 Args: {
-                    "p_tenant_id": string;
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "assert_tenant_operator": {
+            assert_tenant_operator: {
                 Args: {
-                    "p_tenant_id": string;
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "branch_visible": {
+            branch_visible: {
                 Args: {
-                    "p_branch_id": string;
-                    "p_tenant_id": string;
+                    p_branch_id: string;
+                    p_tenant_id: string;
                 };
                 Returns: boolean;
             };
-            "call_domain_recheck": {
-                Args: Record<PropertyKey, never>;
+            call_domain_recheck: {
+                Args: never;
                 Returns: number;
             };
-            "call_mail_sender": {
-                Args: Record<PropertyKey, never>;
+            call_mail_sender: {
+                Args: never;
                 Returns: number;
             };
-            "cancel_booking_for_customer": {
+            cancel_booking_for_customer: {
                 Args: {
-                    "p_appointment_id": string;
-                    "p_reason"?: string;
-                    "p_tenant_id": string;
+                    p_appointment_id: string;
+                    p_reason?: string;
+                    p_tenant_id: string;
                 };
                 Returns: {
-                    "appointment_id": string;
-                    "status": Database["public"]['Enums']["appointment_status"];
+                    appointment_id: string;
+                    status: Database["public"]["Enums"]["appointment_status"];
                 }[];
             };
-            "cancel_customer_appointment": {
+            cancel_customer_appointment: {
                 Args: {
-                    "p_appointment_id": string;
-                    "p_reason"?: string;
-                    "p_tenant_id": string;
+                    p_appointment_id: string;
+                    p_reason?: string;
+                    p_tenant_id: string;
                 };
                 Returns: {
-                    "appointment_id": string;
-                    "status": Database["public"]['Enums']["appointment_status"];
+                    appointment_id: string;
+                    status: Database["public"]["Enums"]["appointment_status"];
                 }[];
             };
-            "change_tenant_plan": {
+            change_tenant_plan: {
                 Args: {
-                    "p_actor_id": string;
-                    "p_actor_name": string;
-                    "p_application_id": string;
-                    "p_reason": string;
-                    "p_tier_code": string;
+                    p_actor_id: string;
+                    p_actor_name: string;
+                    p_application_id: string;
+                    p_reason: string;
+                    p_tier_code: string;
                 };
                 Returns: string;
             };
-            "claim_mail": {
+            claim_mail: {
                 Args: {
-                    "p_limit": number;
+                    p_limit: number;
                 };
                 Returns: {
-                    "attempts": number;
-                    "business_name": string | null;
-                    "created_at": string;
-                    "dedupe_key": string;
-                    "id": string;
-                    "kind": string;
-                    "last_error": string | null;
-                    "next_attempt_at": string;
-                    "payload": NonNullable<Json>;
-                    "recipient": string;
-                    "recipient_name": string | null;
-                    "sent_at": string | null;
-                    "status": string;
-                    "tenant_id": string;
+                    attempts: number;
+                    business_name: string | null;
+                    created_at: string;
+                    dedupe_key: string;
+                    id: string;
+                    kind: string;
+                    last_error: string | null;
+                    next_attempt_at: string;
+                    payload: Json;
+                    recipient: string;
+                    recipient_name: string | null;
+                    sent_at: string | null;
+                    status: string;
+                    tenant_id: string;
                 }[];
                 SetofOptions: {
                     from: "*";
@@ -5632,951 +5551,951 @@ export type Database = {
                     isSetofReturn: true;
                 };
             };
-            "claim_notification_deliveries": {
+            claim_notification_deliveries: {
                 Args: {
-                    "p_limit": number;
+                    p_limit: number;
                 };
                 Returns: {
-                    "attempts": number;
-                    "audience": string;
-                    "business_name": string;
-                    "business_slug": string;
-                    "destination": string;
-                    "guest": boolean;
-                    "id": string;
-                    "payload": Json;
-                    "recipient_name": string;
-                    "tenant_id": string;
-                    "type": string;
+                    attempts: number;
+                    audience: string;
+                    business_name: string;
+                    business_slug: string;
+                    destination: string;
+                    guest: boolean;
+                    id: string;
+                    payload: Json;
+                    recipient_name: string;
+                    tenant_id: string;
+                    type: string;
                 }[];
             };
-            "convert_waitlist_entry_to_appointment": {
+            convert_waitlist_entry_to_appointment: {
                 Args: {
-                    "p_ends_at": string;
-                    "p_mark_notified"?: boolean;
-                    "p_notes"?: string;
-                    "p_staff_id": string;
-                    "p_starts_at": string;
-                    "p_tenant_id": string;
-                    "p_timezone"?: string;
-                    "p_waitlist_entry_id": string;
+                    p_ends_at: string;
+                    p_mark_notified?: boolean;
+                    p_notes?: string;
+                    p_staff_id: string;
+                    p_starts_at: string;
+                    p_tenant_id: string;
+                    p_timezone?: string;
+                    p_waitlist_entry_id: string;
                 };
                 Returns: {
-                    "appointment_id": string;
-                    "waitlist_entry_id": string;
+                    appointment_id: string;
+                    waitlist_entry_id: string;
                 }[];
             };
-            "create_public_booking": {
+            create_public_booking: {
                 Args: {
-                    "p_addon_ids"?: (string)[];
-                    "p_customer_email"?: string;
-                    "p_customer_name"?: string;
-                    "p_customer_phone"?: string;
-                    "p_customer_profile_id"?: string;
-                    "p_extra_service_ids"?: (string)[];
-                    "p_notes"?: string;
-                    "p_package_ids"?: (string)[];
-                    "p_service_id"?: string;
-                    "p_staff_id"?: string;
-                    "p_starts_at"?: string;
-                    "p_tenant_id": string;
+                    p_addon_ids?: string[];
+                    p_customer_email?: string;
+                    p_customer_name?: string;
+                    p_customer_phone?: string;
+                    p_customer_profile_id?: string;
+                    p_extra_service_ids?: string[];
+                    p_notes?: string;
+                    p_package_ids?: string[];
+                    p_service_id?: string;
+                    p_staff_id?: string;
+                    p_starts_at?: string;
+                    p_tenant_id: string;
                 };
                 Returns: {
-                    "appointment_id": string;
-                    "buffer_minutes": number;
-                    "ends_at": string;
-                    "staff_id": string;
-                    "staff_name": string;
-                    "starts_at": string;
-                    "status": Database["public"]['Enums']["appointment_status"];
-                    "timezone": string;
-                    "total_cents": number;
-                    "total_duration_minutes": number;
+                    appointment_id: string;
+                    buffer_minutes: number;
+                    ends_at: string;
+                    staff_id: string;
+                    staff_name: string;
+                    starts_at: string;
+                    status: Database["public"]["Enums"]["appointment_status"];
+                    timezone: string;
+                    total_cents: number;
+                    total_duration_minutes: number;
                 }[];
             };
-            "create_walkin_appointment_safe": {
+            create_walkin_appointment_safe: {
                 Args: {
-                    "p_addon_ids"?: (string)[];
-                    "p_customer_id": string;
-                    "p_duration_minutes"?: number;
-                    "p_ends_at"?: string;
-                    "p_extra_service_ids"?: (string)[];
-                    "p_notes"?: string;
-                    "p_package_ids"?: (string)[];
-                    "p_service_id"?: string;
-                    "p_staff_id": string;
-                    "p_starts_at"?: string;
-                    "p_tenant_id": string;
-                    "p_timezone"?: string;
-                    "p_total_cents"?: number;
+                    p_addon_ids?: string[];
+                    p_customer_id: string;
+                    p_duration_minutes?: number;
+                    p_ends_at?: string;
+                    p_extra_service_ids?: string[];
+                    p_notes?: string;
+                    p_package_ids?: string[];
+                    p_service_id?: string;
+                    p_staff_id: string;
+                    p_starts_at?: string;
+                    p_tenant_id: string;
+                    p_timezone?: string;
+                    p_total_cents?: number;
                 };
                 Returns: {
-                    "appointment_id": string;
-                    "starts_at": string;
+                    appointment_id: string;
+                    starts_at: string;
                 }[];
             };
-            "current_profile_role": {
-                Args: Record<PropertyKey, never>;
-                Returns: Database["public"]['Enums']["app_role"];
+            current_profile_role: {
+                Args: never;
+                Returns: Database["public"]["Enums"]["app_role"];
             };
-            "custom_domains_due": {
+            custom_domains_due: {
                 Args: {
-                    "p_limit"?: number;
+                    p_limit?: number;
                 };
                 Returns: {
-                    "custom_domain": string;
-                    "custom_domain_token": string;
-                    "custom_domain_verified_at": string;
-                    "tenant_id": string;
+                    custom_domain: string;
+                    custom_domain_token: string;
+                    custom_domain_verified_at: string;
+                    tenant_id: string;
                 }[];
             };
-            "customer_account_deletable": {
+            customer_account_deletable: {
                 Args: {
-                    "p_profile": string;
+                    p_profile: string;
                 };
                 Returns: boolean;
             };
-            "customer_account_orphaned": {
+            customer_account_orphaned: {
                 Args: {
-                    "p_profile": string;
+                    p_profile: string;
                 };
                 Returns: boolean;
             };
-            "customer_payments": {
+            customer_payments: {
                 Args: {
-                    "p_tenant_id": string;
+                    p_tenant_id: string;
                 };
                 Returns: {
-                    "amount_cents": number;
-                    "appointment_id": string;
-                    "created_at": string;
-                    "customer_id": string;
-                    "id": string;
-                    "method": Database["public"]['Enums']["payment_method"];
-                    "net_cents": number;
-                    "paid_at": string;
-                    "reference": string;
-                    "reference_number": string;
-                    "refunded_at": string;
-                    "status": Database["public"]['Enums']["payment_status"];
-                    "vat_cents": number;
-                    "voided_at": string;
+                    amount_cents: number;
+                    appointment_id: string;
+                    created_at: string;
+                    customer_id: string;
+                    id: string;
+                    method: Database["public"]["Enums"]["payment_method"];
+                    net_cents: number;
+                    paid_at: string;
+                    reference: string;
+                    reference_number: string;
+                    refunded_at: string;
+                    status: Database["public"]["Enums"]["payment_status"];
+                    vat_cents: number;
+                    voided_at: string;
                 }[];
             };
-            "delete_service_category": {
+            delete_service_category: {
                 Args: {
-                    "p_id": string;
-                    "p_tenant_id": string;
+                    p_id: string;
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "emit_guest_email": {
+            emit_guest_email: {
                 Args: {
-                    "p_customer_id": string;
-                    "p_payload": Json;
-                    "p_tenant_id": string;
-                    "p_type": string;
+                    p_customer_id: string;
+                    p_payload: Json;
+                    p_tenant_id: string;
+                    p_type: string;
                 };
                 Returns: undefined;
             };
-            "emit_notification": {
+            emit_notification: {
                 Args: {
-                    "p_audience": string;
-                    "p_payload": Json;
-                    "p_recipients": (string)[];
-                    "p_tenant_id": string;
-                    "p_type": string;
+                    p_audience: string;
+                    p_payload: Json;
+                    p_recipients: string[];
+                    p_tenant_id: string;
+                    p_type: string;
                 };
                 Returns: undefined;
             };
-            "enqueue_billing_mail": {
+            enqueue_billing_mail: {
                 Args: {
-                    "p_email": string;
-                    "p_key": string;
-                    "p_kind": string;
-                    "p_payload": Json;
-                    "p_tenant_id": string;
+                    p_email: string;
+                    p_key: string;
+                    p_kind: string;
+                    p_payload: Json;
+                    p_tenant_id: string;
                 };
                 Returns: boolean;
             };
-            "enqueue_mail": {
+            enqueue_mail: {
                 Args: {
-                    "p_email"?: string;
-                    "p_key": string;
-                    "p_kind": string;
-                    "p_payload": Json;
-                    "p_tenant_id": string;
+                    p_email?: string;
+                    p_key: string;
+                    p_kind: string;
+                    p_payload: Json;
+                    p_tenant_id: string;
                 };
                 Returns: boolean;
             };
-            "ensure_tenant_subscription_workspace": {
+            ensure_tenant_subscription_workspace: {
                 Args: {
-                    "p_tenant_id": string;
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "erase_customer_data": {
+            erase_customer_data: {
                 Args: {
-                    "p_customer_id": string;
-                    "p_tenant_id": string;
+                    p_customer_id: string;
+                    p_tenant_id: string;
                 };
                 Returns: Json;
             };
-            "erase_own_customer_data": {
+            erase_own_customer_data: {
                 Args: {
-                    "p_profile": string;
+                    p_profile: string;
                 };
                 Returns: number;
             };
-            "export_customer_data": {
+            export_customer_data: {
                 Args: {
-                    "p_customer_id": string;
-                    "p_tenant_id": string;
+                    p_customer_id: string;
+                    p_tenant_id: string;
                 };
                 Returns: Json;
             };
-            "extend_invoice_due": {
+            extend_invoice_due: {
                 Args: {
-                    "p_actor_id": string;
-                    "p_actor_name": string;
-                    "p_due": string;
-                    "p_invoice_id": string;
-                    "p_reason": string;
+                    p_actor_id: string;
+                    p_actor_name: string;
+                    p_due: string;
+                    p_invoice_id: string;
+                    p_reason: string;
                 };
                 Returns: undefined;
             };
-            "get_merchant_overview_metrics": {
+            get_merchant_overview_metrics: {
                 Args: {
-                    "p_branch_id"?: string;
-                    "p_current_end": string;
-                    "p_current_start": string;
-                    "p_previous_end": string;
-                    "p_previous_start": string;
-                    "p_tenant_id": string;
+                    p_branch_id?: string;
+                    p_current_end: string;
+                    p_current_start: string;
+                    p_previous_end: string;
+                    p_previous_start: string;
+                    p_tenant_id: string;
                 };
                 Returns: {
-                    "active_customer_count": number;
-                    "average_order_value_cents": number;
-                    "booking_count": number;
-                    "customer_growth_percent": number;
-                    "revenue_cents": number;
-                    "revenue_change_percent": number;
+                    active_customer_count: number;
+                    average_order_value_cents: number;
+                    booking_count: number;
+                    customer_growth_percent: number;
+                    revenue_cents: number;
+                    revenue_change_percent: number;
                 }[];
             };
-            "get_my_tenant_id": {
-                Args: Record<PropertyKey, never>;
+            get_my_tenant_id: {
+                Args: never;
                 Returns: string;
             };
-            "get_staff_commission_totals": {
+            get_staff_commission_totals: {
                 Args: {
-                    "p_period_end": string;
-                    "p_period_start": string;
-                    "p_staff_id"?: string;
-                    "p_tenant_id": string;
+                    p_period_end: string;
+                    p_period_start: string;
+                    p_staff_id?: string;
+                    p_tenant_id: string;
                 };
                 Returns: {
-                    "commission_cents": number;
-                    "staff_id": string;
+                    commission_cents: number;
+                    staff_id: string;
                 }[];
             };
-            "inventory_apply": {
+            inventory_apply: {
                 Args: {
-                    "p_allow_negative": boolean;
-                    "p_appointment_id"?: string;
-                    "p_branch_id": string;
-                    "p_delta": number;
-                    "p_item_id": string;
-                    "p_kind": Database["public"]['Enums']["inventory_movement_kind"];
-                    "p_note"?: string;
-                    "p_tenant_id": string;
-                    "p_transfer_id"?: string;
-                    "p_unit_cost_cents"?: number;
+                    p_allow_negative: boolean;
+                    p_appointment_id?: string;
+                    p_branch_id: string;
+                    p_delta: number;
+                    p_item_id: string;
+                    p_kind: Database["public"]["Enums"]["inventory_movement_kind"];
+                    p_note?: string;
+                    p_tenant_id: string;
+                    p_transfer_id?: string;
+                    p_unit_cost_cents?: number;
                 };
                 Returns: number;
             };
-            "is_assigned_service_staff": {
+            is_assigned_service_staff: {
                 Args: {
-                    "p_appointment_id": string;
-                    "p_tenant_id": string;
+                    p_appointment_id: string;
+                    p_tenant_id: string;
                 };
                 Returns: boolean;
             };
-            "is_platform_admin": {
-                Args: Record<PropertyKey, never>;
+            is_platform_admin: {
+                Args: never;
                 Returns: boolean;
             };
-            "is_tenant_report_viewer": {
+            is_tenant_report_viewer: {
                 Args: {
-                    "p_tenant_id": string;
+                    p_tenant_id: string;
                 };
                 Returns: boolean;
             };
-            "issue_invoice": {
+            issue_invoice: {
                 Args: {
-                    "p_due": string;
-                    "p_end": string;
-                    "p_kind": string;
-                    "p_start": string;
-                    "p_tenant_id": string;
-                    "p_tier_id": string;
+                    p_due: string;
+                    p_end: string;
+                    p_kind: string;
+                    p_start: string;
+                    p_tenant_id: string;
+                    p_tier_id: string;
                 };
                 Returns: string;
             };
-            "lift_billing_restriction": {
+            lift_billing_restriction: {
                 Args: {
-                    "p_actor_id": string;
-                    "p_actor_name": string;
-                    "p_tenant_id": string;
+                    p_actor_id: string;
+                    p_actor_name: string;
+                    p_tenant_id: string;
                 };
                 Returns: boolean;
             };
-            "list_own_sessions": {
-                Args: Record<PropertyKey, never>;
+            list_own_sessions: {
+                Args: never;
                 Returns: {
-                    "created_at": string;
-                    "id": string;
-                    "is_current": boolean;
-                    "updated_at": string;
-                    "user_agent": string;
+                    created_at: string;
+                    id: string;
+                    is_current: boolean;
+                    updated_at: string;
+                    user_agent: string;
                 }[];
             };
-            "log_admin_event": {
+            log_admin_event: {
                 Args: {
-                    "p_action": string;
-                    "p_actor_id": string;
-                    "p_actor_name": string;
-                    "p_reason": string;
+                    p_action: string;
+                    p_actor_id: string;
+                    p_actor_name: string;
+                    p_reason: string;
                 };
                 Returns: undefined;
             };
-            "log_billing": {
+            log_billing: {
                 Args: {
-                    "p_action": string;
-                    "p_actor_id": string;
-                    "p_actor_name": string;
-                    "p_after": string;
-                    "p_before": string;
-                    "p_reason": string;
-                    "p_tenant_id": string;
+                    p_action: string;
+                    p_actor_id: string;
+                    p_actor_name: string;
+                    p_after: string;
+                    p_before: string;
+                    p_reason: string;
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "manage_service_category": {
+            manage_service_category: {
                 Args: {
-                    "p_id"?: string;
-                    "p_name"?: string;
-                    "p_operation": string;
-                    "p_tenant_id": string;
+                    p_id?: string;
+                    p_name?: string;
+                    p_operation: string;
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "manage_staff_profile": {
+            manage_staff_profile: {
                 Args: {
-                    "p_actor_id": string;
-                    "p_bio": string;
-                    "p_commission_type": Database["public"]['Enums']["commission_type"];
-                    "p_commission_value": number;
-                    "p_full_name": string;
-                    "p_image_url": string;
-                    "p_phone": string;
-                    "p_role": Database["public"]['Enums']["app_role"];
-                    "p_service_ids": (string)[];
-                    "p_staff_id": string;
-                    "p_tenant_id": string;
-                    "p_title": string;
+                    p_actor_id: string;
+                    p_bio: string;
+                    p_commission_type: Database["public"]["Enums"]["commission_type"];
+                    p_commission_value: number;
+                    p_full_name: string;
+                    p_image_url: string;
+                    p_phone: string;
+                    p_role: Database["public"]["Enums"]["app_role"];
+                    p_service_ids: string[];
+                    p_staff_id: string;
+                    p_tenant_id: string;
+                    p_title: string;
                 };
                 Returns: undefined;
             };
-            "match_services": {
+            match_services: {
                 Args: {
-                    "match_count": number;
-                    "p_tenant_id": string;
-                    "query_embedding": string;
+                    match_count: number;
+                    p_tenant_id: string;
+                    query_embedding: string;
                 };
                 Returns: {
-                    "description": string;
-                    "duration_minutes": number;
-                    "id": string;
-                    "name": string;
-                    "price_cents": number;
-                    "similarity": number;
+                    description: string;
+                    duration_minutes: number;
+                    id: string;
+                    name: string;
+                    price_cents: number;
+                    similarity: number;
                 }[];
             };
-            "missing_required_documents": {
+            missing_required_documents: {
                 Args: {
-                    "_application_id": string;
+                    _application_id: string;
                 };
                 Returns: {
-                    "code": string;
-                    "label": string;
+                    code: string;
+                    label: string;
                 }[];
             };
-            "move_service_category": {
+            move_service_category: {
                 Args: {
-                    "p_before": boolean;
-                    "p_id": string;
-                    "p_target_id": string;
-                    "p_tenant_id": string;
+                    p_before: boolean;
+                    p_id: string;
+                    p_target_id: string;
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "next_invoice_number": {
-                Args: Record<PropertyKey, never>;
+            next_invoice_number: {
+                Args: never;
                 Returns: string;
             };
-            "next_period_end": {
+            next_period_end: {
                 Args: {
-                    "p_from": string;
+                    p_from: string;
                 };
                 Returns: string;
             };
-            "notification_team": {
+            notification_team: {
                 Args: {
-                    "p_include_desk"?: boolean;
-                    "p_staff_id": string;
-                    "p_tenant_id": string;
+                    p_include_desk?: boolean;
+                    p_staff_id: string;
+                    p_tenant_id: string;
                 };
                 Returns: string[];
             };
-            "notification_topic": {
+            notification_topic: {
                 Args: {
-                    "p_audience": string;
-                    "p_type": string;
+                    p_audience: string;
+                    p_type: string;
                 };
                 Returns: string;
             };
-            "notification_unsubscribe_link": {
+            notification_unsubscribe_link: {
                 Args: {
-                    "p_delivery_id": string;
+                    p_delivery_id: string;
                 };
                 Returns: {
-                    "token": string;
-                    "topic": string;
+                    token: string;
+                    topic: string;
                 }[];
             };
-            "pending_account_cleanups": {
+            pending_account_cleanups: {
                 Args: {
-                    "p_limit"?: number;
+                    p_limit?: number;
                 };
                 Returns: {
-                    "log_id": string;
-                    "profile_id": string;
+                    log_id: string;
+                    profile_id: string;
                 }[];
             };
-            "purge_notifications": {
-                Args: Record<PropertyKey, never>;
+            purge_notifications: {
+                Args: never;
                 Returns: Json;
             };
-            "purge_support_messages": {
-                Args: Record<PropertyKey, never>;
+            purge_support_messages: {
+                Args: never;
                 Returns: number;
             };
-            "queue_renewal_reminders": {
-                Args: Record<PropertyKey, never>;
+            queue_renewal_reminders: {
+                Args: never;
                 Returns: number;
             };
-            "queue_restriction_warnings": {
-                Args: Record<PropertyKey, never>;
+            queue_restriction_warnings: {
+                Args: never;
                 Returns: number;
             };
-            "queue_trial_reminders": {
-                Args: Record<PropertyKey, never>;
+            queue_trial_reminders: {
+                Args: never;
                 Returns: number;
             };
-            "record_inventory_change": {
+            record_inventory_change: {
                 Args: {
-                    "p_branch_id": string;
-                    "p_item_id": string;
-                    "p_kind": string;
-                    "p_note"?: string;
-                    "p_quantity": number;
-                    "p_tenant_id": string;
-                    "p_unit_cost_cents"?: number;
+                    p_branch_id: string;
+                    p_item_id: string;
+                    p_kind: string;
+                    p_note?: string;
+                    p_quantity: number;
+                    p_tenant_id: string;
+                    p_unit_cost_cents?: number;
                 };
                 Returns: number;
             };
-            "refresh_billing": {
+            refresh_billing: {
                 Args: {
-                    "p_actor_id"?: string;
-                    "p_actor_name"?: string;
-                    "p_tenant_id": string;
+                    p_actor_id?: string;
+                    p_actor_name?: string;
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "reject_application": {
+            reject_application: {
                 Args: {
-                    "p_actor_id": string;
-                    "p_actor_name": string;
-                    "p_application_id": string;
-                    "p_reason": string;
+                    p_actor_id: string;
+                    p_actor_name: string;
+                    p_application_id: string;
+                    p_reason: string;
                 };
                 Returns: boolean;
             };
-            "reject_payment": {
+            reject_payment: {
                 Args: {
-                    "p_actor_id": string;
-                    "p_actor_name": string;
-                    "p_reason": string;
-                    "p_submission_id": string;
+                    p_actor_id: string;
+                    p_actor_name: string;
+                    p_reason: string;
+                    p_submission_id: string;
                 };
                 Returns: Json;
             };
-            "renew_change_link": {
+            renew_change_link: {
                 Args: {
-                    "p_application_id": string;
-                    "p_expires_at": string;
-                    "p_token_hash": string;
+                    p_application_id: string;
+                    p_expires_at: string;
+                    p_token_hash: string;
                 };
                 Returns: boolean;
             };
-            "renew_staff_invitation": {
+            renew_staff_invitation: {
                 Args: {
-                    "p_expected_expiry": string;
-                    "p_invitation_id": string;
-                    "p_tenant_id": string;
-                    "p_token_hash": string;
+                    p_expected_expiry: string;
+                    p_invitation_id: string;
+                    p_tenant_id: string;
+                    p_token_hash: string;
                 };
                 Returns: boolean;
             };
-            "reorder_service_categories": {
+            reorder_service_categories: {
                 Args: {
-                    "p_category_ids": (string)[];
-                    "p_tenant_id": string;
+                    p_category_ids: string[];
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "replay_customer_erasure": {
+            replay_customer_erasure: {
                 Args: {
-                    "p_customer_id": string;
-                    "p_tenant_id": string;
+                    p_customer_id: string;
+                    p_tenant_id: string;
                 };
                 Returns: Json;
             };
-            "report_ledger_branch_totals": {
+            report_ledger_branch_totals: {
                 Args: {
-                    "p_book": string;
-                    "p_from": string;
-                    "p_tenant_id": string;
-                    "p_to": string;
+                    p_book: string;
+                    p_from: string;
+                    p_tenant_id: string;
+                    p_to: string;
                 };
                 Returns: {
-                    "branch_id": string;
-                    "gross_cents": number;
-                    "records": number;
-                    "vat_cents": number;
+                    branch_id: string;
+                    gross_cents: number;
+                    records: number;
+                    vat_cents: number;
                 }[];
             };
-            "report_ledger_totals": {
+            report_ledger_totals: {
                 Args: {
-                    "p_book": string;
-                    "p_branch_id"?: string;
-                    "p_category"?: string;
-                    "p_from": string;
-                    "p_method"?: string;
-                    "p_search"?: string;
-                    "p_tenant_id": string;
-                    "p_to": string;
+                    p_book: string;
+                    p_branch_id?: string;
+                    p_category?: string;
+                    p_from: string;
+                    p_method?: string;
+                    p_search?: string;
+                    p_tenant_id: string;
+                    p_to: string;
                 };
                 Returns: {
-                    "gross_cents": number;
-                    "records": number;
-                    "vat_cents": number;
+                    gross_cents: number;
+                    records: number;
+                    vat_cents: number;
                 }[];
             };
-            "report_summary": {
+            report_summary: {
                 Args: {
-                    "p_branch_id"?: string;
-                    "p_from": string;
-                    "p_source"?: string;
-                    "p_tenant_id": string;
-                    "p_to": string;
-                    "p_trend_from"?: string;
+                    p_branch_id?: string;
+                    p_from: string;
+                    p_source?: string;
+                    p_tenant_id: string;
+                    p_to: string;
+                    p_trend_from?: string;
                 };
                 Returns: Json;
             };
-            "request_application_changes": {
+            request_application_changes: {
                 Args: {
-                    "p_actor_id": string;
-                    "p_actor_name": string;
-                    "p_application_id": string;
-                    "p_business_fields": (string)[];
-                    "p_document_types": (string)[];
-                    "p_expires_at": string;
-                    "p_note": string;
-                    "p_other_label"?: string;
-                    "p_token_hash": string;
+                    p_actor_id: string;
+                    p_actor_name: string;
+                    p_application_id: string;
+                    p_business_fields: string[];
+                    p_document_types: string[];
+                    p_expires_at: string;
+                    p_note: string;
+                    p_other_label?: string;
+                    p_token_hash: string;
                 };
                 Returns: undefined;
             };
-            "request_reactivation": {
+            request_reactivation: {
                 Args: {
-                    "p_tenant_id": string;
+                    p_tenant_id: string;
                 };
                 Returns: Json;
             };
-            "reschedule_appointment": {
+            reschedule_appointment: {
                 Args: {
-                    "p_appointment_id": string;
-                    "p_date": string;
-                    "p_expected_start": string;
-                    "p_tenant_id": string;
-                    "p_time": string;
+                    p_appointment_id: string;
+                    p_date: string;
+                    p_expected_start: string;
+                    p_tenant_id: string;
+                    p_time: string;
                 };
                 Returns: undefined;
             };
-            "reschedule_booking_for_customer": {
+            reschedule_booking_for_customer: {
                 Args: {
-                    "p_appointment_id": string;
-                    "p_expected_start": string;
-                    "p_starts_at": string;
-                    "p_tenant_id": string;
+                    p_appointment_id: string;
+                    p_expected_start: string;
+                    p_starts_at: string;
+                    p_tenant_id: string;
                 };
                 Returns: {
-                    "appointment_id": string;
-                    "ends_at": string;
-                    "starts_at": string;
-                    "status": Database["public"]['Enums']["appointment_status"];
+                    appointment_id: string;
+                    ends_at: string;
+                    starts_at: string;
+                    status: Database["public"]["Enums"]["appointment_status"];
                 }[];
             };
-            "reschedule_customer_appointment": {
+            reschedule_customer_appointment: {
                 Args: {
-                    "p_appointment_id": string;
-                    "p_expected_start": string;
-                    "p_starts_at": string;
-                    "p_tenant_id": string;
+                    p_appointment_id: string;
+                    p_expected_start: string;
+                    p_starts_at: string;
+                    p_tenant_id: string;
                 };
                 Returns: {
-                    "appointment_id": string;
-                    "ends_at": string;
-                    "starts_at": string;
-                    "status": Database["public"]['Enums']["appointment_status"];
+                    appointment_id: string;
+                    ends_at: string;
+                    starts_at: string;
+                    status: Database["public"]["Enums"]["appointment_status"];
                 }[];
             };
-            "reserve_staff_email_change": {
+            reserve_staff_email_change: {
                 Args: {
-                    "p_profile_id": string;
+                    p_profile_id: string;
                 };
                 Returns: boolean;
             };
-            "reserve_staff_invitation": {
+            reserve_staff_invitation: {
                 Args: {
-                    "p_actor_id": string;
-                    "p_commission_type": Database["public"]['Enums']["commission_type"];
-                    "p_commission_value": number;
-                    "p_email": string;
-                    "p_full_name": string;
-                    "p_role": Database["public"]['Enums']["app_role"];
-                    "p_service_ids": (string)[];
-                    "p_tenant_id": string;
-                    "p_title": string;
-                    "p_token_hash": string;
+                    p_actor_id: string;
+                    p_commission_type: Database["public"]["Enums"]["commission_type"];
+                    p_commission_value: number;
+                    p_email: string;
+                    p_full_name: string;
+                    p_role: Database["public"]["Enums"]["app_role"];
+                    p_service_ids: string[];
+                    p_tenant_id: string;
+                    p_title: string;
+                    p_token_hash: string;
                 };
                 Returns: string;
             };
-            "restrict_for_billing": {
+            restrict_for_billing: {
                 Args: {
-                    "p_reason": string;
-                    "p_tenant_id": string;
+                    p_reason: string;
+                    p_tenant_id: string;
                 };
                 Returns: boolean;
             };
-            "revoke_own_session": {
+            revoke_own_session: {
                 Args: {
-                    "p_session_id": string;
+                    p_session_id: string;
                 };
                 Returns: boolean;
             };
-            "run_billing": {
-                Args: Record<PropertyKey, never>;
+            run_billing: {
+                Args: never;
                 Returns: Json;
             };
-            "run_billing_steps": {
-                Args: Record<PropertyKey, never>;
+            run_billing_steps: {
+                Args: never;
                 Returns: Json;
             };
-            "save_catalog_service": {
+            save_catalog_service: {
                 Args: {
-                    "p_active": boolean;
-                    "p_buffer_minutes": number;
-                    "p_category_id": string;
-                    "p_description": string;
-                    "p_duration_minutes": number;
-                    "p_featured"?: boolean;
-                    "p_id": string;
-                    "p_image_url": string;
-                    "p_name": string;
-                    "p_price_cents": number;
-                    "p_replace_image": boolean;
-                    "p_staff_ids": (string)[];
-                    "p_tenant_id": string;
+                    p_active: boolean;
+                    p_buffer_minutes: number;
+                    p_category_id: string;
+                    p_description: string;
+                    p_duration_minutes: number;
+                    p_featured?: boolean;
+                    p_id: string;
+                    p_image_url: string;
+                    p_name: string;
+                    p_price_cents: number;
+                    p_replace_image: boolean;
+                    p_staff_ids: string[];
+                    p_tenant_id: string;
                 };
                 Returns: {
-                    "id": string;
-                    "image_url": string;
-                    "previous_image_url": string;
-                    "slug": string;
+                    id: string;
+                    image_url: string;
+                    previous_image_url: string;
+                    slug: string;
                 }[];
             };
-            "save_inventory_item": {
+            save_inventory_item: {
                 Args: {
-                    "p_item_id"?: string;
-                    "p_name": string;
-                    "p_reorder_level": number;
-                    "p_sku"?: string;
-                    "p_tenant_id": string;
-                    "p_unit": string;
-                    "p_unit_cost_cents": number;
+                    p_item_id?: string;
+                    p_name: string;
+                    p_reorder_level: number;
+                    p_sku?: string;
+                    p_tenant_id: string;
+                    p_unit: string;
+                    p_unit_cost_cents: number;
                 };
                 Returns: string;
             };
-            "save_plan": {
+            save_plan: {
                 Args: {
-                    "p_actor_id": string;
-                    "p_actor_name": string;
-                    "p_appointment_limit": number;
-                    "p_branch_limit": number;
-                    "p_code": string;
-                    "p_commissions": boolean;
-                    "p_custom_domain": boolean;
-                    "p_description": string;
-                    "p_eyebrow": string;
-                    "p_features": (string)[];
-                    "p_inventory": boolean;
-                    "p_name": string;
-                    "p_new_code": string;
-                    "p_price_cents": number;
-                    "p_staff_limit": number;
+                    p_actor_id: string;
+                    p_actor_name: string;
+                    p_appointment_limit: number;
+                    p_branch_limit: number;
+                    p_code: string;
+                    p_commissions: boolean;
+                    p_custom_domain: boolean;
+                    p_description: string;
+                    p_eyebrow: string;
+                    p_features: string[];
+                    p_inventory: boolean;
+                    p_name: string;
+                    p_new_code: string;
+                    p_price_cents: number;
+                    p_staff_limit: number;
                 };
                 Returns: Json;
             };
-            "save_service_category_changes": {
+            save_service_category_changes: {
                 Args: {
-                    "p_category_ids"?: (string)[];
-                    "p_renames": Json;
-                    "p_tenant_id": string;
+                    p_category_ids?: string[];
+                    p_renames: Json;
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "save_service_category_draft": {
+            save_service_category_draft: {
                 Args: {
-                    "p_category_ids"?: (string)[];
-                    "p_deleted_ids": (string)[];
-                    "p_renames": Json;
-                    "p_tenant_id": string;
+                    p_category_ids?: string[];
+                    p_deleted_ids: string[];
+                    p_renames: Json;
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "save_shared_resource": {
+            save_shared_resource: {
                 Args: {
-                    "p_branch_id"?: string;
-                    "p_capacity": number;
-                    "p_name": string;
-                    "p_resource_id"?: string;
-                    "p_service_ids": (string)[];
-                    "p_tenant_id": string;
-                    "p_type": Database["public"]['Enums']["resource_type"];
+                    p_branch_id?: string;
+                    p_capacity: number;
+                    p_name: string;
+                    p_resource_id?: string;
+                    p_service_ids: string[];
+                    p_tenant_id: string;
+                    p_type: Database["public"]["Enums"]["resource_type"];
                 };
                 Returns: string;
             };
-            "save_staff_shift": {
+            save_staff_shift: {
                 Args: {
-                    "p_breaks": Json;
-                    "p_ends_at": string;
-                    "p_shift_id"?: string;
-                    "p_staff_id": string;
-                    "p_starts_at": string;
-                    "p_tenant_id": string;
+                    p_breaks: Json;
+                    p_ends_at: string;
+                    p_shift_id?: string;
+                    p_staff_id: string;
+                    p_starts_at: string;
+                    p_tenant_id: string;
                 };
                 Returns: string;
             };
-            "save_weekly_staff_shifts": {
+            save_weekly_staff_shifts: {
                 Args: {
-                    "p_shifts": Json;
-                    "p_staff_id": string;
-                    "p_tenant_id": string;
+                    p_shifts: Json;
+                    p_staff_id: string;
+                    p_tenant_id: string;
                 };
                 Returns: string;
             };
-            "send_booking_reminders": {
-                Args: Record<PropertyKey, never>;
+            send_booking_reminders: {
+                Args: never;
                 Returns: number;
             };
-            "set_account_access": {
+            set_account_access: {
                 Args: {
-                    "p_actor_id": string;
-                    "p_actor_name": string;
-                    "p_application_ids": (string)[];
-                    "p_reason": string;
-                    "p_suspend": boolean;
+                    p_actor_id: string;
+                    p_actor_name: string;
+                    p_application_ids: string[];
+                    p_reason: string;
+                    p_suspend: boolean;
                 };
                 Returns: number;
             };
-            "set_member_branches": {
+            set_member_branches: {
                 Args: {
-                    "p_branch_ids": (string)[];
-                    "p_profile_id": string;
-                    "p_tenant_id": string;
+                    p_branch_ids: string[];
+                    p_profile_id: string;
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "set_plan_active": {
+            set_plan_active: {
                 Args: {
-                    "p_active": boolean;
-                    "p_actor_id": string;
-                    "p_actor_name": string;
-                    "p_code": string;
+                    p_active: boolean;
+                    p_actor_id: string;
+                    p_actor_name: string;
+                    p_code: string;
                 };
                 Returns: undefined;
             };
-            "set_service_supplies": {
+            set_service_supplies: {
                 Args: {
-                    "p_service_id": string;
-                    "p_supplies": Json;
-                    "p_tenant_id": string;
+                    p_service_id: string;
+                    p_supplies: Json;
+                    p_tenant_id: string;
                 };
                 Returns: undefined;
             };
-            "shift_visible": {
+            shift_visible: {
                 Args: {
-                    "p_shift_id": string;
-                    "p_tenant_id": string;
+                    p_shift_id: string;
+                    p_tenant_id: string;
                 };
                 Returns: boolean;
             };
-            "staff_visible": {
+            staff_visible: {
                 Args: {
-                    "p_staff_id": string;
-                    "p_tenant_id": string;
+                    p_staff_id: string;
+                    p_tenant_id: string;
                 };
                 Returns: boolean;
             };
-            "submit_application_changes": {
+            submit_application_changes: {
                 Args: {
-                    "p_business": Json;
-                    "p_documents": Json;
-                    "p_token_hash": string;
+                    p_business: Json;
+                    p_documents: Json;
+                    p_token_hash: string;
                 };
                 Returns: string;
             };
-            "tenant_add_on_branches": {
+            tenant_add_on_branches: {
                 Args: {
-                    "p_tenant_id": string;
+                    p_tenant_id: string;
                 };
                 Returns: number;
             };
-            "tenant_appointments_in_month": {
+            tenant_appointments_in_month: {
                 Args: {
-                    "p_at"?: string;
-                    "p_tenant_id": string;
+                    p_at?: string;
+                    p_tenant_id: string;
                 };
                 Returns: number;
             };
-            "tenant_branch_limit": {
+            tenant_branch_limit: {
                 Args: {
-                    "p_tenant_id": string;
+                    p_tenant_id: string;
                 };
                 Returns: number;
             };
-            "tenant_can_book_online": {
+            tenant_can_book_online: {
                 Args: {
-                    "p_at"?: string;
-                    "p_tenant_id": string;
+                    p_at?: string;
+                    p_tenant_id: string;
                 };
                 Returns: boolean;
             };
-            "tenant_has_feature": {
+            tenant_has_feature: {
                 Args: {
-                    "p_feature": string;
-                    "p_tenant_id": string;
+                    p_feature: string;
+                    p_tenant_id: string;
                 };
                 Returns: boolean;
             };
-            "tenant_plan_id": {
+            tenant_plan_id: {
                 Args: {
-                    "p_tenant_id": string;
+                    p_tenant_id: string;
                 };
                 Returns: string;
             };
-            "tenant_plan_limit": {
+            tenant_plan_limit: {
                 Args: {
-                    "p_feature": string;
-                    "p_tenant_id": string;
+                    p_feature: string;
+                    p_tenant_id: string;
                 };
                 Returns: number;
             };
-            "tenant_slug_for_domain": {
+            tenant_slug_for_domain: {
                 Args: {
-                    "p_host": string;
+                    p_host: string;
                 };
                 Returns: string;
             };
-            "tenant_staff_seat_limit": {
+            tenant_staff_seat_limit: {
                 Args: {
-                    "p_tenant_id": string;
+                    p_tenant_id: string;
                 };
                 Returns: number;
             };
-            "transfer_inventory": {
+            transfer_inventory: {
                 Args: {
-                    "p_from_branch_id": string;
-                    "p_item_id": string;
-                    "p_note"?: string;
-                    "p_quantity": number;
-                    "p_tenant_id": string;
-                    "p_to_branch_id": string;
+                    p_from_branch_id: string;
+                    p_item_id: string;
+                    p_note?: string;
+                    p_quantity: number;
+                    p_tenant_id: string;
+                    p_to_branch_id: string;
                 };
                 Returns: string;
             };
-            "unsubscribe_notification_email": {
+            unsubscribe_notification_email: {
                 Args: {
-                    "p_token": string;
-                    "p_topic": string;
+                    p_token: string;
+                    p_topic: string;
                 };
                 Returns: boolean;
             };
-            "verify_payment": {
+            verify_payment: {
                 Args: {
-                    "p_actor_id": string;
-                    "p_actor_name": string;
-                    "p_amount_cents": number;
-                    "p_submission_id": string;
+                    p_actor_id: string;
+                    p_actor_name: string;
+                    p_amount_cents: number;
+                    p_submission_id: string;
                 };
                 Returns: Json;
             };
-            "void_invoice": {
+            void_invoice: {
                 Args: {
-                    "p_actor_id": string;
-                    "p_actor_name": string;
-                    "p_invoice_id": string;
-                    "p_reason": string;
+                    p_actor_id: string;
+                    p_actor_name: string;
+                    p_invoice_id: string;
+                    p_reason: string;
                 };
                 Returns: undefined;
             };
         };
         Enums: {
-            "app_role": "admin" | "owner" | "receptionist" | "staff" | "customer";
-            "application_status": "pending" | "approved" | "rejected" | "suspended" | "changes_requested";
-            "appointment_status": "pending_approval" | "confirmed" | "checked_in" | "in_service" | "completed" | "cancelled" | "rejected" | "expired" | "no_show";
-            "booking_source": "online" | "walk_in" | "phone";
-            "commission_type": "fixed" | "percentage";
-            "customer_invite_status": "pending" | "accepted" | "canceled" | "superseded" | "expired";
-            "inventory_movement_kind": "receive" | "adjust" | "count" | "transfer_out" | "transfer_in" | "service_use" | "service_return";
-            "notification_channel": "in_app" | "email" | "sms";
-            "payment_method": "cash" | "gcash" | "maya" | "card" | "bank_transfer" | "other" | "ewallet";
-            "payment_status": "pending" | "paid" | "refunded" | "voided" | "failed" | "partial" | "unpaid";
-            "resource_type": "room" | "chair" | "equipment" | "vehicle" | "other";
-            "review_status": "pending" | "published" | "hidden";
-            "subscription_status": "trialing" | "active" | "past_due" | "cancelled" | "expired";
-            "tenant_status": "pending" | "active" | "suspended" | "archived";
-            "verification_status": "pending" | "approved" | "rejected";
-            "waitlist_status": "waiting" | "notified" | "converted" | "expired" | "cancelled";
+            app_role: "admin" | "owner" | "receptionist" | "staff" | "customer";
+            application_status: "pending" | "approved" | "rejected" | "suspended" | "changes_requested";
+            appointment_status: "pending_approval" | "confirmed" | "checked_in" | "in_service" | "completed" | "cancelled" | "rejected" | "expired" | "no_show";
+            booking_source: "online" | "walk_in" | "phone";
+            commission_type: "fixed" | "percentage";
+            customer_invite_status: "pending" | "accepted" | "canceled" | "superseded" | "expired";
+            inventory_movement_kind: "receive" | "adjust" | "count" | "transfer_out" | "transfer_in" | "service_use" | "service_return";
+            notification_channel: "in_app" | "email" | "sms";
+            payment_method: "cash" | "gcash" | "maya" | "card" | "bank_transfer" | "other" | "ewallet";
+            payment_status: "pending" | "paid" | "refunded" | "voided" | "failed" | "partial" | "unpaid";
+            resource_type: "room" | "chair" | "equipment" | "vehicle" | "other";
+            review_status: "pending" | "published" | "hidden";
+            subscription_status: "trialing" | "active" | "past_due" | "cancelled" | "expired";
+            tenant_status: "pending" | "active" | "suspended" | "archived";
+            verification_status: "pending" | "approved" | "rejected";
+            waitlist_status: "waiting" | "notified" | "converted" | "expired" | "cancelled";
         };
         CompositeTypes: {
             [_ in never]: never;
         };
     };
 };
-type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
 export type Tables<DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"]) | {
     schema: keyof DatabaseWithoutInternals;
@@ -6626,11 +6545,85 @@ export type CompositeTypes<PublicCompositeTypeNameOrOptions extends keyof Defaul
     schema: keyof DatabaseWithoutInternals;
 } ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName] : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"] ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions] : never;
 export const Constants = {
-    "graphql_public": {
-        Enums: {}
-    }, "public": {
+    graphql_public: {
+        Enums: {},
+    },
+    public: {
         Enums: {
-            "app_role": ["admin", "owner", "receptionist", "staff", "customer"], "application_status": ["pending", "approved", "rejected", "suspended", "changes_requested"], "appointment_status": ["pending_approval", "confirmed", "checked_in", "in_service", "completed", "cancelled", "rejected", "expired", "no_show"], "booking_source": ["online", "walk_in", "phone"], "commission_type": ["fixed", "percentage"], "customer_invite_status": ["pending", "accepted", "canceled", "superseded", "expired"], "inventory_movement_kind": ["receive", "adjust", "count", "transfer_out", "transfer_in", "service_use", "service_return"], "notification_channel": ["in_app", "email", "sms"], "payment_method": ["cash", "gcash", "maya", "card", "bank_transfer", "other", "ewallet"], "payment_status": ["pending", "paid", "refunded", "voided", "failed", "partial", "unpaid"], "resource_type": ["room", "chair", "equipment", "vehicle", "other"], "review_status": ["pending", "published", "hidden"], "subscription_status": ["trialing", "active", "past_due", "cancelled", "expired"], "tenant_status": ["pending", "active", "suspended", "archived"], "verification_status": ["pending", "approved", "rejected"], "waitlist_status": ["waiting", "notified", "converted", "expired", "cancelled"]
-        }
-    }
+            app_role: ["admin", "owner", "receptionist", "staff", "customer"],
+            application_status: [
+                "pending",
+                "approved",
+                "rejected",
+                "suspended",
+                "changes_requested",
+            ],
+            appointment_status: [
+                "pending_approval",
+                "confirmed",
+                "checked_in",
+                "in_service",
+                "completed",
+                "cancelled",
+                "rejected",
+                "expired",
+                "no_show",
+            ],
+            booking_source: ["online", "walk_in", "phone"],
+            commission_type: ["fixed", "percentage"],
+            customer_invite_status: [
+                "pending",
+                "accepted",
+                "canceled",
+                "superseded",
+                "expired",
+            ],
+            inventory_movement_kind: [
+                "receive",
+                "adjust",
+                "count",
+                "transfer_out",
+                "transfer_in",
+                "service_use",
+                "service_return",
+            ],
+            notification_channel: ["in_app", "email", "sms"],
+            payment_method: [
+                "cash",
+                "gcash",
+                "maya",
+                "card",
+                "bank_transfer",
+                "other",
+                "ewallet",
+            ],
+            payment_status: [
+                "pending",
+                "paid",
+                "refunded",
+                "voided",
+                "failed",
+                "partial",
+                "unpaid",
+            ],
+            resource_type: ["room", "chair", "equipment", "vehicle", "other"],
+            review_status: ["pending", "published", "hidden"],
+            subscription_status: [
+                "trialing",
+                "active",
+                "past_due",
+                "cancelled",
+                "expired",
+            ],
+            tenant_status: ["pending", "active", "suspended", "archived"],
+            verification_status: ["pending", "approved", "rejected"],
+            waitlist_status: [
+                "waiting",
+                "notified",
+                "converted",
+                "expired",
+                "cancelled",
+            ],
+        },
+    },
 } as const;
