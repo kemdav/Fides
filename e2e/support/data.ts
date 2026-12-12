@@ -189,7 +189,10 @@ export async function websiteState(tenantId: string): Promise<{ slug: string; pu
 export type CustomerAccount = { email: string; password: string; name: string; profileId: string; cleanup: () => Promise<void> };
 
 // a verified customer account at the seeded business, as registration leaves it
-export async function createCustomerAccount(): Promise<CustomerAccount> {
+export async function createCustomerAccount(options?: {
+  phone?: string;
+  withoutMembership?: boolean;
+}): Promise<CustomerAccount> {
   const db = service();
   const email = `e2e-customer-${randomUUID().slice(0, 8)}@example.test`;
   const password = `Aa1!${randomUUID()}`;
@@ -199,10 +202,14 @@ export async function createCustomerAccount(): Promise<CustomerAccount> {
     password,
     email_confirm: true,
     app_metadata: { role: "customer", customer_signup_slug: SEED.slug },
-    user_metadata: { full_name: name },
+    user_metadata: { full_name: name, ...(options?.phone ? { phone: options.phone } : {}) },
   });
   if (user.error) throw new Error(`create customer: ${user.error.message}`);
   const userId = user.data.user.id;
+  if (options?.withoutMembership) {
+    // mirror seeded / customer-signup accounts that link through customers.profile_id without a membership row
+    await db.from("tenant_memberships").delete().eq("tenant_id", SEED.tenantId).eq("profile_id", userId);
+  }
   return {
     email,
     password,
