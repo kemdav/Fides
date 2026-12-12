@@ -32,7 +32,11 @@ import type {
   BookablePackageDto,
   BookingRulesDto,
 } from "@/lib/booking/dtos";
-import type { AppointmentServiceOption, AppointmentStaffOption } from "@/types/appointments";
+import type {
+  AppointmentResourceOption,
+  AppointmentServiceOption,
+  AppointmentStaffOption,
+} from "@/types/appointments";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectField } from "@/components/ui/select-field";
 import { statusFilterOptions } from "@/components/merchant/appointment-filter-options";
@@ -74,6 +78,7 @@ interface AppointmentsViewProps {
   packages?: BookablePackageDto[];
   addons?: BookableAddonDto[];
   staff?: AppointmentStaffOption[];
+  resources?: AppointmentResourceOption[];
   bookingRules?: BookingRulesDto;
 }
 
@@ -229,6 +234,7 @@ export function AppointmentsView({
   packages,
   addons,
   staff,
+  resources,
   bookingRules,
 }: AppointmentsViewProps): React.JSX.Element {
   const router = useRouter();
@@ -1530,6 +1536,7 @@ export function AppointmentsView({
         packages={packages}
         addons={addons}
         staff={staff}
+        resources={resources}
         rules={bookingRules}
         onClose={() => setIsNewBookingOpen(false)}
         onCreated={() => router.refresh()}

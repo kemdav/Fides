@@ -70,12 +70,15 @@ export function CustomerAppointmentsView({
   initialBookings,
   rules,
   initialError,
+  focusBookingId,
 }: {
   tenantId: string;
   today: string;
   initialBookings: readonly CustomerAppointmentDto[];
   rules: CustomerAppointmentRulesDto;
   initialError: boolean;
+  /** a booking a notification pointed at: its tab opens, narrowed to that booking */
+  focusBookingId?: string;
 }): JSX.Element {
   const router = useRouter();
   const { businessName, slug } = useTenant();
@@ -83,13 +86,16 @@ export function CustomerAppointmentsView({
     base: readonly CustomerAppointmentDto[];
     byId: Record<string, CustomerAppointmentDto>;
   }>({ base: initialBookings, byId: {} });
-  const [group, setGroup] = useState<AppointmentGroup>(appointmentGroups[0]);
+  const focused = focusBookingId ? initialBookings.find((item) => item.id === focusBookingId) : undefined;
+  const [group, setGroup] = useState<AppointmentGroup>(
+    () => appointmentGroups.find((item) => focused && (item.statuses as readonly string[]).includes(focused.status)) ?? appointmentGroups[0]
+  );
   const [view, setView] = useState<"List" | "Calendar">("List");
   const [status, setStatus] = useState<CustomerAppointmentStatusLabel | "all">(
     "all"
   );
   const [date, setDate] = useState<DateFilter>("all");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => focused?.reference ?? "");
   const [day, setDay] = useState<string | null>(null);
   const [clearedError, setClearedError] = useState(false);
   const [dialog, setDialog] = useState<CustomerDialog | null>(null);

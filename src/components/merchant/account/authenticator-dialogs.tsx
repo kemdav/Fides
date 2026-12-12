@@ -13,6 +13,96 @@ import type { AuthenticatorSetup } from "@/features/merchant-account/service";
 import { REGISTRATION_CODE_LENGTH } from "@/lib/registration/options";
 import { AccountPreviewDialog } from "./account-preview-dialog";
 
+type CodesResult = ActionResult<{ recoveryCodes: string[] } | null>;
+
+/** the codes are shown once, so they can be copied or saved as a file before the dialog is closed */
+export function RecoveryCodesDialog({ codes, onClose }: { codes: string[]; onClose: () => void }): JSX.Element {
+  const [copied, setCopied] = useState(false);
+  const text = codes.join("\n");
+
+  function copy(): void {
+    void navigator.clipboard.writeText(text).then(() => setCopied(true), () => setCopied(false));
+  }
+
+  function download(): void {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([`Fides recovery codes\n\n${text}\n`], { type: "text/plain" }));
+    link.download = "fides-recovery-codes.txt";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  return (
+    <AccountPreviewDialog title="Save Your Recovery Codes" onClose={onClose}
+      description="Each code signs you in once if you lose your authenticator app. They are shown only now, so keep them somewhere safe."
+      actions={
+        <>
+          <Button variant="secondary" onClick={copy}>{copied ? "Copied" : "Copy codes"}</Button>
+          <Button variant="secondary" onClick={download}>Download</Button>
+          <Button variant="brand" onClick={onClose}>I&apos;ve saved them</Button>
+        </>
+      }>
+      <ul aria-label="Recovery codes" className="grid grid-cols-2 gap-2 rounded-lg bg-mist p-3 text-center font-mono text-sm font-semibold tabular-nums select-all">
+        {codes.map((code) => <li key={code}>{code}</li>)}
+      </ul>
+    </AccountPreviewDialog>
+  );
+}
+
+export function RenewRecoveryCodesDialog({ onRenew, onClose }: {
+  onRenew: (currentPassword: string) => Promise<ActionResult<{ recoveryCodes: string[] }>>;
+  onClose: () => void;
+}): JSX.Element {
+  const id = useId();
+  const [password, setPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [error, setError] = useState("");
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  if (codes) return <RecoveryCodesDialog codes={codes} onClose={onClose} />;
+
+  function submit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (pending) return;
+    setError("");
+    if (!password) {
+      setPasswordError("Enter your current password.");
+      return;
+    }
+    startTransition(async () => {
+      try {
+        const result = await onRenew(password);
+        if (result.ok) setCodes(result.value.recoveryCodes);
+        else if (result.fieldErrors?.currentPassword) setPasswordError(result.fieldErrors.currentPassword);
+        else setError(result.error);
+      } catch {
+        setError("Could not make new recovery codes. Try again.");
+      }
+    });
+  }
+
+  return (
+    <AccountPreviewDialog title="Get New Recovery Codes" onClose={() => { if (!pending) onClose(); }} onSubmit={submit}
+      description="New codes replace the ones you have now, which stop working. Enter your current password to continue."
+      actions={
+        <>
+          <Button variant="secondary" disabled={pending} onClick={onClose}>Cancel</Button>
+          <Button variant="brand" type="submit" disabled={pending} formNoValidate>Get new codes</Button>
+        </>
+      }>
+      {pending && <MascotLoadingDialog label="Making your recovery codes…" />}
+      {error && <p role="alert" className="text-sm text-danger-dark">{error}</p>}
+      <AuthPasswordField id={`${id}-password`} name="currentPassword" label="Current password" autoComplete="current-password"
+        maxLength={1024} value={password} required disabled={pending} error={passwordError}
+        onChange={(event) => {
+          setPassword(event.currentTarget.value);
+          setPasswordError("");
+        }} />
+    </AccountPreviewDialog>
+  );
+}
+
 function StepIntro({ title, children }: { title: string; children: string }): JSX.Element {
   return (
     <div className="space-y-1 text-center">
@@ -24,7 +114,7 @@ function StepIntro({ title, children }: { title: string; children: string }): JS
 
 export function AuthenticatorSetupDialog({ setup, onConfirm, onClose }: {
   setup: AuthenticatorSetup;
-  onConfirm: (input: { factorId: string; code: string }) => Promise<ActionResult<null>>;
+  onConfirm: (input: { factorId: string; code: string }) => Promise<CodesResult>;
   onClose: () => void;
 }): JSX.Element {
   const [step, setStep] = useState<"scan" | "code">("scan");
@@ -33,6 +123,7 @@ export function AuthenticatorSetupDialog({ setup, onConfirm, onClose }: {
   const [codeError, setCodeError] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
 
   // a wrong code clears the tiles and remounts them so typing can start again at the first one
@@ -53,8 +144,10 @@ export function AuthenticatorSetupDialog({ setup, onConfirm, onClose }: {
     startTransition(async () => {
       try {
         const result = await onConfirm(parsed.data);
-        if (result.ok) setDone(true);
-        else if (result.fieldErrors?.code) reject(result.fieldErrors.code);
+        if (result.ok) {
+          setRecoveryCodes(result.value?.recoveryCodes ?? []);
+          setDone(true);
+        } else if (result.fieldErrors?.code) reject(result.fieldErrors.code);
         else {
           setError(result.error);
           reject("");
@@ -66,6 +159,7 @@ export function AuthenticatorSetupDialog({ setup, onConfirm, onClose }: {
     });
   }
 
+  if (done && recoveryCodes.length > 0) return <RecoveryCodesDialog codes={recoveryCodes} onClose={onClose} />;
   if (done) {
     return (
       <SuccessFeedbackModal isOpen onClose={onClose} title="Authenticator App Enabled"

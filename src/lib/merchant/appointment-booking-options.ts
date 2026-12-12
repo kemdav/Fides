@@ -8,7 +8,11 @@ import {
   getTenantBookingRules,
   loadActiveBookingCatalog,
 } from "@/lib/booking/queries";
-import type { AppointmentServiceOption, AppointmentStaffOption } from "@/types/appointments";
+import type {
+  AppointmentResourceOption,
+  AppointmentServiceOption,
+  AppointmentStaffOption,
+} from "@/types/appointments";
 import type { Database } from "@/types/database.types";
 
 export async function getAppointmentBookingOptions(
@@ -20,9 +24,10 @@ export async function getAppointmentBookingOptions(
   packages: BookablePackageDto[];
   addons: BookableAddonDto[];
   staff: AppointmentStaffOption[];
+  resources: AppointmentResourceOption[];
   rules: BookingRulesDto;
 }> {
-  const [catalog, { data: staff }, rules] = await Promise.all([
+  const [catalog, { data: staff }, { data: resources }, rules] = await Promise.all([
     loadActiveBookingCatalog(supabase, tenantId),
     supabase
       .from("staff_members")
@@ -31,6 +36,13 @@ export async function getAppointmentBookingOptions(
       .eq("active", true)
       .match(branchId ? { branch_id: branchId } : {})
       .order("full_name"),
+    supabase
+      .from("resources")
+      .select("id, name, service_resources(service_id)")
+      .eq("tenant_id", tenantId)
+      .eq("active", true)
+      .match(branchId ? { branch_id: branchId } : {})
+      .order("name"),
     getTenantBookingRules(supabase, tenantId),
   ]);
 
@@ -39,6 +51,11 @@ export async function getAppointmentBookingOptions(
     packages: catalog.packages,
     addons: catalog.addons,
     staff: (staff ?? []).map((member) => ({ id: member.id, fullName: member.full_name })),
+    resources: (resources ?? []).map((resource) => ({
+      id: resource.id,
+      name: resource.name,
+      serviceIds: resource.service_resources.map((link) => link.service_id),
+    })),
     rules,
   };
 }

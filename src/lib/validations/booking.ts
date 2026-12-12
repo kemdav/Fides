@@ -282,6 +282,7 @@ export const createDashboardAppointmentInputSchema = z
     staffId: z
       .union([z.literal("any"), z.uuid("Invalid staff member identifier.")])
       .optional(),
+    resourceId: z.uuid("Invalid resource identifier.").optional(),
     date: dateKeySchema.optional(),
     time: z
       .string()

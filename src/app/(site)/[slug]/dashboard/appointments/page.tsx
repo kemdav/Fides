@@ -90,7 +90,7 @@ export default async function MerchantAppointmentsPage({
 
   const viewer = { tenantId: tenant.id, userId: user.id, role: userRole };
   const scope = await resolveScope(supabase, viewer, requestedStaffId ?? null);
-  const [initialPage, counts, { services: serviceOptions, packages: packageOptions, addons: addonOptions, staff: staffOptions, rules: bookingRules }, allowance] = await Promise.all([
+  const [initialPage, counts, { services: serviceOptions, packages: packageOptions, addons: addonOptions, staff: staffOptions, resources: resourceOptions, rules: bookingRules }, allowance] = await Promise.all([
     loadAppointmentPage(supabase, viewer, scope, { query: "", status: "All", when: "upcoming", page: 1 }),
     loadAppointmentCounts(supabase, viewer, scope),
     selectedBranchId(tenant.id, user.id).then((branchId) => getAppointmentBookingOptions(supabase, tenant.id, branchId)),
@@ -119,6 +119,7 @@ export default async function MerchantAppointmentsPage({
       packages={packageOptions}
       addons={addonOptions}
       staff={staffOptions}
+      resources={resourceOptions}
       bookingRules={bookingRules}
       focusedStaffName={
         userRole !== "staff" && scope?.staffId

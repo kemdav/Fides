@@ -410,7 +410,7 @@ export function AvailabilityView({
         )}
         {dialog?.type === "closures" && data && (
           <ClosureList
-            blocks={data.closures}
+            blocks={[...data.closures, ...data.resourceClosures]}
             leaves={data.leaves}
             onClose={closeDialog}
             onAdd={canEdit ? () => setDialog({ type: "closure", returnTo: "closures" }) : undefined}
@@ -421,6 +421,7 @@ export function AvailabilityView({
         {dialog?.type === "closure" && (
           <ClosureEditor
             block={dialog.block}
+            resources={data?.resources.filter(({ archived }) => !archived) ?? []}
             mutationError={mutationError}
             onClose={closeDialog}
             onMutate={mutate}

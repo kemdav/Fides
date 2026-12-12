@@ -2080,6 +2080,31 @@ export type Database = {
                     }
                 ];
             };
+            merchant_recovery_codes: {
+                Row: {
+                    code_hash: string;
+                    created_at: string;
+                    id: string;
+                    used_at: string | null;
+                    user_id: string;
+                };
+                Insert: {
+                    code_hash: string;
+                    created_at?: string;
+                    id?: string;
+                    used_at?: string | null;
+                    user_id: string;
+                };
+                Update: {
+                    code_hash?: string;
+                    created_at?: string;
+                    id?: string;
+                    used_at?: string | null;
+                    user_id?: string;
+                };
+                Relationships: [
+                ];
+            };
             merchant_tutorial_progress: {
                 Row: {
                     finished_at: string | null;
@@ -3138,6 +3163,58 @@ export type Database = {
                     },
                     {
                         foreignKeyName: "resource_allocations_tenant_id_fkey";
+                        columns: [
+                            "tenant_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "tenants";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    }
+                ];
+            };
+            resource_closures: {
+                Row: {
+                    ends_at: string;
+                    id: string;
+                    reason: string | null;
+                    resource_id: string;
+                    starts_at: string;
+                    tenant_id: string;
+                };
+                Insert: {
+                    ends_at: string;
+                    id?: string;
+                    reason?: string | null;
+                    resource_id: string;
+                    starts_at: string;
+                    tenant_id: string;
+                };
+                Update: {
+                    ends_at?: string;
+                    id?: string;
+                    reason?: string | null;
+                    resource_id?: string;
+                    starts_at?: string;
+                    tenant_id?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "resource_closures_resource_fkey";
+                        columns: [
+                            "tenant_id",
+                            "resource_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "resources";
+                        referencedColumns: [
+                            "tenant_id",
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "resource_closures_tenant_id_fkey";
                         columns: [
                             "tenant_id"
                         ];
@@ -5408,6 +5485,14 @@ export type Database = {
                 };
                 Returns: undefined;
             };
+            allocate_appointment_resource: {
+                Args: {
+                    p_appointment_id: string;
+                    p_resource_id: string;
+                    p_tenant_id: string;
+                };
+                Returns: undefined;
+            };
             apply_customer_erasure: {
                 Args: {
                     p_actor: string;
@@ -6170,6 +6255,12 @@ export type Database = {
                     starts_at: string;
                     status: Database["public"]["Enums"]["appointment_status"];
                 }[];
+            };
+            reserve_resources_for_appointment: {
+                Args: {
+                    p_appointment_id: string;
+                };
+                Returns: undefined;
             };
             reserve_staff_email_change: {
                 Args: {
