@@ -60,6 +60,8 @@ test("a guest books a service through all four steps", async ({ page }) => {
 });
 
 test("a guest books a service through the AI concierge drawer", async ({ page }) => {
+  // disable the infinite launcher bob animation so playwright considers the button stable to click
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`/${SEED.slug}`);
   await page.getByRole("button", { name: "Chat with our AI concierge" }).click();
 
