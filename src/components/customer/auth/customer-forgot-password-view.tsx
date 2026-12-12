@@ -1,15 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactElement } from "react";
 import { Icon } from "@/components/admin/icon";
+import { ForgotPasswordFlow } from "@/components/auth/forgot-password-flow";
 import { AuthCard, AuthField, AuthSubmit } from "@/components/auth/auth-ui";
 import { useTenant } from "@/providers/tenant-provider";
 import { tenantLoginPath } from "@/lib/tenant/login-path";
 import { CustomerAuthShell } from "./customer-auth-shell";
 import { emailError, readField } from "./customer-auth-validation";
-import { CustomerPasswordResetSentModal } from "./customer-check-email-modal";
 
 export type CustomerForgotPasswordViewProps = {
   slug: string;
@@ -19,19 +18,17 @@ export function CustomerForgotPasswordView({
   slug,
 }: CustomerForgotPasswordViewProps): ReactElement {
   const tenant = useTenant();
-  const router = useRouter();
   const loginHref = tenantLoginPath(slug);
   const [error, setError] = useState<string | undefined>();
-  const [sent, setSent] = useState(false);
+  const [resetEmail, setResetEmail] = useState<string | null>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const nextError = emailError(readField(new FormData(event.currentTarget), "email"));
+    const email = readField(new FormData(event.currentTarget), "email").trim();
+    const nextError = emailError(email);
     setError(nextError);
     if (nextError) return;
-    // todo(customer-auth): request the reset email here. the confirmation is
-    // shown either way so it never reveals whether an account exists.
-    setSent(true);
+    setResetEmail(email);
   }
 
   return (
@@ -48,7 +45,7 @@ export function CustomerForgotPasswordView({
           plain
           headerClassName="items-center text-center"
           title="Reset your password"
-          description="Enter your email to receive a password reset link."
+          description="Enter your email to receive a password reset code."
         >
           <form onSubmit={handleSubmit} noValidate className="mt-1 flex flex-col gap-5">
             <AuthField
@@ -61,16 +58,17 @@ export function CustomerForgotPasswordView({
               required
               error={error}
             />
-            <AuthSubmit>Send reset link</AuthSubmit>
+            <AuthSubmit>Send reset code</AuthSubmit>
           </form>
-          <p className="text-xs text-subtle">If an account exists, we’ll send a password reset link.</p>
+          <p className="text-xs text-subtle">We’ll send a 4-character verification code to reset your password.</p>
         </AuthCard>
       </div>
 
-      <CustomerPasswordResetSentModal
-        open={sent}
-        onClose={() => setSent(false)}
-        onBackToSignIn={() => router.push(loginHref)}
+      <ForgotPasswordFlow
+        open={resetEmail !== null}
+        initialEmail={resetEmail ?? ""}
+        signInPath={loginHref}
+        onClose={() => setResetEmail(null)}
       />
     </CustomerAuthShell>
   );
