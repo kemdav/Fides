@@ -16,6 +16,7 @@ import type { ToastMessage } from "@/components/ui/toast-region";
 import { CUSTOMER_REVIEW_COMMENT_MAX } from "@/features/customer-appointments/schema";
 import type { CustomerDashboardAppointment } from "@/features/customer-dashboard";
 import { cn } from "@/lib/utils";
+import { CustomerReviewSuccessDialog } from "./customer-review-success-dialog";
 
 type ReviewRequest = { visit: ReviewVisit; rating?: ReviewRating };
 
@@ -181,6 +182,7 @@ export function CustomerReviewExperience({ children, businessName, tenantId, pro
   const router = useRouter();
   const [request, setRequest] = useState<ReviewRequest | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
   // hides the reminder at once, before the refreshed page no longer lists the visit
   const [reviewed, setReviewed] = useState<ReadonlySet<string>>(new Set());
   // null on the server, so the reminder never flashes before the browser's saved choice is known
@@ -216,12 +218,15 @@ export function CustomerReviewExperience({ children, businessName, tenantId, pro
       if (!result.ok && result.code !== "CONFLICT") return result.error;
       setReviewed((current) => new Set(current).add(visit.appointmentId));
       setRequest(null);
-      setToast({
-        id: visit.appointmentId,
-        type: "success",
-        title: result.ok ? "Review submitted" : "This visit has already been reviewed",
-        description: result.ok ? "Your review is pending moderation." : undefined,
-      });
+      if (result.ok) {
+        setReviewSubmitted(true);
+      } else {
+        setToast({
+          id: visit.appointmentId,
+          type: "success",
+          title: "This visit has already been reviewed",
+        });
+      }
       router.refresh();
       return null;
     } catch {
@@ -257,6 +262,7 @@ export function CustomerReviewExperience({ children, businessName, tenantId, pro
         <LeaveReviewDialog key={request.visit.appointmentId} request={request} businessName={businessName} onClose={() => setRequest(null)}
           onSubmit={(rating, comment) => submitReview(request.visit, rating, comment)} />
       )}
+      {reviewSubmitted && <CustomerReviewSuccessDialog onClose={() => setReviewSubmitted(false)} />}
       <ToastRegion toasts={toast ? [toast] : []} onDismiss={() => setToast(null)} />
     </>
   );
