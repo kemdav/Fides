@@ -88,7 +88,7 @@ The legacy S7 admin environment issue was superseded by Supabase Auth and `platf
 
 ## 5. CI, operations and observability
 
-CI pins the Supabase CLI to the version used by the migration workflow to avoid rate limits when resolving the latest release. The pinned version reads local mail settings from `[inbucket]`, and Playwright sends test mail to its SMTP listener on port 55425. Cleanup runs only after the CLI installs successfully.
+CI pins the Supabase CLI to the version used by the migration workflow to avoid rate limits when resolving the latest release. The pinned version reads local mail settings from `[inbucket]`, and Playwright sends test mail to its SMTP listener on port 55425. Cleanup runs only after the CLI installs successfully. The database type generator explicitly selects the local stack unless the caller supplies another target.
 
 | ID | Issue | Sev | Effort |
 | --- | --- | --- | --- |
