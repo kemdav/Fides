@@ -57,3 +57,7 @@ supabase/snippets/
 /test-results/
 /playwright-report/
 /playwright/.cache/
+
+# database backups
+prod-backup-*.sql
+*.backup.sql
