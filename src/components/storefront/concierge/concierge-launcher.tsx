@@ -29,7 +29,7 @@ export function ConciergeLauncher({
     <>
       {/* the bob and ring come from globals.css and are off for reduced motion;
           both pause while hovered or focused so the button holds still to click */}
-      <div className="concierge-bob group fixed bottom-5 right-5 z-40 hover:[animation-play-state:paused] has-focus-visible:[animation-play-state:paused] sm:bottom-8 sm:right-8">
+      <div className="concierge-bob group fixed bottom-4 right-4 z-40 hover:[animation-play-state:paused] has-focus-visible:[animation-play-state:paused] sm:bottom-6 sm:right-6">
         <span
           aria-hidden
           className="concierge-ring pointer-events-none absolute inset-0 rounded-full bg-burnt group-hover:[animation-play-state:paused] group-has-focus-visible:[animation-play-state:paused]"
@@ -44,10 +44,10 @@ export function ConciergeLauncher({
           className={buttonClasses({
             variant: "brand",
             size: "md",
-            className: "relative size-14! rounded-full! p-0! shadow-popover",
+            className: "relative size-12! rounded-full! p-0! shadow-popover sm:size-14!",
           })}
         >
-          <Icon name="bot" weight="medium" className="size-7" />
+          <Icon name="bot" weight="medium" className="size-6 sm:size-7" />
         </button>
       </div>
 

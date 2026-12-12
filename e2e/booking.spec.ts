@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { bookingStatusFor, removeCustomersByEmail, SEED } from "./support/data";
+import { bookingStatusFor, createCustomerAccount, removeCustomersByEmail, SEED } from "./support/data";
+import { signIn } from "./support/session";
 
 const email = `e2e-guest-${randomUUID().slice(0, 8)}@example.test`;
 const conciergeEmail = `e2e-concierge-${randomUUID().slice(0, 8)}@example.test`;
@@ -82,4 +83,32 @@ test("a guest books a service through the AI concierge drawer", async ({ page })
   await page.getByRole("button", { name: "Done" }).click();
   await expect(drawer).toContainText(/Reference #/);
   expect(await bookingStatusFor(conciergeEmail)).toBe("pending_approval");
+});
+
+test("a signed-in customer gets their phone prefilled in the AI concierge drawer", async ({ page }) => {
+  const phone = "+63 917 555 0199";
+  const customer = await createCustomerAccount({ phone, withoutMembership: true });
+  try {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await signIn(page, SEED.slug, customer.email, customer.password);
+    await page.goto(`/${SEED.slug}`);
+    await page.getByRole("button", { name: "Chat with our AI concierge" }).click();
+
+    const drawer = page.getByRole("dialog", { name: /Concierge$/ });
+    await drawer.getByRole("button", { name: "Book an appointment" }).click();
+    await drawer.getByRole("button", { name: /Signature haircut/i }).click();
+    await drawer.getByRole("button", { name: /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), / }).first().click();
+    await drawer.getByRole("button", { name: /^\d{1,2}:\d{2} [AP]M$/ }).first().click();
+    await drawer.getByRole("button", { name: "Review booking" }).click();
+
+    const modal = page.getByRole("dialog", { name: "Confirm your booking" });
+    await expect(modal).toContainText(`Booking as ${customer.name} (${customer.email})`);
+    await expect(modal.getByLabel("Phone number")).toHaveValue(phone);
+    await modal.getByRole("button", { name: "Confirm booking" }).click();
+
+    await expect(page.getByRole("heading", { name: /Booking (confirmed|request received)/ })).toBeVisible();
+    expect(await bookingStatusFor(customer.email)).toBe("pending_approval");
+  } finally {
+    await customer.cleanup();
+  }
 });
