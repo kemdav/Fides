@@ -6,7 +6,6 @@ import { Surface } from "@/components/admin/primitives";
 import { averageReviewRating, formatReviewDate, getDisplayedReviews, reviewRatings } from "@/components/reviews/review-data";
 import type { Review } from "@/components/reviews/review-data";
 import { ReviewReply, ReviewStars } from "@/components/reviews/review-presentation";
-import { useReviews } from "@/components/reviews/reviews-context";
 import { EmptyState } from "@/components/ui/empty-state";
 import { defaultReviewDisplay } from "@/lib/validations/review-display";
 import type { ReviewDisplay } from "@/lib/validations/review-display";
@@ -23,18 +22,14 @@ export function StorefrontReviews({
   businessName: string;
   display?: ReviewDisplay;
   preview?: boolean;
-  initialReviews?: readonly Review[];
+  initialReviews: readonly Review[];
   summary?: ReviewRatingSummary;
 }): JSX.Element | null {
-  const store = useReviews();
   const { ref, isVisible } = useScrollAnimation({ threshold: 0.1, triggerOnce: false });
 
   if (!display.visible) return null;
 
-  const sourceReviews = initialReviews ?? store?.reviews;
-  if (!sourceReviews) return null;
-
-  const approved = sourceReviews.filter(({ status }) => status === "approved");
+  const approved = initialReviews.filter(({ status }) => status === "approved");
   const reviews = getDisplayedReviews(approved, display);
   const totalCount = summary ? summary.totalCount : approved.length;
   const average = summary ? summary.averageRating : averageReviewRating(approved);

@@ -6,7 +6,7 @@ import { Icon } from "@/components/admin/icon";
 import { Surface } from "@/components/admin/primitives";
 import { formatReviewDate, getDisplayedReviews } from "@/components/reviews/review-data";
 import { ReviewStars } from "@/components/reviews/review-presentation";
-import { useReviews } from "@/components/reviews/reviews-context";
+import type { Review } from "@/components/reviews/review-data";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchField } from "@/components/ui/search-field";
@@ -32,14 +32,13 @@ const layoutOptions = [
   { value: "list", label: "Single column" },
 ] as const;
 
-export function CustomerReviewsSettings({ display, disabled, onChange }: {
+export function CustomerReviewsSettings({ display, approved, disabled, onChange }: {
   display: ReviewDisplay;
+  approved: readonly Review[];
   disabled: boolean;
   onChange: (value: ReviewDisplay) => void;
-}): JSX.Element | null {
-  const store = useReviews();
+}): JSX.Element {
   const [search, setSearch] = useState("");
-  const approved = store?.reviews.filter(({ status }) => status === "approved") ?? [];
   const selected = getDisplayedReviews(approved, { ...display, selection: "selected" });
   const selectedIds = new Set(selected.map(({ appointmentId }) => appointmentId));
   const available = getDisplayedReviews(approved, { ...display, selection: "all" })
@@ -75,8 +74,6 @@ export function CustomerReviewsSettings({ display, disabled, onChange }: {
     finish,
     cancel,
   } = reorder;
-
-  if (!store) return null;
 
   return (
     <Surface className="space-y-4">

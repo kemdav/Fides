@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { reviewListSchema } from "@/components/reviews/review-data";
+import type { Review } from "@/components/reviews/review-data";
 import { reviewDisplaySchema } from "@/lib/validations/review-display";
 import { aboutPageSchema, contactPageSchema } from "@/lib/validations/website-settings";
 import type { PreviewServiceItem, WebsitePreviewPage, WebsiteSettingsData } from "./types";
@@ -44,6 +46,7 @@ export const websitePreviewSessionSchema = z.object({
     hoursSun: z.string(),
     showOpeningHours: z.boolean(),
   }).optional(),
+  reviews: reviewListSchema.optional(),
   services: z.array(z.object({
     id: z.string(),
     name: z.string(),
@@ -75,6 +78,7 @@ export const websitePreviewMessageSchema = z.object({
 export function createWebsitePreviewSnapshot(
   data: WebsiteSettingsData,
   services: PreviewServiceItem[],
+  reviews: Review[] | undefined,
   slug?: string,
   page: WebsitePreviewPage = "home",
 ): WebsitePreviewSnapshot {
@@ -82,6 +86,7 @@ export function createWebsitePreviewSnapshot(
     page,
     data,
     services,
+    reviews: page === "home" ? reviews : undefined,
     slug,
     aboutPage: page === "about" ? {
       content: data.aboutPage,
@@ -100,6 +105,7 @@ export function createWebsitePreviewSnapshot(
 export function openWebsitePreview(
   data: WebsiteSettingsData,
   services: PreviewServiceItem[],
+  reviews: Review[],
   slug?: string,
   page: WebsitePreviewPage = "home",
 ): boolean {
@@ -107,7 +113,7 @@ export function openWebsitePreview(
   try {
     tab = window.open("", "_blank");
     if (!tab) return false;
-    const snapshot = websitePreviewSessionSchema.parse(createWebsitePreviewSnapshot(data, services, slug, page));
+    const snapshot = websitePreviewSessionSchema.parse(createWebsitePreviewSnapshot(data, services, reviews, slug, page));
     // keep the in-progress draft in this tab and disconnect it from the editor
     tab.opener = null;
     tab.sessionStorage.setItem(websitePreviewSessionKey, JSON.stringify(snapshot));

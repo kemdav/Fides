@@ -732,6 +732,7 @@ function LeaveReviewDialog({
             />
           </div>
 
+          <p className="text-sm text-muted">Your full name will appear with your review if it’s approved.</p>
           {error && (
             <p role="alert" className="text-sm font-semibold text-danger-dark">
               {error}

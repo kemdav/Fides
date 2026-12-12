@@ -22,6 +22,7 @@ function revalidateReviewPaths(slug: string | null): void {
   if (!slug) return;
   revalidatePath(`/${slug}`);
   revalidatePath(`/${slug}/dashboard/reviews`);
+  revalidatePath(`/${slug}/dashboard/settings/website`);
   revalidatePath(`/${slug}/customer/dashboard`);
   revalidatePath(`/${slug}/customer/appointments`);
 }

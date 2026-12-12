@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { Review } from "@/components/reviews/review-data";
 import type { PreviewServiceItem, WebsitePreviewPage, WebsiteSettingsData } from "./types";
 import { createWebsitePreviewSnapshot, websitePreviewMessage, websitePreviewSizeSchema } from "./website-preview-session";
 
@@ -8,6 +9,7 @@ export function StorefrontPreviewFrame({
   data,
   slug,
   services = [],
+  reviews,
   device,
   page = "home",
   displayHeight = 460,
@@ -17,6 +19,7 @@ export function StorefrontPreviewFrame({
   data: WebsiteSettingsData;
   slug?: string;
   services?: PreviewServiceItem[];
+  reviews?: Review[];
   device: "desktop" | "mobile";
   page?: WebsitePreviewPage;
   displayHeight?: number;
@@ -47,12 +50,12 @@ export function StorefrontPreviewFrame({
   }, [device]);
 
   const sendSnapshot = React.useCallback(() => {
-    const snapshot = createWebsitePreviewSnapshot(data, services, slug, page);
+    const snapshot = createWebsitePreviewSnapshot(data, services, reviews, slug, page);
     iframeRef.current?.contentWindow?.postMessage({
       type: websitePreviewMessage.snapshot,
       snapshot,
     }, window.location.origin);
-  }, [data, services, slug, page]);
+  }, [data, services, reviews, slug, page]);
 
   React.useEffect(() => {
     function handleMessage(event: MessageEvent<unknown>): void {

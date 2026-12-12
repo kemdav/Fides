@@ -162,6 +162,7 @@ function LeaveReviewDialog({ request, businessName, onClose, onSubmit }: {
             onChange={(event) => setComment(event.target.value)} placeholder="What stood out about your visit?"
             className={cn(inputClasses(false, true), "min-h-28 font-normal")} />
         </div>
+        <p className="text-sm text-muted">Your full name will appear with your review if it’s approved.</p>
         {error && <p role="alert" className="text-sm text-danger-dark">{error}</p>}
       </DashboardModalBody>
       <DashboardModalFooter>

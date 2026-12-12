@@ -27,7 +27,7 @@ export {
   mapDbReviewToMerchantView,
   mapDbReviewToPublicView,
   toReviewRating,
-  toSafeCustomerDisplayName,
+  toCustomerDisplayName,
   toStorefrontReviewItem,
 } from "./mappers";
 export {

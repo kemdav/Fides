@@ -37,19 +37,8 @@ export function toReviewRating(value: number): ReviewRating {
   return 5;
 }
 
-/**
- * Formats a customer name for public storefront display without exposing full surnames
- * (e.g. "Lara Mendoza" -> "Lara M.", "Cher" -> "Cher", blank -> "Verified Customer").
- */
-export function toSafeCustomerDisplayName(fullName: string | null | undefined): string {
-  const normalized = (fullName ?? "").trim().replace(/\s+/g, " ");
-  if (!normalized) return "Verified Customer";
-  const parts = normalized.split(" ");
-  if (parts.length === 1) return parts[0] ?? "Verified Customer";
-  const firstName = parts[0] ?? "";
-  const lastPart = parts[parts.length - 1] ?? "";
-  const lastInitial = lastPart.charAt(0).toUpperCase();
-  return lastInitial ? `${firstName} ${lastInitial}.` : firstName;
+export function toCustomerDisplayName(fullName: string | null | undefined): string {
+  return fullName?.trim().replace(/\s+/g, " ") || "Verified Customer";
 }
 
 export function calculateReviewRatingSummary(ratings: readonly number[]): ReviewRatingSummary {
@@ -78,7 +67,7 @@ export function mapDbReviewToPublicView(row: DbReviewJoinRow): PublicReviewView 
   return {
     id: row.id,
     appointmentId: row.appointment_id,
-    customerName: toSafeCustomerDisplayName(row.customer_full_name),
+    customerName: toCustomerDisplayName(row.customer_full_name),
     rating: toReviewRating(row.rating),
     comment: row.comment,
     merchantReply: row.merchant_reply,
@@ -92,12 +81,11 @@ export function mapDbReviewToPublicView(row: DbReviewJoinRow): PublicReviewView 
 }
 
 export function mapDbReviewToMerchantView(row: DbReviewJoinRow): MerchantReviewView {
-  const normalizedCustomer = (row.customer_full_name ?? "").trim();
   return {
     id: row.id,
     appointmentId: row.appointment_id,
     customerId: row.customer_id,
-    customerName: normalizedCustomer || "Verified Customer",
+    customerName: toCustomerDisplayName(row.customer_full_name),
     staffId: row.staff_id,
     staffName: row.staff_full_name,
     serviceName: row.service_name,
