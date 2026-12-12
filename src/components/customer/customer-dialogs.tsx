@@ -171,8 +171,8 @@ function BookingSummary({ booking }: { booking: PreviewBooking }): JSX.Element {
       )}
       {booking.status === "Confirmed" && (
         <div className="space-y-2">
-          <AppointmentCheckInCode code={"FIDES-PREVIEW-" + booking.id} />
-          <p className="text-xs text-muted">Sample QR pass for this preview.</p>
+          <AppointmentCheckInCode code={booking.id} />
+          <p className="text-xs text-muted">Show this QR code at the front desk to check in.</p>
         </div>
       )}
       {booking.status === "Pending approval" && (
