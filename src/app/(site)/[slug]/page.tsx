@@ -133,18 +133,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
       />
 
       {tenant.aiConciergeEnabled ? (
-        <ConciergeLauncher
-          businessName={businessName}
-          contactHref={`/${slug}/contact`}
-          services={services.map((service, index) => ({
-            id: featuredServices[index]?.id ?? service.href,
-            name: service.name,
-            category: service.category,
-            duration: service.duration,
-            price: service.price,
-            bookHref: service.href,
-          }))}
-        />
+        <ConciergeLauncher businessName={businessName} />
       ) : null}
     </div>
   );

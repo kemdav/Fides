@@ -27,11 +27,13 @@ export async function findCustomerBookingIdentity(
       .select("full_name, email, phone")
       .eq("tenant_id", tenantId)
       .eq("profile_id", userId)
+      .is("archived_at", null)
       .maybeSingle(),
   ]);
 
   if (membershipResult.error) throw membershipResult.error;
   if (customerResult.error) throw customerResult.error;
-  if (membershipResult.data?.role !== "customer" || !customerResult.data) return null;
+  // customers link via `customers.profile_id` and may have no `tenant_memberships` row; exclude tenant operators
+  if (membershipResult.data && membershipResult.data.role !== "customer") return null;
   return customerResult.data;
 }

@@ -20,6 +20,15 @@ import {
   reconcileAiTurnWithAvailability,
 } from "../../features/concierge/prompt.ts";
 import {
+  buildConciergeHistory,
+  buildConfirmBookingInput,
+  buildConfirmedChatText,
+  CONCIERGE_MAX_HISTORY_TEXT_LENGTH,
+  requestedStaffId,
+  type ConciergeChatMessage,
+} from "../../components/storefront/concierge/concierge-types.ts";
+import {
+  CONCIERGE_MAX_HISTORY_TURNS,
   conciergeChatInputSchema,
   conciergeConfirmBookingInputSchema,
   conciergeContactValidationSchema,
@@ -344,5 +353,86 @@ describe("concierge Gemini grounding, JSON parsing, and anti-hallucination", () 
     assert.equal(errorCodeToHttpStatus("CONFLICT"), 409);
     assert.equal(errorCodeToHttpStatus("RATE_LIMITED"), 429);
     assert.equal(errorCodeToHttpStatus("NOT_FOUND"), 404);
+  });
+});
+
+describe("concierge client payload helpers", () => {
+  it("clamps history to schema limits and drops blank messages", () => {
+    const messages: ConciergeChatMessage[] = [
+      { id: "blank", role: "user", text: "   " },
+      ...Array.from({ length: CONCIERGE_MAX_HISTORY_TURNS + 4 }, (_, index): ConciergeChatMessage => ({
+        id: `m${index}`,
+        role: index % 2 === 0 ? "assistant" : "user",
+        text: index === CONCIERGE_MAX_HISTORY_TURNS + 3 ? "x".repeat(CONCIERGE_MAX_HISTORY_TEXT_LENGTH + 50) : `turn ${index}`,
+      })),
+    ];
+
+    const history = buildConciergeHistory(messages);
+    assert.equal(history.length, CONCIERGE_MAX_HISTORY_TURNS);
+    assert.equal(history[0]?.text, "turn 4");
+    assert.equal(history[history.length - 1]?.text.length, CONCIERGE_MAX_HISTORY_TEXT_LENGTH);
+    assert.equal(
+      conciergeChatInputSchema.safeParse({ slug: "bella-vita", message: "Book tomorrow", history, draft: {} }).success,
+      true
+    );
+  });
+
+  it("resolves explicit staff choices and produces strict confirm payloads", () => {
+    assert.equal(requestedStaffId({}), null);
+    assert.equal(requestedStaffId({ staffId: "any" }), null);
+    assert.equal(requestedStaffId({ staffId: STAFF_MIKA_ID }), STAFF_MIKA_ID);
+
+    const ctx = makeContext();
+    const service = ctx.services[0];
+    assert.ok(service);
+    const payload = buildConfirmBookingInput({
+      slug: "bella-vita",
+      summary: {
+        service,
+        dateKey: "2026-12-11",
+        dateLabel: "Fri, Dec 11",
+        startsAt: "2026-12-11T06:00:00.000Z",
+        endsAt: "2026-12-11T07:00:00.000Z",
+        time: "2:00 PM",
+        staffId: STAFF_MIKA_ID,
+        staffName: "Mika Reyes",
+        branchId: null,
+        branchName: null,
+        totalDurationMinutes: 60,
+        totalPriceCents: 145000,
+        totalPrice: "₱1,450",
+        timezone: "Asia/Manila",
+      },
+      staffId: null,
+      customerName: "  Hannah Cruz ",
+      customerEmail: " hannah@example.com ",
+      customerPhone: " +63 917 123 4567 ",
+      notes: "   ",
+    });
+
+    assert.equal("branchId" in payload, false);
+    assert.equal("notes" in payload, false);
+    assert.equal(conciergeConfirmBookingInputSchema.safeParse(payload).success, true);
+
+    const confirmedText = buildConfirmedChatText({
+      appointmentId: "55555555-5555-4555-8555-555555555555",
+      reference: "55555555",
+      status: "confirmed",
+      serviceName: "Wellness Massage",
+      startsAt: "2026-12-11T06:00:00.000Z",
+      endsAt: "2026-12-11T07:00:00.000Z",
+      dateLabel: "Fri, Dec 11",
+      timeLabel: "2:00 PM",
+      timezone: "Asia/Manila",
+      assignedStaffId: STAFF_MIKA_ID,
+      assignedStaffName: "Mika Reyes",
+      totalDurationMinutes: 60,
+      totalPriceCents: 145000,
+      totalPrice: "₱1,450",
+      autoConfirmed: true,
+      checkInCode: "55555555-5555-4555-8555-555555555555",
+    });
+    assert.match(confirmedText, /confirmed! Reference #55555555/);
+    assert.match(confirmedText, /Wellness Massage/);
   });
 });
