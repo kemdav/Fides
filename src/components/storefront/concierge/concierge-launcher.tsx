@@ -4,27 +4,24 @@ import { useState, type ReactElement } from "react";
 import { Icon } from "@/components/admin/icon";
 import { buttonClasses } from "@/components/ui";
 import { ConciergeDrawer } from "./concierge-drawer";
-import { formatMessageTime } from "./concierge-script";
-import type { ConciergeService } from "./concierge-types";
+import { formatMessageTime } from "./concierge-types";
 
 export type ConciergeLauncherProps = {
   businessName: string;
-  services: ConciergeService[];
-  contactHref: string;
 };
 
 /** floating robot button that opens the chat drawer */
 export function ConciergeLauncher({
   businessName,
-  services,
-  contactHref,
 }: ConciergeLauncherProps): ReactElement {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   // first-open time labels the greeting; taken on click so it never runs on the server
   const [openedAt, setOpenedAt] = useState<string | undefined>();
 
   function handleOpen(): void {
     setOpenedAt((current) => current ?? formatMessageTime(new Date()));
+    setMounted(true);
     setOpen(true);
   }
 
@@ -54,14 +51,14 @@ export function ConciergeLauncher({
         </button>
       </div>
 
-      <ConciergeDrawer
-        open={open}
-        openedAt={openedAt}
-        onClose={() => setOpen(false)}
-        businessName={businessName}
-        services={services}
-        contactHref={contactHref}
-      />
+      {mounted ? (
+        <ConciergeDrawer
+          open={open}
+          openedAt={openedAt}
+          onClose={() => setOpen(false)}
+          businessName={businessName}
+        />
+      ) : null}
     </>
   );
 }
