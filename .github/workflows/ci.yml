@@ -99,7 +99,7 @@ jobs:
             echo "REDIS_URL=redis://localhost:6379"
             echo "MAIL_TRANSPORT=smtp"
             echo "SMTP_HOST=127.0.0.1"
-            echo "SMTP_PORT=55325"
+            echo "SMTP_PORT=55425"
             echo "SMTP_SECURE=false"
             echo "MAIL_FROM_EMAIL=ci@fides.test"
           } > .env.local
