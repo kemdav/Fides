@@ -12,6 +12,7 @@ import { useTenant } from "@/providers/tenant-provider";
 import { CustomerResponsiveDateTimeText } from "./customer-responsive-date-time";
 import { CustomerBookingTimeForm } from "./customer-booking-time-form";
 import { CustomerLiveBookingForm } from "./customer-live-booking-form";
+import { CustomerLiveCancelForm } from "./customer-live-cancel-form";
 import { CustomerLiveRescheduleForm } from "./customer-live-reschedule-form";
 import type { CustomerDialog } from "./customer-dashboard-shell";
 import type { PublicBookingResultDto } from "@/lib/booking/dtos";
@@ -30,13 +31,14 @@ const descriptions: Partial<Record<CustomerDialog["kind"], string>> = {
   reschedule: "Choose a new time for this appointment.",
 };
 
-export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpen, onBookingChange, onBookingRescheduled, onBookingCreated }: {
+export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpen, onBookingChange, onBookingCancelled, onBookingRescheduled, onBookingCreated }: {
   dialog: CustomerDialog | null;
   referenceDay: string;
   bookings: readonly PreviewBooking[];
   onClose: () => void;
   onOpen: (dialog: CustomerDialog) => void;
   onBookingChange: (booking: PreviewBooking, message: string) => void;
+  onBookingCancelled: (booking: PreviewBooking, message: string) => void;
   onBookingRescheduled: (booking: PreviewBooking, message: string) => void;
   onBookingCreated: (
     booking: PublicBookingResultDto,
@@ -99,20 +101,12 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
           )}
 
           {dialog.kind === "cancel" && (
-            <>
-              <DashboardModalBody>
-                <p className="rounded-lg bg-danger-bg p-3 text-sm leading-6 text-danger-dark">
-                  Cancel your appointment for {formatPreviewServices(dialog.booking.services).toLowerCase()} on <CustomerResponsiveDateTimeText value={dialog.booking.startsAt} includeTime />
-                  {" "}in {manilaTimeLabel}?
-                </p>
-              </DashboardModalBody>
-              <DashboardModalFooter>
-                <Button variant="secondary" onClick={back}>Keep booking</Button>
-                <Button variant="danger" onClick={() => onBookingChange({ ...dialog.booking, status: "Cancelled" }, "Appointment cancelled.")}>
-                  Confirm cancellation
-                </Button>
-              </DashboardModalFooter>
-            </>
+            <CustomerLiveCancelForm
+              key={`cancel-${dialog.booking.id}`}
+              booking={dialog.booking}
+              onDismiss={back}
+              onCancelled={onBookingCancelled}
+            />
           )}
 
           {dialog.kind === "logout" && (

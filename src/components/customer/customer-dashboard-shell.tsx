@@ -102,6 +102,17 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
     refreshInbox();
   }
 
+  function handleCustomerBookingCancelled(booking: PreviewBooking, message: string): void {
+    setData((current) => ({
+      ...current,
+      bookings: current.bookings.map((item) => item.id === booking.id ? booking : item),
+    }));
+    setDialog(null);
+    setBookingSuccess({ title: "Appointment Cancelled", description: message });
+    router.refresh();
+    refreshInbox();
+  }
+
   function createBooking(draft: BookingDraft): PreviewBooking {
     const booking: PreviewBooking = { ...draft, id: `AP-${nextBookingReference.current++}`, status: "Pending approval" };
     setData((current) => ({ ...current, bookings: [...current.bookings, booking] }));
@@ -164,8 +175,8 @@ export function CustomerDashboardShell({ referenceDay, customerName, dashboardDa
             {children}
           </PageContent>
           <CustomerDialogs dialog={dialog} referenceDay={referenceDay} bookings={data.bookings} onClose={() => setDialog(null)} onOpen={setDialog}
-            onBookingChange={updateBooking} onBookingRescheduled={handleCustomerBookingRescheduled}
-            onBookingCreated={handleCustomerBookingCreated} />
+            onBookingChange={updateBooking} onBookingCancelled={handleCustomerBookingCancelled}
+            onBookingRescheduled={handleCustomerBookingRescheduled} onBookingCreated={handleCustomerBookingCreated} />
           {bookingSuccess && (
             <StaffSuccessDialog {...bookingSuccess} onClose={() => setBookingSuccess(null)} />
           )}
