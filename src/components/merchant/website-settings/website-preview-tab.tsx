@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { JSX } from "react";
-import { ReviewsProvider } from "@/components/reviews/reviews-context";
 import { StorefrontLiveReplica } from "./storefront-live-replica";
 import { websitePreviewMessage, websitePreviewMessageSchema, websitePreviewSessionKey, websitePreviewSessionSchema } from "./website-preview-session";
 
@@ -41,9 +40,7 @@ export function WebsitePreviewTab(): JSX.Element {
         </div>
       </header>
       {preview?.success ? (
-        <ReviewsProvider>
-          <StorefrontLiveReplica {...preview.data} />
-        </ReviewsProvider>
+        <StorefrontLiveReplica {...preview.data} />
       ) : (
         <main className="mx-auto max-w-xl px-5 py-12 text-sm text-muted">
           {raw === undefined ? "Loading preview…" : "Open Preview website from Website settings to see your current draft."}
@@ -102,10 +99,8 @@ export function EmbeddedWebsitePreview(): JSX.Element {
   }
 
   return (
-    <ReviewsProvider>
-      <div ref={contentRef}>
-        <StorefrontLiveReplica {...snapshot} embedded />
-      </div>
-    </ReviewsProvider>
+    <div ref={contentRef}>
+      <StorefrontLiveReplica {...snapshot} embedded />
+    </div>
   );
 }

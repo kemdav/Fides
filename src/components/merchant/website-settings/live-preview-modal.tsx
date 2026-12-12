@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { Review } from "@/components/reviews/review-data";
 import { Icon } from "@/components/admin/icon";
 import { storefrontUrl, useStorefrontOrigin } from "@/lib/tenant/use-storefront-origin";
 import { Modal } from "@/components/ui/modal";
@@ -13,6 +14,7 @@ interface LivePreviewModalProps {
   data: WebsiteSettingsData;
   slug?: string;
   services?: PreviewServiceItem[];
+  reviews?: Review[];
   page?: WebsitePreviewPage;
 }
 
@@ -22,6 +24,7 @@ export function LivePreviewModal({
   data,
   slug,
   services = [],
+  reviews,
   page = "home",
 }: LivePreviewModalProps) {
   const origin = useStorefrontOrigin();
@@ -90,6 +93,7 @@ export function LivePreviewModal({
             data={data}
             slug={slug}
             services={services}
+            reviews={reviews}
             page={page}
             device={device}
             displayHeight={device === "mobile" ? 640 : 620}

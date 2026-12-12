@@ -8,7 +8,15 @@ import ts from "typescript";
 
 const target = "src/types/database.generated.ts";
 const bin = process.env.SUPABASE_BIN || "supabase";
-const args = ["gen", "types", "typescript", "--schema", "public,graphql_public", ...process.argv.slice(2)];
+const cliArgs = process.argv.slice(2);
+const hasTarget = cliArgs.some((arg) =>
+  /^--(?:local|linked|project-id|project-ref|db-url|remote)(?:=|$)/.test(arg),
+);
+const args = [
+  "gen", "types", "typescript", "--schema", "public,graphql_public",
+  ...(hasTarget ? [] : ["--local"]),
+  ...cliArgs,
+];
 
 const raw = execFileSync(bin, args, {
   encoding: "utf8",

@@ -42,7 +42,7 @@ export default defineConfig({
     env: {
       MAIL_TRANSPORT: "smtp",
       SMTP_HOST: "127.0.0.1",
-      SMTP_PORT: process.env.E2E_SMTP_PORT ?? "55325",
+      SMTP_PORT: process.env.E2E_SMTP_PORT ?? "55425",
       SMTP_SECURE: "false",
       SMTP_USER: "",
       SMTP_PASS: "",

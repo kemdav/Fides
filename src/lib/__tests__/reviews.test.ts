@@ -4,7 +4,7 @@ import {
   calculateReviewRatingSummary,
   mapDbReviewToMerchantView,
   mapDbReviewToPublicView,
-  toSafeCustomerDisplayName,
+  toCustomerDisplayName,
   toStorefrontReviewItem,
   type DbReviewJoinRow,
 } from "../../features/reviews/mappers.ts";
@@ -165,12 +165,12 @@ describe("reviews Zod schemas", () => {
 });
 
 describe("reviews mappers and aggregate rating summary", () => {
-  it("formats safe customer display names without exposing full surnames", () => {
-    assert.equal(toSafeCustomerDisplayName("Lara Mendoza"), "Lara M.");
-    assert.equal(toSafeCustomerDisplayName("  Ana   Maria   Santos  "), "Ana S.");
-    assert.equal(toSafeCustomerDisplayName("Cher"), "Cher");
-    assert.equal(toSafeCustomerDisplayName("   "), "Verified Customer");
-    assert.equal(toSafeCustomerDisplayName(null), "Verified Customer");
+  it("preserves complete customer names for storefront display", () => {
+    assert.equal(toCustomerDisplayName("Lara Mendoza"), "Lara Mendoza");
+    assert.equal(toCustomerDisplayName("  Ana   Maria   Santos  "), "Ana Maria Santos");
+    assert.equal(toCustomerDisplayName("Cher"), "Cher");
+    assert.equal(toCustomerDisplayName("   "), "Verified Customer");
+    assert.equal(toCustomerDisplayName(null), "Verified Customer");
   });
 
   it("calculates aggregate rating summary including the zero-review edge case", () => {
@@ -196,7 +196,7 @@ describe("reviews mappers and aggregate rating summary", () => {
   it("maps database rows to public, merchant, and storefront views", () => {
     const row = makeJoinRow();
     const publicView = mapDbReviewToPublicView(row);
-    assert.equal(publicView.customerName, "Lara M.");
+    assert.equal(publicView.customerName, "Lara Mendoza");
     assert.equal(publicView.serviceName, "Hydrating Facial");
     assert.equal(publicView.staffName, "Ana Santos");
 
@@ -206,7 +206,7 @@ describe("reviews mappers and aggregate rating summary", () => {
 
     const storefrontItem = toStorefrontReviewItem(publicView);
     assert.equal(storefrontItem.status, "approved");
-    assert.equal(storefrontItem.customer, "Lara M.");
+    assert.equal(storefrontItem.customer, "Lara Mendoza");
     assert.equal(storefrontItem.reply, "Thank you for visiting us!");
   });
 });

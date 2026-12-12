@@ -322,7 +322,7 @@ export async function listPublicPublishedReviews(
 ): Promise<DbReviewJoinRow[]> {
   if (!tenantId) return [];
 
-  // Admin client is used here only to project safe public customer display names
+  // The admin client is used here only to project customer display names
   // and service/staff labels without granting anon access to public.customers.
   // Results are strictly scoped to published reviews of active tenants.
   const reader = getAdminClient() ?? (await createClient());
