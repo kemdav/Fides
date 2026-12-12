@@ -4,8 +4,6 @@ import type { JSX } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/admin/icon";
-import { reviewsWorkspace } from "@/components/reviews/review-data";
-import { useReviews } from "@/components/reviews/reviews-context";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { DashboardSidebar, dashboardMobileBrandClasses, dashboardNavLinkClasses, dashboardNavListClasses } from "@/components/ui/dashboard-sidebar";
 import { DashboardSidebarFooter } from "@/components/ui/dashboard-sidebar-footer";
@@ -30,6 +28,7 @@ interface MerchantSidebarProps {
   userEmail?: string;
   userRole?: WorkspaceRole | string;
   basePath?: string;
+  pendingReviews?: number;
 }
 
 type NavigationItem = {
@@ -37,7 +36,6 @@ type NavigationItem = {
   icon: IconName;
   suffix?: string;
   access?: "operations" | "management";
-  workspace?: string;
 };
 
 const manageItems: NavigationItem[] = [
@@ -56,7 +54,7 @@ const manageItems: NavigationItem[] = [
     access: "operations",
   },
   { label: "Inquiries", icon: "letter", suffix: "/inquiries", access: "operations" },
-  { label: "Reviews", icon: "verified", suffix: "/reviews", workspace: reviewsWorkspace, access: "management" },
+  { label: "Reviews", icon: "verified", suffix: "/reviews", access: "management" },
   {
     label: "Services",
     icon: "layers",
@@ -101,13 +99,13 @@ export function MerchantSidebar({
   userEmail,
   userRole,
   basePath = "",
+  pendingReviews = 0,
 }: MerchantSidebarProps): JSX.Element {
   const pathname = usePathname();
   const workspace = basePath.slice(1);
   const inquiries = useInquiries(workspace);
   const [branchNav, selectBranch] = useBranchNav(workspace);
   const unreadInquiries = inquiries.filter(({ status }) => status === "Unread").length;
-  const pendingReviews = useReviews()?.reviews.filter(({ status }) => status === "pending").length ?? 0;
   const dashboardPath = `${basePath}/dashboard`;
   const accountPath = `${dashboardPath}/account`;
   const accountActive = pathname === accountPath;
@@ -118,7 +116,6 @@ export function MerchantSidebar({
   const managesTeam = role === "owner" || role === "admin";
   const visibleItems = manageItems.filter(
     (item) =>
-      (!item.workspace || item.workspace === workspace) &&
       (!item.access || (item.access === "operations" ? canManageBookings(role) : managesTeam)),
   );
 
