@@ -174,19 +174,20 @@ function StorefrontTourLauncher({ firstVisit, resumeLabel, onStart }: { firstVis
   return (
     <Button variant="outline" size="md" onClick={onStart} aria-haspopup="dialog" aria-label={name} title={name}
       className={cn(
-        "group fixed bottom-4 left-4 z-30 h-14 gap-0 rounded-full! border-burnt/25! bg-white! p-1.5! text-left text-burnt! shadow-popover transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-lg print:hidden sm:bottom-6 sm:left-6",
+        // `!` overrides Button size="md"'s `max-md:h-11` so the icon circle stays concentric inside the pill on phones
+        "group fixed bottom-4 left-4 z-30 h-12! gap-0 rounded-full! border-burnt/25! bg-white! p-1.5! text-left text-burnt! shadow-popover transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-lg print:hidden sm:bottom-6 sm:left-6 sm:h-14!",
         "motion-safe:animate-[rise-in_500ms_ease-out_600ms_both]",
-        firstVisit && "pr-5!",
+        firstVisit && "pr-4! sm:pr-5!",
       )}>
-      <span aria-hidden="true" className="relative grid size-11 shrink-0 place-items-center rounded-full bg-burnt text-on-burnt">
+      <span aria-hidden="true" className="relative grid size-9 shrink-0 place-items-center rounded-full bg-burnt text-on-burnt sm:size-11">
         {firstVisit && <span className="absolute inset-0 rounded-full bg-burnt/40 [animation-iteration-count:3] motion-safe:animate-ping" />}
-        <Icon name="help" className="relative size-6" />
+        <Icon name="help" className="relative size-5 sm:size-6" />
       </span>
       <span className={cn(
         "flex flex-col justify-center overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-200",
         firstVisit
-          ? "ml-3 max-w-56"
-          : "ml-0 max-w-0 opacity-0 group-hover:ml-3 group-hover:max-w-56 group-hover:pr-3 group-hover:opacity-100 group-focus-visible:ml-3 group-focus-visible:max-w-56 group-focus-visible:pr-3 group-focus-visible:opacity-100",
+          ? "ml-2.5 max-w-56 sm:ml-3"
+          : "ml-0 max-w-0 opacity-0 group-hover:ml-2.5 group-hover:max-w-56 group-hover:pr-3 group-hover:opacity-100 group-focus-visible:ml-2.5 group-focus-visible:max-w-56 group-focus-visible:pr-3 group-focus-visible:opacity-100 sm:group-hover:ml-3 sm:group-focus-visible:ml-3",
       )}>
         <span className="text-xs font-bold uppercase leading-4 tracking-wider text-muted">{resumeLabel ? "Resume guide" : "Quick tour"}</span>
         <span className="text-sm font-semibold leading-5 text-ink">{resumeLabel ?? TOURS.storefront.label}</span>

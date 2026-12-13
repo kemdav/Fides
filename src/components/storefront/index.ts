@@ -32,4 +32,3 @@ export { ConciergeLauncher } from "./concierge/concierge-launcher";
 export type { ConciergeLauncherProps } from "./concierge/concierge-launcher";
 export { BookingConfirmationModal } from "./concierge/booking-confirmation-modal";
 export type { BookingConfirmationModalProps } from "./concierge/booking-confirmation-modal";
-export type { ConciergeService } from "./concierge/concierge-types";
