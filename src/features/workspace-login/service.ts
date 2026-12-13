@@ -1,5 +1,6 @@
 import "server-only";
 import { resolveTenantAccess } from "@/lib/merchant/access";
+import { looksLikeRecoveryCode, spendRecoveryCode } from "@/features/merchant-account/recovery";
 import { createWorkspaceLoginClient, findWorkspaceForLogin, hasCustomerAccess, readStaffLoginStatus } from "./queries";
 import type { WorkspaceLoginClient } from "./queries";
 import type { WorkspaceLoginInput } from "./schema";
@@ -68,6 +69,12 @@ export async function signInToWorkspace(
     const authenticator = factors.data.totp[0];
     if (authenticator) {
       if (!code) return { ok: false, code: "mfa-required", error: "Enter the code from your authenticator app." };
+      if (looksLikeRecoveryCode(code)) {
+        // a recovery code stands in for the app once. the authenticator stays on for the next sign-in
+        if (!(await spendRecoveryCode(data.user.id, code))) return { ok: false, code: "invalid-code", error: "That recovery code is not right or was already used." };
+        accepted = true;
+        return { ok: true, session: data.session, destination: customer ? "customer" : "merchant" };
+      }
       const verified = await db.auth.mfa.challengeAndVerify({ factorId: authenticator.id, code });
       if (verified.error) return { ok: false, code: "invalid-code", error: "That code is not right. Check the app and try again." };
       accepted = true;

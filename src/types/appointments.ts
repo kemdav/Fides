@@ -7,6 +7,13 @@ export interface AppointmentServiceOption {
   eligibleStaffIds: string[];
 }
 
+export interface AppointmentResourceOption {
+  id: string;
+  name: string;
+  /** services this resource can be booked for */
+  serviceIds: string[];
+}
+
 export interface AppointmentStaffOption {
   id: string;
   fullName: string;

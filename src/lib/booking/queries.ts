@@ -533,6 +533,8 @@ async function loadAvailabilityContextForMeta(
     shiftsRes,
     leavesRes,
     appointmentsRes,
+    resourcesRes,
+    resourceClosuresRes,
   ] = await Promise.all([
     loadActiveBookingCatalog(db, tenantId, {
       hasPrivilegedAccess: meta.hasPrivilegedAccess,
@@ -571,9 +573,21 @@ async function loadAvailabilityContextForMeta(
     // Minimal interval-only projection: zero customer PII or notes selected.
     db
       .from("appointments")
-      .select("id, staff_id, starts_at, ends_at, appointment_services(staff_id)")
+      .select("id, staff_id, starts_at, ends_at, appointment_services(staff_id), resource_allocations!resource_allocations_appointment_id_fkey(resource_id)")
       .eq("tenant_id", tenantId)
       .in("status", [...ACTIVE_APPOINTMENT_STATUSES])
+      .gt("ends_at", paddedStartIso)
+      .lt("starts_at", paddedEndIso),
+    db
+      .from("resources")
+      .select("id, capacity, service_resources(service_id)")
+      .eq("tenant_id", tenantId)
+      .eq("active", true)
+      .match(branchScope),
+    db
+      .from("resource_closures")
+      .select("resource_id, starts_at, ends_at")
+      .eq("tenant_id", tenantId)
       .gt("ends_at", paddedStartIso)
       .lt("starts_at", paddedEndIso),
   ]);
@@ -585,6 +599,8 @@ async function loadAvailabilityContextForMeta(
     shiftsRes.error,
     leavesRes.error,
     appointmentsRes.error,
+    resourcesRes.error,
+    resourceClosuresRes.error,
   ].find(Boolean);
 
   if (firstError) {
@@ -642,9 +658,31 @@ async function loadAvailabilityContextForMeta(
       endsAt: row.ends_at,
     }));
 
+  const resources = (resourcesRes.data ?? []).map((row) => ({
+    id: row.id,
+    capacity: row.capacity,
+    serviceIds: row.service_resources.map((link) => link.service_id),
+  }));
+  const resourceHolds = (appointmentsRes.data ?? [])
+    .filter((row) => !excludeAppointmentId || row.id !== excludeAppointmentId)
+    .flatMap((row) =>
+      row.resource_allocations.map((hold) => ({
+        resourceId: hold.resource_id,
+        startsAt: row.starts_at,
+        endsAt: row.ends_at,
+      }))
+    );
+
   return {
     timezone,
     rules,
+    resources,
+    resourceHolds,
+    resourceClosures: (resourceClosuresRes.data ?? []).map((row) => ({
+      resourceId: row.resource_id,
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+    })),
     services: branchStaffIds
       ? catalog.services.map((service) => ({
           ...service,

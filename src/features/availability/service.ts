@@ -9,7 +9,7 @@ import type { ActionResult } from "@/lib/result";
 import type { createClient } from "@/lib/supabase/server";
 import type { TenantData } from "@/lib/supabase/queries";
 import { selectedBranchId } from "@/features/branches/service";
-import { readAvailabilityMetrics, readManagement, readSchedule, writeClosure, writeResource, writeStaffLeave, writeStaffShift, writeWeeklyStaffShifts } from "./queries";
+import { readAvailabilityMetrics, readManagement, readSchedule, writeClosure, writeResource, writeResourceClosure, writeStaffLeave, writeStaffShift, writeWeeklyStaffShifts } from "./queries";
 import type { WeeklyShiftRow } from "./queries";
 import type { ScheduleRows } from "./queries";
 import type { ScheduleCellView, ScheduleView, ShiftRange } from "./schedule-model";
@@ -97,7 +97,7 @@ export async function loadManagement(supabase: Supabase, access: TenantAccess): 
   const rows = await readManagement(supabase, access.tenantId, await selectedBranchId(access.tenantId, access.userId));
   if (!rows) return fail("INTERNAL", "Resources and closures could not be loaded.");
   const now = Date.now();
-  const closures = rows.closures.map((row): BusinessClosure => {
+  const toClosure = (row: { id: string; starts_at: string; ends_at: string; reason: string | null }): BusinessClosure => {
     const startTime = clock.format(new Date(row.starts_at));
     const endTime = clock.format(new Date(row.ends_at));
     const allDay = [row.starts_at, row.ends_at].every(
@@ -112,6 +112,13 @@ export async function loadManagement(supabase: Supabase, access: TenantAccess): 
       allDay,
       reason: row.reason ?? "",
     };
+  };
+  const closures = rows.closures.map(toClosure);
+  const resourceNames = new Map(rows.resources.map(({ id, name }) => [id, name]));
+  // a business with several branches only lists the closures of the resources it can see here
+  const resourceClosures = rows.resourceClosures.flatMap((row) => {
+    const resourceName = resourceNames.get(row.resource_id);
+    return resourceName === undefined ? [] : [{ ...toClosure(row), resourceId: row.resource_id, resourceName }];
   });
   const upcomingIds = new Set(rows.closures.filter((row) => Date.parse(row.ends_at) > now).map(({ id }) => id));
   return ok({
@@ -120,6 +127,7 @@ export async function loadManagement(supabase: Supabase, access: TenantAccess): 
       id, name, type, capacity, archived: !active, serviceIds: service_resources.map((link) => link.service_id),
     })),
     closures,
+    resourceClosures,
     leaves: rows.leaves.map((row) => ({
       id: row.id, staffId: row.staff_id, staffName: row.staff_members?.full_name ?? "Staff member",
       startDate: row.starts_on, endDate: row.ends_on, reason: row.reason ?? "",
@@ -220,7 +228,9 @@ export async function mutateManagement(
       result = await writeResource(supabase, access.tenantId, input, await selectedBranchId(access.tenantId, access.userId));
       break;
     case "removeClosure":
-      result = await writeClosure(supabase, access.tenantId, input.id);
+      result = input.resourceId
+        ? await writeResourceClosure(supabase, access.tenantId, input.id)
+        : await writeClosure(supabase, access.tenantId, input.id);
       break;
     case "saveClosure": {
       const start = `${input.startDate}T${input.allDay ? "00:00" : input.startTime}:00+08:00`;
@@ -230,9 +240,13 @@ export async function mutateManagement(
       if (input.endDate < input.startDate || Date.parse(end) <= Date.parse(start)) {
         return fail("VALIDATION", "The closure must end after it starts.");
       }
-      result = await writeClosure(supabase, access.tenantId, input.id, {
-        starts_at: start, ends_at: end, reason: input.reason || null,
-      });
+      result = input.resourceId
+        ? await writeResourceClosure(supabase, access.tenantId, input.id, {
+          resource_id: input.resourceId, starts_at: start, ends_at: end, reason: input.reason || null,
+        })
+        : await writeClosure(supabase, access.tenantId, input.id, {
+          starts_at: start, ends_at: end, reason: input.reason || null,
+        });
       break;
     }
   }

@@ -25,7 +25,7 @@ export function AccountPanels({ verificationSummary, account }: {
         {verificationSummary}
       </div>
       <div className="grid min-w-0 gap-6 lg:col-span-5 lg:row-span-2 lg:grid-rows-subgrid">
-        <AccountSecurity slug={account.slug} authenticatorEnabled={account.authenticatorEnabled} onNotify={notify} />
+        <AccountSecurity slug={account.slug} authenticatorEnabled={account.authenticatorEnabled} recoveryCodesLeft={account.recoveryCodesLeft} onNotify={notify} />
         <ActiveSessionsCard slug={account.slug} sessions={account.sessions} onNotify={notify}
           signOutDeviceAction={signOutAccountDeviceAction} signOutOtherDevicesAction={signOutAccountDevicesAction} />
       </div>

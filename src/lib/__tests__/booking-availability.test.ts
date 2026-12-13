@@ -515,3 +515,57 @@ describe("Safe Deep-Link & Zod Schema Validation", () => {
     assert.equal(validConflict.success, true);
   });
 });
+
+describe("Resource capacity", () => {
+  const now = new Date("2026-11-30T07:00:00+08:00");
+  const chair = { id: "chair-a", capacity: 1, serviceIds: [SERVICE_HAIRCUT_ID] };
+  const hold = {
+    resourceId: "chair-a",
+    startsAt: "2026-11-30T10:00:00+08:00",
+    endsAt: "2026-11-30T10:45:00+08:00",
+  };
+  const slotLabels = (context: AvailabilityContext): string[] => {
+    const result = computeAvailableSlots(
+      context,
+      { serviceId: SERVICE_HAIRCUT_ID, fromDate: "2026-11-30", toDate: "2026-11-30" },
+      { now }
+    );
+    return result?.days[0]?.slots.map((slot) => slot.startTimeLabel) ?? [];
+  };
+
+  it("hides slots where every resource for the service is full", () => {
+    const open = slotLabels(createBaseContext());
+    const full = slotLabels(createBaseContext({ resources: [chair], resourceHolds: [hold] }));
+    assert.ok(open.length > full.length);
+    assert.ok(!full.includes("10:00 AM"));
+  });
+
+  it("keeps a slot while another resource, a free place or a service without resources remains", () => {
+    const base = slotLabels(createBaseContext());
+    const second = { id: "chair-b", capacity: 1, serviceIds: [SERVICE_HAIRCUT_ID] };
+    assert.deepEqual(slotLabels(createBaseContext({ resources: [chair, second], resourceHolds: [hold] })), base);
+    const shared = { ...chair, capacity: 2 };
+    assert.deepEqual(slotLabels(createBaseContext({ resources: [shared], resourceHolds: [hold] })), base);
+    const unrelated = { ...chair, serviceIds: [SERVICE_MASSAGE_ID] };
+    assert.deepEqual(slotLabels(createBaseContext({ resources: [unrelated], resourceHolds: [hold] })), base);
+  });
+
+  it("hides slots while the only resource is blocked", () => {
+    const blocked = slotLabels(createBaseContext({
+      resources: [chair],
+      resourceClosures: [{ resourceId: "chair-a", startsAt: "2026-11-30T09:00:00+08:00", endsAt: "2026-11-30T11:00:00+08:00" }],
+    }));
+    assert.ok(!blocked.includes("9:00 AM") && !blocked.includes("10:00 AM"));
+    assert.ok(blocked.includes("11:00 AM"));
+  });
+
+  it("refuses a full resource when a time is checked directly", () => {
+    const result = evaluateAppointmentConflict(
+      createBaseContext({ resources: [chair], resourceHolds: [hold] }),
+      { serviceId: SERVICE_HAIRCUT_ID, staffId: STAFF_MARCO_ID, startsAt: "2026-11-30T10:00:00+08:00" },
+      { now }
+    );
+    assert.equal(result.hasConflict, true);
+    assert.equal(result.reasonCode, "SLOT_TAKEN");
+  });
+});

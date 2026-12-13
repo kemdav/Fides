@@ -190,6 +190,7 @@ export async function createAppointmentBookingAction(rawInput: {
   packageIds?: string[];
   addonIds?: string[];
   staffId?: string;
+  resourceId?: string;
   date?: string;
   time?: string;
   // staff enter these. "online" is for customers booking themselves, which the plan can limit
@@ -550,6 +551,26 @@ async function createBooking(
       return {
         success: false,
         error: dbErrorMessage("appointments.service-line", lineErr, "Failed to save appointment line items. Please try again."),
+      };
+    }
+  }
+
+  if (input.resourceId) {
+    const { error: resourceErr } = await supabase.rpc("allocate_appointment_resource", {
+      p_tenant_id: tenantId,
+      p_appointment_id: apptRow.id,
+      p_resource_id: input.resourceId,
+    });
+    if (resourceErr) {
+      // the resource was taken or is not at this branch, so the booking is not kept
+      await supabase
+        .from("appointments")
+        .delete()
+        .eq("id", apptRow.id)
+        .eq("tenant_id", tenantId);
+      return {
+        success: false,
+        error: dbErrorMessage("appointments.resource", resourceErr, "The resource could not be reserved. Please try again."),
       };
     }
   }

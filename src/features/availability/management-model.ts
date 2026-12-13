@@ -17,6 +17,9 @@ export type BusinessClosure = {
   endTime: string;
   allDay: boolean;
   reason: string;
+  /** set when the closure blocks one resource instead of the whole business */
+  resourceId?: string;
+  resourceName?: string;
 };
 
 export type ApprovedLeave = {
@@ -32,6 +35,8 @@ export type AvailabilityManagementView = {
   resources: SharedResource[];
   services: { id: string; name: string }[];
   closures: BusinessClosure[];
+  /** blocked times of single resources. they never close the business or its calendar */
+  resourceClosures: BusinessClosure[];
   leaves: ApprovedLeave[];
   upcoming: BusinessClosure[];
 };

@@ -43,6 +43,7 @@ type ManagementRows = {
   })[];
   services: Pick<Tables<"services">, "id" | "name">[];
   closures: Pick<Tables<"business_closures">, "id" | "starts_at" | "ends_at" | "reason">[];
+  resourceClosures: Pick<Tables<"resource_closures">, "id" | "resource_id" | "starts_at" | "ends_at" | "reason">[];
   leaves: (Pick<Tables<"leaves">, "id" | "staff_id" | "starts_on" | "ends_on" | "reason"> & {
     staff_members: Pick<Tables<"staff_members">, "full_name"> | null;
   })[];
@@ -66,7 +67,7 @@ async function readManagementRows<T>(
 const inBranch = (branchId: string | null): { branch_id?: string } => (branchId ? { branch_id: branchId } : {});
 
 export async function readManagement(supabase: Supabase, tenantId: string, branchId: string | null): Promise<ManagementRows | null> {
-  const [resources, services, closures, leaves] = await Promise.all([
+  const [resources, services, closures, resourceClosures, leaves] = await Promise.all([
     readManagementRows((first, last) => supabase.from("resources")
       .select("id, name, type, capacity, active, service_resources(service_id)")
       .eq("tenant_id", tenantId).match(inBranch(branchId)).order("active", { ascending: false }).order("name").order("id").range(first, last)),
@@ -74,11 +75,13 @@ export async function readManagement(supabase: Supabase, tenantId: string, branc
       .eq("tenant_id", tenantId).order("name").order("id").range(first, last)),
     readManagementRows((first, last) => supabase.from("business_closures").select("id, starts_at, ends_at, reason")
       .eq("tenant_id", tenantId).order("starts_at").order("id").range(first, last)),
+    readManagementRows((first, last) => supabase.from("resource_closures").select("id, resource_id, starts_at, ends_at, reason")
+      .eq("tenant_id", tenantId).order("starts_at").order("id").range(first, last)),
     readManagementRows((first, last) => supabase.from("leaves").select("id, staff_id, starts_on, ends_on, reason, staff_members!leaves_staff_fkey!inner(full_name)")
       .eq("tenant_id", tenantId).match(branchId ? { "staff_members.branch_id": branchId } : {}).eq("approved", true).order("starts_on").order("id").range(first, last)),
   ]);
-  if (!resources || !services || !closures || !leaves) return null;
-  return { resources, services, closures, leaves };
+  if (!resources || !services || !closures || !resourceClosures || !leaves) return null;
+  return { resources, services, closures, resourceClosures, leaves };
 }
 
 export async function writeResource(
@@ -101,6 +104,22 @@ export async function writeResource(
   }
   const { data, error } = await supabase.from("resources").update({ active: false })
     .eq("tenant_id", tenantId).eq("id", input.id).select("id").maybeSingle();
+  return { id: data?.id ?? null, code: error?.code ?? null };
+}
+
+export async function writeResourceClosure(
+  supabase: Supabase,
+  tenantId: string,
+  id: string | undefined,
+  row?: Pick<Tables<"resource_closures">, "resource_id" | "starts_at" | "ends_at" | "reason">,
+): Promise<MutationResult> {
+  const table = supabase.from("resource_closures");
+  const operation = row
+    ? id
+      ? table.update({ starts_at: row.starts_at, ends_at: row.ends_at, reason: row.reason }).eq("tenant_id", tenantId).eq("id", id)
+      : table.insert({ ...row, tenant_id: tenantId })
+    : table.delete().eq("tenant_id", tenantId).eq("id", id ?? "");
+  const { data, error } = await operation.select("id").maybeSingle();
   return { id: data?.id ?? null, code: error?.code ?? null };
 }
 

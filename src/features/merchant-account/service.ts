@@ -14,6 +14,7 @@ import type { EditableProfile, PasswordChange } from "./schema";
 import type { TotpEnrollment } from "./queries";
 import { profileMetadataSchema } from "./schema";
 import * as queries from "./queries";
+import { clearRecoveryCodes, issueRecoveryCodes, recoveryCodesLeft } from "./recovery";
 import type { AccountClient } from "./queries";
 
 type Context = { userId: string; role: WorkspaceRole; workspace: { id: string; name: string; slug: string } };
@@ -26,6 +27,8 @@ export type AccountView = EditableProfile & {
   workspace: string;
   photoUrl: string | null;
   authenticatorEnabled: boolean | null;
+  /** unused sign-in recovery codes. null when the authenticator is off or the count could not be read */
+  recoveryCodesLeft: number | null;
   sessions: SessionView[] | null;
 };
 
@@ -59,6 +62,7 @@ export async function loadAccount(client: AccountClient, slug: string): Promise<
     loadVerificationPanel(client, workspace.id).catch(() => null),
   ]);
   if (user?.id !== userId) return fail("UNAUTHENTICATED", "Sign in to manage your account.");
+  const codesLeft = authenticatorEnabled ? await recoveryCodesLeft(userId).catch(() => null) : null;
 
   const email = user.email || profile?.email || "";
   const preferences = profileMetadataSchema.parse(user.user_metadata.merchant_account_profile);
@@ -75,6 +79,7 @@ export async function loadAccount(client: AccountClient, slug: string): Promise<
       workspace: workspace.name,
       photoUrl,
       authenticatorEnabled,
+      recoveryCodesLeft: codesLeft,
       sessions,
     },
   });
@@ -136,11 +141,40 @@ export async function confirmAuthenticator(client: AccountClient, factorId: stri
     : fail("VALIDATION", "That code is not right. Check the app and try again.", { code: "That code is not right. Check the app and try again." });
 }
 
+/** for business accounts, turning the authenticator on also hands out the recovery codes, shown once */
+export async function confirmAuthenticatorWithCodes(client: AccountClient, userId: string, factorId: string, code: string): Promise<ActionResult<{ recoveryCodes: string[] }>> {
+  const confirmed = await confirmAuthenticator(client, factorId, code);
+  if (!confirmed.ok) return confirmed;
+  try {
+    return ok({ recoveryCodes: await issueRecoveryCodes(userId) });
+  } catch {
+    // the authenticator is on, and new codes can be made from the account screen
+    return ok({ recoveryCodes: [] });
+  }
+}
+
+export async function renewRecoveryCodes(client: AccountClient, userId: string, currentPassword: string): Promise<ActionResult<{ recoveryCodes: string[] }>> {
+  const user = await queries.getAccountUser(client);
+  if (user?.id !== userId || !user.email) return fail("UNAUTHENTICATED", "Sign in to manage your account.");
+  if (!(await queries.getAuthenticatorStatus(client))) return fail("INVALID_STATE", "Set up an authenticator app first.");
+  if (!(await queries.passwordIsRight(user.email, currentPassword))) {
+    return fail("VALIDATION", "Your current password is incorrect.", { currentPassword: "Your current password is incorrect." });
+  }
+  try {
+    return ok({ recoveryCodes: await issueRecoveryCodes(userId) });
+  } catch {
+    return fail("INTERNAL", "Could not make new recovery codes. Try again.");
+  }
+}
+
 export async function disableAuthenticator(client: AccountClient, userId: string, currentPassword: string): Promise<ActionResult<null>> {
   const user = await queries.getAccountUser(client);
   if (user?.id !== userId || !user.email) return fail("UNAUTHENTICATED", "Sign in to manage your account.");
   if (!(await queries.passwordIsRight(user.email, currentPassword))) {
     return fail("VALIDATION", "Your current password is incorrect.", { currentPassword: "Your current password is incorrect." });
   }
-  return (await queries.deleteAllTotpFactors(userId)) ? ok(null) : fail("INTERNAL", "Could not turn off the authenticator app. Try again.");
+  if (!(await queries.deleteAllTotpFactors(userId))) return fail("INTERNAL", "Could not turn off the authenticator app. Try again.");
+  // the codes belong to the authenticator, so they go with it
+  await clearRecoveryCodes(userId).catch(() => null);
+  return ok(null);
 }

@@ -35,7 +35,11 @@ import type {
   BookablePackageDto,
   BookingRulesDto,
 } from "@/lib/booking/dtos";
-import type { AppointmentServiceOption, AppointmentStaffOption } from "@/types/appointments";
+import type {
+  AppointmentResourceOption,
+  AppointmentServiceOption,
+  AppointmentStaffOption,
+} from "@/types/appointments";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectField, type SelectOption } from "@/components/ui/select-field";
 import { buttonClasses } from "@/components/ui/button";
@@ -83,6 +87,7 @@ export interface OverviewViewProps {
     packages?: BookablePackageDto[];
     addons?: BookableAddonDto[];
     staff: AppointmentStaffOption[];
+    resources?: AppointmentResourceOption[];
     rules?: BookingRulesDto;
   };
   todayCount?: number;
@@ -1363,6 +1368,7 @@ export function OverviewView({
         packages={bookingOptions?.packages}
         addons={bookingOptions?.addons}
         staff={bookingOptions?.staff}
+        resources={bookingOptions?.resources}
         rules={bookingOptions?.rules}
         onClose={() => setIsNewBookingOpen(false)}
         onCreated={(result: NewAppointmentResult) => {

@@ -7,8 +7,8 @@ export const workspaceLoginSchema = z.object({
   password: z.string().min(1).max(1024),
 });
 
-/** the 6 digits an authenticator app shows */
-export const authenticatorCodeSchema = z.string().trim().regex(/^[0-9]{6}$/, "Enter the 6 digits shown in your app.");
+/** the 6 digits from the app, or a recovery code such as ABCDE-FGH23 */
+export const signInCodeSchema = z.string().trim().regex(/^([0-9]{6}|[A-Za-z2-9]{5}-?[A-Za-z2-9]{5})$/, "Enter the 6 digits from your app, or a recovery code.");
 
 export type WorkspaceLoginInput = z.infer<typeof workspaceLoginSchema>;
 export type WorkspaceLoginState =

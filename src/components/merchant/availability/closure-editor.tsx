@@ -8,26 +8,32 @@ import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { AvailabilityConfirmation, AvailabilityDialog, DialogButtons, FormError, labelClass } from "./availability-ui";
 import { TimeField } from "./time-field";
 import { Checkbox } from "@/components/ui/checkbox";
+import { SelectField } from "@/components/ui/select-field";
+
+const WHOLE_BUSINESS = "business";
 
 const emptyClosure: BusinessClosure = {
   id: "",
   allDay: true, startDate: "", endDate: "", startTime: defaultShift.start, endTime: defaultShift.end, reason: "",
 };
 
-export function ClosureEditor({ block, mutationError, onClose, onMutate }: {
+export function ClosureEditor({ block, resources, mutationError, onClose, onMutate }: {
   block?: BusinessClosure;
+  /** resources that can be blocked on their own */
+  resources: { id: string; name: string }[];
   mutationError: string;
   onClose: () => void;
   onMutate: (input: ManagementMutation) => void;
 }): React.JSX.Element {
   const original = block ?? emptyClosure;
   const [draft, setDraft] = useState(original);
+  const [scope, setScope] = useState(original.resourceId ?? WHOLE_BUSINESS);
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState<"discard" | "remove" | null>(null);
 
   function requestClose() {
     const changed = draft.startDate !== original.startDate || draft.endDate !== original.endDate ||
-      draft.allDay !== original.allDay || draft.reason.trim() !== original.reason.trim() ||
+      scope !== (original.resourceId ?? WHOLE_BUSINESS) || draft.allDay !== original.allDay || draft.reason.trim() !== original.reason.trim() ||
       (!draft.allDay && (draft.startTime !== original.startTime || draft.endTime !== original.endTime));
     if (changed) setConfirm("discard");
     else onClose();
@@ -41,7 +47,11 @@ export function ClosureEditor({ block, mutationError, onClose, onMutate }: {
       return setError("Enter a start and end time with the end after the start.");
     }
     setError("");
-    onMutate({ ...draft, operation: "saveClosure", id: block?.id });
+    onMutate({
+      operation: "saveClosure", id: block?.id, startDate: draft.startDate, endDate: draft.endDate, startTime: draft.startTime,
+      endTime: draft.endTime, allDay: draft.allDay, reason: draft.reason,
+      resourceId: scope === WHOLE_BUSINESS ? undefined : scope,
+    });
   }
 
   if (confirm === "discard") {
@@ -52,15 +62,20 @@ export function ClosureEditor({ block, mutationError, onClose, onMutate }: {
     return <AvailabilityConfirmation title="Remove This Closure?"
       description="The blocked time will become available again, subject to staff and resource availability."
       error={mutationError} onClose={() => setConfirm(null)}
-      action={{ label: "Remove closure", onSelect: () => onMutate({ operation: "removeClosure", id: block.id }) }} />;
+      action={{ label: "Remove closure", onSelect: () => onMutate({ operation: "removeClosure", id: block.id, resourceId: block.resourceId }) }} />;
   }
 
   return (
-    <AvailabilityDialog title={block ? "Edit Business Closure" : "Add Business Closure"}
-      description="Block bookings for the whole business during these dates." onClose={requestClose} onSubmit={save}
+    <AvailabilityDialog title={block ? "Edit Closure" : "Add Closure"}
+      description="Block bookings for the whole business, or for one resource, during these dates." onClose={requestClose} onSubmit={save}
       footer={<DialogButtons onCancel={requestClose} submit={block ? "Save changes" : "Save closure"}
         destructive={block ? { label: "Remove closure", onSelect: () => setConfirm("remove") } : undefined} />}>
       <FormError message={error || mutationError} />
+      <div className="min-w-0">
+        <label className={labelClass} htmlFor="availability-block-scope">Applies to</label>
+        <SelectField id="availability-block-scope" value={scope} disabled={Boolean(block)} onChange={setScope}
+          options={[{ value: WHOLE_BUSINESS, label: "Whole business" }, ...resources.map(({ id, name }) => ({ value: id, label: name }))]} />
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="min-w-0">
           <label className={labelClass} htmlFor="availability-block-start">Start date</label>

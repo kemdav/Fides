@@ -30,6 +30,7 @@ import {
 } from "@/lib/booking/policies";
 import { getEligibleBookingStaffForSelection } from "@/lib/merchant/booking-staff-eligibility";
 import type {
+  AppointmentResourceOption,
   AppointmentServiceOption,
   AppointmentStaffOption,
 } from "@/types/appointments";
@@ -38,14 +39,6 @@ export type { AppointmentServiceOption, AppointmentStaffOption };
 export { Listbox } from "@/components/ui/listbox";
 
 // ─── static option lists ─────────────────────────────────────────────────────
-
-const RESOURCE_OPTIONS: Record<string, string[]> = {
-  "Signature haircut":        ["Chair A", "Chair B", "Chair C"],
-  "Balayage & gloss":         ["Chair A", "Chair B"],
-  "Botanical spa manicure":   ["Nail Station 1", "Nail Station 2"],
-  "Facial treatment":         ["Treatment room 1", "Treatment room 2", "Treatment room 3"],
-  "Wellness massage":         ["Treatment room 1", "Treatment room 2"],
-};
 
 function toggleSelectionId(ids: string[], id: string): string[] {
   return ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
@@ -198,6 +191,7 @@ interface Props {
   packages?: BookablePackageDto[];
   addons?: BookableAddonDto[];
   staff?: AppointmentStaffOption[];
+  resources?: AppointmentResourceOption[];
   rules?: BookingRulesDto;
   onClose: () => void;
   onCreated: (result: NewAppointmentResult) => void;
@@ -215,6 +209,7 @@ export function NewAppointmentModal({
   packages = [],
   addons = [],
   staff = [],
+  resources = [],
   rules,
   onClose,
   onCreated,
@@ -323,8 +318,6 @@ export function NewAppointmentModal({
     ...selectedServices.map((service) => service.name),
   ];
   const selectedCatalogName = selectedCatalogNames.join(", ");
-  const primaryResourceKey =
-    selectedServices[0]?.name ?? selectedPackages[0]?.name ?? "";
   const basePriceCents =
     (baseSelectionResult && baseSelectionResult.ok
       ? baseSelectionResult.data.totalPriceCents
@@ -339,9 +332,14 @@ export function NewAppointmentModal({
     resolvedPricing?.maxServiceBufferMinutes,
     rules?.defaultBufferMinutes ?? 0
   );
-  const resourceOptions = primaryResourceKey
-    ? (RESOURCE_OPTIONS[primaryResourceKey] ?? ["Chair A", "Chair B"])
-    : [];
+  // resources linked to any selected service, or to a service bundled in a selected package
+  const selectedServiceIdSet = new Set([
+    ...selectedServices.map((item) => item.id),
+    ...selectedPackages.flatMap((item) => item.bundledServiceIds),
+  ]);
+  const resourceChoices = resources.filter((item) =>
+    item.serviceIds.some((id) => selectedServiceIdSet.has(id))
+  );
   const displayCustomer = customerType === "existing" ? customerSearch.trim() : customerName.trim();
   const sourceLabel = bookingSource === "Walk-in" ? "Walk-In" : "Phone";
   const endTime = time ? addMinutes(time, serviceDuration) : null;
@@ -425,8 +423,7 @@ export function NewAppointmentModal({
 
   React.useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setResource(resourceOptions[0] ?? "");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setResource("");
   }, [selectionSignature]);
 
   React.useEffect(() => {
@@ -472,7 +469,7 @@ export function NewAppointmentModal({
     setStep2Error(null); setConflictWarning(null);
     if (!hasCatalogSelection) { setStep2Error("Please select a service or package."); return; }
     if (!staffId)     { setStep2Error("Please select a staff member."); return; }
-    if (!resource)    { setStep2Error("Please select a required resource."); return; }
+    if (resourceChoices.length > 0 && !resource) { setStep2Error("Please select a required resource."); return; }
     if (!date)        { setStep2Error("Please select an appointment date."); return; }
     if (!time)        { setStep2Error("Please select an available start time."); return; }
 
@@ -493,6 +490,7 @@ export function NewAppointmentModal({
         addonIds:      selectedAddons.map((item) => item.id),
         staffName:     selectedStaff?.fullName,
         staffId:       selectedStaff?.id,
+        resourceId:    resource || undefined,
         date, time, source: sourceValue,
         notes: notes.trim() || undefined,
         tenantIdParam: tenantId,
@@ -828,19 +826,17 @@ export function NewAppointmentModal({
                     disabled={!hasCatalogSelection || noEligibleStaff}
                     placeholder={noEligibleStaff ? "No eligible staff" : "Select an option"}
                   />
-                  <Listbox
-                    id="resource-select"
-                    label="Required resource"
-                    required
-                    value={resource}
-                    onChange={(v) => { setResource(v); setStep2Error(null); }}
-                    options={
-                      resourceOptions.length > 0
-                        ? resourceOptions.map((r) => ({ value: r, label: r }))
-                        : [{ value: "Chair A", label: "Chair A" }]
-                    }
-                    placeholder={resourceOptions.length === 0 ? "Select a service first" : undefined}
-                  />
+                  {resourceChoices.length > 0 ? (
+                    <Listbox
+                      id="resource-select"
+                      label="Required resource"
+                      required
+                      value={resource}
+                      onChange={(v) => { setResource(v); setStep2Error(null); setConflictWarning(null); }}
+                      options={resourceChoices.map((item) => ({ value: item.id, label: item.name }))}
+                      placeholder="Select an option"
+                    />
+                  ) : null}
                 </div>
 
                 {/* Eligibility hint */}

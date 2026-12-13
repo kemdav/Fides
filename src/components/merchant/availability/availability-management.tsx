@@ -202,7 +202,7 @@ export function ClosureList({ blocks, leaves, onClose, onAdd, onEdit, onEditLeav
               {rows.map((row) => {
                 const { record } = row;
                 const isClosure = row.kind === "closure";
-                const appliesTo = isClosure ? "All staff and resources" : row.record.staffName;
+                const appliesTo = isClosure ? (row.record.resourceName ?? "All staff and resources") : row.record.staffName;
                 const edit = row.kind === "closure"
                   ? onEdit && (() => onEdit(row.record))
                   : onEditLeave && (() => onEditLeave(row.record));
@@ -214,7 +214,7 @@ export function ClosureList({ blocks, leaves, onClose, onAdd, onEdit, onEditLeav
                         <span className="mt-1 block text-xs tabular-nums text-muted">{row.record.startTime}–{row.record.endTime}</span>}
                     </th>
                     <td className={cn(cellSpace, "wrap-anywhere text-body")}>
-                      {isClosure ? "Business closure" : "Approved leave"}
+                      {isClosure ? (row.record.resourceName ? "Resource closure" : "Business closure") : "Approved leave"}
                       {record.reason && <span className="mt-1 block text-xs text-muted">{record.reason}</span>}
                     </td>
                     <td className={cn(cellSpace, "wrap-anywhere text-muted")}>{appliesTo}</td>
