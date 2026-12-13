@@ -247,7 +247,7 @@ export async function getSubscriptionWorkspaceAction(
   const { access, supabase } = resolved;
   const client = supabase;
 
-  // Idempotent bootstrap for Bella Vita & new tenants without touching seed.sql
+  // Idempotent bootstrap for existing & new tenants
   await client.rpc("ensure_tenant_subscription_workspace", {
     p_tenant_id: access.tenantId,
   });

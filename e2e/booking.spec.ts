@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { bookingStatusFor, createCustomerAccount, removeCustomersByEmail, SEED } from "./support/data";
+import { bookingStatusFor, createCustomerAccount, E2E_FIXTURE, removeCustomersByEmail } from "./support/data";
 import { signIn } from "./support/session";
 
 const email = `e2e-guest-${randomUUID().slice(0, 8)}@example.test`;
@@ -36,7 +36,7 @@ async function pickFirstFreeSlot(page: Page): Promise<void> {
 }
 
 test("a guest books a service through all four steps", async ({ page }) => {
-  await page.goto(`/${SEED.slug}/book?service=${SEED.haircutServiceId}`);
+  await page.goto(`/${E2E_FIXTURE.slug}/book?service=${E2E_FIXTURE.haircutServiceId}`);
 
   // 1 service, chosen through the link
   await page.getByRole("button", { name: "Continue" }).click();
@@ -63,7 +63,7 @@ test("a guest books a service through all four steps", async ({ page }) => {
 test("a guest books a service through the AI concierge drawer", async ({ page }) => {
   // disable the infinite launcher bob animation so playwright considers the button stable to click
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(`/${SEED.slug}`);
+  await page.goto(`/${E2E_FIXTURE.slug}`);
   await page.getByRole("button", { name: "Chat with our AI concierge" }).click();
 
   const drawer = page.getByRole("dialog", { name: /Concierge$/ });
@@ -90,8 +90,8 @@ test("a signed-in customer gets their phone prefilled in the AI concierge drawer
   const customer = await createCustomerAccount({ phone, withoutMembership: true });
   try {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await signIn(page, SEED.slug, customer.email, customer.password);
-    await page.goto(`/${SEED.slug}`);
+    await signIn(page, E2E_FIXTURE.slug, customer.email, customer.password);
+    await page.goto(`/${E2E_FIXTURE.slug}`);
     await page.getByRole("button", { name: "Chat with our AI concierge" }).click();
 
     const drawer = page.getByRole("dialog", { name: /Concierge$/ });

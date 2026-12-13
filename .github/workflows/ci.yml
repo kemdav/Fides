@@ -82,7 +82,7 @@ jobs:
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: "2.99.0"
-      # applies every migration and supabase/seed.sql to a fresh local stack
+      # applies every migration to a fresh local stack
       - name: Start local Supabase
         run: supabase start -x studio,imgproxy,vector,logflare,postgres-meta
 

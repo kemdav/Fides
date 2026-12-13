@@ -13,9 +13,6 @@ if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
   throw new Error("test:db writes test data, so it only runs against a local Supabase stack.");
 }
 
-// the seeded business, see supabase/seed.sql. it is only ever read here
-const SEEDED = "11111111-1111-4111-8111-111111111111";
-
 const options = { auth: { autoRefreshToken: false, persistSession: false } };
 const service = createClient(url, secret, options);
 const anon = createClient(url, publishable, options);
@@ -92,12 +89,10 @@ const count = async (client, table, tenantId) => {
 
 test("an owner sees no more of another business than a signed-out visitor does", async () => {
   const leaks = [];
-  for (const tenantId of [SEEDED, victim.tenantId]) {
-    for (const table of tables) {
-      const seen = await count(attacker.client, table, tenantId);
-      const published = await count(anon, table, tenantId);
-      if (seen > published) leaks.push(`${table}: ${seen} rows (public ${published})`);
-    }
+  for (const table of tables) {
+    const seen = await count(attacker.client, table, victim.tenantId);
+    const published = await count(anon, table, victim.tenantId);
+    if (seen > published) leaks.push(`${table}: ${seen} rows (public ${published})`);
   }
   assert.deepEqual(leaks, []);
 });
@@ -106,7 +101,6 @@ test("private records of another business stay hidden, while its own owner sees 
   const privateTables = ["customers", "appointments", "payments", "customer_notes"];
   for (const table of privateTables) {
     assert.equal(await count(attacker.client, table, victim.tenantId), 0, `${table} leaked`);
-    assert.equal(await count(attacker.client, table, SEEDED), 0, `${table} leaked from the seeded business`);
     assert.ok((await count(victim.client, table, victim.tenantId)) > 0, `${table} hidden from its own owner`);
   }
 });

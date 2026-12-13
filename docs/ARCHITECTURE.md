@@ -155,7 +155,6 @@ src/
 supabase/
   migrations/                   one concern per migration, forward-only, named <utc timestamp>_<name>.sql (create with `supabase migration new <name>`)
   functions/                    edge functions (email, scheduled jobs)
-  seed.sql                      local demo data only
 docs/
 ```
 
@@ -366,7 +365,7 @@ Turning on a rule that currently fails is part of fixing it: add it to `eslint.c
 | --- | --- | --- |
 | Unit | Services and pure helpers with a fake `queries` module; zod schemas | `node --test` (already set up), add per-feature `*.test.ts` |
 | Database | Catalog rules (RLS on, `search_path` set, what `anon` may call) and RLS and RPC tests: owner A cannot read or change tenant B | pgTAP in `supabase/tests` (`supabase test db`) and `scripts/tests/*.test.mjs` (`npm run test:db`) against local Supabase |
-| Integration | Actions end to end against a local Supabase with seed data | Node test runner + local stack |
+| Integration | Actions end to end against a local Supabase with disposable test fixtures | Node test runner + local stack |
 | End to end | Smoke paths in `e2e/`: staff and customer sign-in, website setup through publishing, guest booking, QR check-in, 390px overflow. Tests create their own data with the local service key and remove it | Playwright (`npm run test:e2e`) in CI against a production build |
 | Static | `tsc`, ESLint (no warnings), `npm audit --omit=dev` | CI gate (`.github/workflows/ci.yml`) |
 

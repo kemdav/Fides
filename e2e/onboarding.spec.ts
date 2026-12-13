@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { addService, createApprovedBusiness, websiteState, type NewBusiness } from "./support/data";
+import { addService, createApprovedBusiness, E2E_FIXTURE, websiteState, type NewBusiness } from "./support/data";
 import { signIn } from "./support/session";
 
 let business: NewBusiness;
@@ -83,7 +83,7 @@ test("a taken address cannot be confirmed", async ({ page }) => {
     await signIn(page, other.slug, other.email, other.password);
     await page.goto(`/${other.slug}/dashboard/onboarding?step=branding`);
     await page.getByRole("button", { name: "Website Address" }).click();
-    await page.getByLabel("Fides subdomain").fill("bella-vita");
+    await page.getByLabel("Fides subdomain").fill(E2E_FIXTURE.slug);
     await expect(page.getByText("This website address is already taken. Try another.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Confirm address" })).toBeDisabled();
   } finally {

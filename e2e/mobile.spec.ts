@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { SEED } from "./support/data";
+import { E2E_FIXTURE } from "./support/data";
 import { overflowsSideways, withWorkspaceOwner } from "./support/session";
 
 // the smallest phone width the screens are checked at, see docs/FRONTEND.md
 test.use({ viewport: { width: 390, height: 844 } });
 
 const publicPages = [
-  `/${SEED.slug}`,
-  `/${SEED.slug}/book?service=${SEED.haircutServiceId}`,
-  `/${SEED.slug}/login`,
+  `/${E2E_FIXTURE.slug}`,
+  `/${E2E_FIXTURE.slug}/book?service=${E2E_FIXTURE.haircutServiceId}`,
+  `/${E2E_FIXTURE.slug}/login`,
   "/",
   "/contact",
   "/request-account",
@@ -18,12 +18,12 @@ const publicPages = [
 ];
 
 const dashboardPages = [
-  `/${SEED.slug}/dashboard`,
-  `/${SEED.slug}/dashboard/appointments`,
-  `/${SEED.slug}/dashboard/customers`,
-  `/${SEED.slug}/dashboard/services`,
-  `/${SEED.slug}/dashboard/staff`,
-  `/${SEED.slug}/dashboard/payments`,
+  `/${E2E_FIXTURE.slug}/dashboard`,
+  `/${E2E_FIXTURE.slug}/dashboard/appointments`,
+  `/${E2E_FIXTURE.slug}/dashboard/customers`,
+  `/${E2E_FIXTURE.slug}/dashboard/services`,
+  `/${E2E_FIXTURE.slug}/dashboard/staff`,
+  `/${E2E_FIXTURE.slug}/dashboard/payments`,
 ];
 
 test("public pages fit a 390px screen", async ({ page }) => {
@@ -32,7 +32,7 @@ test("public pages fit a 390px screen", async ({ page }) => {
     const response = await page.goto(path);
     expect(response?.status(), path).toBeLessThan(400);
     if (await overflowsSideways(page)) wide.push(path);
-    if (path === `/${SEED.slug}`) {
+    if (path === `/${E2E_FIXTURE.slug}`) {
       const tourButton = page.getByRole("button", { name: /Quick tour:/ });
       const [buttonBox, circleBox] = await Promise.all([
         tourButton.boundingBox(),
