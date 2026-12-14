@@ -44,9 +44,9 @@ export function isStorefrontBookingPath(path: unknown, slug: string): boolean {
   return new URL(path, "https://workspace.invalid").pathname === `/${slug}/book`;
 }
 
-/** where Book now goes: the customer signs in, or creates an account, then lands in their dashboard */
+/** where Book now goes: the customer signs in, or creates an account, with a guest fallback straight to booking */
 export function storefrontBookPath(slug: string): string {
-  return storefrontBookingLoginPath(slug);
+  return storefrontBookingLoginPath(slug, `/${slug}/book`);
 }
 
 export function customerDashboardPath(slug: string): string {

@@ -1188,7 +1188,7 @@ export function WebsiteSettingsView({
                         id="homepage-cover-photo"
                         label="Cover photo (required)"
                         url={resolvedCoverImage}
-                        hint="PNG, JPEG, or WebP. Recommended size: 1600 ? 900."
+                        hint="PNG, JPEG, or WebP. Recommended size: 1600 × 900."
                         disabled={!canEdit || isUploadingMedia || isSavingDraft || isPublishing}
                         uploading={isUploadingCover}
                         onSelect={(file) => { void handleFileUpload(file, "cover"); }}

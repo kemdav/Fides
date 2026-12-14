@@ -266,6 +266,28 @@ export function matchConciergeServices(
   return matches;
 }
 
+/** match a staff member explicitly named in a customer message (full name preferred; unique first name fallback) */
+export function matchConciergeStaff(
+  text: string,
+  staff: readonly ConciergeStaffView[]
+): ConciergeStaffView | undefined {
+  const normalized = normalizeText(text);
+  if (!normalized) return undefined;
+  const fullMatches = staff.filter((member) => {
+    const full = normalizeText(member.fullName);
+    return full.length > 0 && normalized.includes(full);
+  });
+  if (fullMatches.length === 1) return fullMatches[0];
+  if (fullMatches.length > 1) return undefined;
+
+  const words = new Set(normalized.split(" ").filter((word) => word.length > 2));
+  const firstNameMatches = staff.filter((member) => {
+    const first = normalizeText(member.fullName).split(" ")[0] ?? "";
+    return first.length > 2 && words.has(first);
+  });
+  return firstNameMatches.length === 1 ? firstNameMatches[0] : undefined;
+}
+
 function addDaysUtc(dateKey: string, delta: number): string {
   const parsed = new Date(`${dateKey}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) return dateKey;

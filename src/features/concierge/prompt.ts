@@ -8,6 +8,7 @@ import {
   getOpenSlotsForDate,
   handleChangeDetail,
   mainMenuOptions,
+  matchConciergeStaff,
   matchTimePreference,
   promptEditDetails,
   promptForDate,
@@ -141,9 +142,12 @@ export function reconcileAiTurnWithAvailability(
       ? ctx.services.find((item) => item.id === ctx.draft.serviceId)
       : undefined;
 
-  const verifiedStaffId = ai.staffId && ctx.staff.some((member) => member.id === ai.staffId)
-    ? ai.staffId
-    : ctx.draft.staffId;
+  const mentionedStaff = matchConciergeStaff(rawMessage, ctx.staff);
+  const verifiedStaffId = mentionedStaff
+    ? mentionedStaff.id
+    : ai.staffId && ctx.staff.some((member) => member.id === ai.staffId)
+      ? ai.staffId
+      : ctx.draft.staffId;
 
   const requestedDateKey = ai.dateKey ?? extractDateKey(rawMessage, ctx.todayDateKey) ?? ctx.draft.dateKey;
   const previous =

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { storefrontBookPath } from "@/lib/tenant/login-path";
 import { notFound } from "next/navigation";
 import {
+  ConciergeLauncher,
   StorefrontAboutPage,
   StorefrontFooter,
   StorefrontHeader,
@@ -86,6 +87,7 @@ export default async function AboutPage({ params }: AboutPageProps) {
         contactHref={`/${slug}/contact`}
         bookHref={storefrontBookPath(slug)}
       />
+      <ConciergeLauncher businessName={businessName} />
     </>
   );
 }
