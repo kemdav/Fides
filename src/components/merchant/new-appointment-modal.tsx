@@ -846,8 +846,7 @@ export function NewAppointmentModal({
                   </p>
                 ) : hasCatalogSelection && selectedStaff ? (
                   <p className="text-xs text-muted">
-                    Only staff qualified for {selectedCatalogName.toLowerCase()} are shown.{" "}
-                    <span className="font-medium text-body">{selectedStaff.fullName}</span> is available for the full slot.
+                    Only staff qualified for {selectedCatalogName.toLowerCase()} are shown. Availability for the selected time is verified when creating the appointment.
                   </p>
                 ) : null}
 

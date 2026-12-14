@@ -1,5 +1,6 @@
 import { getManilaWeekDays } from "@/lib/date-utils";
 import type { ManilaWeekDay } from "@/lib/date-utils";
+import type { ScheduleView } from "@/features/availability";
 import { allTargets, closingDay, lunch, weekdays } from "./availability-data";
 import type { Resource, Shift, StaffSchedule, TimeBlock, Weekday } from "./availability-data";
 
@@ -120,8 +121,57 @@ function staffParts(
   return parts;
 }
 
+export function toClosingWeekdays(closingDays: readonly string[]): Weekday[] {
+  const byLabel = new Map<string, Weekday>(weekdays.map(({ label, value }) => [label, value]));
+  return closingDays.flatMap((name) => {
+    const day = byLabel.get(name);
+    return day ? [day] : [];
+  });
+}
+
+function parseRangePair(value: string): [string, string] | null {
+  const parts = value.split("–");
+  const start = parts[0]?.trim();
+  const end = parts[1]?.trim();
+  return start && end ? [start, end] : null;
+}
+
+export function toCalendarStaff(
+  staff: ScheduleView["staff"],
+  week: ManilaWeekDay[],
+): StaffSchedule[] {
+  return staff.map((member) => {
+    const shifts: Partial<Record<Weekday, Shift>> = {};
+    week.forEach(({ day }, index) => {
+      const cell = member.cells[index];
+      if (cell?.status !== "scheduled" || !cell.shifts.length) return;
+      const primary = cell.shifts[0];
+      if (!primary) return;
+      const hours = parseRangePair(primary.hours);
+      if (!hours) return;
+      const pause = primary.breaks[0] ? parseRangePair(primary.breaks[0]) : null;
+      shifts[day] = {
+        start: hours[0],
+        end: hours[1],
+        breakStart: pause?.[0] ?? "",
+        breakEnd: pause?.[1] ?? "",
+      };
+    });
+    return {
+      id: member.id,
+      name: member.name,
+      serviceId: "",
+      shifts,
+    };
+  });
+}
+
 export function buildCalendar(
-  week: ManilaWeekDay[], staff: StaffSchedule[], blocks: TimeBlock[], resources: Resource[],
+  week: ManilaWeekDay[],
+  staff: StaffSchedule[],
+  blocks: TimeBlock[],
+  resources: Resource[],
+  closedDays: readonly Weekday[] = [closingDay.value],
 ): (TimeRange & { cells: CalendarCell[] })[] {
   const shiftTimes = staff.flatMap(({ shifts }) => Object.values(shifts).flatMap(({ start, end }) => [start, end]));
   const outerTimes = shiftTimes.filter((time) => time < "09:00" || time > "18:00");
@@ -139,7 +189,7 @@ export function buildCalendar(
         end: closed.end < end ? closed.end : end,
         reason: closed.block.reason,
       }));
-      if (day === closingDay.value) return { closures: [{ ...band, id: "weekly", reason: closures.at(0)?.reason }], parts: [] };
+      if (closedDays.includes(day)) return { closures: [{ ...band, id: "weekly", reason: closures.at(0)?.reason }], parts: [] };
       return { closures, parts: staff.flatMap((member) => staffParts(member, day, band, dated, resources)) };
     });
     return [{ ...band, cells }];

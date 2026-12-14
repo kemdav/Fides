@@ -99,6 +99,7 @@ export function WalkInModal({
   const [sendInvitation, setSendInvitation] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isAddingWaitlist, setIsAddingWaitlist] = React.useState(false);
+  const [hasLoadedOptions, setHasLoadedOptions] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [slotFull, setSlotFull] = React.useState(false);
   const [confirmation, setConfirmation] = React.useState<
@@ -122,6 +123,16 @@ export function WalkInModal({
 
   const wasOpenRef = React.useRef(false);
 
+  const needsWorkspaceFetch =
+    !propServices ||
+    propServices.length === 0 ||
+    !propPackages ||
+    !propAddons ||
+    !propStaff ||
+    propStaff.length === 0 ||
+    !propRules;
+  const isLoadingOptions = isOpen && needsWorkspaceFetch && !hasLoadedOptions;
+
   React.useEffect(() => {
     const justOpened = isOpen && !wasOpenRef.current;
     wasOpenRef.current = isOpen;
@@ -139,38 +150,38 @@ export function WalkInModal({
     setConfirmation(null);
     setAddonId("");
     setRequestedStaffId(defaultStaffId ?? "any");
-    setServiceId(
-      propServices?.[0]?.id ??
-        (propPackages?.[0] ? `${PACKAGE_KEY_PREFIX}${propPackages[0].id}` : "")
-    );
+    const pickDefaultService = (
+      svcList: WalkInServiceOption[],
+      pkgList: BookablePackageDto[],
+      currentStaff: WalkInStaffOption[]
+    ): string => {
+      const preferred =
+        svcList.find(
+          (svc) => getEligibleBookingStaffForSelection([svc], [], currentStaff).length > 0
+        ) ?? svcList[0];
+      if (preferred) return preferred.id;
+      return pkgList[0] ? `${PACKAGE_KEY_PREFIX}${pkgList[0].id}` : "";
+    };
 
-    if (
-      !propServices ||
-      propServices.length === 0 ||
-      !propPackages ||
-      !propAddons ||
-      !propStaff ||
-      propStaff.length === 0 ||
-      !propRules
-    ) {
-      void getWalkInWorkspaceAction(tenantId).then((res) => {
-        if (res.success && res.data) {
-          setServices(res.data.services);
-          setLoadedPackages(res.data.packages);
-          setLoadedAddons(res.data.addons);
-          setStaffList(res.data.staff);
-          setRules(res.data.rules);
-          setServiceId(
-            res.data.services[0]?.id ??
-              (res.data.packages[0] ? `${PACKAGE_KEY_PREFIX}${res.data.packages[0].id}` : "")
-          );
-        }
-      });
-    } else if (propServices[0]) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- default service for the freshly reset form
-      setServiceId(propServices[0].id);
+    setServiceId(pickDefaultService(propServices ?? [], propPackages ?? [], propStaff ?? []));
+
+    if (needsWorkspaceFetch) {
+      void getWalkInWorkspaceAction(tenantId)
+        .then((res) => {
+          if (res.success && res.data) {
+            setServices(res.data.services);
+            setLoadedPackages(res.data.packages);
+            setLoadedAddons(res.data.addons);
+            setStaffList(res.data.staff);
+            setRules(res.data.rules);
+            setServiceId(pickDefaultService(res.data.services, res.data.packages, res.data.staff));
+          }
+        })
+        .finally(() => {
+          setHasLoadedOptions(true);
+        });
     }
-  }, [isOpen, tenantId, propServices, propPackages, propAddons, propStaff, propRules, defaultStaffId]);
+  }, [isOpen, needsWorkspaceFetch, tenantId, propServices, propPackages, propAddons, propStaff, propRules, defaultStaffId]);
 
   if (!isOpen) return null;
 
@@ -204,7 +215,7 @@ export function WalkInModal({
     : allowAnyStaff
       ? "any"
       : (eligibleStaff[0]?.id ?? "");
-  const noEligibleStaff = hasSelection && eligibleStaff.length === 0;
+  const noEligibleStaff = hasSelection && !isLoadingOptions && eligibleStaff.length === 0;
 
   const handleServiceChange = (id: string) => {
     const isPkg = id.startsWith(PACKAGE_KEY_PREFIX);
@@ -502,8 +513,8 @@ export function WalkInModal({
                   value={eligibleStaff.length ? staffId : ""}
                   onChange={setRequestedStaffId}
                   options={staffOptions}
-                  disabled={!hasSelection || noEligibleStaff}
-                  placeholder={noEligibleStaff ? "No eligible staff" : "Select a service first"}
+                  disabled={!hasSelection || isLoadingOptions || noEligibleStaff}
+                  placeholder={isLoadingOptions ? "Loading staff…" : noEligibleStaff ? "No eligible staff" : "Select a service first"}
                 />
               </div>
             </div>

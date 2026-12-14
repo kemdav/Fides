@@ -124,16 +124,19 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
 
   // Close row dropdown menus on outside click, scroll, or resize
   React.useEffect(() => {
-    const closeMenus = () => {
+    const closeMenus = (event?: Event) => {
+      if (event?.target instanceof Element && event.target.closest("[data-walkin-menu]")) {
+        return;
+      }
       setOpenRowMenuId(null);
       setOpenStaffMenuId(null);
       setMenuPos(null);
     };
-    window.addEventListener("click", closeMenus);
+    document.addEventListener("pointerdown", closeMenus);
     window.addEventListener("scroll", closeMenus, true);
     window.addEventListener("resize", closeMenus);
     return () => {
-      window.removeEventListener("click", closeMenus);
+      document.removeEventListener("pointerdown", closeMenus);
       window.removeEventListener("scroll", closeMenus, true);
       window.removeEventListener("resize", closeMenus);
     };
@@ -338,6 +341,9 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
                     <td className="py-3.5 text-right">
                       <button
                         type="button"
+                        data-walkin-menu
+                        aria-haspopup="menu"
+                        aria-expanded={openRowMenuId === item.id}
                         aria-label={`Actions for ${item.customerName}`}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -357,12 +363,15 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
 
                       {openRowMenuId === item.id && menuPos && (
                         <div
+                          role="menu"
+                          data-walkin-menu
                           onClick={(e) => e.stopPropagation()}
                           style={menuPos}
                           className="fixed z-50 w-48 rounded-lg border border-hairline bg-white py-1 text-left shadow-lg"
                         >
                           <button
                             type="button"
+                            role="menuitem"
                             onClick={() => {
                               setOpenRowMenuId(null);
                               setMenuPos(null);
@@ -376,6 +385,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
                           {item.status === "waiting" && (
                             <button
                               type="button"
+                              role="menuitem"
                               onClick={() =>
                                 handleStatusUpdate(item, "notified")
                               }
@@ -386,6 +396,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
                           )}
                           <button
                             type="button"
+                            role="menuitem"
                             onClick={() => handleStatusUpdate(item, "expired")}
                             className="block w-full px-3.5 py-2 text-xs text-muted hover:bg-mist"
                           >
@@ -393,6 +404,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
                           </button>
                           <button
                             type="button"
+                            role="menuitem"
                             onClick={() =>
                               handleStatusUpdate(item, "cancelled")
                             }
@@ -461,6 +473,9 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
                     <td className="py-3.5 text-right">
                       <button
                         type="button"
+                        data-walkin-menu
+                        aria-haspopup="menu"
+                        aria-expanded={openStaffMenuId === member.id}
                         aria-label={`Actions for ${member.fullName}`}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -480,6 +495,8 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
 
                       {openStaffMenuId === member.id && menuPos && (
                         <div
+                          role="menu"
+                          data-walkin-menu
                           onClick={(e) => e.stopPropagation()}
                           style={menuPos}
                           className="fixed z-50 w-52 rounded-lg border border-hairline bg-white py-1 text-left shadow-lg"
@@ -487,6 +504,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
                           {data.waitingList.length > 0 && (
                             <button
                               type="button"
+                              role="menuitem"
                               onClick={() => assignFirstWaitingToStaff(member)}
                               className="block w-full px-3.5 py-2 text-xs font-semibold text-burnt hover:bg-mist"
                             >
@@ -495,6 +513,7 @@ export function WalkInsView({ initialData }: WalkInsViewProps) {
                           )}
                           <button
                             type="button"
+                            role="menuitem"
                             onClick={() => openQuickWalkInForStaff(member)}
                             className="block w-full px-3.5 py-2 text-xs text-ink hover:bg-mist"
                           >
