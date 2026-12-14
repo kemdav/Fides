@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { reviewPageAction } from "@/app/actions/admin";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pager } from "@/components/ui/pager";
 import { SearchField } from "@/components/ui/search-field";
@@ -48,12 +49,15 @@ export type QueueEntry = Pick<
 /** which tab, search, order and page the queue shows, and that page from the server */
 export function useReviewQueue(initial: ReviewPage) {
   const [query, setQuery] = useState<ReviewQuery>({ tab: initial.tab, query: "", sort: defaultSort(initial.tab), page: 1 });
-  const server = useServerPage(initial, query, reviewPageAction);
+  const [retryToken, setRetryToken] = useState(0);
+  const server = useServerPage(initial, query, reviewPageAction, { revision: retryToken });
   // anything but turning the page starts from the first one again
   const change = (next: Partial<ReviewQuery>) => setQuery((current) => ({ ...current, page: 1, ...next }));
+  const retry = () => setRetryToken((count) => count + 1);
   // until the new tab arrives there is nothing of it to show
-  const switching = server.data.tab !== query.tab;
-  return { query, change, switching, items: switching ? [] : server.data.items, ...server };
+  const switching = server.loading && server.data.tab !== query.tab;
+  const tabMismatch = server.data.tab !== query.tab;
+  return { query, change, retry, switching, items: tabMismatch ? [] : server.data.items, ...server };
 }
 
 type ReviewQueueProps = {
@@ -125,7 +129,7 @@ function QueueRow({
 }
 
 export function ReviewQueue({ title, queue, selectedId, onSelect, onTabChange, hrefFor, className }: ReviewQueueProps) {
-  const { query, change, data, items, loading, switching, error } = queue;
+  const { query, change, data, items, loading, switching, error, retry } = queue;
   const searchId = useId();
   const panelId = useId();
 
@@ -162,7 +166,7 @@ export function ReviewQueue({ title, queue, selectedId, onSelect, onTabChange, h
       </div>
 
       <div className="flex flex-wrap items-end gap-4">
-        <div className="flex min-w-[220px] flex-1 flex-col gap-2">
+        <div className="flex min-w-[260px] flex-1 flex-col gap-2">
           <label htmlFor={searchId} className="text-sm font-semibold leading-6 opacity-80">
             Search submissions
           </label>
@@ -188,9 +192,12 @@ export function ReviewQueue({ title, queue, selectedId, onSelect, onTabChange, h
       </div>
 
       {error ? (
-        <p role="alert" className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">
-          {error}
-        </p>
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">
+          <p>{error}</p>
+          <Button variant="outline" size="xs" onClick={retry}>
+            Try again
+          </Button>
+        </div>
       ) : null}
 
       <div id={panelId} role="tabpanel" aria-busy={loading} className="flex flex-col gap-2">

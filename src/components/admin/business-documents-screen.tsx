@@ -1,22 +1,47 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useId, useMemo, useState, useTransition } from "react";
 import { reviewVerificationDocumentAction, verificationDocumentLinkAction } from "@/app/actions/business-verification";
 import { Button, inputClasses, Modal } from "@/components/ui";
 import { EmptyState } from "@/components/ui/empty-state";
-import { STATUS_LABELS, type ReviewItem } from "@/features/business-verification/model";
+import { SearchField } from "@/components/ui/search-field";
+import { STATUS_LABELS, type ReviewItem, type ReviewStatus } from "@/features/business-verification/model";
 import { PageContent, PageHeading, StatusPill, Surface, type PillTone } from "./primitives";
+import { Select } from "./select";
 
 const TONES: Record<ReviewItem["status"], PillTone> = { pending: "warning", approved: "success", rejected: "danger" };
+const STATUS_FILTERS: { value: "all" | ReviewStatus; label: string }[] = [
+  { value: "all", label: "All statuses" },
+  { value: "pending", label: "Pending" },
+  { value: "approved", label: "Approved" },
+  { value: "rejected", label: "Rejected" },
+];
 
 export function BusinessDocumentsScreen({ items }: { items: ReviewItem[] }) {
   const router = useRouter();
+  const searchId = useId();
   const [pending, startTransition] = useTransition();
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [rejecting, setRejecting] = useState<ReviewItem | null>(null);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | ReviewStatus>("all");
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items.filter((item) => {
+      if (statusFilter !== "all" && item.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        item.tenantName.toLowerCase().includes(q) ||
+        item.title.toLowerCase().includes(q) ||
+        item.groupTitle.toLowerCase().includes(q) ||
+        item.fileName.toLowerCase().includes(q)
+      );
+    });
+  }, [items, search, statusFilter]);
 
   function decide(item: ReviewItem, decision: "approve" | "reject", text?: string) {
     startTransition(async () => {
@@ -71,8 +96,38 @@ export function BusinessDocumentsScreen({ items }: { items: ReviewItem[] }) {
           <EmptyState title="No documents yet" description="Documents appear here when merchants submit them from Business verification." />
         </Surface>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {items.map((item) => (
+        <>
+          <Surface className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-[240px] flex-1 flex-col gap-1.5">
+              <label htmlFor={searchId} className="sr-only">
+                Search business documents
+              </label>
+              <SearchField
+                id={searchId}
+                value={search}
+                maxLength={80}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search business, document or file"
+                className="sm:w-full sm:max-w-sm"
+              />
+            </div>
+            <Select
+              label="Filter by status"
+              labelClassName="sr-only"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={STATUS_FILTERS}
+              className="w-full sm:w-44"
+            />
+          </Surface>
+
+          {filteredItems.length === 0 ? (
+            <Surface>
+              <EmptyState title="No matching documents" description="Try another search term or clear the status filter." />
+            </Surface>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {filteredItems.map((item) => (
             <li key={item.id}>
               <Surface className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 flex-col gap-1">
@@ -104,7 +159,9 @@ export function BusinessDocumentsScreen({ items }: { items: ReviewItem[] }) {
               </Surface>
             </li>
           ))}
-        </ul>
+            </ul>
+          )}
+        </>
       )}
 
       <Modal

@@ -56,12 +56,20 @@ export function RowActionMenu({ label, isOpen, onClose, anchorEl, portalContaine
       const target = event.target as Node;
       if (!anchorEl.contains(target) && !menuRef.current?.contains(target)) onClose();
     };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      anchorEl.focus({ preventScroll: true });
+      onClose();
+    };
 
     document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
     window.addEventListener("scroll", onClose, true);
     window.addEventListener("resize", onClose);
     return () => {
       document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
       window.removeEventListener("scroll", onClose, true);
       window.removeEventListener("resize", onClose);
     };

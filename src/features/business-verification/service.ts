@@ -176,7 +176,10 @@ export async function createReviewLink(id: string): Promise<{ url: string; fileN
   const { data: row } = await readDocument(db, id);
   if (!row) throw new ServiceError("This document is not available.", 404);
   const { data, error } = await db.storage.from(VERIFICATION_BUCKET).createSignedUrl(row.storage_path, 300);
-  if (error || !data?.signedUrl) throw new ServiceError("Could not open the document.", 503);
+  if (error || !data?.signedUrl) {
+    logError("business-verification.view", error ?? new Error("Missing signed URL"));
+    throw new ServiceError("The stored document file could not be found in storage.", 404);
+  }
   return { url: data.signedUrl, fileName: row.file_name };
 }
 
