@@ -32,6 +32,7 @@ const ledgerRow = z.object({
 });
 
 const totalsRow = z.object({ records: number, gross_cents: number, vat_cents: number });
+const quarterTotalsRow = z.object({ quarter: number, records: number, gross_cents: number, vat_cents: number });
 
 export type LedgerFilter = {
   tenantId: string;
@@ -86,12 +87,20 @@ export async function readStaffMembers(supabase: SupabaseClient, tenantId: strin
     .parse(data);
 }
 
+function nextIsoDate(isoDate: string): string {
+  const [year = "1970", month = "01", day = "01"] = isoDate.split("-");
+  return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day) + 1)).toISOString().slice(0, 10);
+}
+
 function ledgerQuery(supabase: SupabaseClient, filter: LedgerFilter) {
+  // push timestamptz bounds alongside manila date bounds so postgres can scan payment/appointment indexes
   let query = supabase
     .from("report_ledger")
     .select("*")
     .eq("tenant_id", filter.tenantId)
     .eq("book", filter.book)
+    .gte("occurred_at", `${filter.from}T00:00:00+08:00`)
+    .lt("occurred_at", `${nextIsoDate(filter.to)}T00:00:00+08:00`)
     .gte("day", filter.from)
     .lte("day", filter.to);
   if (filter.branchId) query = query.eq("branch_id", filter.branchId);
@@ -130,6 +139,20 @@ export async function readLedgerTotals(supabase: SupabaseClient, filter: LedgerF
   if (error) throw failed("the ledger totals", error);
   const [row] = z.array(totalsRow).parse(data);
   return row ?? { records: 0, gross_cents: 0, vat_cents: 0 };
+}
+
+export async function readLedgerQuarterTotals(
+  supabase: SupabaseClient,
+  args: { tenantId: string; book: string; year: number; branchId: string | null }
+): Promise<z.output<typeof quarterTotalsRow>[]> {
+  const { data, error } = await supabase.rpc("report_ledger_quarter_totals", {
+    p_tenant_id: args.tenantId,
+    p_book: args.book,
+    p_year: args.year,
+    p_branch_id: args.branchId,
+  });
+  if (error) throw failed("the quarter totals", error);
+  return z.array(quarterTotalsRow).parse(data);
 }
 
 const branchTotalsRow = z.object({ branch_id: z.string().nullable(), records: number, gross_cents: number, vat_cents: number });

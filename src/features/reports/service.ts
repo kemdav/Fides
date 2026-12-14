@@ -31,6 +31,7 @@ import {
 } from "./model";
 import {
   readLedgerBranchTotals,
+  readLedgerQuarterTotals,
   readLedgerRows,
   readLedgerSetup,
   readLedgerTotals,
@@ -156,17 +157,26 @@ export async function loadLedgerPage(
   const filter = ledgerFilter(tenantId, query);
   const hasListFilter = query.method !== "all" || query.category !== "all" || query.search.trim() !== "";
   // await all summary queries together so no rejection goes unhandled while paging
-  const [quarters, filteredSum, branchTotals] = await Promise.all([
-    Promise.all(
-      QUARTERS.map(async ({ quarter }) => {
-        // the consolidation covers the whole book, whatever the list is filtered to
-        const row = await readLedgerTotals(supabase, ledgerFilter(tenantId, { ...query, quarter, method: "all", category: "all", search: "" }));
-        return { quarter, records: row.records, gross: row.gross_cents, vat: row.vat_cents };
-      })
-    ),
+  const [quarterRows, filteredSum, branchTotals] = await Promise.all([
+    readLedgerQuarterTotals(supabase, {
+      tenantId,
+      book: query.book,
+      year: query.year,
+      branchId: query.branchId,
+    }),
     hasListFilter ? readLedgerTotals(supabase, filter) : Promise.resolve(null),
     branchBreakdown(supabase, filter, branches),
   ]);
+  const byQuarter = new Map(quarterRows.map((row) => [row.quarter, row]));
+  const quarters = QUARTERS.map(({ quarter }) => {
+    const row = byQuarter.get(quarter);
+    return {
+      quarter,
+      records: row?.records ?? 0,
+      gross: row?.gross_cents ?? 0,
+      vat: row?.vat_cents ?? 0,
+    };
+  });
   const matchingQuarter = quarters.find((item) => item.quarter === query.quarter);
   const sum = filteredSum
     ? { records: filteredSum.records, gross: filteredSum.gross_cents, vat: filteredSum.vat_cents }
