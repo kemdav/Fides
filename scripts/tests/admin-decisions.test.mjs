@@ -2,7 +2,7 @@
 // local stack only: supabase db reset && npm run test:db
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { after, test } from "node:test";
+import { after, before, test } from "node:test";
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -13,30 +13,50 @@ if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
   throw new Error("test:db writes test data, so it only runs against a local Supabase stack.");
 }
 
-// local seed data, see supabase/seed.sql
-const SEED_PASSWORD = "Password123!";
-const TENANT = "11111111-1111-4111-8111-111111111111";
-
 const options = { auth: { autoRefreshToken: false, persistSession: false } };
 const service = createClient(url, secret, options);
 const anon = createClient(url, publishable, options);
 
 const created = { users: [], tenants: [], applications: [] };
 
-async function signIn(email) {
+let ADMIN;
+let ownerAccount;
+let ownerTenantId;
+
+async function signIn(email, password) {
   const client = createClient(url, publishable, options);
-  const { error } = await client.auth.signInWithPassword({ email, password: SEED_PASSWORD });
+  const { error } = await client.auth.signInWithPassword({ email, password });
   assert.equal(error, null, `sign in ${email}`);
   return client;
 }
-
-const ADMIN = (await (await signIn("admin@fides.app")).auth.getUser()).data.user.id;
 
 async function must(query) {
   const { data, error } = await query;
   assert.equal(error, null, error?.message);
   return data;
 }
+
+before(async () => {
+  const mark = randomUUID().slice(0, 8);
+  const adminEmail = `decision-admin-${mark}@example.test`;
+  const adminUser = await service.auth.admin.createUser({ email: adminEmail, password: `Aa1!${randomUUID()}`, email_confirm: true });
+  assert.equal(adminUser.error, null);
+  created.users.push(adminUser.data.user.id);
+  await must(service.from("platform_admins").insert({ user_id: adminUser.data.user.id, display_name: "Test Admin" }));
+  ADMIN = adminUser.data.user.id;
+
+  const ownerEmail = `decision-owner-${mark}@example.test`;
+  const ownerPassword = `Aa1!${randomUUID()}`;
+  const ownerUser = await service.auth.admin.createUser({ email: ownerEmail, password: ownerPassword, email_confirm: true });
+  assert.equal(ownerUser.error, null);
+  created.users.push(ownerUser.data.user.id);
+  const tenant = await must(service.from("tenants").insert({ name: `Decision Owner ${mark}`, slug: `decision-owner-${mark}`, status: "active" }).select("id").single());
+  created.tenants.push(tenant.id);
+  await must(service.from("profiles").upsert({ id: ownerUser.data.user.id, email: ownerEmail, full_name: "Test Owner", role: "owner", tenant_id: tenant.id }));
+  await must(service.from("tenant_memberships").insert({ tenant_id: tenant.id, profile_id: ownerUser.data.user.id, role: "owner" }));
+  ownerAccount = { email: ownerEmail, password: ownerPassword };
+  ownerTenantId = tenant.id;
+});
 
 async function pendingApplication() {
   const mark = randomUUID().slice(0, 8);
@@ -159,7 +179,7 @@ test("suspending changes the application and the business together, or nothing",
 
 test("only the server can call the decision functions", async () => {
   const application = await pendingApplication();
-  for (const client of [anon, await signIn("owner@bellavita.com")]) {
+  for (const client of [anon, await signIn(ownerAccount.email, ownerAccount.password)]) {
     assert.equal((await approve(application, ADMIN, client)).error?.code, "42501");
     assert.equal((await client.rpc("reject_application", { p_application_id: application.id, p_actor_id: ADMIN, p_actor_name: "x", p_reason: "x" })).error?.code, "42501");
     assert.equal((await client.rpc("set_account_access", { p_application_ids: [application.id], p_suspend: true, p_actor_id: ADMIN, p_actor_name: "x", p_reason: "x" })).error?.code, "42501");
@@ -168,11 +188,11 @@ test("only the server can call the decision functions", async () => {
 });
 
 test("signed-in users can read payments but never write them", async () => {
-  const owner = await signIn("owner@bellavita.com");
-  const payment = await must(service.from("payments").insert({ tenant_id: TENANT, amount_cents: 100, status: "voided" }).select("id").single());
+  const owner = await signIn(ownerAccount.email, ownerAccount.password);
+  const payment = await must(service.from("payments").insert({ tenant_id: ownerTenantId, amount_cents: 100, status: "voided" }).select("id").single());
   try {
     assert.equal((await owner.from("payments").select("id").eq("id", payment.id)).data.length, 1);
-    assert.equal((await owner.from("payments").insert({ tenant_id: TENANT, amount_cents: 100 })).error?.code, "42501");
+    assert.equal((await owner.from("payments").insert({ tenant_id: ownerTenantId, amount_cents: 100 })).error?.code, "42501");
     assert.equal((await owner.from("payments").update({ status: "paid" }).eq("id", payment.id)).error?.code, "42501");
     assert.equal((await owner.from("payments").delete().eq("id", payment.id)).error?.code, "42501");
   } finally {

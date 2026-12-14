@@ -56,7 +56,8 @@ Only the server can write that table. Platform admin authentication uses the sam
 
 Production Node.js startup requires `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`), `SUPABASE_SECRET_KEY` (or the legacy `SUPABASE_SERVICE_ROLE_KEY`), and `REDIS_URL`. Set the public variables at build time so Next.js can inline them. The startup check validates configuration without connecting to Supabase or Redis. Before release, verify that a provisioned admin can sign in against the target database.
 
-- **Local:** `supabase db reset` seeds `admin@fides.app`; the password is the seed password in `supabase/seed.sql`.
+- **Local:** run `supabase db reset`, then create a local admin with
+  `npm run --silent admin:create -- --email admin@example.com --name "Local Admin"`.
 - **Hosted:** apply the migrations, point `.env.local` at that project, then run
   `npm run --silent admin:create -- --email you@example.com --name "Your Name"`. Run creation in a private interactive terminal. The one-time password is shown there only and is excluded from structured diagnostics. The silent npm flag keeps command arguments out of npm's banner.
 - **Turn one off:** `npm run --silent admin:create -- --email you@example.com --disable`. It takes effect on their next request.
@@ -79,16 +80,4 @@ Login, admin login, password reset, staff access and email verification, custome
 
 ## Local Supabase
 
-`supabase start` then `supabase db reset` applies every migration and the seed. Seed logins:
-
-| Who | Login | Password |
-| --- | --- | --- |
-| Bella Vita owner | `owner@bellavita.com` | `Password123!` |
-| Bella Vita customer | `bea.flores@example.com` | `Password123!` |
-| Platform administrator | `admin@fides.app` | `Password123!` |
-| Second administrator | `ops@fides.app` | `Password123!` |
-| Demo business owners | for example `katrina@luminailbar.ph`, `imelda@sunrisewellness.ph` | `Password123!` |
-
-The seed also adds sixteen demo businesses in every state an administrator meets: active, renewing, overdue, restricted, suspended, cancelling, in a trial, pending, awaiting changes and rejected, with billing history, payments waiting for review, support messages and an audit trail. To open their uploaded documents in the verification screen, run `npm run seed:documents` once after a reset. It uploads a placeholder PDF for each.
-
-Local-only passwords. Never reuse them anywhere real.
+`supabase start` then `supabase db reset` applies all migrations cleanly (including required reference data such as `subscription_tiers` and `document_types`). Local seed files have been removed; create local platform admins via `npm run admin:create` or merchant/customer accounts via the app's registration flow.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { test } from "node:test";
+import { after, before, test } from "node:test";
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -9,7 +9,22 @@ const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_R
 const publishable = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 const options = { auth: { autoRefreshToken: false, persistSession: false } };
 const admin = createClient(url, secret, options);
-const tenantId = "11111111-1111-4111-8111-111111111111";
+let tenantId;
+let tenantSlug;
+
+before(async () => {
+  const mark = randomUUID().slice(0, 8);
+  tenantSlug = `reg-test-${mark}`;
+  const tenant = await admin.from("tenants").insert({ name: "Registration Test", slug: tenantSlug, status: "active" }).select("id").single();
+  assert.equal(tenant.error, null, tenant.error?.message);
+  tenantId = tenant.data.id;
+  const settings = await admin.from("tenant_settings").insert({ tenant_id: tenantId, display_name: "Registration Test", is_published: true });
+  assert.equal(settings.error, null, settings.error?.message);
+});
+
+after(async () => {
+  if (tenantId) await admin.from("tenants").delete().eq("id", tenantId);
+});
 
 test("verified signup links the same guest record and leaves phone-only records unlinked", async (t) => {
   const email = `registration-${randomUUID()}@example.com`;
@@ -32,7 +47,7 @@ test("verified signup links the same guest record and leaves phone-only records 
     email,
     password,
     email_confirm: true,
-    app_metadata: { role: "customer", customer_signup_slug: "bella-vita" },
+    app_metadata: { role: "customer", customer_signup_slug: tenantSlug },
     user_metadata: { full_name: "Returning Guest", phone },
   });
   assert.equal(error, null);
@@ -51,7 +66,7 @@ test("verified signup links the same guest record and leaves phone-only records 
     email,
     password: `Changed!${randomUUID()}`,
     email_confirm: true,
-    app_metadata: { role: "customer", customer_signup_slug: "bella-vita" },
+    app_metadata: { role: "customer", customer_signup_slug: tenantSlug },
   });
   assert.ok(["email_exists", "user_already_exists"].includes(duplicate.error?.code));
   assert.equal((await customer.auth.signInWithPassword({ email, password })).error, null);
@@ -69,7 +84,7 @@ test("public signup metadata cannot claim a guest record", async (t) => {
   const { data, error } = await client.auth.signUp({
     email,
     password: `Test!${randomUUID()}`,
-    options: { data: { role: "customer", customer_signup_slug: "bella-vita" } },
+    options: { data: { role: "customer", customer_signup_slug: tenantSlug } },
   });
   assert.equal(error, null);
   t.after(async () => { assert.equal((await admin.auth.admin.deleteUser(data.user.id)).error, null); });

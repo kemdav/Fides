@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
-import { createCustomerAccount, customerTourProgress, SEED } from "./support/data";
+import { createCustomerAccount, customerTourProgress, E2E_FIXTURE } from "./support/data";
 import { overflowsSideways, signIn, withWorkspaceOwner } from "./support/session";
 
-const home = `/${SEED.slug}`;
+const home = `/${E2E_FIXTURE.slug}`;
 const dashboard = `${home}/customer/dashboard`;
 
 async function overlaps(first: Locator, second: Locator): Promise<boolean> {
@@ -23,7 +23,7 @@ test("customer progress does not transfer between accounts in the same browser",
   try {
     const second = await createCustomerAccount();
     try {
-      await signIn(page, SEED.slug, first.email, first.password);
+      await signIn(page, E2E_FIXTURE.slug, first.email, first.password);
       await page.goto(dashboard);
       expect((await page.request.get("/api/account-photo?audience=customer&v=0")).status()).toBe(204);
       await page.getByRole("button", { name: "How booking works" }).click();
@@ -45,9 +45,9 @@ test("customer progress does not transfer between accounts in the same browser",
         localStorage.setItem(`fides:customer-booking-tour:${slug}`, "3");
         localStorage.setItem(`fides:storefront-tour:${slug}`, "done");
         localStorage.setItem(`fides:guest-storefront-tour:v2:${slug}`, "4");
-      }, SEED.slug);
+      }, E2E_FIXTURE.slug);
       await signOutCustomer(page);
-      await signIn(page, SEED.slug, second.email, second.password);
+      await signIn(page, E2E_FIXTURE.slug, second.email, second.password);
       await page.goto(dashboard);
       await expect(page.getByRole("region", { name: "Booking guide" })).toHaveCount(0);
       await expect(page.getByRole("heading", { name: "Manage your bookings" })).toHaveCount(0);
@@ -57,7 +57,7 @@ test("customer progress does not transfer between accounts in the same browser",
 
       await page.goto(dashboard);
       await signOutCustomer(page);
-      await signIn(page, SEED.slug, first.email, first.password);
+      await signIn(page, E2E_FIXTURE.slug, first.email, first.password);
       await page.goto(dashboard);
       await expect(page.getByRole("region", { name: "Booking guide" })).toContainText("Step 4 of 5");
     } finally {

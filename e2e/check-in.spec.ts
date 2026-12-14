@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { appointmentStatus, createConfirmedAppointment, removeCustomer, SEED, type ConfirmedAppointment } from "./support/data";
+import { appointmentStatus, createConfirmedAppointment, E2E_FIXTURE, removeCustomer, type ConfirmedAppointment } from "./support/data";
 import { withWorkspaceOwner } from "./support/session";
 
 let booking: ConfirmedAppointment;
@@ -14,7 +14,7 @@ test.afterAll(async () => {
 
 test("the front desk checks a customer in with their code", async ({ page }) => {
   await withWorkspaceOwner(page, async () => {
-    await page.goto(`/${SEED.slug}/dashboard/appointments`);
+    await page.goto(`/${E2E_FIXTURE.slug}/dashboard/appointments`);
 
     await page.getByRole("button", { name: "QR check in" }).click();
     const scanner = page.getByRole("dialog", { name: "QR Check In" });

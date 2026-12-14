@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { after, test } from "node:test";
+import { after, before, test } from "node:test";
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -14,17 +14,22 @@ if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
   throw new Error("test:db creates and deletes accounts, so it only runs against a local Supabase stack.");
 }
 
-// local seed accounts, see supabase/seed.sql
-const SEED_PASSWORD = "Password123!";
-const SEED_ADMIN = "admin@fides.app";
-const SEED_OWNER = "owner@bellavita.com";
-
 const options = { auth: { autoRefreshToken: false, persistSession: false } };
 const service = createClient(url, secret, options);
 const anon = createClient(url, publishable, options);
 const created = [];
+const createdTenants = [];
 
-async function signIn(email, password = SEED_PASSWORD) {
+let ownerAccount;
+let adminAccount;
+
+async function must(query) {
+  const { data, error } = await query;
+  assert.equal(error, null, error?.message);
+  return data;
+}
+
+async function signIn(email, password) {
   const client = createClient(url, publishable, options);
   const { data, error } = await client.auth.signInWithPassword({ email, password });
   assert.equal(error, null, `sign in ${email}`);
@@ -39,7 +44,30 @@ const script = (...args) => execFileSync(
   { encoding: "utf8", stdio: "pipe" },
 );
 
+before(async () => {
+  const mark = randomUUID().slice(0, 8);
+  const ownerEmail = `admin-access-owner-${mark}@example.test`;
+  const ownerPassword = `Aa1!${randomUUID()}`;
+  const ownerUser = await service.auth.admin.createUser({ email: ownerEmail, password: ownerPassword, email_confirm: true });
+  assert.equal(ownerUser.error, null);
+  created.push(ownerUser.data.user.id);
+  const tenant = await must(service.from("tenants").insert({ name: `Admin Access ${mark}`, slug: `admin-access-${mark}`, status: "active" }).select("id").single());
+  createdTenants.push(tenant.id);
+  await must(service.from("profiles").upsert({ id: ownerUser.data.user.id, email: ownerEmail, full_name: "Test Owner", role: "owner", tenant_id: tenant.id }));
+  await must(service.from("tenant_memberships").insert({ tenant_id: tenant.id, profile_id: ownerUser.data.user.id, role: "owner" }));
+  ownerAccount = { email: ownerEmail, password: ownerPassword };
+
+  const adminEmail = `admin-access-admin-${mark}@example.test`;
+  const adminPassword = `Aa1!${randomUUID()}`;
+  const adminUser = await service.auth.admin.createUser({ email: adminEmail, password: adminPassword, email_confirm: true });
+  assert.equal(adminUser.error, null);
+  created.push(adminUser.data.user.id);
+  await must(service.from("platform_admins").insert({ user_id: adminUser.data.user.id, display_name: "Test Admin" }));
+  adminAccount = { email: adminEmail, password: adminPassword };
+});
+
 after(async () => {
+  if (createdTenants.length) await service.from("tenants").delete().in("id", createdTenants);
   for (const id of created) await service.auth.admin.deleteUser(id);
 });
 
@@ -51,7 +79,7 @@ test("anonymous callers cannot read or write platform admins", async () => {
 });
 
 test("a business owner cannot become or see a platform admin", async () => {
-  const { client, id } = await signIn(SEED_OWNER);
+  const { client, id } = await signIn(ownerAccount.email, ownerAccount.password);
   assert.equal(await isAdmin(client), false);
   assert.deepEqual((await client.from("platform_admins").select("*")).data, []);
   assert.ok((await client.from("platform_admins").insert({ user_id: id, display_name: "x" })).error);
@@ -59,8 +87,8 @@ test("a business owner cannot become or see a platform admin", async () => {
   assert.ok(escalate.error, "owners must not be able to change their own role");
 });
 
-test("the seeded admin is recognised and sees only their own row", async () => {
-  const { client, id } = await signIn(SEED_ADMIN);
+test("an active platform admin is recognised and sees only their own row", async () => {
+  const { client, id } = await signIn(adminAccount.email, adminAccount.password);
   assert.equal(await isAdmin(client), true);
   const { data } = await client.from("platform_admins").select("user_id");
   assert.deepEqual(data, [{ user_id: id }]);

@@ -15,7 +15,7 @@
 
 ### Demo Credentials (Per User Persona)
 
-> **Note:** The credentials below come from the local/QA seed fixtures ([`supabase/seed.sql`](../supabase/seed.sql) and [`supabase/seed-customer-dashboard.sql`](../supabase/seed-customer-dashboard.sql), tenant slug `bella-vita` — *Bella Vita Studio*). Confirm or replace passwords with the live hosted database credentials before submission if hosted accounts differ.
+> **Note:** Local seed files have been removed from the repository. Confirm or populate the live hosted database credentials below before submission.
 
 | Persona / Role | Email / Username | Password | Key Workflows to Test |
 | --- | --- | --- | --- |

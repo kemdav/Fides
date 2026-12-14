@@ -12,7 +12,9 @@ const ci = Boolean(process.env.CI);
 
 export default defineConfig({
   testDir: "e2e",
-  // the tests share the seeded business and the sign-in rate limit, so they run one at a time
+  globalSetup: "./e2e/global-setup.ts",
+  globalTeardown: "./e2e/global-teardown.ts",
+  // the tests share the disposable E2E fixture business and the sign-in rate limit, so they run one at a time
   fullyParallel: false,
   workers: 1,
   forbidOnly: ci,

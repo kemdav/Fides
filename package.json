@@ -16,7 +16,6 @@
     "test:db": "node --env-file=.env.local --test scripts/tests/*.test.mjs",
     "test:e2e": "playwright test",
     "admin:create": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/create-admin.mjs",
-    "seed:documents": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/seed-demo-documents.mjs",
     "email:test": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/send-test-email.mjs",
     "email:check": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-email-setup.mjs"
   },

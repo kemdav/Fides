@@ -33,16 +33,15 @@ cp .env.example .env.local        # then fill in real values (see docs/ENVIRONME
 
 docker compose up -d redis        # local Redis for rate limiting (host port 6380)
 supabase start                    # local Supabase stack
-supabase db reset                 # apply all migrations + seed data
-                                  # extra or hosted admins: npm run --silent admin:create -- --email you@example.com --name "Your Name"
+supabase db reset                 # apply all migrations
+                                  # create an admin: npm run --silent admin:create -- --email you@example.com --name "Your Name"
 
 npm run dev
 ```
 
 Admin accounts (no environment variables):
 
-1. `supabase db reset` seeds `admin@fides.app` for local use (password in `supabase/seed.sql`).
-2. On a hosted project, create admins with `npm run admin:create` (see `docs/ENVIRONMENT.md`).
+1. Create local or hosted platform admins with `npm run admin:create` (see `docs/ENVIRONMENT.md`).
 
 Admins sign in at `/admin/login`. Owners, staff and customers sign in at their business page, `/[slug]/login`, which never accepts admin accounts.
 
@@ -100,7 +99,6 @@ src/
   proxy.ts                 Next.js 16 proxy (session refresh + tenant routing)
 supabase/
   migrations/              SQL migrations, named <utc timestamp>_<name>.sql
-  seed.sql                 Local seed data (Bella Vita demo tenant, owner@bellavita.com / Password123!)
 public/                    PWA manifest, service worker, offline shell, icons
 ```
 
@@ -134,7 +132,7 @@ system will be mapped into the Tailwind `@theme` block in
 
 ```bash
 supabase start           # local Supabase stack (requires Docker)
-supabase db reset        # apply migrations + seed
+supabase db reset        # apply all migrations
 npm run db:types         # regenerate src/types/database.generated.ts
 ```
 
