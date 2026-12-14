@@ -49,15 +49,13 @@ export type QueueEntry = Pick<
 /** which tab, search, order and page the queue shows, and that page from the server */
 export function useReviewQueue(initial: ReviewPage) {
   const [query, setQuery] = useState<ReviewQuery>({ tab: initial.tab, query: "", sort: defaultSort(initial.tab), page: 1 });
-  const [retryToken, setRetryToken] = useState(0);
-  const server = useServerPage(initial, query, reviewPageAction, { revision: retryToken });
+  const server = useServerPage(initial, query, reviewPageAction);
   // anything but turning the page starts from the first one again
   const change = (next: Partial<ReviewQuery>) => setQuery((current) => ({ ...current, page: 1, ...next }));
-  const retry = () => setRetryToken((count) => count + 1);
   // until the new tab arrives there is nothing of it to show
   const switching = server.loading && server.data.tab !== query.tab;
   const tabMismatch = server.data.tab !== query.tab;
-  return { query, change, retry, switching, items: tabMismatch ? [] : server.data.items, ...server };
+  return { query, change, switching, items: tabMismatch ? [] : server.data.items, ...server };
 }
 
 type ReviewQueueProps = {
