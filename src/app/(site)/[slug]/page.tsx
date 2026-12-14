@@ -81,7 +81,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
     "Our mission is simple: to create a warm, welcoming space where everyone can find a little time for themselves.";
 
   return (
-    <div className="flex min-h-dvh flex-col bg-powder text-ink">
+    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-powder text-ink">
 
       <StorefrontHeader
         businessName={businessName}

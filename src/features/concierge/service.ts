@@ -22,6 +22,7 @@ import {
   getOpenSlotsForDate,
   mapBookingErrorCode,
   matchConciergeServices,
+  matchConciergeStaff,
   resolveConciergeTurnDeterministic,
   resolveOptionTurn,
   slotOption,
@@ -135,10 +136,12 @@ export async function handleConciergeChatTurn(
 
   const serviceIds = loaded.services.map((item) => item.id);
   const initialServiceId = resolveTargetServiceId(input, serviceIds, loaded.services);
+  const mentionedStaff = input.message ? matchConciergeStaff(input.message, loaded.staff) : undefined;
+  const initialStaffId = mentionedStaff?.id ?? input.draft.staffId;
   const initialDays = computeDaysForService(
     loaded.availabilityContext,
     initialServiceId,
-    input.draft.staffId,
+    initialStaffId,
     loaded.todayDateKey
   );
 
@@ -150,7 +153,7 @@ export async function handleConciergeChatTurn(
     canBookOnline: loaded.canBookOnline,
     todayDateKey: loaded.todayDateKey,
     days: initialDays,
-    draft: input.draft,
+    draft: { ...input.draft, staffId: initialStaffId },
   };
 
   let turnResult: ConciergeTurnResultView;
@@ -169,23 +172,29 @@ export async function handleConciergeChatTurn(
         });
         const parsedAi = parseGeminiConciergeOutput(rawReply);
         if (parsedAi) {
-          // if Gemini selected a different valid service than our initial guess, compute its real availability
+          // recompute real availability whenever Gemini changes the target service or staff member
           const aiServiceId =
             parsedAi.serviceId && serviceIds.includes(parsedAi.serviceId)
               ? parsedAi.serviceId
               : null;
+          const targetServiceId = aiServiceId ?? initialServiceId;
+          const targetStaffId =
+            mentionedStaff?.id ??
+            (parsedAi.staffId && loaded.staff.some((member) => member.id === parsedAi.staffId)
+              ? parsedAi.staffId
+              : initialStaffId);
           const activeDays =
-            aiServiceId && aiServiceId !== initialServiceId
+            targetServiceId !== initialServiceId || targetStaffId !== initialStaffId
               ? computeDaysForService(
                   loaded.availabilityContext,
-                  aiServiceId,
-                  parsedAi.staffId ?? input.draft.staffId,
+                  targetServiceId,
+                  targetStaffId,
                   loaded.todayDateKey
                 )
               : initialDays;
           turnResult = reconcileAiTurnWithAvailability(
             parsedAi,
-            { ...evalCtx, days: activeDays },
+            { ...evalCtx, days: activeDays, draft: { ...evalCtx.draft, staffId: targetStaffId } },
             message
           );
         } else {
