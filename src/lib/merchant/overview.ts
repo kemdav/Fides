@@ -361,13 +361,6 @@ export async function getMerchantOverview(
   if (staff !== undefined) {
     metrics = { revenueCents: 0, revenueChangePercent: 0, bookingCount: 0, activeCustomerCount: 0, customerGrowthPercent: 0, averageOrderValueCents: 0 };
   } else if (aggregateError) {
-    const functionMissing = aggregateError.message.includes(
-      "Could not find the function public.get_merchant_overview_metrics"
-    );
-    if (!functionMissing) {
-      throw new Error(`Failed to load merchant metrics: ${aggregateError.message}`);
-    }
-
     logWarn("merchant.overview.aggregate-fallback", aggregateError);
     metrics = await getMetricsFromTables(
       supabase,

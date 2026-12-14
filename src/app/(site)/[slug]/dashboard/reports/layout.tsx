@@ -17,14 +17,28 @@ export default async function ReportsLayout({
   const tenant = await getTenantBySlug(slug);
   if (!tenant) notFound();
 
-  const access = await resolveTenantAccess(await createClient(), tenant.id, { allowSuspended: true });
+  const supabase = await createClient();
+  const access = await resolveTenantAccess(supabase, tenant.id, { allowSuspended: true });
   if (access?.role !== "owner" && access?.role !== "admin") notFound();
   if (tenant.status === "suspended") redirect(`/${encodeURIComponent(tenant.slug)}/dashboard`);
+
+  const [{ data: { user } }, { data: profile }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("profiles").select("full_name").eq("id", access.userId).maybeSingle(),
+  ]);
+  const userEmail = user?.email ?? undefined;
+  const userName = profile?.full_name?.trim() || userEmail?.split("@")[0] || undefined;
 
   return (
     <div className={`flex min-h-dvh flex-col bg-powder text-ink lg:h-dvh lg:flex-row lg:overflow-hidden ${styles.workspace}`}>
       <div className="contents print:hidden">
-        <MerchantSidebar businessName={tenant.name} userRole={access.role} basePath={`/${encodeURIComponent(tenant.slug)}`} />
+        <MerchantSidebar
+          businessName={tenant.name}
+          userName={userName}
+          userEmail={userEmail}
+          userRole={access.role}
+          basePath={`/${encodeURIComponent(tenant.slug)}`}
+        />
       </div>
       <div className={`min-w-0 flex-1 lg:h-dvh lg:overflow-y-auto ${styles.content}`}>{children}</div>
     </div>

@@ -25,12 +25,17 @@ export async function countAppointmentsThisMonth(tenantId: string): Promise<numb
 export type AppointmentAllowance = { used: number; limit: number | null };
 
 export async function appointmentAllowance(tenantId: string): Promise<AppointmentAllowance> {
-  const admin = createAdminClient();
-  const [used, limitRes] = await Promise.all([
-    countAppointmentsThisMonth(tenantId),
-    admin.rpc("tenant_plan_limit", { p_tenant_id: tenantId, p_feature: "appointments_per_month" }),
-  ]);
-  return { used, limit: parseLimitResult("tenant_plan_limit", limitRes, z.number().nullable()) };
+  try {
+    const admin = createAdminClient();
+    const [used, limitRes] = await Promise.all([
+      countAppointmentsThisMonth(tenantId),
+      admin.rpc("tenant_plan_limit", { p_tenant_id: tenantId, p_feature: "appointments_per_month" }),
+    ]);
+    return { used, limit: parseLimitResult("tenant_plan_limit", limitRes, z.number().nullable()) };
+  } catch (error) {
+    logError("plans.appointment-allowance", error);
+    return { used: 0, limit: null };
+  }
 }
 
 /** for the public booking page. a failed check must not take the page down: the database still enforces it */

@@ -4,6 +4,7 @@ import { formatTimeManila } from "@/lib/date-utils";
 import { viewerBranches } from "@/features/branches/service";
 import { hasPlanFeature } from "@/features/plans/limits";
 import { ServiceError } from "@/lib/applications/errors";
+import { logWarn } from "@/lib/log";
 import { manilaDateKey } from "@/lib/manila";
 import { formatStaffCommission } from "@/lib/merchant/staff-profile";
 import { readPaged } from "@/lib/paging";
@@ -131,7 +132,13 @@ function toRow(row: LedgerRowRecord): LedgerRow {
 /** one line per branch for the quarter's whole book, so the consolidated figure can be traced back */
 async function branchBreakdown(supabase: SupabaseClient, filter: LedgerFilter, branches: readonly ReportBranch[]): Promise<LedgerPage["branches"]> {
   if (filter.branchId || branches.length < 2) return [];
-  const rows = await readLedgerBranchTotals(supabase, { tenantId: filter.tenantId, book: filter.book, from: filter.from, to: filter.to });
+  let rows: Awaited<ReturnType<typeof readLedgerBranchTotals>> = [];
+  try {
+    rows = await readLedgerBranchTotals(supabase, { tenantId: filter.tenantId, book: filter.book, from: filter.from, to: filter.to });
+  } catch (error) {
+    logWarn("reports.branch-totals-fallback", error);
+    return [];
+  }
   const totals = new Map(rows.map((row) => [row.branch_id, row]));
   const named: LedgerPage["branches"] = branches.map((branch) => {
     const row = totals.get(branch.id);
@@ -148,6 +155,43 @@ async function branchBreakdown(supabase: SupabaseClient, filter: LedgerFilter, b
   return loose ? [...named, { branchId: null, name: "No branch", records: loose.records, gross: loose.gross_cents, vat: loose.vat_cents }] : named;
 }
 
+async function loadQuarterTotals(
+  supabase: SupabaseClient,
+  tenantId: string,
+  query: LedgerQuery
+): Promise<LedgerPage["quarters"]> {
+  try {
+    const quarterRows = await readLedgerQuarterTotals(supabase, {
+      tenantId,
+      book: query.book,
+      year: query.year,
+      branchId: query.branchId,
+    });
+    const byQuarter = new Map(quarterRows.map((row) => [row.quarter, row]));
+    return QUARTERS.map(({ quarter }) => {
+      const row = byQuarter.get(quarter);
+      return {
+        quarter,
+        records: row?.records ?? 0,
+        gross: row?.gross_cents ?? 0,
+        vat: row?.vat_cents ?? 0,
+      };
+    });
+  } catch (error) {
+    // a deployment may serve this page before the consolidated quarter RPC migration is applied
+    logWarn("reports.quarter-totals-fallback", error);
+    return Promise.all(
+      QUARTERS.map(async ({ quarter }) => {
+        const row = await readLedgerTotals(
+          supabase,
+          ledgerFilter(tenantId, { ...query, quarter, method: "all", category: "all", search: "" })
+        );
+        return { quarter, records: row.records, gross: row.gross_cents, vat: row.vat_cents };
+      })
+    );
+  }
+}
+
 export async function loadLedgerPage(
   supabase: SupabaseClient,
   tenantId: string,
@@ -157,26 +201,11 @@ export async function loadLedgerPage(
   const filter = ledgerFilter(tenantId, query);
   const hasListFilter = query.method !== "all" || query.category !== "all" || query.search.trim() !== "";
   // await all summary queries together so no rejection goes unhandled while paging
-  const [quarterRows, filteredSum, branchTotals] = await Promise.all([
-    readLedgerQuarterTotals(supabase, {
-      tenantId,
-      book: query.book,
-      year: query.year,
-      branchId: query.branchId,
-    }),
+  const [quarters, filteredSum, branchTotals] = await Promise.all([
+    loadQuarterTotals(supabase, tenantId, query),
     hasListFilter ? readLedgerTotals(supabase, filter) : Promise.resolve(null),
     branchBreakdown(supabase, filter, branches),
   ]);
-  const byQuarter = new Map(quarterRows.map((row) => [row.quarter, row]));
-  const quarters = QUARTERS.map(({ quarter }) => {
-    const row = byQuarter.get(quarter);
-    return {
-      quarter,
-      records: row?.records ?? 0,
-      gross: row?.gross_cents ?? 0,
-      vat: row?.vat_cents ?? 0,
-    };
-  });
   const matchingQuarter = quarters.find((item) => item.quarter === query.quarter);
   const sum = filteredSum
     ? { records: filteredSum.records, gross: filteredSum.gross_cents, vat: filteredSum.vat_cents }

@@ -103,7 +103,7 @@ export function ReportsView({
   const business = mode === "business";
   const range = business ? applied.range : operationalRange;
   const source = business ? applied.source : "all";
-  const { data: summary, loading, error } = useServerPage(
+  const { data: summary, loading, error, retry } = useServerPage(
     initial,
     { tenantId, mode, start: range.start, end: range.end, source, branchId },
     reportSummaryAction
@@ -170,9 +170,12 @@ export function ReportsView({
         <p className="hidden text-sm print:block">{business ? "Business reports" : "Operational reports"} · {scope}</p>
 
         {error ? (
-          <p role="alert" className="rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">
-            {error}
-          </p>
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-danger-bg p-3 text-sm text-danger-dark">
+            <p>{error}</p>
+            <Button variant="outline" size="sm" onClick={retry}>
+              Try again
+            </Button>
+          </div>
         ) : null}
         {!current ? (
           error ? null : (
