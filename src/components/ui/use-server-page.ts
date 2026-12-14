@@ -16,6 +16,8 @@ type Options = {
  * one page of a server list. loads again when the query changes, and when the server rendered again after an
  * action. the query stays out of the url because searches hold names and emails
  */
+const REQUEST_TIMEOUT_MS = 20_000;
+
 export function useServerPage<D>(
   initial: D,
   query: object,
@@ -26,20 +28,25 @@ export function useServerPage<D>(
   const [data, setData] = useState(initial);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const shown = useRef({ key: fetchOnMount ? "" : key, revision });
+  const [retryCount, setRetryCount] = useState(0);
+  const shown = useRef({ key: fetchOnMount ? "" : key, revision, retryCount: 0 });
   const request = useRef(0);
 
   useEffect(() => {
     if (!enabled) return;
     // this is already on screen
-    if (shown.current.key === key && shown.current.revision === revision) return;
+    if (shown.current.key === key && shown.current.revision === revision && shown.current.retryCount === retryCount) return;
     const mine = ++request.current;
     const failed = "The list could not be loaded. Check your connection and try again.";
     // typing waits a moment, so one search is one request
     const timer = window.setTimeout(() => {
-      shown.current = { key, revision };
+      shown.current = { key, revision, retryCount };
       setLoading(true);
-      void load(JSON.parse(key)).then(
+      setError(null);
+      const timeout = new Promise<never>((_, reject) => {
+        window.setTimeout(() => reject(new Error("timeout")), REQUEST_TIMEOUT_MS);
+      });
+      void Promise.race([load(JSON.parse(key)), timeout]).then(
         (result) => {
           // an older answer must not replace a newer one
           if (mine !== request.current) return;
@@ -55,7 +62,11 @@ export function useServerPage<D>(
       );
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [key, revision, load, enabled]);
+  }, [key, revision, load, enabled, retryCount]);
 
-  return { data, loading, error };
+  function retry(): void {
+    setRetryCount((count) => count + 1);
+  }
+
+  return { data, loading, error, retry };
 }

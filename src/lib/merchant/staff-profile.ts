@@ -31,9 +31,10 @@ export function formatStaffCommission(type: string, value: number) {
 /** earned totals for the month, or null when the plan does not include commission figures */
 export async function getMonthlyStaffCommission(db: AdminClient, tenantId: string, timezone: string, now: Date, staffId?: string) {
   if (!(await hasPlanFeature(tenantId, "reports_commissions"))) return null;
-  const month = staffDateKey(now, timezone).slice(0, 7);
+  const today = staffDateKey(now, timezone);
+  const month = today.slice(0, 7);
   const periodStart = zonedDateToUtc(`${month}-01`, timezone).toISOString();
-  const periodEnd = now.toISOString();
+  const periodEnd = zonedDateToUtc(today, timezone, true).toISOString();
   const { data, error } = await db.rpc("get_staff_commission_totals", {
     p_tenant_id: tenantId,
     p_period_start: periodStart,
