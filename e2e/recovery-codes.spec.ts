@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { createWorkspaceOwner, SEED } from "./support/data";
+import { createWorkspaceOwner, E2E_FIXTURE } from "./support/data";
 import { signIn } from "./support/session";
 import { totpCode } from "./support/totp";
 
 test("an owner who lost the authenticator app signs in with a recovery code, once", async ({ page }) => {
   const owner = await createWorkspaceOwner();
   try {
-    await signIn(page, SEED.slug, owner.email, owner.password);
-    await page.goto(`/${SEED.slug}/dashboard/account`);
+    await signIn(page, E2E_FIXTURE.slug, owner.email, owner.password);
+    await page.goto(`/${E2E_FIXTURE.slug}/dashboard/account`);
 
     await page.getByRole("button", { name: "Set up" }).click();
     const setup = page.getByRole("dialog");
@@ -26,7 +26,7 @@ test("an owner who lost the authenticator app signs in with a recovery code, onc
     // a fresh browser session has to prove the second step
     await page.context().clearCookies();
     const attempt = async (code: string): Promise<void> => {
-      await page.goto(`/${SEED.slug}/login`);
+      await page.goto(`/${E2E_FIXTURE.slug}/login`);
       await page.locator("#customer-login-email").fill(owner.email);
       await page.locator("#customer-login-password").fill(owner.password);
       await page.getByRole("button", { name: "Sign in" }).click();
