@@ -6170,6 +6170,20 @@ export type Database = {
                     vat_cents: number;
                 }[];
             };
+            report_ledger_quarter_totals: {
+                Args: {
+                    p_book: string;
+                    p_branch_id?: string;
+                    p_tenant_id: string;
+                    p_year: number;
+                };
+                Returns: {
+                    gross_cents: number;
+                    quarter: number;
+                    records: number;
+                    vat_cents: number;
+                }[];
+            };
             report_ledger_totals: {
                 Args: {
                     p_book: string;
