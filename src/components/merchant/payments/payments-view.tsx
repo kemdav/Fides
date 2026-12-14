@@ -214,7 +214,7 @@ export function PaymentsView({
 
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-  const { dailyCollections, methodBreakdown } = initialData;
+  const { dailyCollections } = initialData;
 
   const [lastDashboardData, setLastDashboardData] = React.useState(initialData);
   const [history, setHistory] = React.useState<PaymentRecordDTO[]>(
@@ -262,6 +262,32 @@ export function PaymentsView({
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [filterMenuOpen]);
+
+  const liveMethodBreakdown = React.useMemo(() => {
+    const labels: Record<"cash" | "ewallet" | "card", string> = {
+      cash: "Cash",
+      ewallet: "E-wallet (GCash / Maya)",
+      card: "Card",
+    };
+    const sums: Record<"cash" | "ewallet" | "card", { amountCents: number; count: number }> = {
+      cash: { amountCents: 0, count: 0 },
+      ewallet: { amountCents: 0, count: 0 },
+      card: { amountCents: 0, count: 0 },
+    };
+    for (const rec of history) {
+      if (rec.status === "voided" || rec.status === "refunded") continue;
+      sums[rec.method].amountCents += rec.amountCents;
+      sums[rec.method].count += 1;
+    }
+    const total = Object.values(sums).reduce((sum, entry) => sum + entry.amountCents, 0);
+    return (["cash", "ewallet", "card"] as const).map((method) => ({
+      method,
+      label: labels[method],
+      amountCents: sums[method].amountCents,
+      percentage: total > 0 ? Math.round((sums[method].amountCents / total) * 1000) / 10 : 0,
+      count: sums[method].count,
+    }));
+  }, [history]);
 
   // Filtered Unsettled Appointments
   const filteredUnsettled = React.useMemo(() => {
@@ -380,6 +406,10 @@ export function PaymentsView({
           0,
           prev.outstandingBalanceCents - createdPayment.amountCents,
         ),
+        outstandingAppointmentsCount:
+          createdPayment.appointmentBalanceCents <= 0
+            ? Math.max(0, prev.outstandingAppointmentsCount - 1)
+            : prev.outstandingAppointmentsCount,
         unsettledAppointmentsCount:
           createdPayment.appointmentBalanceCents <= 0
             ? Math.max(0, prev.unsettledAppointmentsCount - 1)
@@ -921,7 +951,7 @@ export function PaymentsView({
                 />
               </div>
               <div className="min-w-0 xl:col-span-5">
-                <MethodDonutChart breakdown={methodBreakdown} />
+                <MethodDonutChart breakdown={liveMethodBreakdown} />
               </div>
             </div>
           </PageContent>

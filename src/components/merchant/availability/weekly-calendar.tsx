@@ -9,7 +9,7 @@ import { services } from "./availability-data";
 import type { Resource, StaffSchedule, TimeBlock, Weekday } from "./availability-data";
 
 const kindLabels: Record<CoveragePart["kind"], string> = {
-  coverage: "Shift coverage", lunch: "Lunch break", break: "Break", leave: "On leave", resource: "Resource unavailable",
+  coverage: "On shift", lunch: "Lunch break", break: "Break", leave: "On leave", resource: "Resource unavailable",
 };
 const kindClasses: Record<CoveragePart["kind"], string> = {
   coverage: "bg-brand-tint text-ink", lunch: "bg-mist text-body", break: "bg-mist text-body", leave: "bg-warn-bg text-warn-fg", resource: "bg-warn-bg text-warn-fg",
@@ -26,15 +26,16 @@ function groupParts(parts: CoveragePart[]) {
   return [...groups.entries()];
 }
 
-export function WeeklyCalendar({ week, staff, blocks, resources }: {
+export function WeeklyCalendar({ week, staff, blocks, resources, closedDays }: {
   week: ManilaWeekDay[];
   staff: StaffSchedule[];
   blocks: TimeBlock[];
   resources: Resource[];
+  closedDays?: readonly Weekday[];
 }): React.JSX.Element {
   const [selectedDay, setSelectedDay] = useState<Weekday>("Mon");
   const dayIndex = week.findIndex(({ day }) => day === selectedDay);
-  const calendar = buildCalendar(week, staff, blocks, resources);
+  const calendar = buildCalendar(week, staff, blocks, resources, closedDays);
 
   return (
     <div className="space-y-3 p-4 sm:p-6 sm:pt-4">

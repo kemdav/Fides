@@ -24,15 +24,16 @@ import type { WorkspaceRole } from "@/lib/merchant/workspace-roles";
 import {
   getWeek,
   moveWeek,
+  toCalendarStaff,
+  toClosingWeekdays,
   weekLabel,
 } from "./availability-calendar";
 import {
   defaultWeek,
   allTargets,
-  initialStaff,
   lunch,
 } from "./availability-data";
-import type { StaffSchedule, TimeBlock } from "./availability-data";
+import type { TimeBlock } from "./availability-data";
 import {
   AvailabilityManagement,
   AvailabilityRecordDetails,
@@ -43,7 +44,6 @@ import { AvailabilitySavingContext, surfaceClass } from "./availability-ui";
 import { ResourceEditor } from "./resource-editor";
 import { ScheduleTable } from "./schedule-table";
 import { StaffShiftEditor, StaffTimeOffEditor } from "./staff-availability-editor";
-import { ShiftEditor } from "./shift-editor";
 import { ClosureEditor } from "./closure-editor";
 import { WeeklyCalendar } from "./weekly-calendar";
 import { MetricGrid } from "@/components/ui/metric-grid";
@@ -52,7 +52,6 @@ type Mode = "table" | "calendar";
 type ReturnTo = "resources" | "closures";
 type Dialog =
   | { type: ReturnTo }
-  | { type: "shift"; staffId?: string }
   | { type: "dated-shift" | "staff-leave"; member: ScheduleView["staff"][number] }
   | { type: "edit-leave"; leave: ApprovedLeave; returnTo: "closures" }
   | { type: "resource"; resource?: SharedResource; returnTo?: "resources" }
@@ -86,12 +85,6 @@ const savedMessages = {
   editTimeOff: ["Time Off Saved", "Approved leave is reflected in the schedule."],
 } as const;
 
-function replaceById<T extends { id: string }>(items: T[], updated: T): T[] {
-  return items.some(({ id }) => id === updated.id)
-    ? items.map((item) => (item.id === updated.id ? updated : item))
-    : [...items, updated];
-}
-
 export function AvailabilityView({
   basePath,
   slug,
@@ -122,18 +115,39 @@ export function AvailabilityView({
   const [saving, startSaveTransition] = useTransition();
   const [mutationError, setMutationError] = useState("");
   const [mode, setMode] = useState<Mode>("table");
-  const [monday, setMonday] = useState(scheduleWeek.at(0)?.dateKey ?? defaultWeek);
-  const [staff, setStaff] = useState(initialStaff);
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const week = getWeek(monday);
   const tableMonday = scheduleWeek.at(0)?.dateKey ?? defaultWeek;
   const data = management.ok ? management.value : null;
   const activeResources = data?.resources.filter(({ archived }) => !archived) ?? [];
-  const blocks = data?.closures.map((closure): TimeBlock => ({
-    ...closure, kind: "closure", target: allTargets, reason: closure.reason || "Business closure",
-  })) ?? [];
+  const blocks: TimeBlock[] = [
+    ...(data?.closures.map((closure): TimeBlock => ({
+      ...closure, kind: "closure", target: allTargets, reason: closure.reason || "Business closure",
+    })) ?? []),
+    ...(data?.leaves.map((leave): TimeBlock => ({
+      id: leave.id,
+      kind: "leave",
+      target: leave.staffId,
+      startDate: leave.startDate,
+      endDate: leave.endDate,
+      allDay: true,
+      startTime: "00:00",
+      endTime: "24:00",
+      reason: leave.reason || "Approved leave",
+    })) ?? []),
+  ];
   const closingDays = metrics?.closingDays ?? [];
+  const closedWeekdays = toClosingWeekdays(closingDays);
+  const liveCalendarStaff = schedule.ok ? toCalendarStaff(schedule.value.staff, scheduleWeek) : [];
   const unavailable = "Availability data unavailable";
+
+  function navigateWeek(nextMonday: string): void {
+    if (nextMonday === tableMonday) return;
+    startWeekTransition(() => {
+      const query = new URLSearchParams({ week: nextMonday });
+      if (scheduleStaff) query.set("staff", scheduleStaff);
+      router.push(`${basePath}/dashboard/availability?${query}`, { scroll: false });
+    });
+  }
 
   function closeDialog() {
     if (saving) return;
@@ -239,7 +253,8 @@ export function AvailabilityView({
                     variant="outline"
                     aria-label="Previous week"
                     className="size-10 p-0!"
-                    onClick={() => setMonday((date) => moveWeek(date, -1))}
+                    disabled={weekPending}
+                    onClick={() => navigateWeek(moveWeek(tableMonday, -1))}
                   >
                     <Icon name="chevron-left" className="size-4" />
                   </Button>
@@ -247,13 +262,14 @@ export function AvailabilityView({
                     aria-live="polite"
                     className="text-base font-semibold leading-6 text-ink"
                   >
-                    {weekLabel(week)}
+                    {weekLabel(scheduleWeek)}
                   </h2>
                   <Button
                     variant="outline"
                     aria-label="Next week"
                     className="size-10 p-0!"
-                    onClick={() => setMonday((date) => moveWeek(date, 1))}
+                    disabled={weekPending}
+                    onClick={() => navigateWeek(moveWeek(tableMonday, 1))}
                   >
                     <Icon name="chevron-right" className="size-4" />
                   </Button>
@@ -274,14 +290,7 @@ export function AvailabilityView({
                       className="w-60 flex-none"
                       value={tableMonday}
                       disabled={weekPending}
-                      onChange={(value) => {
-                        if (value === tableMonday) return;
-                        startWeekTransition(() => {
-                          const query = new URLSearchParams({ week: value });
-                          if (scheduleStaff) query.set("staff", scheduleStaff);
-                          router.push(`${basePath}/dashboard/availability?${query}`, { scroll: false });
-                        });
-                      }}
+                      onChange={(value) => navigateWeek(value)}
                       options={[-3, -2, -1, 0, 1, 2, 3].map((offset) => {
                         const value = moveWeek(tableMonday, offset);
                         return {
@@ -298,12 +307,17 @@ export function AvailabilityView({
                     )}
                   </div>
                 ) : (
-                  <Button
-                    variant="brand-outline"
-                    onClick={() => setDialog({ type: "shift" })}
-                  >
-                    Edit weekly shifts
-                  </Button>
+                  canEdit && schedule.ok && schedule.value.staff[0] ? (
+                    <Button
+                      variant="brand-outline"
+                      onClick={() => {
+                        const firstStaff = schedule.value.staff[0];
+                        if (firstStaff) setDialog({ type: "dated-shift", member: firstStaff });
+                      }}
+                    >
+                      Edit weekly shifts
+                    </Button>
+                  ) : null
                 )}
                 <div
                   className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-hairline bg-mist p-1"
@@ -334,12 +348,19 @@ export function AvailabilityView({
                   : <p role="alert" className="p-4 text-sm text-danger sm:p-6">{schedule.error}</p>}
               </div>
             ) : (
-              <WeeklyCalendar
-                week={week}
-                staff={staff}
-                blocks={blocks}
-                resources={activeResources}
-              />
+              <div aria-busy={weekPending}>
+                {schedule.ok ? (
+                  <WeeklyCalendar
+                    week={scheduleWeek}
+                    staff={liveCalendarStaff}
+                    blocks={blocks}
+                    resources={activeResources}
+                    closedDays={closedWeekdays}
+                  />
+                ) : (
+                  <p role="alert" className="p-4 text-sm text-danger sm:p-6">{schedule.error}</p>
+                )}
+              </div>
             )}
 
             <p className="border-t border-hairline px-4 py-3 text-xs leading-5 text-muted sm:px-6">
@@ -375,20 +396,6 @@ export function AvailabilityView({
         {dialog?.type === "edit-leave" && (
           <StaffTimeOffEditor member={{ id: dialog.leave.staffId, name: dialog.leave.staffName }} leave={dialog.leave}
             monday={tableMonday} mutationError={mutationError} onClose={closeDialog} onMutate={mutate} />
-        )}
-        {dialog?.type === "shift" && (
-          <ShiftEditor
-            staff={staff}
-            initialStaffId={dialog.staffId}
-            onClose={closeDialog}
-            onSave={(member: StaffSchedule) => {
-              setStaff((current) => replaceById(current, member));
-              finish(
-                "Weekly Shift Saved",
-                "Recurring working hours and breaks are updated.",
-              );
-            }}
-          />
         )}
         {dialog?.type === "resources" && data && (
           <ResourceList
