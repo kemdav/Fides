@@ -22,7 +22,8 @@ export async function logout(formData?: FormData): Promise<void> {
     }
   }
 
-  revalidatePath("/", "layout");
+  const target = isWorkspaceSlug(workspace) ? tenantLoginPath(workspace) : "/";
+  revalidatePath(isWorkspaceSlug(workspace) ? `/${workspace}` : "/", "layout");
   // every workspace has its own sign-in page; without one the visitor goes to the home page
-  redirect(isWorkspaceSlug(workspace) ? tenantLoginPath(workspace) : "/");
+  redirect(target);
 }

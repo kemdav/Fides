@@ -20,7 +20,7 @@ import type {
   PublicBookingResultDto,
 } from "@/lib/booking/dtos";
 import { formatTimeManila } from "@/lib/date-utils";
-import { isWebsitePhone, normalizeWebsitePhone, WEBSITE_PHONE_MAX_DIGITS, WEBSITE_PHONE_PREFIX } from "@/lib/website-phone";
+import { extractWebsitePhoneDigits, isWebsitePhone, normalizeWebsitePhone, WEBSITE_PHONE_MAX_DIGITS, WEBSITE_PHONE_PREFIX } from "@/lib/website-phone";
 import { useTenant } from "@/providers/tenant-provider";
 import type { CustomerBookingOptions } from "@/features/customer-booking";
 import { useCustomerCurrentTime } from "./use-customer-current-time";
@@ -465,14 +465,14 @@ export function CustomerLiveBookingForm({
                     {WEBSITE_PHONE_PREFIX}
                   </span>
                   <input id={`${id}-phone`} type="tel" autoComplete="tel-national" inputMode="numeric"
-                    pattern="[0-9]{10}" required minLength={WEBSITE_PHONE_MAX_DIGITS} maxLength={WEBSITE_PHONE_MAX_DIGITS}
+                    pattern="[0-9]{10}" required minLength={WEBSITE_PHONE_MAX_DIGITS} maxLength={14}
                     className={`${inputClasses()} pl-14`} value={phone}
-                    onChange={(event) => setPhone(event.currentTarget.value.replace(/\D/g, "").slice(0, WEBSITE_PHONE_MAX_DIGITS))}
+                    onChange={(event) => setPhone(extractWebsitePhoneDigits(event.currentTarget.value))}
                     onPaste={(event) => {
-                      const pasted = normalizeWebsitePhone(event.clipboardData.getData("text"));
-                      if (!pasted.startsWith(WEBSITE_PHONE_PREFIX) || !isWebsitePhone(pasted)) return;
+                      const digits = extractWebsitePhoneDigits(event.clipboardData.getData("text"));
+                      if (!digits) return;
                       event.preventDefault();
-                      setPhone(pasted.slice(WEBSITE_PHONE_PREFIX.length));
+                      setPhone(digits);
                     }} />
                 </div>
               </div>

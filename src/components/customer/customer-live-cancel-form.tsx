@@ -60,8 +60,11 @@ export function CustomerLiveCancelForm({
     <>
       <DashboardModalBody>
         <p className="rounded-lg bg-danger-bg p-3 text-sm leading-6 text-danger-dark">
-          Cancel your appointment for {formatPreviewServices(booking.services).toLowerCase()} on{" "}
+          Cancel your appointment for {formatPreviewServices(booking.services)} on{" "}
           <CustomerResponsiveDateTimeText value={booking.startsAt} includeTime /> in {manilaTimeLabel}?
+        </p>
+        <p className="text-xs text-muted">
+          Cancellations are subject to the business&apos;s advance notice policy. If within the cutoff window, please contact the business directly.
         </p>
         <div className="space-y-1.5">
           <label htmlFor={reasonId} className="text-sm font-semibold">

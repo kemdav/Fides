@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isWebsitePhone, normalizeWebsitePhone } from "../website-phone.ts";
+import { extractWebsitePhoneDigits, isWebsitePhone, normalizeWebsitePhone } from "../website-phone.ts";
 
 test("website contact numbers store a fixed +63 prefix and digits", () => {
   for (const value of ["", "+639175550148", "+63281234567"]) {
@@ -17,4 +17,12 @@ test("legacy Philippine contact numbers can be edited in canonical form", () => 
   }
   assert.equal(normalizeWebsitePhone("+1 555 1234"), "+15551234");
   assert.equal(isWebsitePhone(normalizeWebsitePhone("+63 917 HELP")), false);
+});
+
+test("extractWebsitePhoneDigits strips +63, 63, or leading 0 for prefixed inputs", () => {
+  assert.equal(extractWebsitePhoneDigits("+639171234567"), "9171234567");
+  assert.equal(extractWebsitePhoneDigits("639171234567"), "9171234567");
+  assert.equal(extractWebsitePhoneDigits("09171234567"), "9171234567");
+  assert.equal(extractWebsitePhoneDigits("9171234567"), "9171234567");
+  assert.equal(extractWebsitePhoneDigits("639"), "9");
 });

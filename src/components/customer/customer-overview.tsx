@@ -52,7 +52,7 @@ export function CustomerOverview(): JSX.Element {
         <Surface data-tour="upcoming-appointments" data-tutorial-target="customer-dashboard-upcoming" aria-labelledby="customer-upcoming" className="min-w-0 rounded-xl border border-hairline p-0!">
           <OverviewSectionHeader id="customer-upcoming" title="Upcoming Appointments"
             description={<><Icon name="clock" className="size-4" />{manilaTimeLabel}</>}
-            href={`/${slug}/customer/bookings`} linkLabel="View all bookings" />
+            href={`/${slug}/customer/appointments`} linkLabel="View all bookings" />
           {upcoming.length ? (
             <ul className="max-h-96 divide-y divide-hairline overflow-y-auto overscroll-contain">
               {upcoming.map((booking) => (

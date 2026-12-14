@@ -16,3 +16,15 @@ export function normalizeWebsitePhone(value: string): string {
   if (/^[2-9][0-9]{8,9}$/.test(compact)) return WEBSITE_PHONE_PREFIX + compact;
   return compact;
 }
+
+/** extract up to 10 national digits for a fixed +63 input, stripping leading +63, 639..., or 0 */
+export function extractWebsitePhoneDigits(value: string): string {
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("639") || (digits.startsWith("63") && digits.length > WEBSITE_PHONE_MAX_DIGITS)) {
+    digits = digits.slice(2);
+  }
+  if (digits.startsWith("0")) {
+    digits = digits.slice(1);
+  }
+  return digits.slice(0, WEBSITE_PHONE_MAX_DIGITS);
+}

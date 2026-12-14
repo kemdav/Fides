@@ -19,43 +19,12 @@ export async function fetchCustomerAppointmentsForTenant(
   const { data, error } = await supabase
     .from("appointments")
     .select(
-      `
-        id,
-        tenant_id,
-        branch_id,
-        staff_id,
-        starts_at,
-        ends_at,
-        status,
-        notes,
-        cancellation_reason,
-        cancelled_at,
-        created_at,
-        total_cents,
-        paid_cents,
-        customers!inner(profile_id),
-        staff_members(full_name),
-        appointment_services(
-          id,
-          line_type,
-          item_name,
-          service_id,
-          package_id,
-          addon_id,
-          price_cents,
-          duration_minutes,
-          services(name),
-          packages(name),
-          service_addons(name)
-        ),
-        appointment_status_history(id, from_status, to_status, note, changed_at),
-        qr_passes(token, expires_at, used_at),
-        reviews(id, rating, comment, status, created_at)
-      `
+      "id, tenant_id, branch_id, staff_id, starts_at, ends_at, status, notes, cancellation_reason, cancelled_at, created_at, total_cents, paid_cents, customers!inner(profile_id)"
     )
     .eq("tenant_id", tenantId)
     .eq("customers.profile_id", userId)
-    .order("starts_at", { ascending: false });
+    .order("starts_at", { ascending: false })
+    .limit(200);
 
   if (error) {
     throw new Error(`Failed to load customer appointments: ${error.message}`);
@@ -63,48 +32,95 @@ export async function fetchCustomerAppointmentsForTenant(
 
   if (!data || data.length === 0) return [];
 
-  // customers read payments only through customer_payments, which leaves out merchant notes and reasons
-  const { data: payments, error: paymentsError } = await supabase.rpc("customer_payments", { p_tenant_id: tenantId });
-  if (paymentsError) {
-    throw new Error(`Failed to load customer payments: ${paymentsError.message}`);
-  }
-  const paymentsByAppointment = Map.groupBy(payments ?? [], (payment) => payment.appointment_id);
-
-  const rows: RawCustomerAppointmentRow[] = data.map((row) => ({
-    ...row,
-    branches: null,
-    payments: paymentsByAppointment.get(row.id) ?? [],
-  }));
-
+  const ids = data.map((row) => row.id);
+  const staffIds = Array.from(
+    new Set(data.map((row) => row.staff_id).filter((id): id is string => typeof id === "string" && id.length > 0))
+  );
   const branchIds = Array.from(
-    new Set(
-      rows
-        .map((row) => row.branch_id)
-        .filter((id): id is string => typeof id === "string" && id.length > 0)
-    )
+    new Set(data.map((row) => row.branch_id).filter((id): id is string => typeof id === "string" && id.length > 0))
   );
 
-  const branchMap = new Map<string, { name: string; address: string | null }>();
-  if (branchIds.length > 0) {
-    const { data: branches, error: branchError } = await supabase
-      .from("branches")
-      .select("id, name, address")
+  // customers read payments only through customer_payments, which leaves out merchant notes and reasons
+  const [linesRes, staffRes, historyRes, qrRes, reviewsRes, branchesRes, paymentsRes] = await Promise.all([
+    supabase
+      .from("appointment_services")
+      .select("id, appointment_id, line_type, item_name, service_id, package_id, addon_id, price_cents, duration_minutes")
       .eq("tenant_id", tenantId)
-      .in("id", branchIds);
+      .in("appointment_id", ids),
+    staffIds.length > 0
+      ? supabase.from("staff_members").select("id, full_name").eq("tenant_id", tenantId).in("id", staffIds)
+      : Promise.resolve({ data: [], error: null }),
+    supabase
+      .from("appointment_status_history")
+      .select("id, appointment_id, from_status, to_status, note, changed_at")
+      .eq("tenant_id", tenantId)
+      .in("appointment_id", ids),
+    supabase
+      .from("qr_passes")
+      .select("appointment_id, token, expires_at, used_at")
+      .eq("tenant_id", tenantId)
+      .in("appointment_id", ids),
+    supabase
+      .from("reviews")
+      .select("id, appointment_id, rating, comment, status, created_at")
+      .eq("tenant_id", tenantId)
+      .in("appointment_id", ids),
+    branchIds.length > 0
+      ? supabase.from("branches").select("id, name, address").eq("tenant_id", tenantId).in("id", branchIds)
+      : Promise.resolve({ data: [], error: null }),
+    supabase.rpc("customer_payments", { p_tenant_id: tenantId }),
+  ]);
 
-    if (!branchError && branches) {
-      for (const branch of branches) {
-        branchMap.set(branch.id, {
-          name: branch.name,
-          address: branch.address,
-        });
-      }
-    }
+  if (linesRes.error) {
+    throw new Error(`Failed to load customer appointment items: ${linesRes.error.message}`);
+  }
+  if (paymentsRes.error) {
+    throw new Error(`Failed to load customer payments: ${paymentsRes.error.message}`);
   }
 
-  return rows.map((row) => ({
+  const lines = linesRes.data ?? [];
+  const serviceIds = Array.from(new Set(lines.map((l) => l.service_id).filter((id): id is string => typeof id === "string" && id.length > 0)));
+  const packageIds = Array.from(new Set(lines.map((l) => l.package_id).filter((id): id is string => typeof id === "string" && id.length > 0)));
+  const addonIds = Array.from(new Set(lines.map((l) => l.addon_id).filter((id): id is string => typeof id === "string" && id.length > 0)));
+
+  const [servicesRes, packagesRes, addonsRes] = await Promise.all([
+    serviceIds.length > 0
+      ? supabase.from("services").select("id, name").eq("tenant_id", tenantId).in("id", serviceIds)
+      : Promise.resolve({ data: [], error: null }),
+    packageIds.length > 0
+      ? supabase.from("packages").select("id, name").eq("tenant_id", tenantId).in("id", packageIds)
+      : Promise.resolve({ data: [], error: null }),
+    addonIds.length > 0
+      ? supabase.from("service_addons").select("id, name").eq("tenant_id", tenantId).in("id", addonIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  const serviceNames = new Map((servicesRes.data ?? []).map((s) => [s.id, { name: s.name }]));
+  const packageNames = new Map((packagesRes.data ?? []).map((p) => [p.id, { name: p.name }]));
+  const addonNames = new Map((addonsRes.data ?? []).map((a) => [a.id, { name: a.name }]));
+
+  const linesByAppointment = Map.groupBy(lines, (line) => line.appointment_id);
+  const staffMap = new Map((staffRes.data ?? []).map((s) => [s.id, { full_name: s.full_name }]));
+  const branchMap = new Map((branchesRes.data ?? []).map((b) => [b.id, { name: b.name, address: b.address }]));
+  const historyByAppointment = Map.groupBy(historyRes.data ?? [], (h) => h.appointment_id);
+  const qrByAppointment = Map.groupBy(qrRes.data ?? [], (q) => q.appointment_id);
+  const reviewsByAppointment = Map.groupBy(reviewsRes.data ?? [], (r) => r.appointment_id);
+  const paymentsByAppointment = Map.groupBy(paymentsRes.data ?? [], (p) => p.appointment_id);
+
+  return data.map((row) => ({
     ...row,
     branches: branchMap.get(row.branch_id) ?? null,
+    staff_members: staffMap.get(row.staff_id) ?? null,
+    appointment_services: (linesByAppointment.get(row.id) ?? []).map((line) => ({
+      ...line,
+      services: line.service_id ? serviceNames.get(line.service_id) ?? null : null,
+      packages: line.package_id ? packageNames.get(line.package_id) ?? null : null,
+      service_addons: line.addon_id ? addonNames.get(line.addon_id) ?? null : null,
+    })),
+    appointment_status_history: historyByAppointment.get(row.id) ?? [],
+    qr_passes: qrByAppointment.get(row.id) ?? [],
+    reviews: reviewsByAppointment.get(row.id) ?? [],
+    payments: paymentsByAppointment.get(row.id) ?? [],
   }));
 }
 
