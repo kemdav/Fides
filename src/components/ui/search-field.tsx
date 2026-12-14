@@ -35,7 +35,8 @@ export function SearchField({
         type="search"
         value={value}
         className={cn(
-          "h-11 w-full rounded-lg border border-hairline bg-white pl-10 pr-10 text-sm text-body transition-colors placeholder:text-subtle hover:border-outline focus-visible:border-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
+          "h-11 w-full rounded-lg border border-hairline bg-white pl-10 text-sm text-body transition-colors placeholder:text-subtle hover:border-outline focus-visible:border-burnt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
+          value ? "pr-10" : "pr-3.5",
           inputClassName
         )}
         {...props}

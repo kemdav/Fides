@@ -29,6 +29,23 @@ type MetricCardProps = {
   stackOnMobile?: boolean;
 };
 
+function CaptionWithArrow({ caption, arrow }: { caption: string; arrow?: boolean }) {
+  if (!arrow) return caption;
+  const trimmed = caption.trimEnd();
+  const lastSpace = trimmed.lastIndexOf(" ");
+  const lead = lastSpace >= 0 ? trimmed.slice(0, lastSpace + 1) : "";
+  const tail = lastSpace >= 0 ? trimmed.slice(lastSpace + 1) : trimmed;
+  return (
+    <>
+      {lead}
+      <span className="whitespace-nowrap">
+        {tail}
+        <Icon name="arrow-right" weight="medium" className="ml-1 inline size-4 align-text-bottom" />
+      </span>
+    </>
+  );
+}
+
 export function MetricCard({
   label,
   value,
@@ -129,14 +146,7 @@ export function MetricCard({
               featured ? "text-main" : "text-muted",
             )}
           >
-            {caption}
-            {captionArrow ? (
-              <Icon
-                name="arrow-right"
-                weight="medium"
-                className="ml-1 inline size-4 align-text-bottom"
-              />
-            ) : null}
+            <CaptionWithArrow caption={caption} arrow={captionArrow} />
           </p>
         </div>
       ) : (
@@ -148,14 +158,7 @@ export function MetricCard({
               featured ? "text-main" : "text-muted",
             )}
           >
-            {caption}
-            {captionArrow ? (
-              <Icon
-                name="arrow-right"
-                weight="medium"
-                className="ml-1 inline size-4 align-text-bottom"
-              />
-            ) : null}
+            <CaptionWithArrow caption={caption} arrow={captionArrow} />
           </p>
           {progress !== undefined && (
             <div
