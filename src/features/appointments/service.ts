@@ -42,7 +42,7 @@ export async function resolveScope(supabase: Supabase, viewer: Viewer, requested
   return { staffId: requestedStaffId, staffName, isStaff: false };
 }
 
-const STATUSES: Record<AppointmentStatusFilter, string[] | null> = {
+const STATUSES: Record<AppointmentStatusFilter, ("confirmed" | "pending_approval" | "checked_in")[] | null> = {
   All: null,
   Confirmed: ["confirmed"],
   "Pending approval": ["pending_approval"],

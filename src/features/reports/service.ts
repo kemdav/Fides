@@ -154,29 +154,36 @@ export async function loadLedgerPage(
   branches: readonly ReportBranch[] = []
 ): Promise<LedgerPage> {
   const filter = ledgerFilter(tenantId, query);
-  const breakdown = branchBreakdown(supabase, filter, branches);
-  const totals = readLedgerTotals(supabase, filter);
-  const quarters = Promise.all(
-    QUARTERS.map(async ({ quarter }) => {
-      // the consolidation covers the whole book, whatever the list is filtered to
-      const row = await readLedgerTotals(supabase, ledgerFilter(tenantId, { ...query, quarter, method: "all", category: "all", search: "" }));
-      return { quarter, records: row.records, gross: row.gross_cents, vat: row.vat_cents };
-    })
-  );
+  const hasListFilter = query.method !== "all" || query.category !== "all" || query.search.trim() !== "";
+  // await all summary queries together so no rejection goes unhandled while paging
+  const [quarters, filteredSum, branchTotals] = await Promise.all([
+    Promise.all(
+      QUARTERS.map(async ({ quarter }) => {
+        // the consolidation covers the whole book, whatever the list is filtered to
+        const row = await readLedgerTotals(supabase, ledgerFilter(tenantId, { ...query, quarter, method: "all", category: "all", search: "" }));
+        return { quarter, records: row.records, gross: row.gross_cents, vat: row.vat_cents };
+      })
+    ),
+    hasListFilter ? readLedgerTotals(supabase, filter) : Promise.resolve(null),
+    branchBreakdown(supabase, filter, branches),
+  ]);
+  const matchingQuarter = quarters.find((item) => item.quarter === query.quarter);
+  const sum = filteredSum
+    ? { records: filteredSum.records, gross: filteredSum.gross_cents, vat: filteredSum.vat_cents }
+    : (matchingQuarter ?? { records: 0, gross: 0, vat: 0 });
   const result = await readPaged(
     query.page,
     LEDGER_PAGE_SIZE,
-    async () => (await totals).records,
+    async () => sum.records,
     (first, last) => readLedgerRows(supabase, filter, query.sort === "newest", first, last)
   );
-  const sum = await totals;
   return {
     ...result,
     book: query.book,
     rows: result.rows.map(toRow),
-    totals: { gross: sum.gross_cents, vat: sum.vat_cents },
-    quarters: await quarters,
-    branches: await breakdown,
+    totals: { gross: sum.gross, vat: sum.vat },
+    quarters,
+    branches: branchTotals,
   };
 }
 
