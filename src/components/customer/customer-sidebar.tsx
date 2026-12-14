@@ -16,7 +16,7 @@ import { useTenant } from "@/providers/tenant-provider";
 const navigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/dashboard", label: "Overview", icon: "grid" },
   { href: "/services", label: "Services", icon: "layers" },
-  { href: "/bookings", label: "My Bookings", icon: "calendar" },
+  { href: "/appointments", label: "My Bookings", icon: "calendar" },
   { href: "/receipts", label: "Receipts", icon: "document" },
 ];
 

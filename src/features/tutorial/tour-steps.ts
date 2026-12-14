@@ -30,7 +30,7 @@ export const TOURS: Record<TourKey, TourDefinition> = {
         text: "Bookings you have made show up here as soon as you make them, so you always know what is next." },
       { key: "services", path: "/customer/services", target: "service-catalog", title: "Browse services",
         text: "Compare prices and durations, add what you want, then pick a time that suits you." },
-      { key: "bookings", path: "/customer/bookings", target: "booking-list", title: "Manage your bookings",
+      { key: "bookings", path: "/customer/appointments", target: "booking-list", title: "Manage your bookings",
         text: "Every booking lives here. Reschedule, cancel or leave a review from its row. This is how a booking looks:", scene: "booking" },
       { key: "receipts", path: "/customer/receipts", target: "payment-history", title: "Find your receipts",
         text: "After you pay, the receipt appears in your payment history. Open it to see the details or save it as a PDF. Here is an example:", scene: "receipt" },

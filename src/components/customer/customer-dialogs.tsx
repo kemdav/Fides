@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import type { JSX } from "react";
+import { useFormStatus } from "react-dom";
 import { logout } from "@/app/actions/auth";
 import { AppointmentCheckInCode } from "@/components/merchant/appointments/appointment-check-in-code";
 import { AppointmentStatusPill } from "@/components/merchant/appointment-status-pill";
@@ -115,10 +116,9 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
                 <p className="text-sm leading-6 text-body">You will need to sign in again to see your updates from {businessName}.</p>
               </DashboardModalBody>
               <DashboardModalFooter>
-                <Button variant="secondary" onClick={onClose}>Cancel</Button>
-                <form action={logout} className="flex">
+                <form action={logout} className="flex w-full justify-end gap-2">
                   <input type="hidden" name="workspace" value={slug} />
-                  <Button type="submit" variant="brand">Log out</Button>
+                  <LogoutFooterButtons onCancel={onClose} />
                 </form>
               </DashboardModalFooter>
             </>
@@ -126,6 +126,16 @@ export function CustomerDialogs({ dialog, referenceDay, bookings, onClose, onOpe
         </>
       )}
     </DashboardModal>
+  );
+}
+
+function LogoutFooterButtons({ onCancel }: { onCancel: () => void }): JSX.Element {
+  const { pending } = useFormStatus();
+  return (
+    <>
+      <Button variant="secondary" disabled={pending} onClick={onCancel}>Cancel</Button>
+      <Button type="submit" variant="brand" disabled={pending}>{pending ? "Logging out…" : "Log out"}</Button>
+    </>
   );
 }
 

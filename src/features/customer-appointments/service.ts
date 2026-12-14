@@ -160,7 +160,8 @@ export async function listCustomerAppointments(
         autoConfirm: rules.autoConfirm,
       },
     });
-  } catch {
+  } catch (error) {
+    logError("customer-appointments.list", error);
     return fail(
       "INTERNAL",
       "Couldn’t load your appointments right now. Please try again."

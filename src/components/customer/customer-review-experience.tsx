@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useState, useSyncExternalStore, useTransition } from "react";
 import type { FormEvent, JSX, ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import { submitCustomerReviewAction } from "@/app/actions/customer-appointments";
 import { Icon } from "@/components/admin/icon";
 import { formatReviewDate, reviewRatings } from "@/components/reviews/review-data";
@@ -180,7 +179,6 @@ export function CustomerReviewExperience({ children, businessName, tenantId, pro
   prompt: CustomerDashboardAppointment | null;
   suppressNudge: boolean;
 }): JSX.Element {
-  const router = useRouter();
   const [request, setRequest] = useState<ReviewRequest | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
@@ -228,7 +226,6 @@ export function CustomerReviewExperience({ children, businessName, tenantId, pro
           title: "This visit has already been reviewed",
         });
       }
-      router.refresh();
       return null;
     } catch {
       return "Unable to submit your review right now.";

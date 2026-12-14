@@ -443,7 +443,7 @@ export function CustomerServices({
                 closeDialog();
                 window.scrollTo({ top: 0 });
               }}>Book Another Visit</Button>
-              <Link href={`/${slug}/customer/bookings`} onClick={closeDialog}
+              <Link href={`/${slug}/customer/appointments`} onClick={closeDialog}
                 className={buttonClasses({ variant: "brand", size: "form", className: "w-full sm:w-auto sm:flex-1" })}>View in My Bookings</Link>
             </DashboardModalFooter>
           </>
