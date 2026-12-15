@@ -1,0 +1,2153 @@
+{
+  "CPG-7": {
+    "newKey": "CPG-4",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-4",
+    "type": "Epic",
+    "parentNewKey": null,
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-14": {
+    "newKey": "CPG-5",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-5",
+    "type": "Epic",
+    "parentNewKey": null,
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-18": {
+    "newKey": "CPG-6",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-6",
+    "type": "Epic",
+    "parentNewKey": null,
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-67": {
+    "newKey": "CPG-7",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-7",
+    "type": "Epic",
+    "parentNewKey": null,
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-72": {
+    "newKey": "CPG-8",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-8",
+    "type": "Epic",
+    "parentNewKey": null,
+    "originalStatus": "In Progress (Design)",
+    "targetStatus": "In Progress",
+    "transitioned": true
+  },
+  "CPG-73": {
+    "newKey": "CPG-9",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-9",
+    "type": "Epic",
+    "parentNewKey": null,
+    "originalStatus": "In Progress (Design)",
+    "targetStatus": "In Progress",
+    "transitioned": true
+  },
+  "CPG-9": {
+    "newKey": "CPG-10",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-10",
+    "type": "Task",
+    "parentNewKey": null,
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-10": {
+    "newKey": "CPG-11",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-11",
+    "type": "Task",
+    "parentNewKey": "CPG-4",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-11": {
+    "newKey": "CPG-12",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-12",
+    "type": "Task",
+    "parentNewKey": "CPG-4",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-12": {
+    "newKey": "CPG-13",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-13",
+    "type": "Task",
+    "parentNewKey": "CPG-4",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-13": {
+    "newKey": "CPG-14",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-14",
+    "type": "Task",
+    "parentNewKey": "CPG-4",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-15": {
+    "newKey": "CPG-15",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-15",
+    "type": "Task",
+    "parentNewKey": "CPG-5",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-17": {
+    "newKey": "CPG-16",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-16",
+    "type": "Task",
+    "parentNewKey": "CPG-5",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-16": {
+    "newKey": "CPG-17",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-17",
+    "type": "Task",
+    "parentNewKey": "CPG-5",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-22": {
+    "newKey": "CPG-18",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-18",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-20": {
+    "newKey": "CPG-19",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-19",
+    "type": "Task",
+    "parentNewKey": "CPG-6",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-24": {
+    "newKey": "CPG-20",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-20",
+    "type": "Task",
+    "parentNewKey": "CPG-6",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-60": {
+    "newKey": "CPG-21",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-21",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-71": {
+    "newKey": "CPG-22",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-22",
+    "type": "Task",
+    "parentNewKey": "CPG-5",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-79": {
+    "newKey": "CPG-23",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-23",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-74": {
+    "newKey": "CPG-24",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-24",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-80": {
+    "newKey": "CPG-25",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-25",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-81": {
+    "newKey": "CPG-26",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-26",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-82": {
+    "newKey": "CPG-27",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-27",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-83": {
+    "newKey": "CPG-28",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-28",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-84": {
+    "newKey": "CPG-29",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-29",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-85": {
+    "newKey": "CPG-30",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-30",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-86": {
+    "newKey": "CPG-31",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-31",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-88": {
+    "newKey": "CPG-32",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-32",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-87": {
+    "newKey": "CPG-33",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-33",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-89": {
+    "newKey": "CPG-34",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-34",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-90": {
+    "newKey": "CPG-35",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-35",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-91": {
+    "newKey": "CPG-36",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-36",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-92": {
+    "newKey": "CPG-37",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-37",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-94": {
+    "newKey": "CPG-39",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-39",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-93": {
+    "newKey": "CPG-38",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-38",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-95": {
+    "newKey": "CPG-40",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-40",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-96": {
+    "newKey": "CPG-41",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-41",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-98": {
+    "newKey": "CPG-42",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-42",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-97": {
+    "newKey": "CPG-43",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-43",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-99": {
+    "newKey": "CPG-44",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-44",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-100": {
+    "newKey": "CPG-45",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-45",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-101": {
+    "newKey": "CPG-46",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-46",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-102": {
+    "newKey": "CPG-47",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-47",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-103": {
+    "newKey": "CPG-48",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-48",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-179": {
+    "newKey": "CPG-49",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-49",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-189": {
+    "newKey": "CPG-50",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-50",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-193": {
+    "newKey": "CPG-51",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-51",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-197": {
+    "newKey": "CPG-52",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-52",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-202": {
+    "newKey": "CPG-53",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-53",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-206": {
+    "newKey": "CPG-54",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-54",
+    "type": "Task",
+    "parentNewKey": null,
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-210": {
+    "newKey": "CPG-55",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-55",
+    "type": "Task",
+    "parentNewKey": null,
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-214": {
+    "newKey": "CPG-56",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-56",
+    "type": "Task",
+    "parentNewKey": null,
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-215": {
+    "newKey": "CPG-57",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-57",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-219": {
+    "newKey": "CPG-58",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-58",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-220": {
+    "newKey": "CPG-59",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-59",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-221": {
+    "newKey": "CPG-60",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-60",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-222": {
+    "newKey": "CPG-61",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-61",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-223": {
+    "newKey": "CPG-62",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-62",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-224": {
+    "newKey": "CPG-63",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-63",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-225": {
+    "newKey": "CPG-64",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-64",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-226": {
+    "newKey": "CPG-65",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-65",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-227": {
+    "newKey": "CPG-66",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-66",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-228": {
+    "newKey": "CPG-67",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-67",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-229": {
+    "newKey": "CPG-68",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-68",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-231": {
+    "newKey": "CPG-69",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-69",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-230": {
+    "newKey": "CPG-70",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-70",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-232": {
+    "newKey": "CPG-71",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-71",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-233": {
+    "newKey": "CPG-72",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-72",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-234": {
+    "newKey": "CPG-73",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-73",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-235": {
+    "newKey": "CPG-74",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-74",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-236": {
+    "newKey": "CPG-75",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-75",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-238": {
+    "newKey": "CPG-76",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-76",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Todo (Nice to Have)",
+    "targetStatus": "To Do",
+    "transitioned": true
+  },
+  "CPG-239": {
+    "newKey": "CPG-77",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-77",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-237": {
+    "newKey": "CPG-78",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-78",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-240": {
+    "newKey": "CPG-79",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-79",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-241": {
+    "newKey": "CPG-80",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-80",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-252": {
+    "newKey": "CPG-81",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-81",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "In Review",
+    "targetStatus": "In Progress",
+    "transitioned": true
+  },
+  "CPG-242": {
+    "newKey": "CPG-82",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-82",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-271": {
+    "newKey": "CPG-83",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-83",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-275": {
+    "newKey": "CPG-84",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-84",
+    "type": "Task",
+    "parentNewKey": "CPG-7",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-279": {
+    "newKey": "CPG-85",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-85",
+    "type": "Task",
+    "parentNewKey": null,
+    "originalStatus": "In Review",
+    "targetStatus": "In Progress",
+    "transitioned": true
+  },
+  "CPG-280": {
+    "newKey": "CPG-86",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-86",
+    "type": "Task",
+    "parentNewKey": null,
+    "originalStatus": "In Review",
+    "targetStatus": "In Progress",
+    "transitioned": true
+  },
+  "CPG-281": {
+    "newKey": "CPG-87",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-87",
+    "type": "Task",
+    "parentNewKey": null,
+    "originalStatus": "In Review",
+    "targetStatus": "In Progress",
+    "transitioned": true
+  },
+  "CPG-282": {
+    "newKey": "CPG-88",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-88",
+    "type": "Task",
+    "parentNewKey": null,
+    "originalStatus": "In Review",
+    "targetStatus": "In Progress",
+    "transitioned": true
+  },
+  "CPG-283": {
+    "newKey": "CPG-89",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-89",
+    "type": "Task",
+    "parentNewKey": null,
+    "originalStatus": "To Do (To be Approved)",
+    "targetStatus": "To Do",
+    "transitioned": true
+  },
+  "CPG-284": {
+    "newKey": "CPG-90",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-90",
+    "type": "Task",
+    "parentNewKey": null,
+    "originalStatus": "To Do (To be Approved)",
+    "targetStatus": "To Do",
+    "transitioned": true
+  },
+  "CPG-285": {
+    "newKey": "CPG-91",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-91",
+    "type": "Task",
+    "parentNewKey": null,
+    "originalStatus": "In Review",
+    "targetStatus": "In Progress",
+    "transitioned": true
+  },
+  "CPG-286": {
+    "newKey": "CPG-92",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-92",
+    "type": "Task",
+    "parentNewKey": null,
+    "originalStatus": "In Review",
+    "targetStatus": "In Progress",
+    "transitioned": true
+  },
+  "CPG-23": {
+    "newKey": "CPG-94",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-94",
+    "type": "Subtask",
+    "parentNewKey": "CPG-18",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-21": {
+    "newKey": "CPG-93",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-93",
+    "type": "Subtask",
+    "parentNewKey": "CPG-19",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-25": {
+    "newKey": "CPG-95",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-95",
+    "type": "Subtask",
+    "parentNewKey": "CPG-20",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-32": {
+    "newKey": "CPG-96",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-96",
+    "type": "Subtask",
+    "parentNewKey": "CPG-18",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-61": {
+    "newKey": "CPG-97",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-97",
+    "type": "Subtask",
+    "parentNewKey": "CPG-21",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-62": {
+    "newKey": "CPG-98",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-98",
+    "type": "Subtask",
+    "parentNewKey": "CPG-21",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-64": {
+    "newKey": "CPG-99",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-99",
+    "type": "Subtask",
+    "parentNewKey": "CPG-21",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-63": {
+    "newKey": "CPG-100",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-100",
+    "type": "Subtask",
+    "parentNewKey": "CPG-21",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-76": {
+    "newKey": "CPG-101",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-101",
+    "type": "Subtask",
+    "parentNewKey": "CPG-24",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-104": {
+    "newKey": "CPG-104",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-104",
+    "type": "Subtask",
+    "parentNewKey": "CPG-23",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-75": {
+    "newKey": "CPG-102",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-102",
+    "type": "Subtask",
+    "parentNewKey": "CPG-24",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-77": {
+    "newKey": "CPG-103",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-103",
+    "type": "Subtask",
+    "parentNewKey": "CPG-24",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-105": {
+    "newKey": "CPG-105",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-105",
+    "type": "Subtask",
+    "parentNewKey": "CPG-23",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-106": {
+    "newKey": "CPG-106",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-106",
+    "type": "Subtask",
+    "parentNewKey": "CPG-23",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-107": {
+    "newKey": "CPG-107",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-107",
+    "type": "Subtask",
+    "parentNewKey": "CPG-25",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-108": {
+    "newKey": "CPG-108",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-108",
+    "type": "Subtask",
+    "parentNewKey": "CPG-25",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-109": {
+    "newKey": "CPG-109",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-109",
+    "type": "Subtask",
+    "parentNewKey": "CPG-25",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-110": {
+    "newKey": "CPG-110",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-110",
+    "type": "Subtask",
+    "parentNewKey": "CPG-26",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-111": {
+    "newKey": "CPG-111",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-111",
+    "type": "Subtask",
+    "parentNewKey": "CPG-26",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-112": {
+    "newKey": "CPG-112",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-112",
+    "type": "Subtask",
+    "parentNewKey": "CPG-26",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-113": {
+    "newKey": "CPG-113",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-113",
+    "type": "Subtask",
+    "parentNewKey": "CPG-27",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-114": {
+    "newKey": "CPG-114",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-114",
+    "type": "Subtask",
+    "parentNewKey": "CPG-27",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-115": {
+    "newKey": "CPG-115",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-115",
+    "type": "Subtask",
+    "parentNewKey": "CPG-27",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-116": {
+    "newKey": "CPG-116",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-116",
+    "type": "Subtask",
+    "parentNewKey": "CPG-28",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-117": {
+    "newKey": "CPG-117",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-117",
+    "type": "Subtask",
+    "parentNewKey": "CPG-28",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-118": {
+    "newKey": "CPG-118",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-118",
+    "type": "Subtask",
+    "parentNewKey": "CPG-28",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-119": {
+    "newKey": "CPG-119",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-119",
+    "type": "Subtask",
+    "parentNewKey": "CPG-29",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-120": {
+    "newKey": "CPG-120",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-120",
+    "type": "Subtask",
+    "parentNewKey": "CPG-29",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-121": {
+    "newKey": "CPG-121",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-121",
+    "type": "Subtask",
+    "parentNewKey": "CPG-29",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-122": {
+    "newKey": "CPG-122",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-122",
+    "type": "Subtask",
+    "parentNewKey": "CPG-30",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-123": {
+    "newKey": "CPG-123",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-123",
+    "type": "Subtask",
+    "parentNewKey": "CPG-30",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-124": {
+    "newKey": "CPG-124",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-124",
+    "type": "Subtask",
+    "parentNewKey": "CPG-30",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-125": {
+    "newKey": "CPG-125",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-125",
+    "type": "Subtask",
+    "parentNewKey": "CPG-31",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-126": {
+    "newKey": "CPG-126",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-126",
+    "type": "Subtask",
+    "parentNewKey": "CPG-31",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-127": {
+    "newKey": "CPG-127",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-127",
+    "type": "Subtask",
+    "parentNewKey": "CPG-31",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-128": {
+    "newKey": "CPG-128",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-128",
+    "type": "Subtask",
+    "parentNewKey": "CPG-33",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-129": {
+    "newKey": "CPG-129",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-129",
+    "type": "Subtask",
+    "parentNewKey": "CPG-33",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-130": {
+    "newKey": "CPG-130",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-130",
+    "type": "Subtask",
+    "parentNewKey": "CPG-33",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-131": {
+    "newKey": "CPG-131",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-131",
+    "type": "Subtask",
+    "parentNewKey": "CPG-32",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-132": {
+    "newKey": "CPG-132",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-132",
+    "type": "Subtask",
+    "parentNewKey": "CPG-32",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-133": {
+    "newKey": "CPG-133",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-133",
+    "type": "Subtask",
+    "parentNewKey": "CPG-32",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-134": {
+    "newKey": "CPG-134",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-134",
+    "type": "Subtask",
+    "parentNewKey": "CPG-34",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-135": {
+    "newKey": "CPG-135",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-135",
+    "type": "Subtask",
+    "parentNewKey": "CPG-34",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-136": {
+    "newKey": "CPG-136",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-136",
+    "type": "Subtask",
+    "parentNewKey": "CPG-34",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-137": {
+    "newKey": "CPG-137",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-137",
+    "type": "Subtask",
+    "parentNewKey": "CPG-35",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-138": {
+    "newKey": "CPG-138",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-138",
+    "type": "Subtask",
+    "parentNewKey": "CPG-35",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-139": {
+    "newKey": "CPG-139",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-139",
+    "type": "Subtask",
+    "parentNewKey": "CPG-35",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-140": {
+    "newKey": "CPG-140",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-140",
+    "type": "Subtask",
+    "parentNewKey": "CPG-36",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-141": {
+    "newKey": "CPG-141",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-141",
+    "type": "Subtask",
+    "parentNewKey": "CPG-36",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-142": {
+    "newKey": "CPG-142",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-142",
+    "type": "Subtask",
+    "parentNewKey": "CPG-36",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-144": {
+    "newKey": "CPG-143",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-143",
+    "type": "Subtask",
+    "parentNewKey": "CPG-37",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-143": {
+    "newKey": "CPG-144",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-144",
+    "type": "Subtask",
+    "parentNewKey": "CPG-37",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-146": {
+    "newKey": "CPG-145",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-145",
+    "type": "Subtask",
+    "parentNewKey": "CPG-38",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-145": {
+    "newKey": "CPG-147",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-147",
+    "type": "Subtask",
+    "parentNewKey": "CPG-37",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-147": {
+    "newKey": "CPG-146",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-146",
+    "type": "Subtask",
+    "parentNewKey": "CPG-38",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-148": {
+    "newKey": "CPG-148",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-148",
+    "type": "Subtask",
+    "parentNewKey": "CPG-38",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-149": {
+    "newKey": "CPG-149",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-149",
+    "type": "Subtask",
+    "parentNewKey": "CPG-39",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-150": {
+    "newKey": "CPG-150",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-150",
+    "type": "Subtask",
+    "parentNewKey": "CPG-39",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-151": {
+    "newKey": "CPG-151",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-151",
+    "type": "Subtask",
+    "parentNewKey": "CPG-39",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-152": {
+    "newKey": "CPG-152",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-152",
+    "type": "Subtask",
+    "parentNewKey": "CPG-40",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-153": {
+    "newKey": "CPG-153",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-153",
+    "type": "Subtask",
+    "parentNewKey": "CPG-40",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-155": {
+    "newKey": "CPG-155",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-155",
+    "type": "Subtask",
+    "parentNewKey": "CPG-41",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-154": {
+    "newKey": "CPG-154",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-154",
+    "type": "Subtask",
+    "parentNewKey": "CPG-40",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-156": {
+    "newKey": "CPG-156",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-156",
+    "type": "Subtask",
+    "parentNewKey": "CPG-41",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-157": {
+    "newKey": "CPG-157",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-157",
+    "type": "Subtask",
+    "parentNewKey": "CPG-41",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-158": {
+    "newKey": "CPG-158",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-158",
+    "type": "Subtask",
+    "parentNewKey": "CPG-43",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-159": {
+    "newKey": "CPG-159",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-159",
+    "type": "Subtask",
+    "parentNewKey": "CPG-43",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-160": {
+    "newKey": "CPG-160",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-160",
+    "type": "Subtask",
+    "parentNewKey": "CPG-43",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-161": {
+    "newKey": "CPG-161",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-161",
+    "type": "Subtask",
+    "parentNewKey": "CPG-42",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-162": {
+    "newKey": "CPG-162",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-162",
+    "type": "Subtask",
+    "parentNewKey": "CPG-42",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-163": {
+    "newKey": "CPG-163",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-163",
+    "type": "Subtask",
+    "parentNewKey": "CPG-42",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-164": {
+    "newKey": "CPG-164",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-164",
+    "type": "Subtask",
+    "parentNewKey": "CPG-44",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-165": {
+    "newKey": "CPG-165",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-165",
+    "type": "Subtask",
+    "parentNewKey": "CPG-44",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-166": {
+    "newKey": "CPG-166",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-166",
+    "type": "Subtask",
+    "parentNewKey": "CPG-44",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-167": {
+    "newKey": "CPG-167",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-167",
+    "type": "Subtask",
+    "parentNewKey": "CPG-45",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-168": {
+    "newKey": "CPG-168",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-168",
+    "type": "Subtask",
+    "parentNewKey": "CPG-45",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-170": {
+    "newKey": "CPG-169",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-169",
+    "type": "Subtask",
+    "parentNewKey": "CPG-46",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-169": {
+    "newKey": "CPG-170",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-170",
+    "type": "Subtask",
+    "parentNewKey": "CPG-45",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-171": {
+    "newKey": "CPG-171",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-171",
+    "type": "Subtask",
+    "parentNewKey": "CPG-46",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-172": {
+    "newKey": "CPG-172",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-172",
+    "type": "Subtask",
+    "parentNewKey": "CPG-46",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-173": {
+    "newKey": "CPG-173",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-173",
+    "type": "Subtask",
+    "parentNewKey": "CPG-47",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-174": {
+    "newKey": "CPG-174",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-174",
+    "type": "Subtask",
+    "parentNewKey": "CPG-47",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-175": {
+    "newKey": "CPG-175",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-175",
+    "type": "Subtask",
+    "parentNewKey": "CPG-47",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-176": {
+    "newKey": "CPG-176",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-176",
+    "type": "Subtask",
+    "parentNewKey": "CPG-48",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-177": {
+    "newKey": "CPG-177",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-177",
+    "type": "Subtask",
+    "parentNewKey": "CPG-48",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-180": {
+    "newKey": "CPG-179",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-179",
+    "type": "Subtask",
+    "parentNewKey": "CPG-49",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-178": {
+    "newKey": "CPG-178",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-178",
+    "type": "Subtask",
+    "parentNewKey": "CPG-48",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-181": {
+    "newKey": "CPG-180",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-180",
+    "type": "Subtask",
+    "parentNewKey": "CPG-49",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-182": {
+    "newKey": "CPG-181",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-181",
+    "type": "Subtask",
+    "parentNewKey": "CPG-49",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-183": {
+    "newKey": "CPG-182",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-182",
+    "type": "Subtask",
+    "parentNewKey": "CPG-49",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-184": {
+    "newKey": "CPG-183",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-183",
+    "type": "Subtask",
+    "parentNewKey": "CPG-49",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-185": {
+    "newKey": "CPG-184",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-184",
+    "type": "Subtask",
+    "parentNewKey": "CPG-49",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-186": {
+    "newKey": "CPG-185",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-185",
+    "type": "Subtask",
+    "parentNewKey": "CPG-49",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-187": {
+    "newKey": "CPG-186",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-186",
+    "type": "Subtask",
+    "parentNewKey": "CPG-49",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-188": {
+    "newKey": "CPG-187",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-187",
+    "type": "Subtask",
+    "parentNewKey": "CPG-49",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-190": {
+    "newKey": "CPG-188",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-188",
+    "type": "Subtask",
+    "parentNewKey": "CPG-50",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-191": {
+    "newKey": "CPG-189",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-189",
+    "type": "Subtask",
+    "parentNewKey": "CPG-50",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-192": {
+    "newKey": "CPG-190",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-190",
+    "type": "Subtask",
+    "parentNewKey": "CPG-50",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-194": {
+    "newKey": "CPG-191",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-191",
+    "type": "Subtask",
+    "parentNewKey": "CPG-51",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-195": {
+    "newKey": "CPG-192",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-192",
+    "type": "Subtask",
+    "parentNewKey": "CPG-51",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-196": {
+    "newKey": "CPG-193",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-193",
+    "type": "Subtask",
+    "parentNewKey": "CPG-51",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-198": {
+    "newKey": "CPG-194",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-194",
+    "type": "Subtask",
+    "parentNewKey": "CPG-52",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-199": {
+    "newKey": "CPG-195",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-195",
+    "type": "Subtask",
+    "parentNewKey": "CPG-52",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-200": {
+    "newKey": "CPG-196",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-196",
+    "type": "Subtask",
+    "parentNewKey": "CPG-52",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-201": {
+    "newKey": "CPG-197",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-197",
+    "type": "Subtask",
+    "parentNewKey": "CPG-52",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-203": {
+    "newKey": "CPG-198",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-198",
+    "type": "Subtask",
+    "parentNewKey": "CPG-53",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-204": {
+    "newKey": "CPG-199",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-199",
+    "type": "Subtask",
+    "parentNewKey": "CPG-53",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-205": {
+    "newKey": "CPG-200",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-200",
+    "type": "Subtask",
+    "parentNewKey": "CPG-53",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-207": {
+    "newKey": "CPG-201",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-201",
+    "type": "Subtask",
+    "parentNewKey": "CPG-54",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-208": {
+    "newKey": "CPG-202",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-202",
+    "type": "Subtask",
+    "parentNewKey": "CPG-54",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-209": {
+    "newKey": "CPG-203",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-203",
+    "type": "Subtask",
+    "parentNewKey": "CPG-54",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-211": {
+    "newKey": "CPG-204",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-204",
+    "type": "Subtask",
+    "parentNewKey": "CPG-55",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-212": {
+    "newKey": "CPG-205",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-205",
+    "type": "Subtask",
+    "parentNewKey": "CPG-55",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-213": {
+    "newKey": "CPG-206",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-206",
+    "type": "Subtask",
+    "parentNewKey": "CPG-55",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-216": {
+    "newKey": "CPG-207",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-207",
+    "type": "Subtask",
+    "parentNewKey": "CPG-57",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-217": {
+    "newKey": "CPG-208",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-208",
+    "type": "Subtask",
+    "parentNewKey": "CPG-57",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-218": {
+    "newKey": "CPG-209",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-209",
+    "type": "Subtask",
+    "parentNewKey": "CPG-57",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-243": {
+    "newKey": "CPG-210",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-210",
+    "type": "Subtask",
+    "parentNewKey": "CPG-61",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-244": {
+    "newKey": "CPG-211",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-211",
+    "type": "Subtask",
+    "parentNewKey": "CPG-61",
+    "originalStatus": "In Review",
+    "targetStatus": "In Progress",
+    "transitioned": true
+  },
+  "CPG-245": {
+    "newKey": "CPG-212",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-212",
+    "type": "Subtask",
+    "parentNewKey": "CPG-61",
+    "originalStatus": "In Review",
+    "targetStatus": "In Progress",
+    "transitioned": true
+  },
+  "CPG-246": {
+    "newKey": "CPG-213",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-213",
+    "type": "Subtask",
+    "parentNewKey": "CPG-63",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-247": {
+    "newKey": "CPG-214",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-214",
+    "type": "Subtask",
+    "parentNewKey": "CPG-63",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-248": {
+    "newKey": "CPG-215",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-215",
+    "type": "Subtask",
+    "parentNewKey": "CPG-63",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-249": {
+    "newKey": "CPG-216",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-216",
+    "type": "Subtask",
+    "parentNewKey": "CPG-64",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-250": {
+    "newKey": "CPG-217",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-217",
+    "type": "Subtask",
+    "parentNewKey": "CPG-64",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-251": {
+    "newKey": "CPG-218",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-218",
+    "type": "Subtask",
+    "parentNewKey": "CPG-64",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-253": {
+    "newKey": "CPG-219",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-219",
+    "type": "Subtask",
+    "parentNewKey": "CPG-69",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-254": {
+    "newKey": "CPG-220",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-220",
+    "type": "Subtask",
+    "parentNewKey": "CPG-69",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-255": {
+    "newKey": "CPG-221",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-221",
+    "type": "Subtask",
+    "parentNewKey": "CPG-69",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-256": {
+    "newKey": "CPG-222",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-222",
+    "type": "Subtask",
+    "parentNewKey": "CPG-71",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-257": {
+    "newKey": "CPG-223",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-223",
+    "type": "Subtask",
+    "parentNewKey": "CPG-71",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-258": {
+    "newKey": "CPG-224",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-224",
+    "type": "Subtask",
+    "parentNewKey": "CPG-71",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-259": {
+    "newKey": "CPG-225",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-225",
+    "type": "Subtask",
+    "parentNewKey": "CPG-72",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-260": {
+    "newKey": "CPG-226",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-226",
+    "type": "Subtask",
+    "parentNewKey": "CPG-72",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-261": {
+    "newKey": "CPG-227",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-227",
+    "type": "Subtask",
+    "parentNewKey": "CPG-72",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-262": {
+    "newKey": "CPG-228",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-228",
+    "type": "Subtask",
+    "parentNewKey": "CPG-73",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-263": {
+    "newKey": "CPG-229",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-229",
+    "type": "Subtask",
+    "parentNewKey": "CPG-73",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-264": {
+    "newKey": "CPG-230",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-230",
+    "type": "Subtask",
+    "parentNewKey": "CPG-73",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-265": {
+    "newKey": "CPG-231",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-231",
+    "type": "Subtask",
+    "parentNewKey": "CPG-76",
+    "originalStatus": "Todo (Nice to Have)",
+    "targetStatus": "To Do",
+    "transitioned": true
+  },
+  "CPG-266": {
+    "newKey": "CPG-232",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-232",
+    "type": "Subtask",
+    "parentNewKey": "CPG-76",
+    "originalStatus": "Todo (Nice to Have)",
+    "targetStatus": "To Do",
+    "transitioned": true
+  },
+  "CPG-267": {
+    "newKey": "CPG-233",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-233",
+    "type": "Subtask",
+    "parentNewKey": "CPG-76",
+    "originalStatus": "Todo (Nice to Have)",
+    "targetStatus": "To Do",
+    "transitioned": true
+  },
+  "CPG-268": {
+    "newKey": "CPG-234",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-234",
+    "type": "Subtask",
+    "parentNewKey": "CPG-77",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-269": {
+    "newKey": "CPG-235",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-235",
+    "type": "Subtask",
+    "parentNewKey": "CPG-77",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-270": {
+    "newKey": "CPG-236",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-236",
+    "type": "Subtask",
+    "parentNewKey": "CPG-77",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-272": {
+    "newKey": "CPG-237",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-237",
+    "type": "Subtask",
+    "parentNewKey": "CPG-83",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-273": {
+    "newKey": "CPG-238",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-238",
+    "type": "Subtask",
+    "parentNewKey": "CPG-83",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-274": {
+    "newKey": "CPG-239",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-239",
+    "type": "Subtask",
+    "parentNewKey": "CPG-83",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-277": {
+    "newKey": "CPG-240",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-240",
+    "type": "Subtask",
+    "parentNewKey": "CPG-84",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-276": {
+    "newKey": "CPG-241",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-241",
+    "type": "Subtask",
+    "parentNewKey": "CPG-84",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  },
+  "CPG-278": {
+    "newKey": "CPG-242",
+    "url": "https://lightyagami2004101.atlassian.net/browse/CPG-242",
+    "type": "Subtask",
+    "parentNewKey": "CPG-84",
+    "originalStatus": "Done",
+    "targetStatus": "Done",
+    "transitioned": true
+  }
+}
