@@ -5,7 +5,7 @@ import { loadPaymentsDashboard } from "@/features/payments";
 import { createClient } from "@/lib/supabase/server";
 import { resolveTenantAccess } from "@/lib/merchant/access";
 import { getTenantBySlug } from "@/lib/supabase/queries";
-import { workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
+import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface MerchantPaymentsPageProps {
@@ -44,7 +44,7 @@ export default async function MerchantPaymentsPage({
   }
 
   const access = await resolveTenantAccess(supabase, tenant.id, { allowSuspended: true });
-  if (!access) {
+  if (!access || !canManageBookings(workspaceRoleFromLabel(access.role))) {
     notFound();
   }
   if (tenant.status === "suspended") {

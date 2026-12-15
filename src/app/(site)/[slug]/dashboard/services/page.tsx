@@ -4,6 +4,7 @@ import { ServicesView } from "@/components/merchant/services/services-view";
 import { createClient } from "@/lib/supabase/server";
 import { getCatalogProfile, getCatalogTenant, getMerchantCatalog } from "@/features/services";
 import { resolveTenantAccess } from "@/lib/merchant/access";
+import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface MerchantServicesPageProps {
@@ -42,7 +43,7 @@ export default async function MerchantServicesPage({
   if (!tenant) notFound();
 
   const access = await resolveTenantAccess(supabase, tenant.id, { allowSuspended: true });
-  if (!access) notFound();
+  if (!access || !canManageBookings(workspaceRoleFromLabel(access.role))) notFound();
   if (tenant.status === "suspended") redirect(`/${slug}/dashboard`);
 
   const [profile, catalog] = await Promise.all([
