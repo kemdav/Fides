@@ -37,6 +37,7 @@ import type {
   AppointmentServiceOption,
   AppointmentStaffOption,
 } from "@/types/appointments";
+import type { WalkInStaffOption } from "@/types/walk-ins";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectField } from "@/components/ui/select-field";
 import { statusFilterOptions } from "@/components/merchant/appointment-filter-options";
@@ -259,6 +260,21 @@ export function AppointmentsView({
     React.useState<AppointmentItem | null>(null);
   const [isNewBookingOpen, setIsNewBookingOpen] = React.useState(false);
   const [isWalkInOpen, setIsWalkInOpen] = React.useState(false);
+  const walkInStaff = React.useMemo<WalkInStaffOption[] | undefined>(
+    () =>
+      staff && staff.length > 0
+        ? staff.map((member) => ({
+            id: member.id,
+            fullName: member.fullName,
+            resourceLabel: "Staff",
+            eligibleServicesLabel: "",
+            isAvailableNow: true,
+            nextAvailableLabel: "Available",
+            nextAvailableIso: null,
+          }))
+        : undefined,
+    [staff],
+  );
   const [expandedAppointmentId, setExpandedAppointmentId] = React.useState<
     string | null
   >(null);
@@ -1547,6 +1563,7 @@ export function AppointmentsView({
         services={services}
         packages={packages}
         addons={addons}
+        staff={walkInStaff}
         rules={bookingRules}
         onClose={() => setIsWalkInOpen(false)}
         onCreated={() => router.refresh()}
