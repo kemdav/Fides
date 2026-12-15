@@ -325,6 +325,32 @@ export async function readBookingRows(
   });
 }
 
+export async function fetchTenantClosedWeekdays(
+  supabase: AppSupabase,
+  tenantId: string
+): Promise<number[]> {
+  try {
+    const { data, error } = await supabase
+      .from("business_hours")
+      .select("day_of_week, opens_at, closes_at, is_closed, branch_id")
+      .eq("tenant_id", tenantId);
+    if (error || !data || data.length === 0) return [];
+    const defaultRows = data.filter((row) => row.branch_id === null);
+    const source = defaultRows.length > 0 ? defaultRows : data;
+    const byDay = Map.groupBy(source, (row) => row.day_of_week);
+    const closed: number[] = [];
+    for (const [weekday, entries] of byDay.entries()) {
+      const allClosed = entries.every(
+        (entry) => entry.is_closed || !entry.opens_at || !entry.closes_at
+      );
+      if (allClosed) closed.push(weekday);
+    }
+    return closed;
+  } catch {
+    return [];
+  }
+}
+
 /** the name on the customer record, which also proves the account belongs to this business */
 export async function readCustomerRecord(admin: AdminClient, tenantId: string, profileId: string): Promise<{ name: string; phone: string } | null> {
   const { data, error } = await admin

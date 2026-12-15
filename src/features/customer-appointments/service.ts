@@ -26,6 +26,7 @@ import { bookedMinutes, withBookedDuration } from "./model";
 import {
   fetchCustomerAppointmentsForTenant,
   fetchCustomerReviewByAppointment,
+  fetchTenantClosedWeekdays,
   insertCustomerReview,
 } from "./queries";
 import type {
@@ -142,9 +143,10 @@ export async function listCustomerAppointments(
 ): Promise<ActionResult<CustomerAppointmentsPageData>> {
   try {
     const reader = getAdminClient() ?? supabase;
-    const [rows, rules] = await Promise.all([
+    const [rows, rules, closedWeekdays] = await Promise.all([
       fetchCustomerAppointmentsForTenant(supabase, userId, tenantId),
       getTenantBookingRules(reader, tenantId),
+      fetchTenantClosedWeekdays(reader, tenantId),
     ]);
 
     const nowMs = Date.now();
@@ -158,6 +160,7 @@ export async function listCustomerAppointments(
         rescheduleWindowHours: rules.rescheduleWindowHours ?? 24,
         cancellationPolicyNotes: rules.cancellationPolicyNotes ?? null,
         autoConfirm: rules.autoConfirm,
+        closedWeekdays,
       },
     });
   } catch (error) {

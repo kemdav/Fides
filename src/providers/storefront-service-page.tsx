@@ -544,47 +544,55 @@ export function StorefrontServicePage({
     setIsLoadingSlots(true);
     setSlotsError(null);
 
-    const response = await getAvailableSlots({
-      slug,
-      serviceId: selectedService?.id ?? null,
-      extraServiceIds: extraServices.map((item) => item.id),
-      packageIds: selectedPackagesList.map((item) => item.id),
-      addonIds: selectedAddons.map((item) => item.id),
-      staffId: effectiveStaffId,
-      branchId: bootstrap.branchId ?? undefined,
-      fromDate,
-      toDate,
-    });
-
-    if (requestId !== slotRequestSeq.current) return;
-    setIsLoadingSlots(false);
-
-    if (!response.ok) {
-      setSlotsError(response.error.message);
-      return;
-    }
-
-    setDaysByDate((prev) => {
-      const next = { ...prev };
-      for (const day of response.data.days) {
-        next[day.date] = day;
-      }
-      return next;
-    });
-
-    if (autoSelectFirstAvailable) {
-      const firstOpenDay = response.data.days.find((day) => day.hasAvailability);
-      setSelectedDate((current) => {
-        if (
-          current &&
-          response.data.days.some(
-            (day) => day.date === current && day.hasAvailability
-          )
-        ) {
-          return current;
-        }
-        return firstOpenDay?.date ?? response.data.days[0]?.date ?? "";
+    try {
+      const response = await getAvailableSlots({
+        slug,
+        serviceId: selectedService?.id ?? null,
+        extraServiceIds: extraServices.map((item) => item.id),
+        packageIds: selectedPackagesList.map((item) => item.id),
+        addonIds: selectedAddons.map((item) => item.id),
+        staffId: effectiveStaffId,
+        branchId: bootstrap.branchId ?? undefined,
+        fromDate,
+        toDate,
       });
+
+      if (requestId !== slotRequestSeq.current) return;
+
+      if (!response.ok) {
+        setSlotsError(response.error.message);
+        return;
+      }
+
+      setDaysByDate((prev) => {
+        const next = { ...prev };
+        for (const day of response.data.days) {
+          next[day.date] = day;
+        }
+        return next;
+      });
+
+      if (autoSelectFirstAvailable) {
+        const firstOpenDay = response.data.days.find((day) => day.hasAvailability);
+        setSelectedDate((current) => {
+          if (
+            current &&
+            response.data.days.some(
+              (day) => day.date === current && day.hasAvailability
+            )
+          ) {
+            return current;
+          }
+          return firstOpenDay?.date ?? response.data.days[0]?.date ?? "";
+        });
+      }
+    } catch {
+      if (requestId !== slotRequestSeq.current) return;
+      setSlotsError("Unable to load available times. Please try again.");
+    } finally {
+      if (requestId === slotRequestSeq.current) {
+        setIsLoadingSlots(false);
+      }
     }
   }
 
@@ -953,7 +961,15 @@ export function StorefrontServicePage({
                 {signedIn ? null : (
                   <p className="mt-4 text-sm text-muted">
                     No account needed. Have one?{" "}
-                    <Link href={storefrontBookingLoginPath(slug)} className="font-semibold text-burnt underline underline-offset-2">
+                    <Link
+                      href={storefrontBookingLoginPath(
+                        slug,
+                        selectedService
+                          ? `/${slug}/book?service=${encodeURIComponent(selectedService.id)}`
+                          : `/${slug}/book`
+                      )}
+                      className="font-semibold text-burnt underline underline-offset-2"
+                    >
                       Sign in
                     </Link>
                   </p>
@@ -1356,7 +1372,7 @@ export function StorefrontServicePage({
                   disabled={
                     (step === 0 && services.length === 0 && packages.length === 0) ||
                     isCheckingConflict ||
-                    (step === 2 && (isLoadingSlots || !hasDateAndTime))
+                    (step === 2 && !hasDateAndTime)
                   }
                 >
                   {isCheckingConflict

@@ -96,6 +96,7 @@ export interface CustomerAppointmentRulesDto {
   rescheduleWindowHours: number;
   cancellationPolicyNotes: string | null;
   autoConfirm: boolean;
+  closedWeekdays?: number[];
 }
 
 export interface CustomerAppointmentsPageData {
