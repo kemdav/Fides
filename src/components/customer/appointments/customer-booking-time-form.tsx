@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import type { FormEvent, JSX } from "react";
 import {
   getCustomerRescheduleSlotsAction,
@@ -53,17 +53,33 @@ export function CustomerBookingTimeForm({
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
+  const slotsRequestRef = useRef(0);
 
   const maxDate = shiftDay(today, Math.max(0, rules.maxAdvanceDays));
   const selectedSlotValid = slots.some((slot) => slot.startsAt === startsAt);
 
+  function isClosedDate(isoDate: string): boolean {
+    const closed = rules.closedWeekdays;
+    if (!closed || closed.length === 0) return false;
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+    if (!match) return false;
+    const weekday = new Date(
+      Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    ).getUTCDay();
+    return closed.includes(weekday);
+  }
+
   function handleDateChange(nextDay: string): void {
+    const requestId = ++slotsRequestRef.current;
     setDay(nextDay);
     setStartsAt("");
     setSlots([]);
     setError("");
 
-    if (!nextDay) return;
+    if (!nextDay) {
+      setLoadingSlots(false);
+      return;
+    }
 
     setLoadingSlots(true);
     void getCustomerRescheduleSlotsAction({
@@ -72,6 +88,7 @@ export function CustomerBookingTimeForm({
       date: nextDay,
     })
       .then((res) => {
+        if (requestId !== slotsRequestRef.current) return;
         if (!res.ok) {
           setError(res.error);
           setSlots([]);
@@ -80,9 +97,11 @@ export function CustomerBookingTimeForm({
         setSlots(res.value.slots);
       })
       .catch(() => {
+        if (requestId !== slotsRequestRef.current) return;
         setError("Unable to load available times. Please try again.");
       })
       .finally(() => {
+        if (requestId !== slotsRequestRef.current) return;
         setLoadingSlots(false);
       });
   }
@@ -144,6 +163,7 @@ export function CustomerBookingTimeForm({
                 min={today}
                 max={maxDate}
                 value={day}
+                isDateDisabled={isClosedDate}
                 disabled={isPending}
                 onChange={handleDateChange}
               />

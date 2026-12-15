@@ -53,7 +53,7 @@ export function CustomerReceiptPreview({ receipt, downloading, error, onClose, o
         <>
           <DashboardModalBody>
             {url ? (
-              <iframe title={`Receipt ${receipt.number}`} src={`${url}#view=FitH&toolbar=0`} className="h-[65dvh] w-full rounded-lg border border-hairline bg-mist" />
+              <iframe title={`Receipt ${receipt.number}`} src={`${url}#view=FitH&toolbar=0&navpanes=0`} className="h-[65dvh] w-full rounded-lg border border-hairline bg-mist" />
             ) : failed ? (
               <p role="alert" className="rounded-xl bg-danger-bg p-3 text-sm text-danger-dark">We couldn&apos;t load the preview. Try again in a moment.</p>
             ) : (

@@ -3,7 +3,6 @@
 import { ServicePhoto } from "./service-photo";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui";
-import { useScrollAnimation } from "@/lib/hooks/use-scroll-animation";
 
 export interface ServiceCardData {
   /** Category label, e.g. "STYLE & CARE". */
@@ -32,17 +31,9 @@ export function ServiceCard({
   fallbackImageSrc,
   href,
 }: ServiceCardData) {
-  const { ref, isVisible } = useScrollAnimation({ threshold: 0.2 });
-
   return (
     <div
-      ref={ref as React.RefObject<HTMLDivElement>}
-      className="flex flex-col overflow-hidden rounded-lg border border-line bg-white shadow-sm hover:border-burnt/30 hover:shadow-md"
-      style={{
-        opacity: isVisible ? 1 : 0,
-        transform: isVisible ? "translateY(0)" : "translateY(20px)",
-        transition: "opacity 0.6s ease-out, transform 0.6s ease-out, border-color 0.2s ease, box-shadow 0.2s ease",
-      }}
+      className="flex flex-col overflow-hidden rounded-lg border border-line bg-white shadow-sm transition-[border-color,box-shadow] duration-200 ease-out hover:border-burnt/30 hover:shadow-md"
     >
       <div className="relative overflow-hidden">
         <ServicePhoto
