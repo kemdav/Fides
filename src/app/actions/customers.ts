@@ -11,6 +11,7 @@ import { customerPageInput } from "@/features/customers/schema";
 import { loadCustomerPage, loadCustomerStats } from "@/features/customers/service";
 import { logError } from "@/lib/log";
 import { resolveTenantAccess } from "@/lib/merchant/access";
+import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { dbErrorMessage } from "@/lib/db-errors";
 import { id } from "@/lib/validations/fields";
 import { existingAccountId } from "@/features/customer-invites/service";
@@ -190,10 +191,10 @@ async function resolveOperationalAccess(tenantIdParam?: string): Promise<
   const supabase = await createClient();
   // suspended workspaces are let through here so the owner sees the suspension message
   const member = await resolveTenantAccess(supabase, tenantIdParam, { allowSuspended: true });
-  if (!member) {
+  if (!member || !canManageBookings(workspaceRoleFromLabel(member.role))) {
     return {
       success: false,
-      error: "Access denied: merchant staff membership is required.",
+      error: "Access denied: merchant booking management privileges are required.",
     };
   }
 
@@ -337,7 +338,7 @@ export async function customerPageAction(input: unknown): Promise<ActionResult<C
   try {
     const supabase = await createClient();
     const access = await resolveTenantAccess(supabase, parsed.data.tenantId);
-    if (!access) return fail("FORBIDDEN", "You do not have access to this workspace.");
+    if (!access || !canManageBookings(workspaceRoleFromLabel(access.role))) return fail("FORBIDDEN", "You do not have access to this workspace.");
     return ok(await loadCustomerPage(supabase, access.tenantId, parsed.data));
   } catch (error) {
     logError("customers.page", error);

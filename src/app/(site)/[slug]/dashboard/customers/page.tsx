@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCustomerRegistryAction } from "@/app/actions/customers";
 import { CustomersRegistryView } from "@/components/merchant/customers/customers-registry-view";
+import { resolveTenantAccess } from "@/lib/merchant/access";
+import { canManageBookings, workspaceRoleFromLabel } from "@/lib/merchant/workspace-roles";
 import { tenantLoginPath } from "@/lib/tenant/login-path";
 
 interface MerchantCustomersPageProps {
@@ -49,6 +51,11 @@ export default async function MerchantCustomersPage({
     .maybeSingle();
 
   if (!tenant) {
+    notFound();
+  }
+
+  const access = await resolveTenantAccess(supabase, tenant.id, { allowSuspended: true });
+  if (!access || !canManageBookings(workspaceRoleFromLabel(access.role))) {
     notFound();
   }
 
