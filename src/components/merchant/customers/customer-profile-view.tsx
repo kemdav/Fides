@@ -365,7 +365,7 @@ export function CustomerProfileView({
               history.
             </p>
           </div>
-          <Link className={buttonClasses({ variant: "brand", size: "form", className: "inline-flex h-10 items-center justify-center rounded-lg border-2 border-burnt bg-white px-4 text-xs font-semibold text-burnt transition-colors hover:bg-burnt/10" })}
+          <Link className={buttonClasses({ variant: "brand-outline", size: "md", className: "bg-white text-xs font-semibold" })}
             href={appointmentsHref}
           >
             Book appointment

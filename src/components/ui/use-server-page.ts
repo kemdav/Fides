@@ -36,10 +36,10 @@ export function useServerPage<D>(
     if (!enabled) return;
     // this is already on screen
     if (shown.current.key === key && shown.current.revision === revision && shown.current.retryCount === retryCount) return;
-    const mine = ++request.current;
     const failed = "The list could not be loaded. Check your connection and try again.";
     // typing waits a moment, so one search is one request
     const timer = window.setTimeout(() => {
+      const mine = ++request.current;
       shown.current = { key, revision, retryCount };
       setLoading(true);
       setError(null);
@@ -68,5 +68,5 @@ export function useServerPage<D>(
     setRetryCount((count) => count + 1);
   }
 
-  return { data, loading, error, retry };
+  return { data, loading: enabled && loading, error, retry };
 }
