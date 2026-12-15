@@ -100,7 +100,7 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClos
   const statusTone = status === "confirmed" ? "success" : status === "pending_approval" ? "warning"
     : status === "checked_in" || status === "in_service" ? "info" : status === "cancelled" ? "danger" : "neutral";
 
-  async function submit(nextStatus?: "Check In" | "Confirmed" | "Cancelled") {
+  async function submit(nextStatus?: "Check In" | "Confirmed" | "Completed" | "Cancelled") {
     if (busy || !details) return;
     setBusy(true);
     setError("");
@@ -120,6 +120,7 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClos
       const confirmation = {
         "Check In": { title: "Customer Checked In", description: `${details.customerName} is checked in for this appointment.` },
         Confirmed: { title: "Appointment Confirmed", description: `${details.customerName}’s appointment is confirmed.` },
+        Completed: { title: "Appointment Completed", description: `${details.customerName}’s appointment was marked as completed.` },
         Cancelled: { title: "Appointment Cancelled", description: `${details.customerName}’s appointment was cancelled.` },
       };
       setSuccess(nextStatus ? confirmation[nextStatus] : {
@@ -271,6 +272,11 @@ export function AppointmentDetailsModal({ tenantId, appointmentId, rules, onClos
                 {status === "confirmed" && (
                   <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Check In")}>
                     {checkInFlow ? "Confirm check in" : "Check in"}
+                  </Button>
+                )}
+                {(status === "checked_in" || status === "in_service") && !checkInFlow && (
+                  <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Completed")}>
+                    Mark completed
                   </Button>
                 )}
                 {status === "pending_approval" && <Button variant="brand" size="xs" disabled={busy} onClick={() => void submit("Confirmed")}>Confirm</Button>}
