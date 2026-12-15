@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import type { JSX, ReactNode } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CustomerDashboardShell } from "@/components/customer/customer-dashboard-shell";
 import { getCustomerDashboardData } from "@/features/customer-dashboard";
 import { InboxProvider } from "@/components/notifications/inbox-provider";
 import { getManilaTodayKey } from "@/lib/date-utils";
 import { isSitePublic } from "@/lib/storefront/visibility";
+import { storefrontBookingLoginPath } from "@/lib/tenant/login-path";
 import { getTenantBySlug } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
 import { CustomerDashboardTutorial } from "@/features/tutorial/customer-dashboard-tutorial";
@@ -28,6 +29,9 @@ export default async function CustomerLayout({ children, params }: {
   const { data: { user }, error } = await supabase.auth.getUser();
   const hasAuthError = Boolean(error && error.name !== "AuthSessionMissingError" && error.status !== 401 &&
     error.code !== "session_not_found" && error.code !== "refresh_token_not_found");
+  if (!user && !hasAuthError) {
+    redirect(storefrontBookingLoginPath(slug));
+  }
   const dashboardResult = user
     ? await getCustomerDashboardData(supabase, tenant.id, user.id)
     : null;
@@ -40,9 +44,7 @@ export default async function CustomerLayout({ children, params }: {
     ? dashboardResult.error
     : hasAuthError
       ? "Your customer dashboard is temporarily unavailable. Refresh to try again."
-      : user
-        ? null
-        : "Sign in to see your customer dashboard.";
+      : null;
 
   return (
     <InboxProvider key={tenant.slug} slug={tenant.slug} audience="customer">
